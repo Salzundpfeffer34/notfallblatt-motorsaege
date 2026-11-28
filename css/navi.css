@@ -154,3 +154,21 @@ body.hat-navi .app-header { top: var(--navi-hoehe, 46px); }
   border-color: var(--accent, var(--rot, #d52b1e));
   color: #fff;
 }
+.navi-sprache {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.navi-sprache + .navi-schrift { margin-left: 0; }
+.navi-sprache label { font-size: 0.9em; }
+.navi-sprache select {
+  font-size: 0.8125em;
+  padding: 4px 6px;
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+  border-radius: 7px;
+  background: var(--card, #fff);
+  color: var(--ink, var(--text, #1c1c1c));
+  font-family: inherit;
+}

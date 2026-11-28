@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-i18n-title="fkTitel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="css/sonne-mond.css">
 <link rel="stylesheet" href="css/foto-konv.css">
 <link rel="stylesheet" href="css/navi.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/i18n.js" defer></script>
 <script src="js/navi.js" defer></script>
 </head>
 <body>
@@ -43,6 +45,16 @@
         </ul>
       </details></li>
     </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
     <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
       <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
       <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
@@ -54,93 +66,93 @@
 <div class="wrap">
 <header class="top">
   <div>
-    <h1>📷 Foto konvertieren &amp; Grösse ändern</h1>
-    <p class="sub">Foto hierher ziehen – lokal in JPEG/PNG/WebP konvertieren und die Grösse proportional oder frei ändern. EXIF-GPS + Aufnahmezeit werden ausgelesen und öffnen auf Wunsch <a href="sonne-mond.html">Sonne &amp; Mond</a> mit Ort &amp; Tag (<code>?lat&amp;lon&amp;datum</code>). Alles lokal im Browser, auch offline – die Datei verlässt das Gerät nicht.</p>
+    <h1 data-i18n="fkH1">📷 Foto konvertieren &amp; Grösse ändern</h1>
+    <p class="sub"><span data-i18n="fkSubA">Foto hierher ziehen – lokal in JPEG/PNG/WebP konvertieren und die Grösse proportional oder frei ändern. EXIF-GPS + Aufnahmezeit werden ausgelesen und öffnen auf Wunsch</span> <a href="sonne-mond.html" data-navi="naviSonneMond">Sonne &amp; Mond</a><span data-i18n="fkSubB"> mit Ort &amp; Tag (</span><code>?lat&amp;lon&amp;datum</code><span data-i18n="fkSubC">). Alles lokal im Browser, auch offline – die Datei verlässt das Gerät nicht.</span></p>
   </div>
-  <a class="back" href="index.html">⌂ Übersicht</a>
+  <a class="back" href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a>
 </header>
 
 <div class="card" id="bkCard">
-  <h2>Foto per Drag &amp; Drop laden</h2>
-  <div class="bkdrop" id="bkDrop" tabindex="0" role="button" aria-label="Foto hierher ziehen oder klicken zum Auswählen">
+  <h2 data-i18n="fkH2">Foto per Drag &amp; Drop laden</h2>
+  <div class="bkdrop" id="bkDrop" tabindex="0" role="button" aria-label="Foto hierher ziehen oder klicken zum Auswählen" data-i18n-aria="fkAriaDrop">
     <input type="file" id="bkFile" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.dng,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.orf,.rw2,.rwl,.raf,.pef,.srw" class="hidden">
-    <span class="bklabel">📷 Foto hierher ziehen oder klicken – JPEG, PNG, TIFF und RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2, Fujifilm RAF, Olympus ORF, DNG …)</span>
+    <span class="bklabel" data-i18n="fkDrop">📷 Foto hierher ziehen oder klicken – JPEG, PNG, TIFF und RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2, Fujifilm RAF, Olympus ORF, DNG …)</span>
   </div>
   <div id="bkErr" class="error hidden"></div>
   <div id="bkInfo" class="hidden">
     <div class="row" style="margin-top:10px;align-items:start">
-      <div class="bkprev"><img id="bkImg" alt="Vorschau des Fotos"></div>
+      <div class="bkprev"><img id="bkImg" alt="Vorschau des Fotos" data-i18n-alt="fkAltPrev"></div>
       <div class="field" style="flex:2 1 260px">
-        <label>Datei &amp; GPS</label>
+        <label data-i18n="fkLblMeta">Datei &amp; GPS</label>
         <div id="bkMeta" class="bkmeta"></div>
         <div id="bkGps" class="bkmeta hidden"></div>
         <div id="bkGpsRow" class="hidden" style="margin-top:6px">
-          <label for="bkGpsVal" style="font-size:.8rem;color:var(--muted);font-weight:600;display:block;margin-bottom:4px">GPS (WGS84 Dezimal)</label>
-          <input type="text" id="bkGpsVal" readonly autocomplete="off" spellcheck="false" title="GPS-Koordinaten aus den EXIF-Daten des Fotos">
+          <label for="bkGpsVal" style="font-size:.8rem;color:var(--muted);font-weight:600;display:block;margin-bottom:4px" data-i18n="fkLblGps">GPS (WGS84 Dezimal)</label>
+          <input type="text" id="bkGpsVal" readonly autocomplete="off" spellcheck="false" title="GPS-Koordinaten aus den EXIF-Daten des Fotos" data-i18n-title="fkTitleGps">
         </div>
         <div class="btnrow" style="margin-top:8px">
-          <a id="bkGpsBtn" class="btn secondary hidden" href="sonne-mond.html">📍 GPS auslesen</a>
+          <a id="bkGpsBtn" class="btn secondary hidden" href="sonne-mond.html" data-i18n="fkGpsBtn">📍 GPS auslesen</a>
         </div>
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div class="field" style="flex:0 0 190px"><label for="bkFormat">Zielformat</label>
+      <div class="field" style="flex:0 0 190px"><label for="bkFormat" data-i18n="fkLblFormat">Zielformat</label>
         <select id="bkFormat">
           <option value="image/jpeg" selected>JPEG (.jpg)</option>
           <option value="image/png">PNG (.png)</option>
           <option value="image/webp">WebP (.webp)</option>
         </select>
       </div>
-      <div class="field" id="bkQualRow" style="flex:1 1 180px"><label for="bkQual">Qualität (nur JPEG/WebP): <span id="bkQualVal">90 %</span></label>
-        <input type="range" id="bkQual" min="10" max="100" step="1" value="90" aria-label="Qualität in Prozent">
+      <div class="field" id="bkQualRow" style="flex:1 1 180px"><label for="bkQual"><span data-i18n="fkLblQual">Qualität (nur JPEG/WebP):</span> <span id="bkQualVal">90 %</span></label>
+        <input type="range" id="bkQual" min="10" max="100" step="1" value="90" aria-label="Qualität in Prozent" data-i18n-aria="fkAriaQual">
       </div>
-      <div class="field" style="flex:0 0 230px"><label for="bkMode">Grösse</label>
+      <div class="field" style="flex:0 0 230px"><label for="bkMode" data-i18n="fkLblSize">Grösse</label>
         <select id="bkMode">
-          <option value="original" selected>Originalgrösse</option>
-          <option value="prop">Proportional (Breite → Höhe automatisch)</option>
-          <option value="free">Frei (Breite × Höhe)</option>
+          <option value="original" selected data-i18n="fkOptOrig">Originalgrösse</option>
+          <option value="prop" data-i18n="fkOptProp">Proportional (Breite → Höhe automatisch)</option>
+          <option value="free" data-i18n="fkOptFree">Frei (Breite × Höhe)</option>
         </select>
       </div>
-      <div class="field hidden" id="bkWRow" style="flex:0 0 130px"><label for="bkW">Breite (px)</label>
+      <div class="field hidden" id="bkWRow" style="flex:0 0 130px"><label for="bkW" data-i18n="fkLblW">Breite (px)</label>
         <input type="number" id="bkW" min="1" max="30000" step="1">
       </div>
-      <div class="field hidden" id="bkHRow" style="flex:0 0 130px"><label for="bkH">Höhe (px)</label>
+      <div class="field hidden" id="bkHRow" style="flex:0 0 130px"><label for="bkH" data-i18n="fkLblH">Höhe (px)</label>
         <input type="number" id="bkH" min="1" max="30000" step="1">
       </div>
       <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-        <button type="button" id="bkGo">Konvertieren &amp; herunterladen</button>
+        <button type="button" id="bkGo" data-i18n="fkGo">Konvertieren &amp; herunterladen</button>
       </div>
       <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-        <button type="button" id="bkReset" class="secondary">🔄 Zurücksetzen</button>
+        <button type="button" id="bkReset" class="secondary" data-i18n="fkReset">🔄 Zurücksetzen</button>
       </div>
     </div>
     <p class="hint" id="bkSizeHint" style="margin-top:8px"></p>
     <div id="bkOut" class="hidden" style="margin-top:10px">
       <div class="row" style="align-items:center">
-        <div class="bkprev"><img id="bkImgOut" alt="Vorschau des konvertierten Fotos"></div>
+        <div class="bkprev"><img id="bkImgOut" alt="Vorschau des konvertierten Fotos" data-i18n-alt="fkAltOut"></div>
         <div class="bkmeta" id="bkOutMeta" style="flex:1 1 220px"></div>
-        <a class="btn" id="bkDl" download>⬇ Herunterladen</a>
+        <a class="btn" id="bkDl" download data-i18n="fkDl">⬇ Herunterladen</a>
       </div>
     </div>
   </div>
 </div>
 
 <div class="card help">
-  <h2 style="font-size:1rem;margin:0 0 6px;color:var(--ink)">Hinweise</h2>
+  <h2 style="font-size:1rem;margin:0 0 6px;color:var(--ink)" data-i18n="fkH2Help">Hinweise</h2>
   <ul>
-    <li><strong>RAW-Dateien</strong> (ARW, CR2, CR3, NEF, RW2, RAF …) kann der Browser meist nicht direkt dekodieren – dann wird automatisch das <strong>grösste eingebettete JPEG-Vorschau-Bild</strong> aus der Datei verwendet (TIFF-Tags JpgFromRaw/Strips + SOI-Scan). Ist keines eingebettet, wird eine <strong>Platzhalter-Vorschau lokal erzeugt</strong> (Konvertieren dann nicht möglich, GPS/EXIF schon).</li>
-    <li><strong>GPS &amp; Aufnahmezeit</strong> kommen aus den EXIF-/XMP-Metadaten (erste 256 KB der Datei), wie beim <a href="koordinaten/index.html">Koordinaten-Konverter</a>.</li>
-    <li><strong>Datenschutz:</strong> Konvertierung und Grössenänderung laufen komplett lokal im Browser – die Fotodatei wird nirgends hochgeladen. Es gibt keinen Server-Aufruf auf dieser Seite.</li>
+    <li><strong><span data-i18n="fkStrongRaw">RAW-Dateien</span></strong><span data-i18n="fkLi1"> (ARW, CR2, CR3, NEF, RW2, RAF …) kann der Browser meist nicht direkt dekodieren – dann wird automatisch das</span> <strong><span data-i18n="fkLi2">grösste eingebettete JPEG-Vorschau-Bild</span></strong><span data-i18n="fkLi3"> aus der Datei verwendet (TIFF-Tags JpgFromRaw/Strips + SOI-Scan). Ist keines eingebettet, wird eine</span> <strong><span data-i18n="fkStrongPh">Platzhalter-Vorschau lokal erzeugt</span></strong><span data-i18n="fkLi4"> (Konvertieren dann nicht möglich, GPS/EXIF schon).</span></li>
+    <li><strong><span data-i18n="fkStrongGps">GPS &amp; Aufnahmezeit</span></strong><span data-i18n="fkLi5"> kommen aus den EXIF-/XMP-Metadaten (erste 256 KB der Datei), wie beim</span> <a href="koordinaten/index.html" data-i18n="fkLinkK">Koordinaten-Konverter</a>.</li>
+    <li><strong><span data-i18n="fkStrongDs">Datenschutz:</span></strong><span data-i18n="fkLi6"> Konvertierung und Grössenänderung laufen komplett lokal im Browser – die Fotodatei wird nirgends hochgeladen.</span><span data-i18n="fkLi7"> Es gibt keinen Server-Aufruf auf dieser Seite.</span></li>
   </ul>
 </div>
 <footer>
-  <span><a href="sonne-mond.html">☀️ Sonne &amp; Mond für Fotografen</a></span>
-  <span><a href="koordinaten/index.html">Koordinaten-Konverter + Foto-Stapel → GPX</a></span>
-  <span><a href="gpx-reduce.html">GPX-Reduktion für Garmin</a></span>
-  <span><a href="index.html">⌂ Übersicht</a></span>
-  <span><a href="koordinaten/datenschutz.html">Datenschutz</a></span>
-  <span>Reine lokale HTML-Seite – keine Übertragung, auch offline nutzbar.</span>
-  <span>Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
+  <span><a href="sonne-mond.html" data-i18n="fkLinkSm">☀️ Sonne &amp; Mond für Fotografen</a></span>
+  <span><a href="koordinaten/index.html" data-i18n="fkLinkK2">Koordinaten-Konverter + Foto-Stapel → GPX</a></span>
+  <span><a href="gpx-reduce.html" data-navi="naviGpx">GPX-Reduktion für Garmin</a></span>
+  <span><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a></span>
+  <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a></span>
+  <span data-i18n="fkFoot">Reine lokale HTML-Seite – keine Übertragung, auch offline nutzbar.</span>
+  <span data-i18n="fkFootA">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
 </footer>
 </div>
 

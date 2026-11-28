@@ -4,6 +4,15 @@
  * und die Groesse aendern (proportional oder frei).
  * Komplett lokal im Browser – die Datei verlaesst das Geraet nicht. */
 'use strict';
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.NotfallI18n && w.NotfallI18n.t) { s = w.NotfallI18n.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+
 if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -192,7 +201,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
         canvas.toBlob(function (blob) {
           if (!blob) { resolve(null); return; }
           createImageBitmap(blob).then(function (bm) {
-            resolve({ bitmap: bm, previewUrl: URL.createObjectURL(blob), srcLabel: 'selbst erzeugte Platzhalter-Vorschau (kein eingebettetes JPEG in der Datei)', placeholder: true });
+            resolve({ bitmap: bm, previewUrl: URL.createObjectURL(blob), srcLabel: tx('fkjPhSrc'), placeholder: true });
           })['catch'](function () { resolve(null); });
         }, 'image/png');
       });
@@ -220,7 +229,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
           return createImageBitmap(blob).then(function (bm) {
             if (!best || bm.width * bm.height > best.bitmap.width * best.bitmap.height) {
               if (best) { best.bitmap.close(); }
-              best = { bitmap: bm, previewUrl: URL.createObjectURL(blob), srcLabel: 'eingebettetes JPEG-Vorschau-Bild aus der Datei' };
+              best = { bitmap: bm, previewUrl: URL.createObjectURL(blob), srcLabel: tx('fkjRawSrc') };
             } else {
               bm.close();
             }
@@ -250,7 +259,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       if (!cur) { return; }
       var t = targetDims();
       var gleich = t.w === cur.w && t.h === cur.h;
-      hintEl.textContent = 'Neu: ' + t.w + ' \u00d7 ' + t.h + ' px' + (gleich ? ' (Originalgr\u00f6sse)' : ' \u2013 Original: ' + cur.w + ' \u00d7 ' + cur.h + ' px');
+      hintEl.textContent = (gleich ? tx('fkjNewEq', { w: t.w, h: t.h }) : tx('fkjNewDiff', { w: t.w, h: t.h, ow: cur.w, oh: cur.h }));
     }
 
     function updateModeRows() {
@@ -269,18 +278,18 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       metaEl.appendChild(d1);
       if (cur.srcLabel) {
         var d0 = document.createElement('div');
-        d0.textContent = 'Quelle: ' + cur.srcLabel + (cur.placeholder ? '' : ' (RAW direkt dekodieren kann der Browser meist nicht)');
+        d0.textContent = tx('fkjSrc', { s: cur.srcLabel }) + (cur.placeholder ? '' : tx('fkjRawHint'));
         metaEl.appendChild(d0);
       }
       goBtn.disabled = !!cur.placeholder;
       if (cur.placeholder) {
         var d2 = document.createElement('div');
-        d2.textContent = 'Hinweis: Kein eingebettetes JPEG in der Datei gefunden – die Vorschau wurde lokal als Platzhalter erzeugt. Konvertieren ist nicht möglich (keine Pixel-Daten), GPS/EXIF funktionieren aber.';
+        d2.textContent = tx('fkjHint');
         metaEl.appendChild(d2);
       }
       if (cur.gps) {
         var g = cur.gps;
-        gpsEl.textContent = '\ud83d\udccd GPS: ' + fmtNum6(Math.abs(g.lat)) + '\u00b0 ' + (g.lat >= 0 ? 'N' : 'S') + ', ' + fmtNum6(Math.abs(g.lon)) + '\u00b0 ' + (g.lon >= 0 ? 'O' : 'W') + (isFinite(g.time) ? ' \u00b7 aufgenommen ' + fmtUtc(g.time) : '');
+        gpsEl.textContent = tx('fkjGps', { lat: fmtNum6(Math.abs(g.lat)), ns: (g.lat >= 0 ? 'N' : 'S'), lon: fmtNum6(Math.abs(g.lon)), ew: (g.lon >= 0 ? 'O' : 'W') }) + (isFinite(g.time) ? tx('fkjGpsTime', { t: fmtUtc(g.time) }) : '');
         gpsEl.classList.remove('hidden');
         gpsValEl.value = g.lat.toFixed(6) + ', ' + g.lon.toFixed(6);
         gpsRow.classList.remove('hidden');
@@ -290,7 +299,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
         gpsBtn.classList.remove('hidden');
         gpsBtn.style.display = '';
       } else {
-        gpsEl.textContent = 'Kein GPS in den EXIF-/XMP-Metadaten gefunden.';
+        gpsEl.textContent = tx('fkjNoGps');
         gpsEl.classList.remove('hidden');
         gpsValEl.value = '';
         gpsRow.classList.add('hidden');
@@ -311,12 +320,12 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
     function handleFile(file) {
       if (!file) { return; }
       if (!accepted(file)) {
-        err('Bitte eine Bilddatei ziehen oder w\u00e4hlen (JPEG, PNG, WebP, TIFF, RAW wie ARW/CR2/CR3/NEF/RW2/RAF/ORF/DNG \u2026).');
+        err(tx('fkjErr1'));
         return;
       }
       err(null);
       var reader = new FileReader();
-      reader.onerror = function () { err('Datei konnte nicht gelesen werden.'); };
+      reader.onerror = function () { err(tx('fkjErr2')); };
       reader.onload = function () {
         var buf = reader.result;
         var gps = null;
@@ -324,7 +333,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
         loadBitmap(file, buf).then(function (res) {
           if (!res) {
             infoEl.classList.add('hidden');
-            err('Das Bild konnte nicht dekodiert werden \u2013 und es wurde kein eingebettetes JPEG-Vorschau-Bild in der Datei gefunden.');
+            err(tx('fkjErr3'));
             return;
           }
           if (cur) {
@@ -335,7 +344,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
           showInfo();
         })['catch'](function () {
           infoEl.classList.add('hidden');
-          err('Das Bild konnte nicht dekodiert werden.');
+          err(tx('fkjErr4'));
         });
       };
       reader.readAsArrayBuffer(file);
@@ -413,7 +422,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       var lossy = mime === 'image/jpeg' || mime === 'image/webp';
       var q = lossy ? Math.min(1, Math.max(0.1, parseInt(qualEl.value, 10) / 100)) : undefined;
       canvas.toBlob(function (blob) {
-        if (!blob) { err('Konvertierung fehlgeschlagen.'); return; }
+        if (!blob) { err(tx('fkjErr5')); return; }
         var realMime = blob.type || mime;
         var ext = realMime === 'image/png' ? 'png' : (realMime === 'image/webp' ? 'webp' : 'jpg');
         var base = bereinigeName(cur.name.replace(/\.[^.]+$/, ''));
@@ -423,7 +432,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
         dl.href = outUrl;
         dl.download = fname;
         imgOut.src = outUrl;
-        outMeta.textContent = fname + ' \u00b7 ' + t.w + ' \u00d7 ' + t.h + ' px \u00b7 ' + fmtBytes(blob.size) + ' (Original: ' + fmtBytes(cur.size) + ')';
+        outMeta.textContent = tx('fkjOut', { fname: fname, w: t.w, h: t.h, size: fmtBytes(blob.size), osize: fmtBytes(cur.size) });
         outEl.classList.remove('hidden');
       }, mime, q);
     });

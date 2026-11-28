@@ -103,8 +103,11 @@
           <option value="image/webp">WebP (.webp)</option>
         </select>
       </div>
-      <div class="field" id="bkQualRow" style="flex:1 1 180px"><label for="bkQual"><span data-i18n="fkLblQual">Qualität (nur JPEG/WebP):</span> <span id="bkQualVal">90 %</span></label>
+      <div class="field" id="bkQualRow" style="flex:1 1 180px"><label for="bkQual"><span data-i18n="fkLblQual">Qualität (nur JPEG/WebP, Dateigrösse live im Hinweis):</span> <span id="bkQualVal">90 %</span></label>
         <input type="range" id="bkQual" min="10" max="100" step="1" value="90" aria-label="Qualität in Prozent" data-i18n-aria="fkAriaQual">
+      </div>
+      <div class="field" style="flex:0 0 190px"><label for="bkTargetKB" data-i18n="fkLblTargetKB">Zielfilegrösse in KB (leer = aus; Qualität wird errechnet, nur JPEG/WebP)</label>
+        <input type="number" id="bkTargetKB" min="1" max="200000" step="1" placeholder="z. B. 100" data-i18n-ph="fkPhTargetKB">
       </div>
       <div class="field" style="flex:0 0 230px"><label for="bkMode" data-i18n="fkLblSize">Grösse</label>
         <select id="bkMode">

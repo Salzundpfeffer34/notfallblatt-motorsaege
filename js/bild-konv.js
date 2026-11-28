@@ -246,11 +246,56 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       return { w: Math.min(30000, Math.max(1, Math.round(w))), h: Math.min(30000, Math.max(1, Math.round(h))) };
     }
 
-    function updateHint() {
-      if (!cur) { return; }
+    var estTimer = null, estCache = null;
+    function fmtLabel() {
+      var m = fmtEl.value;
+      return m === 'image/png' ? 'PNG' : (m === 'image/webp' ? 'WebP' : 'JPEG');
+    }
+    function curParams() {
       var t = targetDims();
+      var mime = fmtEl.value;
+      var lossy = mime === 'image/jpeg' || mime === 'image/webp';
+      var q = lossy ? Math.min(1, Math.max(0.1, parseInt(qualEl.value, 10) / 100)) : undefined;
+      return { t: t, mime: mime, q: q, key: mime + '|' + (lossy ? qualEl.value : '-') + '|' + t.w + 'x' + t.h };
+    }
+    function renderToBlob(p) {
+      return new Promise(function (resolve) {
+        var canvas = document.createElement('canvas');
+        canvas.width = p.t.w;
+        canvas.height = p.t.h;
+        var ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(cur.bitmap, 0, 0, p.t.w, p.t.h);
+        canvas.toBlob(function (blob) { resolve(blob); }, p.mime, p.q);
+      });
+    }
+    function refreshHint() {
+      if (!cur) { return; }
+      var p = curParams();
+      var t = p.t;
       var gleich = t.w === cur.w && t.h === cur.h;
-      hintEl.textContent = 'Neu: ' + t.w + ' \u00d7 ' + t.h + ' px' + (gleich ? ' (Originalgr\u00f6sse)' : ' \u2013 Original: ' + cur.w + ' \u00d7 ' + cur.h + ' px');
+      var txt = 'Neu: ' + t.w + ' \u00d7 ' + t.h + ' px' + (gleich ? ' (Originalgr\u00f6sse)' : ' \u2013 Original: ' + cur.w + ' \u00d7 ' + cur.h + ' px');
+      txt += ' \u00b7 ' + fmtLabel() + (p.q !== undefined ? ' ' + Math.round(p.q * 100) + ' %' : '');
+      if (estCache && estCache.key === p.key && estCache.blob) { txt += ' \u00b7 ca. ' + fmtBytes(estCache.blob.size); }
+      else { txt += ' \u00b7 Gr\u00f6sse wird berechnet \u2026'; }
+      txt += ' (Original-Datei: ' + fmtBytes(cur.size) + ')';
+      hintEl.textContent = txt;
+    }
+    function runEstimate() {
+      if (!cur || cur.placeholder) { return; }
+      var p = curParams();
+      if (estCache && estCache.key === p.key) { refreshHint(); return; }
+      renderToBlob(p).then(function (blob) {
+        if (!cur) { return; }
+        if (curParams().key !== p.key) { return; }
+        estCache = { key: p.key, blob: blob };
+        refreshHint();
+      });
+    }
+    function scheduleEstimate() {
+      if (estTimer) { clearTimeout(estTimer); }
+      estTimer = setTimeout(runEstimate, 350);
     }
 
     function updateModeRows() {
@@ -258,7 +303,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       wRow.classList.toggle('hidden', mode === 'original');
       hRow.classList.toggle('hidden', mode !== 'free');
       qualRow.classList.toggle('hidden', fmtEl.value === 'image/png');
-      updateHint();
+      refreshHint();
     }
 
     function showInfo() {
@@ -304,6 +349,8 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       qualEl.value = '90';
       qualVal.textContent = '90 %';
       updateModeRows();
+      estCache = null;
+      scheduleEstimate();
       outEl.classList.add('hidden');
       infoEl.classList.remove('hidden');
     }
@@ -359,11 +406,11 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
     window.addEventListener('drop', function (e) { e.preventDefault(); });
 
-    modeEl.addEventListener('change', updateModeRows);
-    fmtEl.addEventListener('change', updateModeRows);
-    qualEl.addEventListener('input', function () { qualVal.textContent = qualEl.value + ' %'; });
-    wEl.addEventListener('input', updateHint);
-    hEl.addEventListener('input', updateHint);
+    modeEl.addEventListener('change', function () { updateModeRows(); scheduleEstimate(); });
+    fmtEl.addEventListener('change', function () { updateModeRows(); scheduleEstimate(); });
+    qualEl.addEventListener('input', function () { qualVal.textContent = qualEl.value + ' %'; refreshHint(); scheduleEstimate(); });
+    wEl.addEventListener('input', function () { refreshHint(); scheduleEstimate(); });
+    hEl.addEventListener('input', function () { refreshHint(); scheduleEstimate(); });
 
     function resetAll() {
       if (cur) {
@@ -391,6 +438,8 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       wEl.value = '';
       hEl.value = '';
       hintEl.textContent = '';
+      if (estTimer) { clearTimeout(estTimer); estTimer = null; }
+      estCache = null;
       updateModeRows();
       outEl.classList.add('hidden');
       infoEl.classList.add('hidden');
@@ -401,31 +450,27 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
     goBtn.addEventListener('click', function () {
       if (!cur) { return; }
       err(null);
-      var t = targetDims();
-      var canvas = document.createElement('canvas');
-      canvas.width = t.w;
-      canvas.height = t.h;
-      var ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(cur.bitmap, 0, 0, t.w, t.h);
-      var mime = fmtEl.value;
-      var lossy = mime === 'image/jpeg' || mime === 'image/webp';
-      var q = lossy ? Math.min(1, Math.max(0.1, parseInt(qualEl.value, 10) / 100)) : undefined;
-      canvas.toBlob(function (blob) {
+      var p = curParams();
+      function finish(blob) {
         if (!blob) { err('Konvertierung fehlgeschlagen.'); return; }
-        var realMime = blob.type || mime;
+        var realMime = blob.type || p.mime;
         var ext = realMime === 'image/png' ? 'png' : (realMime === 'image/webp' ? 'webp' : 'jpg');
         var base = bereinigeName(cur.name.replace(/\.[^.]+$/, ''));
-        var fname = base + '-' + t.w + 'x' + t.h + '.' + ext;
+        var fname = base + '-' + p.t.w + 'x' + p.t.h + '.' + ext;
         if (outUrl) { URL.revokeObjectURL(outUrl); }
         outUrl = URL.createObjectURL(blob);
         dl.href = outUrl;
         dl.download = fname;
         imgOut.src = outUrl;
-        outMeta.textContent = fname + ' \u00b7 ' + t.w + ' \u00d7 ' + t.h + ' px \u00b7 ' + fmtBytes(blob.size) + ' (Original: ' + fmtBytes(cur.size) + ')';
+        outMeta.textContent = fname + ' \u00b7 ' + p.t.w + ' \u00d7 ' + p.t.h + ' px \u00b7 ' + fmtBytes(blob.size) + ' (Original: ' + fmtBytes(cur.size) + ')';
         outEl.classList.remove('hidden');
-      }, mime, q);
+      }
+      if (estCache && estCache.key === p.key && estCache.blob) { finish(estCache.blob); return; }
+      renderToBlob(p).then(function (blob) {
+        estCache = { key: p.key, blob: blob };
+        refreshHint();
+        finish(blob);
+      });
     });
   })();
 }

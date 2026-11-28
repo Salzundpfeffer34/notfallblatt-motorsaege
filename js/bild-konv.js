@@ -11,7 +11,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
     var imgEl = $('bkImg'), metaEl = $('bkMeta'), gpsEl = $('bkGps'), gpsBtn = $('bkGpsBtn'), gpsRow = $('bkGpsRow'), gpsValEl = $('bkGpsVal');
     var fmtEl = $('bkFormat'), qualRow = $('bkQualRow'), qualEl = $('bkQual'), qualVal = $('bkQualVal');
     var modeEl = $('bkMode'), wRow = $('bkWRow'), hRow = $('bkHRow'), wEl = $('bkW'), hEl = $('bkH');
-    var hintEl = $('bkSizeHint'), goBtn = $('bkGo'), resetBtn = $('bkReset');
+    var hintEl = $('bkSizeHint'), goBtn = $('bkGo'), resetBtn = $('bkReset'), targetEl = $('bkTargetKB');
     var outEl = $('bkOut'), imgOut = $('bkImgOut'), outMeta = $('bkOutMeta'), dl = $('bkDl');
     var RAW_EXT = /\.(dng|cr2|cr3|nef|nrw|arw|srf|sr2|orf|rw2|rwl|raf|pef|srw|tiff?|heic|heif)$/i;
     var cur = null;
@@ -279,11 +279,49 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       txt += ' \u00b7 ' + fmtLabel() + (p.q !== undefined ? ' ' + Math.round(p.q * 100) + ' %' : '');
       if (estCache && estCache.key === p.key && estCache.blob) { txt += ' \u00b7 ca. ' + fmtBytes(estCache.blob.size); }
       else { txt += ' \u00b7 Gr\u00f6sse wird berechnet \u2026'; }
+      if (targetBytes() > 0) { txt += ' \u00b7 Ziel \u2264 ' + fmtBytes(targetBytes()); }
       txt += ' (Original-Datei: ' + fmtBytes(cur.size) + ')';
       hintEl.textContent = txt;
     }
+    function targetBytes() {
+      var tkb = parseFloat(targetEl.value);
+      if (!isFinite(tkb) || tkb <= 0) { return 0; }
+      if (fmtEl.value !== 'image/jpeg' && fmtEl.value !== 'image/webp') { return 0; }
+      return tkb * 1024;
+    }
+    function findQualityBlob(tb) {
+      var bestBlob = null, bestQ = 0.05;
+      function rec(lo, hi, it) {
+        if (it <= 0 || hi - lo < 0.02) {
+          if (bestBlob) { return Promise.resolve({ q: bestQ, blob: bestBlob }); }
+          var p0 = curParams(); p0.q = 0.05;
+          return renderToBlob(p0).then(function (b) { return { q: 0.05, blob: b }; });
+        }
+        var mid = (lo + hi) / 2;
+        var p = curParams(); p.q = mid;
+        return renderToBlob(p).then(function (blob) {
+          if (blob && blob.size <= tb) { bestBlob = blob; bestQ = mid; return rec(mid, hi, it - 1); }
+          return rec(lo, mid, it - 1);
+        });
+      }
+      return rec(0.05, 1.0, 8);
+    }
     function runEstimate() {
       if (!cur || cur.placeholder) { return; }
+      var tb = targetBytes();
+      if (tb > 0) {
+        refreshHint();
+        findQualityBlob(tb).then(function (r) {
+          if (!cur) { return; }
+          if (r.blob && isFinite(r.q)) {
+            qualEl.value = String(Math.max(1, Math.round(r.q * 100)));
+            qualVal.textContent = qualEl.value + ' %';
+          }
+          estCache = r.blob ? { key: curParams().key, blob: r.blob } : null;
+          refreshHint();
+        });
+        return;
+      }
       var p = curParams();
       if (estCache && estCache.key === p.key) { refreshHint(); return; }
       renderToBlob(p).then(function (blob) {
@@ -344,6 +382,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       }
       wEl.value = String(cur.w);
       hEl.value = String(cur.h);
+      targetEl.value = '';
       modeEl.value = 'original';
       fmtEl.value = 'image/jpeg';
       qualEl.value = '90';
@@ -408,7 +447,8 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
 
     modeEl.addEventListener('change', function () { updateModeRows(); scheduleEstimate(); });
     fmtEl.addEventListener('change', function () { updateModeRows(); scheduleEstimate(); });
-    qualEl.addEventListener('input', function () { qualVal.textContent = qualEl.value + ' %'; refreshHint(); scheduleEstimate(); });
+    qualEl.addEventListener('input', function () { qualVal.textContent = qualEl.value + ' %'; targetEl.value = ''; refreshHint(); scheduleEstimate(); });
+    targetEl.addEventListener('input', function () { refreshHint(); scheduleEstimate(); });
     wEl.addEventListener('input', function () { refreshHint(); scheduleEstimate(); });
     hEl.addEventListener('input', function () { refreshHint(); scheduleEstimate(); });
 
@@ -438,6 +478,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       wEl.value = '';
       hEl.value = '';
       hintEl.textContent = '';
+      targetEl.value = '';
       if (estTimer) { clearTimeout(estTimer); estTimer = null; }
       estCache = null;
       updateModeRows();
@@ -451,6 +492,19 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       if (!cur) { return; }
       err(null);
       var p = curParams();
+      var tb = targetBytes();
+      if (tb > 0) {
+        findQualityBlob(tb).then(function (r) {
+          if (r.blob && isFinite(r.q)) {
+            qualEl.value = String(Math.max(1, Math.round(r.q * 100)));
+            qualVal.textContent = qualEl.value + ' %';
+            estCache = { key: curParams().key, blob: r.blob };
+            refreshHint();
+          }
+          finish(r.blob);
+        });
+        return;
+      }
       function finish(blob) {
         if (!blob) { err('Konvertierung fehlgeschlagen.'); return; }
         var realMime = blob.type || p.mime;

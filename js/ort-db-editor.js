@@ -2,6 +2,15 @@
    Reine Funktionen oben (testbar), DOM-Teil unten im document-Guard.
    Änderungen werden nur lokal gespeichert (localStorage 'ortDbEditorEdits' = {added, removed})
    und per Export als fertige js/ort-db.js / ort-db.sql / CSV heruntergeladen. */
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.NotfallI18n && w.NotfallI18n.t) { s = w.NotfallI18n.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+
 
 function ortNorm(s) {
   return String(s == null ? '' : s)
@@ -40,14 +49,14 @@ function serializeOrtDb(entries) {
 }
 function ortDbValidate(name, lat, lon, cc) {
   name = String(name || '').trim();
-  if (!name) { return 'Name fehlt.'; }
-  if (name.length > 120) { return 'Name zu lang (max 120 Zeichen).'; }
-  if (/[|\r\n\t]/.test(name)) { return 'Name darf «|» und Zeilenumbrüche nicht enthalten.'; }
+  if (!name) { return tx('oejNoName'); }
+  if (name.length > 120) { return tx('oejNameLong'); }
+  if (/[|\r\n\t]/.test(name)) { return tx('oejNoPipe'); }
   lat = parseFloat(lat); lon = parseFloat(lon);
-  if (!isFinite(lat) || Math.abs(lat) > 90) { return 'Lat ungültig (±90, Dezimal mit Punkt).'; }
-  if (!isFinite(lon) || Math.abs(lon) > 180) { return 'Lon ungültig (±180, Dezimal mit Punkt).'; }
+  if (!isFinite(lat) || Math.abs(lat) > 90) { return tx('oejLat'); }
+  if (!isFinite(lon) || Math.abs(lon) > 180) { return tx('oejLon'); }
   cc = String(cc || '').toUpperCase();
-  if (!/^[A-Z]{2}$/.test(cc)) { return 'Ländercode: genau 2 Grossbuchstaben (z. B. CH, ES).'; }
+  if (!/^[A-Z]{2}$/.test(cc)) { return tx('oejCc'); }
   return null;
 }
 function addOrtEntry(entries, name, lat, lon, cc) {
@@ -170,7 +179,7 @@ if (typeof document !== 'undefined') {
 
     function renderStats() {
       var eff = current();
-      $('stats').textContent = 'Basis: ' + base.length + ' Einträge · +' + edits.added.length + ' hinzugefügt · −' + edits.removed.length + ' entfernt = ' + eff.length + ' effektiv';
+      $('stats').textContent = tx('oejStats', { base: base.length, add: edits.added.length, rem: edits.removed.length, eff: eff.length });
     }
 
     var editsVersion = 0;
@@ -209,7 +218,7 @@ if (typeof document !== 'undefined') {
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'del';
-          b.title = 'Eintrag entfernen (lokal)';
+          b.title = tx('oejDel');
           b.textContent = '🗑';
           b.addEventListener('click', function () {
             var k = ortKeyOf(e);
@@ -224,8 +233,8 @@ if (typeof document !== 'undefined') {
         })(list[i]);
       }
       $('more').textContent = list.length > shown
-        ? 'Zeige ' + shown + ' von ' + list.length + ' Treffern – Suche eingrenzen für mehr.'
-        : (list.length + ' Treffer' + (q ? ' für «' + q + '»' : ''));
+        ? tx('oejMore', { a: shown, b: list.length })
+        : (tx('oejHitsA', { n: list.length }) + (q ? tx('oejHitsB', { q: q }) : ''));
     }
 
     function download(name, text, type) {
@@ -271,7 +280,7 @@ if (typeof document !== 'undefined') {
       var rd = new FileReader();
       rd.onload = function () {
         var imported = parseOrtDbImport(String(rd.result || ''));
-        if (!imported.length) { $('impMsg').textContent = 'Import: keine Einträge erkannt (erwartet: js/ort-db.js, ort-db.sql oder Name|lat|lon|CC).'; return; }
+        if (!imported.length) { $('impMsg').textContent = tx('oejImpNone'); return; }
         imported.forEach(function (e) {
           var k = ortKeyOf(e);
           edits.removed = edits.removed.filter(function (x) { return x !== k; });
@@ -279,12 +288,13 @@ if (typeof document !== 'undefined') {
           edits.added.push(e);
         });
         saveEdits(); renderStats(); renderTable();
-        $('impMsg').textContent = 'Import: ' + imported.length + ' Einträge übernommen (lokal gespeichert, noch nicht exportiert).';
+        $('impMsg').textContent = tx('oejImpOk', { n: imported.length });
         ev.target.value = '';
       };
       rd.readAsText(f);
     });
 
+    document.addEventListener('spracheGeaendert', function () { try { renderStats(); renderTable(); } catch (e) {} });
     renderStats();
     renderTable();
   })();

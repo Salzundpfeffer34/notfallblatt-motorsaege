@@ -1,22 +1,31 @@
 // reitplatz.js – Reitplatz & Blende (reitplatz.html). Foto img/reiterin-dressurplatz-4k.jpg + Blenden-Regler.
 // Tiefenmodell: 3 Ebenen (Vordergrund scharf / Mitte Bande+Versammlung / Ferne Bäume+Himmel),
 // jede mit eigenem Unschärfekreis aus der Optik-Physik (bokeh.js-Globals). Alles lokal.
-var R_MAX_AP = 16;          // Blenden-Regler geht bis f/16
+var R_MAX_AP = 16;
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.NotfallI18n && w.NotfallI18n.t) { s = w.NotfallI18n.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+          // Blenden-Regler geht bis f/16
 var R_PHOTO_W = 3840;       // Breite des Fotos img/reiterin-dressurplatz-4k.jpg in px
 var R_PHOTOS = [
-  { full: 'img/reiterin-dressurplatz-4k.jpg',   thumb: 'img/reiterin-dressurplatz.jpg',   label: 'Reiterin · Porträt' },
-  { full: 'img/reiterin-dressurplatz-2-4k.jpg', thumb: 'img/reiterin-dressurplatz-2.jpg', label: 'Dressur · sonniger Platz' },
-  { full: 'img/demo-1-wettkampf-4k.jpg',        thumb: 'img/demo-1-wettkampf.jpg',        label: 'Demo · Wettkampf' },
-  { full: 'img/demo-2-hufschmied-4k.jpg',       thumb: 'img/demo-2-hufschmied.jpg',       label: 'Demo · Hufschmiede' },
-  { full: 'img/demo-3-hund-wiese-4k.jpg',       thumb: 'img/demo-3-hund-wiese.jpg',       label: 'Demo · Hund auf Wiese' },
-  { full: 'img/demo-4-motorrad-wald-4k.jpg',    thumb: 'img/demo-4-motorrad-wald.jpg',    label: 'Demo · Motorrad am Wald' },
-  { full: 'img/demo-5-stall-4k.jpg',            thumb: 'img/demo-5-stall.jpg',            label: 'Demo · Porträt im Stall' }
+  { full: 'img/reiterin-dressurplatz-4k.jpg',   thumb: 'img/reiterin-dressurplatz.jpg',   labelKey: 'rpjP1' },
+  { full: 'img/reiterin-dressurplatz-2-4k.jpg', thumb: 'img/reiterin-dressurplatz-2.jpg', labelKey: 'rpjP3' },
+  { full: 'img/demo-1-wettkampf-4k.jpg',        thumb: 'img/demo-1-wettkampf.jpg',        labelKey: 'rpjP4' },
+  { full: 'img/demo-2-hufschmied-4k.jpg',       thumb: 'img/demo-2-hufschmied.jpg',       labelKey: 'rpjP5' },
+  { full: 'img/demo-3-hund-wiese-4k.jpg',       thumb: 'img/demo-3-hund-wiese.jpg',       labelKey: 'rpjP6' },
+  { full: 'img/demo-4-motorrad-wald-4k.jpg',    thumb: 'img/demo-4-motorrad-wald.jpg',    labelKey: 'rpjP7' },
+  { full: 'img/demo-5-stall-4k.jpg',            thumb: 'img/demo-5-stall.jpg',            labelKey: 'rpjP2' }
 ];
 // Tiefen-Ebenen: d = Faktor auf den Motiv-Abstand s; Blur = Unschärfekreis/2 in CSS-px (skaliert auf Darstellungsbreite)
 var R_LAYERS = [
-  { cls: 'l-far', d: 8,   label: 'Bäume/Himmel' },
-  { cls: 'l-mid', d: 2.2, label: 'Bande + Versammlung' },
-  { cls: 'l-fg',  d: 1.0, label: 'Reiterin + Pferd' }
+  { cls: 'l-far', d: 8,   labelKey: 'rpjLayer' },
+  { cls: 'l-mid', d: 2.2, labelKey: 'rpjLayer2' },
+  { cls: 'l-fg',  d: 1.0, labelKey: 'rpjLayer3' }
 ];
 var R_CHIPS = [
   { id: 'l2014', mm: 20 },
@@ -33,6 +42,7 @@ function airyMm(n) { return 2.44 * 0.00055 * n; }
 function effBlurMm(uMm, sMm, f, n) { var b = blurMm(uMm, sMm, f, n); var d = airyMm(n); return Math.sqrt(b * b + d * d); }
 
 if (typeof document !== 'undefined' && document.getElementById('chips')) {
+  document.addEventListener('spracheGeaendert', function () { try { buildControls(); render(); } catch (e) {} });
   var $ = function (id) { return document.getElementById(id); };
   var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.4, s: 3, photo: 0 };
 
@@ -50,7 +60,7 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
     return '<div class="photo">'
       + '<img class="ph l-far" src="' + src + '" alt="" aria-hidden="true">'
       + '<img class="ph l-mid" src="' + src + '" alt="" aria-hidden="true">'
-      + '<img class="ph l-fg" src="' + src + '" alt="Reiterin mit Samt-Showhelm, Reithose und Reitstiefeln am Pferd – im Hintergrund Dressurplatz mit Bande und zweiter Reiterin in der Versammlung">'
+      + '<img class="ph l-fg" src="' + src + '" alt="' + tx('rpjAlt') + '">'
       + '</div>';
   }
 
@@ -63,9 +73,9 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
     var df = dofFarMm(st.s * 1000, st.lens.f, st.n, c) / 1000;
     var x1 = x(dn), x2 = x(isFinite(df) ? df : hi);
     var h = '<div class="dofbar">';
-    h += '<div class="zone" style="left:' + x1.toFixed(1) + '%;width:' + Math.max(1, x2 - x1).toFixed(1) + '%"><span>scharf</span></div>';
-    h += '<div class="mark" style="left:' + x(st.s).toFixed(1) + '%"></div><div class="mlab" style="left:' + x(st.s).toFixed(1) + '%">Motiv ' + escHtml(fmtM(st.s * 1000)) + '</div>';
-    h += '<div class="mark hmark" style="left:' + x(Hm).toFixed(1) + '%"></div><div class="mlab" style="left:' + x(Hm).toFixed(1) + '%">Hyperfokus ' + escHtml(fmtM(Hm * 1000)) + '</div>';
+    h += '<div class="zone" style="left:' + x1.toFixed(1) + '%;width:' + Math.max(1, x2 - x1).toFixed(1) + '%"><span>' + tx('rpjSharp') + '</span></div>';
+    h += '<div class="mark" style="left:' + x(st.s).toFixed(1) + '%"></div><div class="mlab" style="left:' + x(st.s).toFixed(1) + '%">' + tx('rpjMotiv') + escHtml(fmtM(st.s * 1000)) + '</div>';
+    h += '<div class="mark hmark" style="left:' + x(Hm).toFixed(1) + '%"></div><div class="mlab" style="left:' + x(Hm).toFixed(1) + '%">' + tx('rpjHyper') + escHtml(fmtM(Hm * 1000)) + '</div>';
     h += '</div>';
     return h;
   }
@@ -76,19 +86,19 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
     var dn = dofNearMm(st.s * 1000, st.lens.f, st.n, c) / 1000;
     var df = dofFarMm(st.s * 1000, st.lens.f, st.n, c) / 1000;
     var parts = R_LAYERS.map(function (L) {
-      return L.label + ' (' + fmtM(L.d * st.s * 1000) + '): Blur ' + layerBlurPhotoPx(L).toFixed(1) + ' px';
+      return tx('rpjLayerInfo', { label: tx(L.labelKey), dist: fmtM(L.d * st.s * 1000), px: layerBlurPhotoPx(L).toFixed(1) });
     });
-    return st.lens.name + ' · ' + st.sensor.name + ' (CoC ' + c.toFixed(3).replace('.', ',') + ' mm) → Hyperfokus ' + fmtM(Hm * 1000)
-      + ' · scharf ' + fmtM(dn * 1000) + ' – ' + fmtM(df * 1000)
-      + ' · Bildwinkel ca. ' + aovDeg().toFixed(0) + '° · Ausschnitt: zeigt ' + Math.round(100 / zoomF()) + ' % der Bildbreite'
-      + ' · Beugung (Airy, 550 nm) Ø ' + (airyMm(st.n) * 1000).toFixed(1).replace('.', ',') + ' µm'
-      + ' · Ebenen: ' + parts.join(' | ');
+    return tx('rpjInfo', {
+      lens: st.lens.name, sensor: st.sensor.name, coc: c.toFixed(3).replace('.', ','), hf: fmtM(Hm * 1000),
+      a: fmtM(dn * 1000), b: fmtM(df * 1000), aov: aovDeg().toFixed(0), pct: Math.round(100 / zoomF()),
+      airy: (airyMm(st.n) * 1000).toFixed(1).replace('.', ','), parts: parts.join(' | ')
+    });
   }
 
   function render() {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
-    $('lensInfo').textContent = (st.lens.note ? st.lens.note + ' · ' : '') + st.lens.f + ' mm · Lichtstärke bis f/' + st.lens.n + ' · Bildwinkel ca. ' + aovDeg().toFixed(0) + '°';
+    $('lensInfo').textContent = (st.lens.note ? st.lens.note + ' · ' : '') + st.lens.f + ' mm ' + tx('rpjLight') + st.lens.n + tx('rpjAov') + aovDeg().toFixed(0) + '°';
     $('scene').innerHTML = photoHtml();
     var ph = $('scene').querySelector('.photo');
     if (ph) {
@@ -125,7 +135,7 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
   function buildControls() {
     var ph = '';
     R_PHOTOS.forEach(function (p, i) {
-      ph += '<button type="button" class="pchip" data-i="' + i + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '" title="' + escHtml(p.label) + '"><img src="' + p.thumb + '" alt="' + escHtml(p.label) + '"></button>';
+      ph += '<button type="button" class="pchip" data-i="' + i + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '" title="' + escHtml(tx(p.labelKey)) + '"><img src="' + p.thumb + '" alt="' + escHtml(tx(p.labelKey)) + '"></button>';
     });
     $('pchips').innerHTML = ph;
     Array.prototype.forEach.call($('pchips').children, function (btn) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-i18n-title="bkTitel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="css/bokeh.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/i18n.js" defer></script>
 <script src="js/navi.js" defer></script>
 </head>
 <body>
@@ -43,6 +45,16 @@
         </ul>
       </details></li>
     </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
     <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
       <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
       <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
@@ -54,39 +66,39 @@
 <div class="wrap">
 <header class="top">
   <div>
-    <h1>🎯 Schärfentiefe &amp; Bokeh</h1>
-    <p class="sub">Wie Blende, Abstand, Brennweite und Sensor das Bild scharf/unscharf machen – interaktiv mit Linsen-Datenbank. Alles lokal im Browser, auch offline.</p>
-    <p class="hint">Beispiel-Szene: <a href="reitplatz.html">🐴 Reitplatz &amp; Blende</a> – Dressurplatz mit beweglichem Blenden-Regler f/1.4–f/16 und Objektiv-Wahl 20–85 mm.</p>
+    <h1 data-i18n="bkH1">🎯 Schärfentiefe &amp; Bokeh</h1>
+    <p class="sub" data-i18n="bkSub">Wie Blende, Abstand, Brennweite und Sensor das Bild scharf/unscharf machen – interaktiv mit Linsen-Datenbank. Alles lokal im Browser, auch offline.</p>
+    <p class="hint"><span data-i18n="bkHintA">Beispiel-Szene:</span> <a href="reitplatz.html">🐴 <span data-navi="naviReitplatz">Reitplatz &amp; Blende</span></a><span data-i18n="bkHintB"> – Dressurplatz mit beweglichem Blenden-Regler f/1.4–f/16 und Objektiv-Wahl 20–85 mm.</span></p>
   </div>
-  <a class="back" href="index.html">⌂ Übersicht</a>
+  <a class="back" href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a>
 </header>
 
 <div class="card">
-  <h2>Objektiv &amp; Sensor</h2>
+  <h2 data-i18n="bkH2a">Objektiv &amp; Sensor</h2>
   <div class="row">
-    <div class="field"><label for="lens">Objektiv (aus Datenbank)</label><select id="lens"></select></div>
-    <div class="field"><label for="sensor">Sensor / Format</label><select id="sensor"></select></div>
+    <div class="field"><label for="lens" data-i18n="bkLens">Objektiv (aus Datenbank)</label><select id="lens"></select></div>
+    <div class="field"><label for="sensor" data-i18n="lblSensor">Sensor / Format</label><select id="sensor"></select></div>
   </div>
   <p id="lensInfo" class="hint"></p>
 </div>
 
 <div class="card">
-  <h2>Blende &amp; Abstand</h2>
+  <h2 data-i18n="lblApDist">Blende &amp; Abstand</h2>
   <div class="ctl">
-    <label for="ap">Blende</label>
-    <input type="range" id="ap" min="0" max="13" step="1" value="0" aria-label="Blende">
+    <label for="ap" data-i18n="lblAp">Blende</label>
+    <input type="range" id="ap" min="0" max="13" step="1" value="0" aria-label="Blende" data-i18n-aria="lblAp">
     <output id="apOut">f/1.8</output>
   </div>
   <div class="ctl">
-    <label for="dist">Motiv-Abstand</label>
-    <input type="range" id="dist" min="0" max="1000" step="1" value="500" aria-label="Motiv-Abstand in Metern (logarithmisch)">
+    <label for="dist" data-i18n="lblDist">Motiv-Abstand</label>
+    <input type="range" id="dist" min="0" max="1000" step="1" value="500" aria-label="Motiv-Abstand in Metern (logarithmisch)" data-i18n-aria="lblDistM">
     <output id="distOut">2 m</output>
   </div>
-  <p class="hint">Kleine Blendenzahl (große Öffnung, z. B. f/1.8) = wenig Schärfentiefe, große weiche Bokeh-Kreise. Enger Abstand = weniger Schärfentiefe. Langes Tele = größere Bokeh-Kreise. Größerer Sensor = bei gleicher Blende etwas mehr Schärfentiefe (kleinerer Zerstreuungskreis relativ zum Bild).</p>
+  <p class="hint" data-i18n="bkHint">Kleine Blendenzahl (große Öffnung, z. B. f/1.8) = wenig Schärfentiefe, große weiche Bokeh-Kreise. Enger Abstand = weniger Schärfentiefe. Langes Tele = größere Bokeh-Kreise. Größerer Sensor = bei gleicher Blende etwas mehr Schärfentiefe (kleinerer Zerstreuungskreis relativ zum Bild).</p>
 </div>
 
 <div class="card">
-  <h2>Grafik</h2>
+  <h2 data-i18n="bkH2c">Grafik</h2>
   <div id="scene"></div>
   <div id="dofbar"></div>
   <p id="dofOut" class="hint"></p>

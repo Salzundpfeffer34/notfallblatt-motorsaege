@@ -418,7 +418,7 @@ window.NOTFALL_TEXTE.it = {
   fkLinkSm: "\u2600\ufe0f Sole & Luna per fotografi",
   fkSubC: "). Tutto in locale nel browser, anche offline \u2013 il file non lascia il dispositivo.",
   fkH2: "Carica una foto con trascina e rilascia",
-  fkDrop: "\ud83d\udcf7 Trascina la foto qui o clicca \u2013 JPEG, PNG, TIFF e RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2\u2026)",
+  fkDrop: "📷 Trascina la foto qui o clicca",
   fkLblQual: "Qualità (solo JPEG/WebP, dimensione file in tempo reale nell’avviso):",
   fkLblTargetKB: "Dimensione file di destinazione in KB (vuoto = off; qualità calcolata, solo JPEG/WebP)",
   fkPhTargetKB: "es. 100",

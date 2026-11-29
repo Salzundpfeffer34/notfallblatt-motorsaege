@@ -418,7 +418,7 @@ window.NOTFALL_TEXTE.fr = {
   fkLinkSm: "\u2600\ufe0f Soleil & Lune pour photographes",
   fkSubC: "). Tout en local dans le navigateur, m\u00eame hors ligne \u2013 le fichier ne quitte pas l\u2019appareil.",
   fkH2: "Charger une photo par glisser-d\u00e9poser",
-  fkDrop: "\ud83d\udcf7 Glisse la photo ici ou clique \u2013 JPEG, PNG, TIFF et RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2\u2026)",
+  fkDrop: "📷 Glisse la photo ici ou clique",
   fkLblQual: "Qualité (JPEG/WebP uniquement, taille du fichier en direct dans l’info) :",
   fkLblTargetKB: "Taille de fichier cible en Ko (vide = désactivé ; qualité calculée, JPEG/WebP uniquement)",
   fkPhTargetKB: "p. ex. 100",

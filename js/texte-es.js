@@ -418,7 +418,7 @@ window.NOTFALL_TEXTE.es = {
   fkLinkSm: "\u2600\ufe0f Sol & Luna para fot\u00f3grafos",
   fkSubC: "). Todo local en el navegador, tambi\u00e9n sin conexi\u00f3n \u2013 el archivo no sale del dispositivo.",
   fkH2: "Cargar una foto arrastrando y soltando",
-  fkDrop: "\ud83d\udcf7 Suelta la foto aqu\u00ed o haz clic \u2013 JPEG, PNG, TIFF y RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2\u2026)",
+  fkDrop: "📷 Suelta la foto aquí o haz clic",
   fkLblQual: "Calidad (solo JPEG/WebP, tamaño de archivo en vivo en la nota):",
   fkLblTargetKB: "Tamaño de archivo de destino en KB (vacío = off; calidad calculada, solo JPEG/WebP)",
   fkPhTargetKB: "p. ej. 100",

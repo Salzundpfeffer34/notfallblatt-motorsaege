@@ -417,7 +417,7 @@ window.NOTFALL_TEXTE.de = {
   fkLinkSm: "\u2600\ufe0f Sonne & Mond f\u00fcr Fotografen",
   fkSubC: "). Alles lokal im Browser, auch offline \u2013 die Datei verl\u00e4sst das Ger\u00e4t nicht.",
   fkH2: "Foto per Drag & Drop laden",
-  fkDrop: "\ud83d\udcf7 Foto hierher ziehen oder klicken \u2013 JPEG, PNG, TIFF und RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2 \u2026)",
+  fkDrop: "📷 Foto hierher ziehen oder klicken",
   fkLblQual: "Qualität (nur JPEG/WebP, Dateigrösse live im Hinweis):",
   fkLblTargetKB: "Zielfilegrösse in KB (leer = aus; Qualität wird errechnet, nur JPEG/WebP)",
   fkPhTargetKB: "z. B. 100",

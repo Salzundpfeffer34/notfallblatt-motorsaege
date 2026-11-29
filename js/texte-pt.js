@@ -417,7 +417,7 @@ window.NOTFALL_TEXTE.pt = {
   fkLinkSm: "\u2600\ufe0f Sol & Lua para fot\u00f3grafos",
   fkSubC: "). Tudo local no navegador, mesmo offline \u2013 o ficheiro n\u00e3o sai do dispositivo.",
   fkH2: "Carregar foto arrastando e soltando",
-  fkDrop: "\ud83d\udcf7 Largue a foto aqui ou clique \u2013 JPEG, PNG, TIFF e RAW (Sony ARW, Canon CR2/CR3, Nikon NEF, Panasonic RW2\u2026)",
+  fkDrop: "📷 Largue a foto aqui ou clique",
   fkLblQual: "Qualidade (apenas JPEG/WebP, tamanho do ficheiro em direto na nota):",
   fkLblTargetKB: "Tamanho do ficheiro de destino em KB (vazio = off; qualidade calculada, só JPEG/WebP)",
   fkPhTargetKB: "p. ex. 100",

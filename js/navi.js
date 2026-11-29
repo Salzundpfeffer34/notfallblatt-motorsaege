@@ -16,7 +16,8 @@
       { href: 'sonne-mond.html', key: 'naviSonneMond', desc: 'hubC4d', icon: 'img/sonne-mond.svg' },
       { href: 'foto-konv.html', key: 'naviFotoKonv', desc: 'naviFotoKonvD', icon: '📷' },
       { href: 'bokeh.html', key: 'naviBokeh', desc: 'hubC5d', icon: '🎯' },
-      { href: 'reitplatz.html', key: 'naviReitplatz', desc: 'naviReitplatzD', icon: 'img/reithelm-icon.webp' }
+      { href: 'reitplatz.html', key: 'naviReitplatz', desc: 'naviReitplatzD', icon: 'img/reithelm-icon.webp' },
+      { href: 'foto-theorie.html', key: 'naviFotoTheorie', desc: 'naviFotoTheorieD', icon: '\ud83d\udcd6' }
     ]},
     { key: 'hubGrpSonst', items: [
       { href: 'ort-db-editor.html', key: 'naviOrtDb', desc: 'hubC6d', icon: '🗄️' },
@@ -37,6 +38,8 @@
     naviFotoKonv: 'Foto konvertieren',
     naviBokeh: 'Bokeh',
     naviReitplatz: 'Reitplatz',
+    naviFotoTheorie: 'Foto-Theorie',
+    naviFotoTheorieD: 'Belichtungsdreieck: Blende, Verschlusszeit & ISO',
     naviOrtDb: 'Ort-DB',
     naviDatenschutz: 'Datenschutz',
     naviNotfallblattD: 'Arbeitsauftrag & Notfallkarte – drucken / PDF',

@@ -120,3 +120,44 @@
   .ft-hero { box-shadow: none; }
   .ft-links .btn { border: 1px solid var(--linie); }
 }
+
+/* Interaktive Iris-Blende (details#ft-iris, SVG + Werte aus js/foto-theorie.js) */
+.ft-iris { background: #fff; border: 1px solid var(--linie); border-radius: 10px; margin-bottom: 20px; }
+.ft-iris > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; font-size: 0.95em; user-select: none; }
+.ft-iris > summary::-webkit-details-marker { display: none; }
+.ft-iris > summary::before { content: "▸ "; color: var(--rot); }
+.ft-iris[open] > summary::before { content: "▾ "; }
+.ft-iris-body { display: flex; flex-wrap: wrap; gap: 18px; padding: 2px 18px 18px; align-items: flex-start; }
+.ft-iris-svg { flex: 0 1 260px; min-width: 220px; }
+.ft-iris-svg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--linie);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #fffbe8 0%, #f1efe8 75%);
+}
+.ft-iris-ring { fill: none; stroke: #1c1c1c; stroke-width: 3; }
+.ft-iris-lamelle { fill: #3a3f44; stroke: #14171a; stroke-width: 1; }
+.ft-iris-side { flex: 1 1 280px; min-width: 240px; }
+.ft-iris-ctl { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ft-iris-ctl label { font-size: 0.8125em; font-weight: 600; }
+.ft-iris-ctl input[type="range"] { flex: 1; accent-color: var(--rot); }
+.ft-iris-ctl output { font-weight: 700; min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.ft-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.ft-chips button {
+  border: 1px solid var(--linie);
+  background: var(--grau);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75em;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ft-chips button:hover { border-color: var(--rot); }
+.ft-chips button.aktiv { background: var(--rot); border-color: var(--rot-dunkel); color: #fff; }
+.ft-iris-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 10px; margin: 0 0 10px; }
+.ft-iris-werte > div { border: 1px solid var(--linie); border-radius: 6px; padding: 6px 10px; background: #fbfbf9; }
+.ft-iris-werte dt { margin: 0; font-size: 0.68em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--grau-dunkel); }
+.ft-iris-werte dd { margin: 2px 0 0; font-size: 0.85em; font-variant-numeric: tabular-nums; }

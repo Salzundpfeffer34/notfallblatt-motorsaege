@@ -162,3 +162,39 @@
 .ft-iris-werte > div { border: 1px solid var(--linie); border-radius: 6px; padding: 6px 10px; background: #fbfbf9; }
 .ft-iris-werte dt { margin: 0; font-size: 0.68em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--grau-dunkel); }
 .ft-iris-werte dd { margin: 2px 0 0; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+
+/* Hover-/Focus-Tooltips (z. B. Airy-Scheibe) – reines CSS, ohne JS (CSP script-src 'self') */
+.ft-tip { position: relative; border-bottom: 1px dotted var(--rot); cursor: help; }
+.ft-tip-box {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 7px);
+  width: max-content;
+  max-width: 300px;
+  background: #1c1c1c;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 0.78em;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 7px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  z-index: 60;
+}
+.ft-tip-box::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 18px;
+  border: 6px solid transparent;
+  border-top-color: #1c1c1c;
+}
+.ft-tip:hover .ft-tip-box,
+.ft-tip:focus .ft-tip-box,
+.ft-tip:focus-within .ft-tip-box { opacity: 1; visibility: visible; }

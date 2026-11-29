@@ -17,6 +17,7 @@
 <script src="js/texte-de.js" defer></script>
 <script src="js/i18n.js" defer></script>
 <script src="js/navi.js" defer></script>
+<script src="js/foto-theorie.js" defer></script>
 </head>
 <body>
 <navi navi>
@@ -89,7 +90,7 @@
          <strong>Grosse f-Zahl</strong> (z. B. <span class="ft-mono">f/16</span>) = kleine Öffnung = <strong>wenig Licht</strong>.</p>
       <p>Nebeneffekt: die <strong>Schärfentiefe</strong>. Weit offen (f/1.8) ist nur eine schmale Ebene scharf – der Hintergrund wird weich (Bokeh).
          Stark abgeblendet (f/11–f/16) ist (fast) alles scharf.</p>
-      <p class="ft-tipp">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv.</p>
+      <p class="ft-tipp">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv. <a href="#ft-iris">Interaktiv ansehen: 9 Lamellen von f/1,2 bis f/22</a></p>
     </article>
     <article class="ft-card ft-pillar">
       <p class="ft-big">⏱️</p>
@@ -107,6 +108,30 @@
       <p class="ft-tipp">Merksatz: <strong>ISO so niedrig wie möglich, so hoch wie nötig.</strong></p>
     </article>
   </section>
+
+  <details class="ft-iris" id="ft-iris">
+    <summary>🌀 Blende interaktiv: 9 Lamellen von f/1,2 bis f/22 – Öffnungsfläche mit π berechnen</summary>
+    <div class="ft-iris-body">
+      <div class="ft-iris-svg">
+        <svg id="ftIrisSvg" viewBox="-100 -100 200 200" role="img" aria-label="Irisblende mit 9 Lamellen; die Öffnung wird mit steigender Blendenzahl kleiner"></svg>
+      </div>
+      <div class="ft-iris-side">
+        <div class="ft-iris-ctl">
+          <label for="ftBlende">Blende</label>
+          <input type="range" id="ftBlende" min="0" max="1000" value="291" aria-label="Blende von f/1,2 bis f/22">
+          <output id="ftNOut" aria-live="polite">f/2,8</output>
+        </div>
+        <div class="ft-chips" id="ftChips" role="group" aria-label="Blendenstufen"></div>
+        <dl class="ft-iris-werte">
+          <div><dt>Durchmesser d = f/N</dt><dd id="ftD">–</dd></div>
+          <div><dt>Radius r = d/2</dt><dd id="ftR">–</dd></div>
+          <div><dt>Fläche A = π·r²</dt><dd id="ftA">–</dd></div>
+          <div><dt>Licht (proportional zu A)</dt><dd id="ftL">–</dd></div>
+        </dl>
+        <p class="ft-hinweis">Berechnung mit π ≈ 3,14159265: A = π · r² = π · (d/2)², gerechnet mit der Beispiel-Brennweite 50 mm. Eine volle Blendenstufe = doppeltes Licht, die Blendenzahl N ändert sich dabei um √2 ≈ 1,414.</p>
+      </div>
+    </div>
+  </details>
 
   <section class="ft-card">
     <h2>Übersicht: die drei Stellschrauben im Vergleich</h2>

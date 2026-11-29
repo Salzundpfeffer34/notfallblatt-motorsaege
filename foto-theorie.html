@@ -90,7 +90,7 @@
          <strong>Grosse f-Zahl</strong> (z. B. <span class="ft-mono">f/16</span>) = kleine Öffnung = <strong>wenig Licht</strong>.</p>
       <p>Nebeneffekt: die <strong>Schärfentiefe</strong>. Weit offen (f/1.8) ist nur eine schmale Ebene scharf – der Hintergrund wird weich (Bokeh).
          Stark abgeblendet (f/11–f/16) ist (fast) alles scharf.</p>
-      <p class="ft-tipp">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv. <a href="#ft-iris">Interaktiv ansehen: 9 Lamellen von f/1,2 bis f/22</a></p>
+      <p class="ft-tipp">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv. <a href="#ft-iris">Interaktiv ansehen: 9 Lamellen von f/1,2 bis f/22</a> Ab ca. f/16 droht <a href="#ft-beugung">Beugungsunschärfe</a>.</p>
     </article>
     <article class="ft-card ft-pillar">
       <p class="ft-big">⏱️</p>
@@ -143,9 +143,35 @@
         <tr><td>Lichtmenge</td><td>kleine Zahl = viel Licht</td><td>lange Zeit = viel Licht</td><td>hoher Wert = viel Licht (bzw. wenig nötig)</td></tr>
         <tr><td>Bildwirkung</td><td>Schärfentiefe (Bokeh ↔ alles scharf)</td><td>Bewegung (eingefroren ↔ verwischt)</td><td>Rauschen / Körnung</td></tr>
         <tr><td>Typische Werte</td><td>f/1.4 – f/22</td><td>1/8000 s – 30 s (Bulb)</td><td>ISO 50 – ISO 102400+</td></tr>
-        <tr><td>Achtung</td><td>Beugungsunschärfe ab ca. f/16–f/22</td><td>lange Zeiten ohne Stativ = unscharf</td><td>hoher ISO = Bildrauschen</td></tr>
+        <tr><td>Achtung</td><td><a href="#ft-beugung">Beugungsunschärfe ab ca. f/16–f/22</a></td><td>lange Zeiten ohne Stativ = unscharf</td><td>hoher ISO = Bildrauschen</td></tr>
       </tbody>
     </table>
+  </section>
+
+  <section class="ft-card" id="ft-beugung">
+    <h2>⚠️ Beugungsunschärfe: f/16 oder f/22 ist NICHT automatisch das Schärfste</h2>
+    <p>Licht wird an der Blendenkante gebeugt (Diffraction): Ein Punkt wird nicht punktförmig abgebildet, sondern zur
+       <strong>Airy-Scheibe</strong> mit dem Durchmesser <span class="ft-mono">d = 2,44 · λ · N</span>
+       (λ ≈ 550 nm = grünes Licht, N = Blendenzahl). Je kleiner die Öffnung, desto grösser die Scheibe:</p>
+    <table class="ft-table">
+      <thead>
+        <tr><th>Blende</th><th>f/2,8</th><th>f/4</th><th>f/5,6</th><th>f/8</th><th>f/11</th><th>f/16</th><th>f/22</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Airy-Ø (λ = 550 nm)</td><td>3,8 µm</td><td>5,4 µm</td><td>7,5 µm</td><td>10,7 µm</td><td>14,8 µm</td><td>21,5 µm</td><td>29,5 µm</td></tr>
+      </tbody>
+    </table>
+    <ul class="ft-liste">
+      <li><strong>Sichtbar wird die Beugung, wenn die Airy-Scheibe grösser als ca. 2–3 Pixel ist.</strong>
+          Beispiel: 24 MP Vollformat ≈ 6 µm/Pixel → Beugung ab ca. f/11–f/16; APS-C ≈ 3,9 µm/Pixel → schon ab ca. f/8.
+          Faustregel: je kleiner die Pixel, desto früher wird das Bild weich.</li>
+      <li><strong>Sweet Spot:</strong> Die meisten Objektive zeichnen bei <strong>f/5,6 bis f/11</strong> am schärfsten –
+          dort halten sich Objektivfehler (bei Offenblende) und Beugung (beim Abblenden) die Waage.
+          Ab f/16–f/22 gewinnt die Beugung: das <em>ganze</em> Bild wird gleichmässig weicher, auch die Schärfeebene.</li>
+      <li><strong>Praxis:</strong> Für Landschaften reichen meist <span class="ft-mono">f/8–f/11</span> für „alles scharf“;
+          nur bei sehr kleinen Sensoren oder grossem Aufnahmeabstand weiter abblenden. Den Airy-Ø pro Blende rechnet
+          <a href="reitplatz.html">Reitplatz &amp; Blende</a> live mit (Unschärfekreis = Defokus ⊕ Beugung).</li>
+    </ul>
   </section>
 
   <section class="ft-card">

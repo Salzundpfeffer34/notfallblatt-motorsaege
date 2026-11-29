@@ -18,27 +18,29 @@
 
   function nFuerT(t) { return N_MIN * Math.pow(N_MAX / N_MIN, t); }
   function tFuerN(n) { return Math.log(n / N_MIN) / Math.log(N_MAX / N_MIN); }
-  function rFuerN(n) { return Math.max(R * 0.8 * (N_MIN / n), R_MIN); }
+  function rFuerN(n) { return Math.max(Math.min(R * (N_MIN / n), R), R_MIN); }
 
-  /* Eine Lamelle: Sehne im Abstand r vom Mittelpunkt plus aeusserer Kreisbogen (Kap).
-     9 solcher Kappen um je 40° versetzt lassen genau ein Neun-Eck (Inkreisradius r) offen. */
+  /* Eine Lamelle: Streifen = Kappe (Sehne im Abstand r vom Mittelpunkt) geschnitten mit einem
+     Winkelsektor um theta (Breite 2*beta mit beta knapp ueber 20°), aussen am Gehaeuse-Rand.
+     9 solcher Streifen um je 40° versetzt ueberlappen sich spiralförmig (jede deckt die
+     vorherige teilweise) und lassen genau ein Neun-Eck (Inkreisradius r) offen. */
   function bladePath(r, theta) {
-    var nx = Math.cos(theta), ny = Math.sin(theta);
-    var tx = -ny, ty = nx;
     var s = Math.sqrt(Math.max(R * R - r * r, 0));
-    var p1x = r * nx - s * tx, p1y = r * ny - s * ty;
-    var p2x = r * nx + s * tx, p2y = r * ny + s * ty;
+    if (s < 0.5) return '';
     var phi = Math.atan2(s, r);
-    var a2 = theta + phi;
+    var beta = Math.min(Math.PI / BLADES + 0.25, phi);
+    var cb = Math.cos(beta);
+    var u0 = theta - beta, u1 = theta + beta;
     var pts = [];
     var steps = 24;
-    for (var k = 1; k <= steps; k++) {
-      var a = a2 - (2 * phi * k) / steps;
+    for (var k = 0; k <= steps; k++) {
+      var a = u0 + (2 * beta * k) / steps;
       pts.push((R * Math.cos(a)).toFixed(2) + ' ' + (R * Math.sin(a)).toFixed(2));
     }
-    return 'M' + p1x.toFixed(2) + ' ' + p1y.toFixed(2) +
-           'L' + p2x.toFixed(2) + ' ' + p2y.toFixed(2) +
-           'L' + pts.join('L') + 'Z';
+    return 'M' + pts.join('L') +
+           'L' + ((r / cb) * Math.cos(u1)).toFixed(2) + ' ' + ((r / cb) * Math.sin(u1)).toFixed(2) +
+           'L' + ((r / cb) * Math.cos(u0)).toFixed(2) + ' ' + ((r / cb) * Math.sin(u0)).toFixed(2) +
+           'Z';
   }
 
   function init() {

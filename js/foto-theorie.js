@@ -18,7 +18,7 @@
 
   function nFuerT(t) { return N_MIN * Math.pow(N_MAX / N_MIN, t); }
   function tFuerN(n) { return Math.log(n / N_MIN) / Math.log(N_MAX / N_MIN); }
-  function rFuerN(n) { return Math.max(R * 0.8 * (N_MIN / n), R_MIN); }
+  function rFuerN(n) { return Math.max(Math.min(R * (N_MIN / n), R), R_MIN); }
 
   /* Eine Lamelle: Sehne im Abstand r vom Mittelpunkt plus aeusserer Kreisbogen (Kap).
      9 solcher Kappen um je 40° versetzt lassen genau ein Neun-Eck (Inkreisradius r) offen. */
@@ -26,6 +26,7 @@
     var nx = Math.cos(theta), ny = Math.sin(theta);
     var tx = -ny, ty = nx;
     var s = Math.sqrt(Math.max(R * R - r * r, 0));
+    if (s < 0.5) return '';
     var p1x = r * nx - s * tx, p1y = r * ny - s * ty;
     var p2x = r * nx + s * tx, p2y = r * ny + s * ty;
     var phi = Math.atan2(s, r);

@@ -1,6 +1,8 @@
-/* foto-theorie.html – interaktive Iris-Blende: 9 Lamellen, f/1.2 bis f/22,
-   Öffnungsfläche A = π·r². Extern wegen CSP (script-src 'self').
-   Baut das SVG in #ftIrisSvg und steuert Slider + Blendenstufen-Chips. */
+/* foto-theorie.html – interaktive Iris-Blende, mechanisch wie im echten Objektiv nachgebaut:
+   9 Lamellen, jede dreht sich um einen festen Pivot-Stift am Gehaeuse (R_PIN); ihre gerade
+   Kante bleibt dabei tangential zur Oeffnung (Inkreisradius r) – das Neun-Eck dreht sich beim
+   Schliessen leicht mit, wie bei einer echten Blende. Oeffnungsflaeche A = π·r².
+   Extern wegen CSP (script-src 'self'). */
 (function () {
   'use strict';
 
@@ -8,7 +10,10 @@
   var N_MIN = 1.2, N_MAX = 22;
   var F_MM = 50;          /* Beispiel-Brennweite für die mm-Angaben */
   var BLADES = 9;
-  var R = 88;             /* Aussenradius der Lamellen im viewBox (-100..100) */
+  var R = 88;             /* Aussenkreis der Lamellen im viewBox (-100..100) */
+  var R_PIN = 93;         /* Radius der festen Pivot-Stifte am Gehaeuse */
+  var E_PIN = 4;          /* Abstand Pivot-Stift -> gerade Lamellenkante */
+  var PHI0 = 0.35;        /* Winkel des ersten Stifts */
   var R_MIN = 5;          /* minimale sichtbare Öffnung */
   var SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -20,15 +25,24 @@
   function tFuerN(n) { return Math.log(n / N_MIN) / Math.log(N_MAX / N_MIN); }
   function rFuerN(n) { return Math.max(Math.min(R * (N_MIN / n), R), R_MIN); }
 
-  /* Eine Lamelle: Streifen = Kappe (Sehne im Abstand r vom Mittelpunkt) geschnitten mit einem
-     Winkelsektor um theta (Breite 2*beta mit beta knapp ueber 20°), aussen am Gehaeuse-Rand.
-     9 solcher Streifen um je 40° versetzt ueberlappen sich spiralförmig (jede deckt die
-     vorherige teilweise) und lassen genau ein Neun-Eck (Inkreisradius r) offen. */
-  function bladePath(r, theta) {
+  /* Drehwinkel der Lamelle um ihren Stift bei Oeffnungs-Inkreisradius r:
+     Stift liegt auf der Aussenseite der Kante im Abstand E_PIN, also R_PIN*cos(delta) = r + E_PIN. */
+  function delta(r) {
+    var c = (r + E_PIN) / R_PIN;
+    if (c > 1) c = 1;
+    if (c < -1) c = -1;
+    return Math.acos(c);
+  }
+
+  /* Eine Lamelle: Streifen = Kappe (Kante n·p = r) geschnitten mit einem Winkelsektor um die
+     Kanten-Normale theta = phi + delta(r); aussen am Aussenkreis R. 9 Streifen um je 40°
+     versetzt ueberlappen sich spiralförmig und lassen genau ein Neun-Eck (Inkreisradius r) offen. */
+  function bladePath(r, phi) {
     var s = Math.sqrt(Math.max(R * R - r * r, 0));
     if (s < 0.5) return '';
-    var phi = Math.atan2(s, r);
-    var beta = Math.min(Math.PI / BLADES + 0.25, phi);
+    var theta = phi + delta(r);
+    var phiEdge = Math.atan2(s, r);
+    var beta = Math.min(Math.PI / BLADES + 0.25, phiEdge);
     var cb = Math.cos(beta);
     var u0 = theta - beta, u1 = theta + beta;
     var pts = [];
@@ -48,8 +62,7 @@
     var slider = $('ftBlende');
     if (!svg || !slider) return;
 
-    /* Hintergrund-Kreis (Öffnung sichtbar, auch ohne CSS) – Presentation-Attribute
-       statt nur CSS-Klassen, damit das SVG auch bei gecachter/fehlender CSS korrekt rendert */
+    /* Presentation-Attribute statt nur CSS-Klassen: rendert auch bei gecachter/fehlender CSS korrekt */
     var bg = document.createElementNS(SVGNS, 'circle');
     bg.setAttribute('r', '95');
     bg.setAttribute('fill', '#fffbe8');
@@ -64,6 +77,16 @@
       svg.appendChild(p);
       blades.push(p);
     }
+    for (var j = 0; j < BLADES; j++) {
+      var phi = PHI0 + j * (2 * Math.PI / BLADES);
+      var pin = document.createElementNS(SVGNS, 'circle');
+      pin.setAttribute('cx', (R_PIN * Math.cos(phi)).toFixed(2));
+      pin.setAttribute('cy', (R_PIN * Math.sin(phi)).toFixed(2));
+      pin.setAttribute('r', '3.4');
+      pin.setAttribute('class', 'ft-iris-pin');
+      pin.setAttribute('fill', '#14171a');
+      svg.appendChild(pin);
+    }
     var ring = document.createElementNS(SVGNS, 'circle');
     ring.setAttribute('r', '96');
     ring.setAttribute('class', 'ft-iris-ring');
@@ -76,11 +99,17 @@
     var chipsBox = $('ftChips');
     var chipBtns = [];
 
-    function update(n) {
-      var r = rFuerN(n);
+    var shownR = null, rafId = null;
+    var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function renderBlades(r) {
       for (var i = 0; i < BLADES; i++) {
-        blades[i].setAttribute('d', bladePath(r, 0.35 + i * (2 * Math.PI / BLADES)));
+        blades[i].setAttribute('d', bladePath(r, PHI0 + i * (2 * Math.PI / BLADES)));
       }
+    }
+
+    function setN(n, animate) {
+      var r = rFuerN(n);
       if (nOut) nOut.textContent = fLabel(n);
       var dMm = F_MM / n;
       var rMm = dMm / 2;
@@ -94,6 +123,24 @@
         chipBtns[c].classList.toggle('aktiv', Math.abs(STOPS[c] - n) < 0.05);
       }
       slider.setAttribute('aria-valuetext', fLabel(n));
+      if (!animate || reduced || typeof requestAnimationFrame !== 'function') {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        shownR = r;
+        renderBlades(r);
+        return;
+      }
+      var from = (shownR === null ? r : shownR);
+      if (rafId) cancelAnimationFrame(rafId);
+      var t0 = null;
+      var step = function (ts) {
+        if (t0 === null) t0 = ts;
+        var k = Math.min((ts - t0) / 260, 1);
+        var e = 1 - Math.pow(1 - k, 3);
+        shownR = from + (r - from) * e;
+        renderBlades(shownR);
+        if (k < 1) { rafId = requestAnimationFrame(step); } else { rafId = null; }
+      };
+      rafId = requestAnimationFrame(step);
     }
 
     if (chipsBox) {
@@ -104,7 +151,7 @@
           b.textContent = fLabel(n);
           b.addEventListener('click', function () {
             slider.value = Math.round(tFuerN(n) * 1000);
-            update(n);
+            setN(n, true);
           });
           chipsBox.appendChild(b);
           chipBtns.push(b);
@@ -112,9 +159,8 @@
       }
     }
 
-    function onSlider() { update(nFuerT(slider.value / 1000)); }
-    slider.addEventListener('input', onSlider);
-    slider.addEventListener('change', onSlider);
+    slider.addEventListener('input', function () { setN(nFuerT(slider.value / 1000), false); });
+    slider.addEventListener('change', function () { setN(nFuerT(slider.value / 1000), true); });
 
     /* Klick auf a[href="#ft-iris"] oeffnet das Ausklapp-Menue */
     document.addEventListener('click', function (e) {
@@ -126,7 +172,7 @@
 
     var start = 2.8;
     slider.value = Math.round(tFuerN(start) * 1000);
-    update(start);
+    setN(start, false);
   }
 
   if (document.readyState === 'loading') {

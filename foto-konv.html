@@ -12,6 +12,7 @@
 <meta name="description" content="Foto per Drag & Drop lokal konvertieren (JPEG/PNG/WebP) und die Grösse proportional oder frei ändern – inkl. EXIF-GPS; RAW (Sony/Canon/Nikon/Panasonic/Fuji) via eingebettetem JPEG. Alles im Browser, auch offline.">
 <link rel="stylesheet" href="css/sonne-mond.css">
 <link rel="stylesheet" href="css/foto-konv.css">
+<link rel="stylesheet" href="css/fuss.css">
 <link rel="stylesheet" href="css/navi.css">
 <script src="js/texte-de.js" defer></script>
 <script src="js/i18n.js" defer></script>
@@ -148,15 +149,12 @@
     <li><strong><span data-i18n="fkStrongDs">Datenschutz:</span></strong><span data-i18n="fkLi6"> Konvertierung und Grössenänderung laufen komplett lokal im Browser – die Fotodatei wird nirgends hochgeladen.</span><span data-i18n="fkLi7"> Es gibt keinen Server-Aufruf auf dieser Seite.</span></li>
   </ul>
 </div>
-<footer>
-  <span><a href="sonne-mond.html" data-i18n="fkLinkSm">☀️ Sonne &amp; Mond für Fotografen</a></span>
-  <span><a href="koordinaten/index.html" data-i18n="fkLinkK2">Koordinaten-Konverter + Foto-Stapel → GPX</a></span>
-  <span><a href="gpx-reduce.html" data-navi="naviGpx">GPX-Reduktion für Garmin</a></span>
-  <span><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a></span>
-  <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a></span>
-  <span data-i18n="fkFoot">Reine lokale HTML-Seite – keine Übertragung, auch offline nutzbar.</span>
-  <span data-i18n="fkFootA">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-links"><span><a href="sonne-mond.html" data-i18n="fkLinkSm">☀️ Sonne &amp; Mond für Fotografen</a></span> <span><a href="koordinaten/index.html" data-i18n="fkLinkK2">Koordinaten-Konverter + Foto-Stapel → GPX</a></span> <span><a href="gpx-reduce.html" data-navi="naviGpx">GPX-Reduktion für Garmin</a></span> <span><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a></span> <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a></span></p>
+  <p class="fuss-haftung"><span data-i18n="fkFoot">Reine lokale HTML-Seite – keine Übertragung, auch offline nutzbar.</span> <span data-i18n="fkFootA">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span></p>
 </footer>
+</fuss>
 </div>
 
 <script src="js/exif-gps.js"></script>

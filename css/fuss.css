@@ -22,7 +22,9 @@ fuss { display: block; }
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
 }
-.seiten-fuss .fuss-links a:hover { background: rgba(255, 255, 255, 0.28); text-decoration: none; }
+.seiten-fuss .fuss-links a:hover { background: #fff; border-color: #fff; color: var(--rot, #d52b1e); text-decoration: none; }
+.seiten-fuss .fuss-links a:active { background: #ffd9d5; border-color: #ffd9d5; color: var(--rot-dunkel, #a91e14); }
+.seiten-fuss .fuss-links a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media print {
   fuss, .seiten-fuss { display: none !important; }
 }

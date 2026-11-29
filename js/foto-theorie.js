@@ -181,3 +181,119 @@
     init();
   }
 })();
+
+/* Histogramm-Grafik (#ft-histo): Helligkeitsverteilung als Kurve; der Belichtungs-Schieber (EV)
+   verschiebt sie, Clipping an den Rändern wird angezeigt. Sweet Spot = ETTR (rechts, ohne Clipping). */
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var X0 = 14, X1 = 306, Y0 = 156, YTOP = 16;
+  var DOM = 300;
+
+  function gauss(x, m, s) { var d = (x - m) / s; return Math.exp(-0.5 * d * d); }
+  function modelY(x, ev) {
+    var m = 150 + ev * 38;
+    return gauss(x, m, 42) * 0.9 + gauss(x, m + 55, 26) * 0.35 + gauss(x, m - 70, 30) * 0.4;
+  }
+  function px(x) { return X0 + (x / DOM) * (X1 - X0); }
+  function py(y) { return Y0 - (y / 1.3) * (Y0 - YTOP); }
+  function el(name, attrs) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function text(x, y, str, attrs) {
+    var t = el('text', attrs || {});
+    t.setAttribute('x', x);
+    t.setAttribute('y', y);
+    t.textContent = str;
+    return t;
+  }
+  function fmt(x, p) { return x.toFixed(p).replace('.', ','); }
+
+  function init() {
+    var svg = $('ftHistoSvg');
+    var slider = $('ftHistoEv');
+    if (!svg || !slider) return;
+
+    var defs = el('defs', {});
+    var grad = el('linearGradient', { id: 'ftHistoGrad', x1: '0', y1: '0', x2: '1', y2: '0' });
+    grad.appendChild(el('stop', { offset: '0', 'stop-color': '#0a0a0a' }));
+    grad.appendChild(el('stop', { offset: '0.5', 'stop-color': '#8a8a86' }));
+    grad.appendChild(el('stop', { offset: '1', 'stop-color': '#ffffff' }));
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    svg.appendChild(el('rect', { x: X0, y: YTOP, width: X1 - X0, height: Y0 - YTOP, fill: 'url(#ftHistoGrad)', stroke: '#999', 'stroke-width': '0.5' }));
+    svg.appendChild(el('rect', { x: X0, y: YTOP, width: 10, height: Y0 - YTOP, fill: '#d52b1e', opacity: '0.35' }));
+    svg.appendChild(el('rect', { x: X1 - 10, y: YTOP, width: 10, height: Y0 - YTOP, fill: '#d52b1e', opacity: '0.35' }));
+    var lblW = { 'font-size': '7.5', fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(0,0,0,.65)', 'stroke-width': '2' };
+    svg.appendChild(text(X0 + 3, YTOP + 9, 'Schatten-Clipping', lblW));
+    svg.appendChild(text(X1 - 3, YTOP + 9, 'Lichter-Clipping', { 'font-size': '7.5', fill: '#d52b1e', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
+
+    var sweetX = px(262);
+    svg.appendChild(el('line', { x1: sweetX, y1: YTOP, x2: sweetX, y2: Y0, stroke: '#2e7d32', 'stroke-width': '1.4', 'stroke-dasharray': '4 3' }));
+    svg.appendChild(text(sweetX - 4, YTOP + 9, 'Sweet Spot (ETTR)', { 'font-size': '7.5', fill: '#2e7d32', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
+
+    var ax = { 'font-size': '8', fill: '#555' };
+    svg.appendChild(text(X0, Y0 + 12, '0 · schwarz', ax));
+    svg.appendChild(text(X1, Y0 + 12, '255 · weiss', { 'font-size': '8', fill: '#555', 'text-anchor': 'end' }));
+    svg.appendChild(text((X0 + X1) / 2, Y0 + 23, 'Helligkeit →   |   y = Anzahl Pixel', { 'font-size': '8', fill: '#555', 'text-anchor': 'middle' }));
+
+    var curve = el('path', { fill: '#d52b1e', 'fill-opacity': '0.30', stroke: '#a91e14', 'stroke-width': '1.4' });
+    svg.appendChild(curve);
+    var meanLine = el('line', { stroke: '#1c1c1c', 'stroke-width': '1.2' });
+    svg.appendChild(meanLine);
+
+    var out = $('ftHistoOut');
+    var status = $('ftHistoStatus');
+
+    function update() {
+      var ev = parseFloat(slider.value) || 0;
+      var m = 150 + ev * 38;
+      var d = '';
+      for (var x = 0; x <= DOM; x += 3) {
+        d += (x === 0 ? 'M' : 'L') + px(x).toFixed(1) + ' ' + py(modelY(x, ev)).toFixed(1);
+      }
+      curve.setAttribute('d', d + 'L' + X1 + ' ' + Y0 + 'L' + X0 + ' ' + Y0 + 'Z');
+      var mx = px(Math.max(0, Math.min(DOM, m)));
+      meanLine.setAttribute('x1', mx);
+      meanLine.setAttribute('x2', mx);
+      meanLine.setAttribute('y1', YTOP);
+      meanLine.setAttribute('y2', Y0);
+
+      var tot = 0, clipL = 0, clipR = 0;
+      for (var x2 = -120; x2 <= DOM + 120; x2 += 3) {
+        var y = modelY(x2, ev);
+        tot += y;
+        if (x2 < 0) clipL += y; else if (x2 > DOM) clipR += y;
+      }
+      if (out) out.textContent = (ev > 0 ? '+' : '') + fmt(ev, 1) + ' EV';
+      if (status) {
+        var pctR = 100 * clipR / tot, pctL = 100 * clipL / tot;
+        if (pctR > 0.5) {
+          status.textContent = '⚠ Lichter abgeschnitten (rechts ' + fmt(pctR, 1) + ' %) – kürzer belichten!';
+          status.className = 'ft-histo-status warn';
+        } else if (pctL > 0.5) {
+          status.textContent = '⚠ Schatten abgeschnitten (links ' + fmt(pctL, 1) + ' %) – länger belichten!';
+          status.className = 'ft-histo-status warn';
+        } else {
+          status.textContent = '✓ OK – nichts abgeschnitten. Sweet Spot: so weit rechts wie möglich (ETTR), ohne zu clippen.';
+          status.className = 'ft-histo-status ok';
+        }
+      }
+      slider.setAttribute('aria-valuetext', (ev > 0 ? '+' : '') + fmt(ev, 1) + ' EV');
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,122 @@
+/* foto-theorie.html – Theorie-Seite «Belichtung» (eigenes Design, baut auf css/style.css auf) */
+
+.ft-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.ft-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #f4f4f2 100%);
+  border: 1px solid var(--linie);
+  border-left: 6px solid var(--rot);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+}
+.ft-hero h1 { margin: 0 0 6px; font-size: 1.5em; }
+.ft-sub { margin: 0; color: var(--grau-dunkel); font-size: 0.9em; }
+
+.ft-card {
+  background: #fff;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.ft-card h2 { margin: 0 0 8px; font-size: 1.1em; }
+.ft-card p, .ft-card li { font-size: 0.875em; line-height: 1.55; }
+.ft-card p { margin: 6px 0; }
+.ft-card a { color: var(--rot-dunkel); }
+
+.ft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.ft-grid .ft-card { margin-bottom: 0; border-top: 4px solid var(--rot); }
+.ft-big { font-size: 1.9em; margin: 0 0 4px !important; }
+.ft-tipp {
+  background: var(--grau);
+  border-left: 3px solid var(--rot);
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 0.8125em;
+  color: var(--grau-dunkel);
+}
+
+.ft-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--grau);
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.ft-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125em;
+}
+.ft-table th, .ft-table td {
+  border: 1px solid var(--linie);
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.ft-table thead th { background: var(--grau); font-size: 0.9em; }
+.ft-table td:first-child { font-weight: 600; white-space: nowrap; }
+.ft-table tbody tr:hover { background: #fafaf8; }
+
+.ft-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+}
+.ft-eq li {
+  background: var(--grau);
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8125em;
+}
+.ft-eq .ft-gleich { background: none; border: none; color: var(--grau-dunkel); font-weight: 700; }
+
+.ft-liste { margin: 6px 0 0; padding-left: 18px; }
+.ft-liste li { margin-bottom: 7px; }
+
+.ft-tag {
+  display: inline-block;
+  background: var(--rot);
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.72em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-right: 4px;
+}
+
+.ft-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ft-hinweis { color: var(--grau-dunkel); font-size: 0.78em !important; margin-bottom: 0 !important; }
+
+@media (max-width: 600px) {
+  .ft-wrap { padding: 16px 10px 36px; }
+  .ft-hero h1 { font-size: 1.2em; }
+  .ft-table { font-size: 0.75em; }
+  .ft-table td:first-child { white-space: normal; }
+}
+
+@media print {
+  .ft-hero { box-shadow: none; }
+  .ft-links .btn { border: 1px solid var(--linie); }
+}

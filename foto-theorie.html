@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="ftTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js"></script>
+<title>Foto-Theorie: Belichtung · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Belichtungsdreieck verständlich erklärt: Blende (Diafragma), Verschlusszeit und ISO – Wirkung, Faustregeln und Praxisbeispiele. Komplett offline.">
+<link rel="icon" type="image/svg+xml" href="img/motorsaege.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/foto-theorie.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/navi.js" defer></script>
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html" class="aktiv" aria-current="page"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+
+<main class="ft-wrap">
+  <header class="ft-hero">
+    <h1>📖 Foto-Theorie: Belichtung</h1>
+    <p class="ft-sub">Das Belichtungsdreieck – Blende, Verschlusszeit und ISO – verständlich erklärt. Reine Theorie-Seite, komplett lokal und offline.</p>
+  </header>
+
+  <section class="ft-card ft-intro">
+    <h2>Das Belichtungsdreieck</h2>
+    <p>Wie hell ein Foto wird, bestimmen drei Einstellungen zusammen – das <strong>Belichtungsdreieck</strong>:
+       <strong>Blende</strong>, <strong>Verschlusszeit</strong> und <strong>ISO</strong>. Jede Einstellung regelt, wie viel Licht
+       auf den Sensor fällt. Ändert man einen Wert, muss man mindestens einen anderen anpassen, damit das Bild gleich hell bleibt.</p>
+    <p>Die drei Werte haben aber nicht nur Einfluss auf die Helligkeit, sondern auch auf das <em>Bild</em>:
+       Schärfentiefe, Bewegungsunschärfe und Rauschen. Deshalb lohnt es sich, bewusst zu wählen, welchen Wert man „opfert“.</p>
+  </section>
+
+  <section class="ft-grid">
+    <article class="ft-card ft-pillar">
+      <p class="ft-big">🕳️</p>
+      <h2>1 · Blende (Diafragma, f-Zahl)</h2>
+      <p>Die Blende ist die Öffnung im Objektiv. <strong>Kleine f-Zahl</strong> (z. B. <span class="ft-mono">f/1.8</span>) = grosse Öffnung = <strong>viel Licht</strong>.
+         <strong>Grosse f-Zahl</strong> (z. B. <span class="ft-mono">f/16</span>) = kleine Öffnung = <strong>wenig Licht</strong>.</p>
+      <p>Nebeneffekt: die <strong>Schärfentiefe</strong>. Weit offen (f/1.8) ist nur eine schmale Ebene scharf – der Hintergrund wird weich (Bokeh).
+         Stark abgeblendet (f/11–f/16) ist (fast) alles scharf.</p>
+      <p class="ft-tipp">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv.</p>
+    </article>
+    <article class="ft-card ft-pillar">
+      <p class="ft-big">⏱️</p>
+      <h2>2 · Verschlusszeit</h2>
+      <p>Wie lange der Sensor Licht sammelt. <strong>Kurz</strong> (z. B. <span class="ft-mono">1/1000 s</span>) = wenig Licht, <strong>Bewegung wird eingefroren</strong>.
+         <strong>Lang</strong> (z. B. <span class="ft-mono">1 s</span> oder länger) = viel Licht, Bewegung wird zur <strong>Bewegungsunschärfe</strong> (gewollt z. B. bei Wasserfällen).</p>
+      <p class="ft-tipp">Faustregel fürs Freihandhalten: Verschlusszeit mindestens <span class="ft-mono">1/Brennweite</span> – bei 50 mm also nicht länger als ca. <span class="ft-mono">1/50 s</span>, sonst Stativ oder höherer ISO.</p>
+    </article>
+    <article class="ft-card ft-pillar">
+      <p class="ft-big">🎚️</p>
+      <h2>3 · ISO (Lichtempfindlichkeit)</h2>
+      <p>Der ISO-Wert sagt, wie empfindlich der Sensor ist. <strong>Niedrig</strong> (ISO 100) = wenig Rauschen (Körnung), braucht aber mehr Licht.
+         <strong>Hoch</strong> (ISO 3200, 6400 …) = funktioniert bei wenig Licht, produziert aber sichtbares <strong>Rauschen</strong>.</p>
+      <p>Jedes Verdoppeln (100 → 200 → 400 → 800 …) verdoppelt die Empfindlichkeit – und damit die Helligkeit um eine Stufe.</p>
+      <p class="ft-tipp">Merksatz: <strong>ISO so niedrig wie möglich, so hoch wie nötig.</strong></p>
+    </article>
+  </section>
+
+  <section class="ft-card">
+    <h2>Übersicht: die drei Stellschrauben im Vergleich</h2>
+    <table class="ft-table">
+      <thead>
+        <tr><th></th><th>Blende (f-Zahl)</th><th>Verschlusszeit</th><th>ISO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lichtmenge</td><td>kleine Zahl = viel Licht</td><td>lange Zeit = viel Licht</td><td>hoher Wert = viel Licht (bzw. wenig nötig)</td></tr>
+        <tr><td>Bildwirkung</td><td>Schärfentiefe (Bokeh ↔ alles scharf)</td><td>Bewegung (eingefroren ↔ verwischt)</td><td>Rauschen / Körnung</td></tr>
+        <tr><td>Typische Werte</td><td>f/1.4 – f/22</td><td>1/8000 s – 30 s (Bulb)</td><td>ISO 50 – ISO 102400+</td></tr>
+        <tr><td>Achtung</td><td>Beugungsunschärfe ab ca. f/16–f/22</td><td>lange Zeiten ohne Stativ = unscharf</td><td>hoher ISO = Bildrauschen</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="ft-card">
+    <h2>Reziprozität: gleiche Helligkeit, anderer Look</h2>
+    <p>Eine Stufe in einem Wert lässt sich durch eine Stufe in einem anderen Wert ausgleichen – das Bild bleibt gleich hell, sieht aber anders aus:</p>
+    <ul class="ft-eq">
+      <li><span class="ft-mono">f/2.8 · 1/1000 s · ISO 100</span></li>
+      <li class="ft-gleich">=</li>
+      <li><span class="ft-mono">f/4 · 1/500 s · ISO 100</span></li>
+      <li class="ft-gleich">=</li>
+      <li><span class="ft-mono">f/5.6 · 1/250 s · ISO 100</span></li>
+      <li class="ft-gleich">=</li>
+      <li><span class="ft-mono">f/8 · 1/125 s · ISO 100</span></li>
+    </ul>
+    <p>Links im Beispiel: weit offen = wenig Schärfentiefe, kurze Zeit = Bewegung scharf.
+       Rechts: abgeblendet = alles scharf, dafür längere Zeit = Bewegungsunschärfe möglich.</p>
+  </section>
+
+  <section class="ft-card">
+    <h2>Praxisbeispiele</h2>
+    <ul class="ft-liste">
+      <li><span class="ft-tag">Sonne</span> <strong>Sonniger Tag draussen – „Sunny 16“:</strong> <span class="ft-mono">f/16 · 1/100 s · ISO 100</span> (Verschlusszeit ≈ 1/ISO).</li>
+      <li><span class="ft-tag">Wolke</span> <strong>Bedeckter Tag:</strong> <span class="ft-mono">f/5.6 · 1/60 s · ISO 200</span> (ca. 3–4 Stufen dunkler als Sonne).</li>
+      <li><span class="ft-tag">Innen</span> <strong>Innenraum, wenig Licht:</strong> Blende ganz offen <span class="ft-mono">f/1.8 · 1/60 s · ISO 1600</span> – oder Stativ und ISO 100.</li>
+      <li><span class="ft-tag">Sport</span> <strong>Bewegung einfrieren</strong> (spielende Kinder, Sport): <span class="ft-mono">1/1000 s</span> oder kürzer, dafür <span class="ft-mono">f/4</span> und <span class="ft-mono">ISO 400–800</span>.</li>
+      <li><span class="ft-tag">Landschaft</span> <strong>Alles scharf, von vorn bis hinten:</strong> <span class="ft-mono">f/8–f/11 · ISO 100 · Stativ</span> – die lange Verschlusszeit ist dann egal.</li>
+      <li><span class="ft-tag">Nacht</span> <strong>Mondnacht / Blaue Stunde:</strong> lange Verschlusszeit auf Stativ, hoher ISO nur wenn nötig – wann welche Stunde ist, rechnet <a href="sonne-mond.html">Sonne &amp; Mond</a>.</li>
+    </ul>
+  </section>
+
+  <section class="ft-card">
+    <h2>Faustregeln zum Mitnehmen</h2>
+    <ul class="ft-liste">
+      <li><strong>Sunny 16:</strong> Bei praller Sonne <span class="ft-mono">f/16</span> und Verschlusszeit ≈ <span class="ft-mono">1/ISO</span> wählen.</li>
+      <li><strong>Eine Stufe auf, eine Stufe zu:</strong> Blende eine Stufe öffnen (z. B. f/4 → f/2.8) und Verschlusszeit eine Stufe kürzen (z. B. 1/500 s → 1/1000 s) = gleiche Belichtung.</li>
+      <li><strong>ISO zuletzt:</strong> Erst Blende und Verschlusszeit setzen, dann den ISO so niedrig wie möglich wählen.</li>
+      <li><strong>Freihand-Grenze:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> (50 mm → 1/50 s), sonst verwackelt es.</li>
+      <li><strong>Histogramm checken:</strong> Am Display/Histogramm kontrollieren, ob Lichter oder Schatten „abgeschnitten“ sind – dann eine Stufe korrigieren.</li>
+    </ul>
+  </section>
+
+  <section class="ft-card">
+    <h2>Weiterführende Tools auf dieser Seite</h2>
+    <p class="ft-links">
+      <a class="btn" href="bokeh.html">🎯 Schärfentiefe &amp; Bokeh</a>
+      <a class="btn" href="sonne-mond.html">🌕 Sonne &amp; Mond</a>
+      <a class="btn" href="foto-konv.html">📷 Foto konvertieren</a>
+      <a class="btn btn-primary" href="index.html">⌂ Übersicht</a>
+    </p>
+    <p class="ft-hinweis">Alle Tools laufen lokal im Browser – auch offline nutzbar.</p>
+  </section>
+</main>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+</fuss>
+
+</body>
+</html>

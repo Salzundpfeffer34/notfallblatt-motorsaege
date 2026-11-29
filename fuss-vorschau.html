@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Footer-Varianten – visuelle Vorschau</title>
+<link rel="stylesheet" href="css/fuss.css">
+<style>
+  /* nur Vorschau-Seite: echte Design-Tokens + Seitengrund wie style.css */
+  :root { --rot:#d52b1e; --rot-dunkel:#a91e14; --grau:#f4f4f2; --grau-dunkel:#6b6b6b; --linie:#d8d8d4; --text:#1c1c1c; --card:#fff; --line:#d8d8d4; --ink:#1c1c1c; --muted:#6b6b6b; --bg:#f4f4f2; --accent:#d52b1e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-size:15px; color:var(--text); background:#e9e9e6; }
+  .topbar { background:#fff; border-bottom:3px solid var(--rot); padding:10px 16px; display:flex; align-items:center; gap:10px; font-weight:700; }
+  .topbar img { width:26px; height:26px; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 16px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:18px 0; }
+  h1 { font-size:1.2rem; margin:18px 0 4px; }
+  .demo-label { display:flex; align-items:baseline; gap:10px; margin:34px 0 0; }
+  .demo-label h2 { font-size:1rem; margin:0; }
+  .demo-label span { color:var(--grau-dunkel); font-size:.8rem; }
+  .demo { border:1px dashed var(--linie); border-radius:10px; overflow:hidden; background:#e9e9e6; }
+  .demo .inhalt { background:var(--card); border-bottom:1px solid var(--line); padding:14px 18px; color:var(--grau-dunkel); font-size:.85rem; }
+  .demo .seiten-fuss { margin-top:0; }
+
+  /* ===== Variante 1: Slim Bar ===== */
+  .v1 .seiten-fuss { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px;
+    padding:10px 16px; border-top:3px solid var(--rot); background:var(--grau); font-size:.72em; text-align:left; }
+  .v1 .fuss-haftung { display:flex; align-items:center; gap:8px; margin:0; }
+  .v1 .fuss-haftung::before { content:"⚠"; color:var(--rot); font-size:1.1em; }
+  .v1 .fuss-links { margin:0; }
+  .v1 .fuss-links a { display:inline-block; padding:2px 10px; margin:2px 4px 2px 0; border:1px solid var(--linie);
+    border-radius:999px; background:var(--card); }
+  .v1 .fuss-links a:hover { border-color:var(--rot); text-decoration:none; }
+
+  /* ===== Variante 2: Rot-Band ===== */
+  .v2 .seiten-fuss { background:var(--rot); border-top:none; color:#fff; padding:16px; }
+  .v2 .fuss-haftung { color:#ffd9d5; }
+  .v2 .fuss-links a { color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.4);
+    border-radius:999px; padding:3px 12px; display:inline-block; margin:2px 4px; }
+  .v2 .fuss-links a:hover { background:rgba(255,255,255,.28); text-decoration:none; }
+
+  /* ===== Variante 3: Drei-Spalten-Karte ===== */
+  .v3 .seiten-fuss { text-align:left; padding:22px 22px 18px; border-top:3px solid var(--rot); background:var(--card); }
+  .v3 .fuss-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .v3 .fuss-grid h3 { margin:0 0 8px; font-size:.8em; text-transform:uppercase; letter-spacing:.06em; color:var(--rot); }
+  .v3 .fuss-grid ul { list-style:none; margin:0; padding:0; }
+  .v3 .fuss-grid li { margin:4px 0; }
+  .v3 .fuss-haftung { border-top:1px solid var(--line); margin:16px 0 0; padding-top:10px; font-size:.72em; }
+  @media (max-width:640px){ .v3 .fuss-grid { grid-template-columns:1fr; } }
+
+  /* ===== Variante 4: Minimal mit Marke ===== */
+  .v4 .seiten-fuss { padding:20px 16px 22px; background:var(--grau); border-top:1px solid var(--line); }
+  .v4 .fuss-brand { display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:6px; font-weight:700; }
+  .v4 .fuss-brand img { width:22px; height:22px; }
+  .v4 .fuss-links a { margin:0 8px; }
+  .v4 .fuss-haftung { font-size:.68em; }
+
+  /* ===== Variante 5: Dunkles Band ===== */
+  .v5 .seiten-fuss { background:#1c1c1c; border-top:3px solid var(--rot); color:#b9b9b4; padding:18px 16px 22px; }
+  .v5 .fuss-links a { color:#e8e8e4; }
+  .v5 .fuss-links a:hover { color:#fff; }
+
+  .hinweis { color:var(--grau-dunkel); font-size:.8rem; }
+</style>
+</head>
+<body>
+<div class="topbar"><img src="img/motorsaege.svg" alt=""> Notfallblatt &amp; Werkzeuge <span style="margin-left:auto;font-weight:400;color:var(--grau-dunkel);font-size:.8rem">Vorschau: Footer-Varianten</span></div>
+<div class="wrap">
+
+  <h1>Footer-Varianten – visuelle Vorschau</h1>
+  <p class="hinweis">Jede Variante sitzt unter einem Beispiel-Inhalt. „Status quo“ ist der aktuell produktive Footer aus <code>css/fuss.css</code>. Datei lokal öffnen: <code>fuss-vorschau.html</code> im Repo.</p>
+
+  <!-- Status quo -->
+  <div class="demo-label"><h2>Status quo</h2><span>aktuell produktiv (css/fuss.css)</span></div>
+  <div class="demo v0">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <fuss fuss>
+    <footer class="seiten-fuss">
+      <p class="fuss-haftung">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+      <p class="fuss-links"><a href="index.html">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+    </footer>
+    </fuss>
+  </div>
+
+  <!-- Variante 1 -->
+  <div class="demo-label"><h2>Variante 1</h2><span>Slim Bar – eine Zeile, Links als Pills, ⚠ vor der Haftung</span></div>
+  <div class="demo v1">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <footer class="seiten-fuss">
+      <p class="fuss-haftung">Alle Angaben ohne Gewähr – lokal &amp; offline nutzbar.</p>
+      <p class="fuss-links"><a href="index.html">⌂ Übersicht</a><a href="koordinaten/datenschutz.html">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+    </footer>
+  </div>
+
+  <!-- Variante 2 -->
+  <div class="demo-label"><h2>Variante 2</h2><span>Rot-Band – volle Breite rot, weiße Pill-Links</span></div>
+  <div class="demo v2">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <footer class="seiten-fuss">
+      <p class="fuss-haftung">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+      <p class="fuss-links"><a href="index.html">⌂ Übersicht</a><a href="koordinaten/datenschutz.html">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+    </footer>
+  </div>
+
+  <!-- Variante 3 -->
+  <div class="demo-label"><h2>Variante 3</h2><span>Drei-Spalten-Karte – Tools / Rechtliches / Projekt (mobil gestapelt)</span></div>
+  <div class="demo v3">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <footer class="seiten-fuss">
+      <div class="fuss-grid">
+        <div><h3>Tools</h3><ul>
+          <li><a href="index.html">⌂ Übersicht</a></li>
+          <li><a href="koordinaten/index.html">Koordinaten</a></li>
+          <li><a href="gpx-reduce.html">GPX reduzieren</a></li>
+          <li><a href="sonne-mond.html">Sonne &amp; Mond</a></li>
+        </ul></div>
+        <div><h3>Rechtliches</h3><ul>
+          <li><a href="koordinaten/datenschutz.html">Datenschutz</a></li>
+        </ul></div>
+        <div><h3>Projekt</h3><ul>
+          <li><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP-Download</a></li>
+        </ul></div>
+      </div>
+      <p class="fuss-haftung">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+    </footer>
+  </div>
+
+  <!-- Variante 4 -->
+  <div class="demo-label"><h2>Variante 4</h2><span>Minimal mit Marke – zentriertes Icon + einzeilige Links</span></div>
+  <div class="demo v4">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <footer class="seiten-fuss">
+      <p class="fuss-brand"><img src="img/motorsaege.svg" alt=""> Notfallblatt &amp; Werkzeuge</p>
+      <p class="fuss-links"><a href="index.html">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+      <p class="fuss-haftung" title="Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.">Alle Angaben ohne Gewähr – lokal &amp; offline.</p>
+    </footer>
+  </div>
+
+  <!-- Variante 5 -->
+  <div class="demo-label"><h2>Variante 5</h2><span>Dunkles Band – #1c1c1c mit roter Kante</span></div>
+  <div class="demo v5">
+    <div class="inhalt">… Seiteninhalt (Karte) …</div>
+    <footer class="seiten-fuss">
+      <p class="fuss-haftung">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+      <p class="fuss-links"><a href="index.html">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+    </footer>
+  </div>
+
+</div>
+</body>
+</html>

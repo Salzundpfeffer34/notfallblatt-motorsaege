@@ -17,7 +17,8 @@
       { href: 'foto-konv.html', key: 'naviFotoKonv', desc: 'naviFotoKonvD', icon: '📷' },
       { href: 'bokeh.html', key: 'naviBokeh', desc: 'hubC5d', icon: '🎯' },
       { href: 'reitplatz.html', key: 'naviReitplatz', desc: 'naviReitplatzD', icon: 'img/reithelm-icon.webp' },
-      { href: 'foto-theorie.html', key: 'naviFotoTheorie', desc: 'naviFotoTheorieD', icon: '\ud83d\udcd6' }
+      { href: 'foto-theorie.html', key: 'naviFotoTheorie', desc: 'naviFotoTheorieD', icon: '\ud83d\udcd6' },
+      { href: 't-stop.html', key: 'naviTStop', desc: 'naviTStopD', icon: '\ud83c\udfa5' }
     ]},
     { key: 'hubGrpSonst', items: [
       { href: 'ort-db-editor.html', key: 'naviOrtDb', desc: 'hubC6d', icon: '🗄️' },
@@ -40,6 +41,8 @@
     naviReitplatz: 'Reitplatz',
     naviFotoTheorie: 'Foto-Theorie',
     naviFotoTheorieD: 'Belichtungsdreieck: Blende, Verschlusszeit & ISO',
+    naviTStop: 'T-Stop',
+    naviTStopD: 'f-Nummer vs T-Stop (Film): Transmission & Lichtverlust',
     naviOrtDb: 'Ort-DB',
     naviDatenschutz: 'Datenschutz',
     naviNotfallblattD: 'Arbeitsauftrag & Notfallkarte – drucken / PDF',

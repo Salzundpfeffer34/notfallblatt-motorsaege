@@ -139,6 +139,7 @@
 }
 .ft-iris-ring { fill: none; stroke: #1c1c1c; stroke-width: 3; }
 .ft-iris-lamelle { fill: #3a3f44; stroke: #14171a; stroke-width: 1; }
+.ft-iris-pin { fill: #14171a; stroke: #fffbe8; stroke-width: 1; }
 .ft-iris-side { flex: 1 1 280px; min-width: 240px; }
 .ft-iris-ctl { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .ft-iris-ctl label { font-size: 0.8125em; font-weight: 600; }

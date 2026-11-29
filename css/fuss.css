@@ -5,7 +5,7 @@ fuss { display: block; }
   margin-top: 40px;
   padding: 16px;
   border-top: none;
-  background: linear-gradient(180deg, #f06e5f 0%, var(--rot, #d52b1e) 100%);
+  background: linear-gradient(180deg, #ffa38f 0%, #e4574a 45%, var(--rot, #d52b1e) 100%);
   color: #fff;
   text-align: center;
   font-size: 0.75em;

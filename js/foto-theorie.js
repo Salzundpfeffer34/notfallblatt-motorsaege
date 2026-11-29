@@ -9,7 +9,7 @@
   var F_MM = 50;          /* Beispiel-Brennweite für die mm-Angaben */
   var BLADES = 9;
   var R = 88;             /* Aussenradius der Lamellen im viewBox (-100..100) */
-  var R_MIN = 4.5;        /* minimale sichtbare Öffnung */
+  var R_MIN = 5;          /* minimale sichtbare Öffnung */
   var SVGNS = 'http://www.w3.org/2000/svg';
 
   function $(id) { return document.getElementById(id); }
@@ -18,7 +18,7 @@
 
   function nFuerT(t) { return N_MIN * Math.pow(N_MAX / N_MIN, t); }
   function tFuerN(n) { return Math.log(n / N_MIN) / Math.log(N_MAX / N_MIN); }
-  function rFuerN(n) { return Math.max(R * 0.5 * (N_MIN / n), R_MIN); }
+  function rFuerN(n) { return Math.max(R * 0.8 * (N_MIN / n), R_MIN); }
 
   /* Eine Lamelle: Sehne im Abstand r vom Mittelpunkt plus aeusserer Kreisbogen (Kap).
      9 solcher Kappen um je 40° versetzt lassen genau ein Neun-Eck (Inkreisradius r) offen. */
@@ -46,17 +46,29 @@
     var slider = $('ftBlende');
     if (!svg || !slider) return;
 
-    var ring = document.createElementNS(SVGNS, 'circle');
-    ring.setAttribute('r', '96');
-    ring.setAttribute('class', 'ft-iris-ring');
-    svg.appendChild(ring);
+    /* Hintergrund-Kreis (Öffnung sichtbar, auch ohne CSS) – Presentation-Attribute
+       statt nur CSS-Klassen, damit das SVG auch bei gecachter/fehlender CSS korrekt rendert */
+    var bg = document.createElementNS(SVGNS, 'circle');
+    bg.setAttribute('r', '95');
+    bg.setAttribute('fill', '#fffbe8');
+    svg.appendChild(bg);
     var blades = [];
     for (var i = 0; i < BLADES; i++) {
       var p = document.createElementNS(SVGNS, 'path');
       p.setAttribute('class', 'ft-iris-lamelle');
+      p.setAttribute('fill', '#3a3f44');
+      p.setAttribute('stroke', '#14171a');
+      p.setAttribute('stroke-width', '1');
       svg.appendChild(p);
       blades.push(p);
     }
+    var ring = document.createElementNS(SVGNS, 'circle');
+    ring.setAttribute('r', '96');
+    ring.setAttribute('class', 'ft-iris-ring');
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', '#1c1c1c');
+    ring.setAttribute('stroke-width', '3');
+    svg.appendChild(ring);
 
     var nOut = $('ftNOut'), dOut = $('ftD'), rOut = $('ftR'), aOut = $('ftA'), lOut = $('ftL');
     var chipsBox = $('ftChips');
@@ -98,9 +110,9 @@
       }
     }
 
-    slider.addEventListener('input', function () {
-      update(nFuerT(slider.value / 1000));
-    });
+    function onSlider() { update(nFuerT(slider.value / 1000)); }
+    slider.addEventListener('input', onSlider);
+    slider.addEventListener('change', onSlider);
 
     /* Klick auf a[href="#ft-iris"] oeffnet das Ausklapp-Menue */
     document.addEventListener('click', function (e) {

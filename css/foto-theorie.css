@@ -198,3 +198,11 @@
 .ft-tip:hover .ft-tip-box,
 .ft-tip:focus .ft-tip-box,
 .ft-tip:focus-within .ft-tip-box { opacity: 1; visibility: visible; }
+
+/* Histogramm-Grafik (#ft-histo) */
+.ft-histo { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ft-histo > svg { flex: 0 1 320px; max-width: 100%; height: auto; border: 1px solid var(--linie); border-radius: 8px; background: #fff; }
+.ft-histo-side { flex: 1 1 260px; min-width: 240px; }
+.ft-histo-status { font-weight: 600; font-size: 0.85em; padding: 7px 10px; border-radius: 6px; background: var(--grau); border: 1px solid var(--linie); }
+.ft-histo-status.ok { background: #e5f4e5; border-color: #7fbf7f; }
+.ft-histo-status.warn { background: #fbe3e0; border-color: var(--rot); }

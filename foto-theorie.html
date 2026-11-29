@@ -210,8 +210,31 @@
       <li><strong>Eine Stufe auf, eine Stufe zu:</strong> Blende eine Stufe öffnen (z. B. f/4 → f/2.8) und Verschlusszeit eine Stufe kürzen (z. B. 1/500 s → 1/1000 s) = gleiche Belichtung.</li>
       <li><strong>ISO zuletzt:</strong> Erst Blende und Verschlusszeit setzen, dann den ISO so niedrig wie möglich wählen.</li>
       <li><strong>Freihand-Grenze:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> (50 mm → 1/50 s), sonst verwackelt es.</li>
-      <li><strong>Histogramm checken:</strong> Am Display/Histogramm kontrollieren, ob Lichter oder Schatten „abgeschnitten“ sind – dann eine Stufe korrigieren.</li>
+      <li><strong>Histogramm checken:</strong> Am Display/Histogramm kontrollieren, ob Lichter oder Schatten „abgeschnitten“ sind – dann eine Stufe korrigieren. <a href="#ft-histo">Grafik mit Sweet Spot ansehen ↓</a></li>
     </ul>
+  </section>
+
+  <section class="ft-card" id="ft-histo">
+    <h2>📊 Histogramm lesen – wo ist der Sweet Spot?</h2>
+    <p>Das Histogramm ist ein Balkendiagramm: <strong>x = Helligkeit</strong> (links schwarz, rechts weiss),
+       <strong>y = wie viele Pixel</strong> so hell sind. Entscheidend ist nicht, ob die Kurve „in der Mitte“ steht,
+       sondern ob sie an einem Rand <strong>abgeschnitten</strong> ist: links = zugelaufene Schatten (keine Details),
+       rechts = ausgefressene Lichter (keine Details).</p>
+    <div class="ft-histo">
+      <svg id="ftHistoSvg" viewBox="0 0 320 190" width="320" height="190" role="img" aria-label="Histogramm: Helligkeitsverteilung als Kurve; Belichtungs-Schieber verschiebt sie, rote Ränder = Clipping, grüne Linie = Sweet Spot ETTR"></svg>
+      <div class="ft-histo-side">
+        <div class="ft-iris-ctl">
+          <label for="ftHistoEv">Belichtung</label>
+          <input type="range" id="ftHistoEv" min="-3" max="3" step="0.5" value="0.5" aria-label="Belichtung in EV – verschiebt das Histogramm">
+          <output id="ftHistoOut" aria-live="polite">+0,5 EV</output>
+        </div>
+        <p class="ft-histo-status" id="ftHistoStatus">…</p>
+        <p class="ft-hinweis"><strong>Sweet Spot (ETTR, „expose to the right“):</strong> so weit <em>rechts</em> belichten
+           wie möglich, ohne dass rechts Lichter clippen — mehr Signal in den Lichtern (besseres Rauschverhalten) und mehr
+           Spielraum in der Nachbearbeitung. Faustregel: etwas rechts der Mitte ist meist ideal. Bei hartem Kontrast
+           (Sonne + Schatten) clippen die Ränder manchmal trotzdem → dann mittig belichten oder Verlauf/HDR.</p>
+      </div>
+    </div>
   </section>
 
   <section class="ft-card">

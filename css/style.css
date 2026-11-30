@@ -47,22 +47,7 @@ html, body {
 .einsatz-picker label { font-size: 0.75em; color: var(--grau-dunkel); }
 .einsatz-picker select { max-width: 220px; padding: 7px; border: 1px solid var(--linie); border-radius: 6px; }
 
-.btn {
-  border: 1px solid var(--linie);
-  background: #fff;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.8125em;
-  cursor: pointer;
-  text-decoration: none;
-  color: var(--text);
-  display: inline-block;
-}
-.btn:hover { background: var(--grau); }
-.btn-primary { background: var(--rot); border-color: var(--rot-dunkel); color: #fff; font-weight: 600; }
-.btn-primary:hover { background: var(--rot-dunkel); }
-.btn-danger { color: var(--rot-dunkel); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+/* Button-Spezifikation zentral in css/buttons.css (wird auf jeder Seite geladen). */
 .sub { color: var(--grau-dunkel); font-weight: 400; font-size: 0.75em; }
 
 .sheet {

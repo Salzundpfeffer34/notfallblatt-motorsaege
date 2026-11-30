@@ -27,6 +27,7 @@ window.NOTFALL_TEXTE.it = {
   rpjLayer3: "Amazzone + cavallo",
   rpjLayer2: "Bordo + raduno",
   rpjP7: "Demo \u00b7 moto nel bosco",
+  rpjP8: "Demo \u00b7 amazzone accanto al cavallo",
   rpjP6: "Demo \u00b7 cane nel prato",
   rpjP5: "Demo \u00b7 maniscalco",
   rpjP4: "Demo \u00b7 gara",

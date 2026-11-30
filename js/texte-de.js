@@ -27,6 +27,7 @@ window.NOTFALL_TEXTE.de = {
   rpjLayer3: "Reiterin + Pferd",
   rpjLayer2: "Bande + Versammlung",
   rpjP7: "Demo \u00b7 Motorrad am Wald",
+  rpjP8: "Demo \u00b7 Reiterin neben Pferd",
   rpjP6: "Demo \u00b7 Hund auf Wiese",
   rpjP5: "Demo \u00b7 Hufschmiede",
   rpjP4: "Demo \u00b7 Wettkampf",

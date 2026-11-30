@@ -19,7 +19,8 @@ var R_PHOTOS = [
   { full: 'img/demo-2-hufschmied-4k.jpg',       thumb: 'img/demo-2-hufschmied.jpg',       labelKey: 'rpjP5' },
   { full: 'img/demo-3-hund-wiese-4k.jpg',       thumb: 'img/demo-3-hund-wiese.jpg',       labelKey: 'rpjP6' },
   { full: 'img/demo-4-motorrad-wald-4k.jpg',    thumb: 'img/demo-4-motorrad-wald.jpg',    labelKey: 'rpjP7' },
-  { full: 'img/demo-5-stall-4k.jpg',            thumb: 'img/demo-5-stall.jpg',            labelKey: 'rpjP2' }
+  { full: 'img/demo-5-stall-4k.jpg',            thumb: 'img/demo-5-stall.jpg',            labelKey: 'rpjP2' },
+  { full: 'img/demo-6-portrait-4k.jpg',        thumb: 'img/demo-6-portrait.jpg',        labelKey: 'rpjP8' }
 ];
 // Tiefen-Ebenen: d = Faktor auf den Motiv-Abstand s; Blur = Unschärfekreis/2 in CSS-px (skaliert auf Darstellungsbreite)
 var R_LAYERS = [

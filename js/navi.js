@@ -108,8 +108,8 @@
   }
 
   function t(key) {
-    if (window.NotfallI18n && typeof window.NotfallI18n.t === 'function') {
-      var s = window.NotfallI18n.t(key);
+    if (window.Polylingo && typeof window.Polylingo.t === 'function') {
+      var s = window.Polylingo.t(key);
       if (s && s !== key) return s;
     }
     var lang = gespeicherteSprache();
@@ -118,7 +118,7 @@
     return DE[key] || key;
   }
 
-  /* texte-<lang>.js lazy nachladen (auch auf Seiten ohne i18n.js) und dann neu rendern */
+  /* texte-<lang>.js lazy nachladen (auch auf Seiten ohne polylingo.js) und dann neu rendern */
   function texteLadenUndRendern() {
     var lang = gespeicherteSprache();
     var rendern = function () {
@@ -445,9 +445,9 @@
 
   document.addEventListener('spracheGeaendert', function () { texteLadenUndRendern(); });
 
-  if (window.NotfallI18n && typeof window.NotfallI18n.i18nAnwenden === 'function') {
-    var orig = window.NotfallI18n.i18nAnwenden;
-    window.NotfallI18n.i18nAnwenden = function () {
+  if (window.Polylingo && typeof window.Polylingo.i18nAnwenden === 'function') {
+    var orig = window.Polylingo.i18nAnwenden;
+    window.Polylingo.i18nAnwenden = function () {
       orig.apply(this, arguments);
       alleRendern();
     };

@@ -8,10 +8,10 @@
   'use strict';
 
   function $(id) { return document.getElementById(id); }
-  function T(key) { return window.NotfallI18n ? window.NotfallI18n.t(key) : key; }
+  function T(key) { return window.Polylingo ? window.Polylingo.t(key) : key; }
   function Tp(key, map) { var s = T(key); for (var k in map) { s = s.split('{' + k + '}').join(String(map[k])); } return s; }
   function fmt(x, p) { return x.toFixed(p).replace('.', ','); }
-  function lang() { try { return window.NotfallI18n && window.NotfallI18n.sprache ? window.NotfallI18n.sprache() : 'de'; } catch (e) { return 'de'; } }
+  function lang() { try { return window.Polylingo && window.Polylingo.sprache ? window.Polylingo.sprache() : 'de'; } catch (e) { return 'de'; } }
 
   /* ================= WMM2025 (Deklination/Inklination), epoch 2025.0 =================
      Gauss-Koeffizienten [n, m, g(nT), h(nT), gdot(nT/a), hdot(nT/a)] – WMM2025 (NOAA NCEI/BGS, public domain). */

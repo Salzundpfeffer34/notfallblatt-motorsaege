@@ -4,7 +4,7 @@
    Schliessen leicht mit, wie bei einer echten Blende. Oeffnungsflaeche A = π·r².
    Extern wegen CSP (script-src 'self'). */
 function ftT(key) {
-  return window.NotfallI18n ? window.NotfallI18n.t(key) : key;
+  return window.Polylingo ? window.Polylingo.t(key) : key;
 }
 function ftTp(key, map) {
   var s = ftT(key);

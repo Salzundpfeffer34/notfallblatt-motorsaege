@@ -28,7 +28,7 @@
 .ft-card h2 { margin: 0 0 8px; font-size: 1.1em; }
 .ft-card p, .ft-card li { font-size: 0.875em; line-height: 1.55; }
 .ft-card p { margin: 6px 0; }
-.ft-card a { color: var(--rot-dunkel); }
+.ft-card a:not(.btn) { color: var(--rot-dunkel); }
 
 .ft-grid {
   display: grid;

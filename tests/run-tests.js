@@ -1041,7 +1041,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     if (lb.dec !== '47,3786' || lb.d !== 47 || lb.m !== 22 || lb.s !== 43 || lb.dms !== '47\u00b022\'43"N') return false;
     const lob = sb[3].map;
     if (lob.d !== 8 || lob.m !== 32 || lob.s !== 28 || lob.dms !== '8\u00b032\'28"E') return false;
-    return klHtml.indexOf('id="klT2weg"') >= 0 && klHtml.indexOf('id="klT2wegOut"') >= 0 && klHtml.indexOf('kl-weg hidden') >= 0 && klHtml.indexOf('data-i18n="klT2bsp"') >= 0
+    return klHtml.indexOf('id="klT2weg"') >= 0 && klHtml.indexOf('id="klT2wegOut"') >= 0 && klHtml.indexOf('kl-weg hidden') >= 0 && klHtml.indexOf('data-i18n="klT2bsp"') >= 0 && klHtml.indexOf('47 + (22 ÷ 60) + (41 ÷ 3600)') >= 0 && rd('js/texte-de.js').indexOf('(22 ') >= 0 && rd('js/texte-de.js').indexOf('60) + (41 ') >= 0 && rd('js/texte-pt.js').indexOf('(22 ') >= 0 && rd('js/texte-pt.js').indexOf('60) + (41 ') >= 0
       && klJs.indexOf("tWegBtn.addEventListener('click'") >= 0 && klJs.indexOf('toggleWeg(true)') >= 0 && klJs.indexOf("tWegOut.classList.add('hidden')") >= 0 && klJs.indexOf('umrechnungsSchritte: umrechnungsSchritte,') >= 0
       && rd('css/koordinaten-lernen.css').indexOf('.kl-weg') >= 0 && rd('css/koordinaten-lernen.css').indexOf('.hidden { display: none; }') >= 0
       && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => rd(f).indexOf('klT2wegLineB:') >= 0 && rd(f).indexOf('klT2bsp:') >= 0);

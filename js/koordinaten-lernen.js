@@ -202,17 +202,24 @@
     function xOf(m) { return pl + (Math.log10(Math.max(m, 1e-3)) - logMin) / (logMax - logMin) * (W - pl - pr); }
     var s = '<svg class="kl-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Aufloesung">';
     s += '<line x1="' + pl + '" y1="' + y + '" x2="' + (W - pr) + '" y2="' + y + '" stroke="#c8c8c0" stroke-width="2"/>';
+    function tickX(x) {
+      if (x < pl + 34) { return { x: pl, a: 'start' }; }
+      if (x > W - pr - 34) { return { x: W - pr, a: 'end' }; }
+      return { x: x, a: 'middle' };
+    }
     for (var e = -2; e <= 5; e++) {
       var x = xOf(Math.pow(10, e));
       var lab = e >= 3 ? fmt(Math.pow(10, e) / 1000, 0) + ' km' : e >= 0 ? fmt(Math.pow(10, e), 0) + ' m' : fmt(Math.pow(10, e) * 100, 0) + ' cm';
+      var tx = tickX(x);
       s += '<line x1="' + x + '" y1="' + (y - 6) + '" x2="' + x + '" y2="' + (y + 6) + '" stroke="#9a9a94"/>';
-      s += '<text x="' + x + '" y="' + (y + 22) + '" text-anchor="middle" font-size="11" fill="#777">' + lab + '</text>';
+      s += '<text x="' + tx.x + '" y="' + (y + 22) + '" text-anchor="' + tx.a + '" font-size="11" fill="#777">' + lab + '</text>';
     }
     var res = Math.max(resNS, resOW);
     var xm = xOf(res), x1 = xOf(resNS), x2 = xOf(resOW);
+    var lxm = Math.max(pl + 95, Math.min(W - pr - 95, xm));
     s += '<line x1="' + x1 + '" y1="' + (y - h / 2) + '" x2="' + x2 + '" y2="' + (y - h / 2) + '" stroke="#d52b1e" stroke-width="5" stroke-linecap="round"/>';
     s += '<circle cx="' + xm + '" cy="' + (y - h / 2) + '" r="6" fill="#d52b1e"/>';
-    s += '<text x="' + xm + '" y="' + (y - h / 2 - 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#d52b1e">' + d + ' ' + T('klG1stellen') + ' → ' + fmtM(res) + '</text>';
+    s += '<text x="' + lxm + '" y="' + (y - h / 2 - 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#d52b1e">' + d + ' ' + T('klG1stellen') + ' → ' + fmtM(res) + '</text>';
     s += '<text x="' + pl + '" y="24" font-size="11" fill="#777">' + T('klG1achse') + '</text>';
     s += '</svg>';
     return s;
@@ -448,6 +455,7 @@
     mProGradLat: mProGradLat,
     mProGradLon: mProGradLon,
     decPlaces: decPlaces,
+    genauSvg: genauSvg,
     fmtM: fmtM
   };
 })();

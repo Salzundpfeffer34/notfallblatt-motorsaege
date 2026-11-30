@@ -998,6 +998,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r3 && r3.d === 0 && r3.lat === 47
       && r4 === null;
   })());
+  ok('koordinaten-lernen Sektion 1: SVG-Labels (Marker + Achse) bleiben bei Schieber ganz links/rechts (d=0..8) innerhalb des viewBox lesbar', (function () {
+    const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
+    const m = new module.constructor();
+    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    const K = m.exports;
+    if (!K || !K.genauSvg) return false;
+    for (const d of [0, 1, 8]) {
+      const svg = K.genauSvg(d, 111320 * Math.pow(10, -d), 74000 * Math.pow(10, -d));
+      const red = svg.match(/<text x="([\d.]+)"[^>]*fill="#d52b1e"/);
+      if (!red) return false;
+      const x = parseFloat(red[1]);
+      if (!(x >= 0 && x <= 640)) return false;
+      const ticks = [...svg.matchAll(/<text x="([\d.]+)" y="100"[^>]*text-anchor="(\w+)"/g)];
+      for (const t of ticks) {
+        const tx = parseFloat(t[1]);
+        if (!(tx >= 0 && tx <= 640)) return false;
+        if (t[2] === 'start' && tx < 46) return false;
+        if (t[2] === 'end' && tx > 624) return false;
+      }
+      if (ticks.length !== 8) return false;
+    }
+    return true;
+  })());
   ok('koordinaten-lernen Sektion 2: Rechenweg-Button #klT2weg + Box #klT2wegOut + statisches Beispiel klT2bsp; umrechnungsSchritte rechnet beide Richtungen korrekt (DMS\u2192Dez & Dez\u2192DMS), Auto-Anzeige bei falscher Antwort', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();

@@ -77,61 +77,61 @@
 
 <main class="ft-wrap">
   <header class="ft-hero">
-    <h1>⚡ Blitz, Verschluss &amp; Stabilisierung</h1>
-    <p class="ft-sub">Leitzahl (GN = Blende × Distanz) mit Rechner, TTL vs. manuell, X-Synchronzeit, Verschlussarten, 1/Brennweite-Regel. Lokal, offline.</p>
+    <h1 data-i18n="blc01">⚡ Blitz, Verschluss &amp; Stabilisierung</h1>
+    <p class="ft-sub" data-i18n="blc02">Leitzahl (GN = Blende × Distanz) mit Rechner, TTL vs. manuell, X-Synchronzeit, Verschlussarten, 1/Brennweite-Regel. Lokal, offline.</p>
   </header>
 
   <section class="ft-card">
-    <h2>Blitzen mit der Leitzahl</h2>
-    <p>Leitzahl <strong>GN</strong> (number guide, bei ISO 100): <span class="ft-mono">GN = Blende × Distanz in m</span>.
+    <h2 data-i18n="blc03">Blitzen mit der Leitzahl</h2>
+    <p data-i18n-html="blc04">Leitzahl <strong>GN</strong> (number guide, bei ISO 100): <span class="ft-mono">GN = Blende × Distanz in m</span>.
        Umgerechnet: <span class="ft-mono">Blende = GN / Distanz</span>, <span class="ft-mono">Distanz = GN / Blende</span>.
        Anderer ISO: <span class="ft-mono">GN(ISO) = GN(100) · √(ISO/100)</span> (ISO 400 → GN × 2).</p>
     <div class="ft-iris-ctl">
-      <label for="blGn">Leitzahl GN (ISO 100)</label>
-      <input type="number" id="blGn" min="1" max="200" step="1" value="36" aria-label="Leitzahl bei ISO 100">
+      <label for="blGn" data-i18n="blc05">Leitzahl GN (ISO 100)</label>
+      <input type="number" id="blGn" min="1" max="200" step="1" value="36"  data-i18n-aria="blc33" aria-label="Leitzahl bei ISO 100">
     </div>
     <div class="ft-iris-ctl">
-      <label for="blDist">Motiv-Distanz</label>
-      <input type="number" id="blDist" min="0.3" max="50" step="0.1" value="3" aria-label="Distanz in Metern">
-      <output>m</output>
+      <label for="blDist" data-i18n="blc06">Motiv-Distanz</label>
+      <input type="number" id="blDist" min="0.3" max="50" step="0.1" value="3"  data-i18n-aria="blc34" aria-label="Distanz in Metern">
+      <output data-i18n="blc07">m</output>
     </div>
     <div class="ft-iris-ctl">
-      <label for="blIso">ISO</label>
-      <select id="blIso" aria-label="ISO-Wert">
+      <label for="blIso" data-i18n="blc08">ISO</label>
+      <select id="blIso"  data-i18n-aria="blc35" aria-label="ISO-Wert">
         <option value="100" selected>100</option><option value="200">200</option><option value="400">400</option>
         <option value="800">800</option><option value="1600">1600</option><option value="3200">3200</option>
       </select>
     </div>
     <dl class="ft-iris-werte">
-      <div><dt>Blende</dt><dd id="blOut">–</dd></div>
-      <div><dt>Reichweite bei f/8</dt><dd id="blOut2">–</dd></div>
+      <div><dt data-i18n="blc09">Blende</dt><dd id="blOut" data-i18n="blc10">–</dd></div>
+      <div><dt data-i18n="blc11">Reichweite bei f/8</dt><dd id="blOut2" data-i18n="blc12">–</dd></div>
     </dl>
     <ul class="ft-liste">
-      <li><strong>TTL</strong> misst durchs Objektiv – gut bei direktem Blitz; bei indirektem/Reflektor-Blitzen oft falsch → dann manuell per GN.</li>
-      <li><strong>X-Synchronzeit:</strong> kürzeste Zeit mit vollem Blitzbild, typisch <span class="ft-mono">1/160–1/250 s</span> – darüber schwarzer Balken am Bildrand.</li>
+      <li data-i18n-html="blc13"><strong>TTL</strong> misst durchs Objektiv – gut bei direktem Blitz; bei indirektem/Reflektor-Blitzen oft falsch → dann manuell per GN.</li>
+      <li data-i18n-html="blc14"><strong>X-Synchronzeit:</strong> kürzeste Zeit mit vollem Blitzbild, typisch <span class="ft-mono">1/160–1/250 s</span> – darüber schwarzer Balken am Bildrand.</li>
     </ul>
   </section>
 
   <section class="ft-card">
-    <h2>Verschlussarten</h2>
+    <h2 data-i18n="blc15">Verschlussarten</h2>
     <table class="ft-table">
-      <thead><tr><th>Typ</th><th>Blitzen</th><th>Besonderes</th></tr></thead>
+      <thead><tr><th data-i18n="blc16">Typ</th><th data-i18n="blc17">Blitzen</th><th data-i18n="blc18">Besonderes</th></tr></thead>
       <tbody>
-        <tr><td><strong>Zentralverschluss</strong> (im Objektiv)</td><td>bis 1/500 s und schneller</td><td>leise, teuer, Blitz in jeder Zeit</td></tr>
-        <tr><td><strong>Schlitzverschluss</strong> (im Body)</td><td>nur bis X-Sync (1/160–1/250)</td><td>günstig, laut; sehr kurze Zeiten stoppen Bewegung</td></tr>
-        <tr><td><strong>Elektronischer Verschluss</strong></td><td>kein Blitz (ausser Spezialfälle)</td><td>lautlos – aber <strong>Rolling Shutter</strong>: schnelle Bewegungen/Blitzen → schiefe Linien, verzerrte Gesichter</td></tr>
+        <tr><td data-i18n-html="blc19"><strong>Zentralverschluss</strong> (im Objektiv)</td><td data-i18n="blc20">bis 1/500 s und schneller</td><td data-i18n="blc21">leise, teuer, Blitz in jeder Zeit</td></tr>
+        <tr><td data-i18n-html="blc22"><strong>Schlitzverschluss</strong> (im Body)</td><td data-i18n="blc23">nur bis X-Sync (1/160–1/250)</td><td data-i18n="blc24">günstig, laut; sehr kurze Zeiten stoppen Bewegung</td></tr>
+        <tr><td data-i18n-html="blc25"><strong>Elektronischer Verschluss</strong></td><td data-i18n="blc26">kein Blitz (ausser Spezialfälle)</td><td data-i18n-html="blc27">lautlos – aber <strong>Rolling Shutter</strong>: schnelle Bewegungen/Blitzen → schiefe Linien, verzerrte Gesichter</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="ft-card">
-    <h2>Bildstabilisierung &amp; Freihandgrenze</h2>
+    <h2 data-i18n="blc28">Bildstabilisierung &amp; Freihandgrenze</h2>
     <ul class="ft-liste">
-      <li><strong>Ohne Stabilisierung:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> – 50 mm → nicht länger als 1/50 s, 200 mm → 1/200 s (sonst Verwackeln).</li>
-      <li><strong>IBIS / Objektiv-IS:</strong> typisch <strong>+3 bis +8 EV</strong> (Stufen) → 50 mm mit IS: bis ca. 1/6 s aus der Hand möglich.</li>
-      <li>Bei 1/Brennweite oder länger: Stativ (oder Motiv anlehnen, Ellenbogen am Körper, beim Auslösen ausatmen).</li>
+      <li data-i18n-html="blc29"><strong>Ohne Stabilisierung:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> – 50 mm → nicht länger als 1/50 s, 200 mm → 1/200 s (sonst Verwackeln).</li>
+      <li data-i18n-html="blc30"><strong>IBIS / Objektiv-IS:</strong> typisch <strong>+3 bis +8 EV</strong> (Stufen) → 50 mm mit IS: bis ca. 1/6 s aus der Hand möglich.</li>
+      <li data-i18n="blc31">Bei 1/Brennweite oder länger: Stativ (oder Motiv anlehnen, Ellenbogen am Körper, beim Auslösen ausatmen).</li>
     </ul>
-    <p class="ft-links">
+    <p class="ft-links" data-i18n-html="blc32">
       <a class="btn btn-primary" href="foto-theorie.html">📖 Foto-Theorie: Belichtung</a>
       <a class="btn" href="index.html">⌂ Übersicht</a>
     </p>

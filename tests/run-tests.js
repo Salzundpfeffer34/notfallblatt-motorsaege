@@ -351,6 +351,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   const c1 = fs.readFileSync(path.join(__dirname, '..', 'counter.php'), 'utf8');
   const c2 = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'counter.php'), 'utf8');
   ok('counter.php Kopien identisch', c1 === c2);
+  ok('CSS: .ft-card a:not(.btn) – Link-Farbe greift nicht auf .btn/.btn-primary (weißer Text auf rot lesbar)', fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8').indexOf('.ft-card a:not(.btn) { color: var(--rot-dunkel); }') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8').indexOf('.btn-primary { background: var(--rot); border-color: var(--rot-dunkel); color: #fff;') >= 0);
   for (const needle of ['function counterDayChart', 'function counterBarRow', 'X-Robots-Tag', 'COUNTER_FILE_HEADER', 'function counterThrottled', 'hash_equals', 'hits-\' . $site . \'.php']) {
     ok('counter.php enthält ' + needle, c1.indexOf(needle) >= 0);
   }

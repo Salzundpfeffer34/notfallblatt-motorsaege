@@ -55,6 +55,8 @@
 .kl-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .kl-streak { font-weight: 700; margin-left: 8px; }
 .kl-frage { font-size: 1.15em; font-weight: 700; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.hidden { display: none; }
+.kl-weg { font-variant-numeric: tabular-nums; }
 
 @media (prefers-color-scheme: dark) {
   .kl-card, .kl-hero { background: #23241f; }

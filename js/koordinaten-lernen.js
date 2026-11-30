@@ -202,17 +202,24 @@
     function xOf(m) { return pl + (Math.log10(Math.max(m, 1e-3)) - logMin) / (logMax - logMin) * (W - pl - pr); }
     var s = '<svg class="kl-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Aufloesung">';
     s += '<line x1="' + pl + '" y1="' + y + '" x2="' + (W - pr) + '" y2="' + y + '" stroke="#c8c8c0" stroke-width="2"/>';
+    function tickX(x) {
+      if (x < pl + 34) { return { x: pl, a: 'start' }; }
+      if (x > W - pr - 34) { return { x: W - pr, a: 'end' }; }
+      return { x: x, a: 'middle' };
+    }
     for (var e = -2; e <= 5; e++) {
       var x = xOf(Math.pow(10, e));
       var lab = e >= 3 ? fmt(Math.pow(10, e) / 1000, 0) + ' km' : e >= 0 ? fmt(Math.pow(10, e), 0) + ' m' : fmt(Math.pow(10, e) * 100, 0) + ' cm';
+      var tx = tickX(x);
       s += '<line x1="' + x + '" y1="' + (y - 6) + '" x2="' + x + '" y2="' + (y + 6) + '" stroke="#9a9a94"/>';
-      s += '<text x="' + x + '" y="' + (y + 22) + '" text-anchor="middle" font-size="11" fill="#777">' + lab + '</text>';
+      s += '<text x="' + tx.x + '" y="' + (y + 22) + '" text-anchor="' + tx.a + '" font-size="11" fill="#777">' + lab + '</text>';
     }
     var res = Math.max(resNS, resOW);
     var xm = xOf(res), x1 = xOf(resNS), x2 = xOf(resOW);
+    var lxm = Math.max(pl + 95, Math.min(W - pr - 95, xm));
     s += '<line x1="' + x1 + '" y1="' + (y - h / 2) + '" x2="' + x2 + '" y2="' + (y - h / 2) + '" stroke="#d52b1e" stroke-width="5" stroke-linecap="round"/>';
     s += '<circle cx="' + xm + '" cy="' + (y - h / 2) + '" r="6" fill="#d52b1e"/>';
-    s += '<text x="' + xm + '" y="' + (y - h / 2 - 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#d52b1e">' + d + ' ' + T('klG1stellen') + ' → ' + fmtM(res) + '</text>';
+    s += '<text x="' + lxm + '" y="' + (y - h / 2 - 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#d52b1e">' + d + ' ' + T('klG1stellen') + ' → ' + fmtM(res) + '</text>';
     s += '<text x="' + pl + '" y="24" font-size="11" fill="#777">' + T('klG1achse') + '</text>';
     s += '</svg>';
     return s;
@@ -223,6 +230,27 @@
   function fmtDms(dec, isLat) {
     var o = decToDms(dec, isLat);
     return o.d + '°' + (o.m < 10 ? '0' : '') + o.m + "'" + (o.s < 10 ? '0' : '') + o.s + '"' + o.hemi;
+  }
+
+  function dmsStr(o) {
+    return o.d + '°' + (o.m < 10 ? '0' : '') + o.m + "'" + (o.s < 10 ? '0' : '') + o.s + '"' + o.hemi;
+  }
+  function umrechnungsSchritte(mode, lat, lon) {
+    var steps = [{ tpl: 'klT2wegH', map: {} }, { tpl: mode === 'a' ? 'klT2wegRuleA' : 'klT2wegRuleB', map: {} }];
+    var parts = [{ v: lat, isLat: true, lbl: 'klT2wegLat' }, { v: lon, isLat: false, lbl: 'klT2wegLon' }];
+    for (var i = 0; i < parts.length; i++) {
+      var c = parts[i];
+      if (mode === 'a') {
+        var o = decToDms(c.v, c.isLat);
+        steps.push({ tpl: 'klT2wegLineA', map: { lbl: T(c.lbl), dms: dmsStr(o), d: o.d, m: o.m, s: o.s, dec: fmt(dmsToDec(o.d, o.m, o.s, o.hemi), 6) } });
+      } else {
+        var v = Math.round(c.v * 10000) / 10000, a = Math.abs(v), d = Math.floor(a), rest = a - d;
+        var mRaw = rest * 60, m = Math.floor(mRaw), sRest = mRaw - m, sRaw = sRest * 60, o2 = decToDms(v, c.isLat);
+        steps.push({ tpl: 'klT2wegLineB', map: { lbl: T(c.lbl), dec: fmt(v, 4), d: d, rest: fmt(rest, 4), mRaw: fmt(mRaw, 3), m: m, sRest: fmt(sRest, 3), sRaw: fmt(sRaw, 2), s: o2.s, dms: dmsStr(o2) } });
+      }
+    }
+    steps.push({ tpl: 'klT2wegTol', map: {} });
+    return steps;
   }
 
   /* ================= 5) Vorlesen ================= */
@@ -295,12 +323,23 @@
     /* --- 2) Trainer --- */
     var tMode = $('klT2mode'), tFrage = $('klT2aufgabe'), tIn = $('klT2in'), tOut = $('klT2out'), tStreak = $('klT2streak');
     var tState = { lat: 0, lon: 0, streak: 0 };
+    var tWegBtn = $('klT2weg'), tWegOut = $('klT2wegOut');
     function neueAufgabe() {
       var c = randomCh();
       tState.lat = c.lat; tState.lon = c.lon;
       if (tMode.value === 'a') { tFrage.textContent = fmtDms(c.lat, true) + '  ' + fmtDms(c.lon, false); }
       else { tFrage.textContent = fmt(c.lat, 4) + ', ' + fmt(c.lon, 4); }
       tIn.value = ''; tOut.textContent = ''; tOut.className = 'kl-out'; tIn.focus();
+      if (tWegOut) { tWegOut.classList.add('hidden'); tWegBtn.textContent = T('klT2wegBtn'); }
+    }
+    function renderWeg() {
+      tWegOut.innerHTML = umrechnungsSchritte(tMode.value, tState.lat, tState.lon).map(function (st) { return Tp(st.tpl, st.map); }).join('<br>');
+    }
+    function toggleWeg(show) {
+      var on = show !== undefined ? show : tWegOut.classList.contains('hidden');
+      if (on) { renderWeg(); }
+      tWegOut.classList.toggle('hidden', !on);
+      tWegBtn.textContent = on ? T('klT2wegBtnOff') : T('klT2wegBtn');
     }
     function pruefe() {
       var inp = tIn.value.trim();
@@ -316,7 +355,7 @@
         loesung = fmtDms(tState.lat, true) + '  ' + fmtDms(tState.lon, false);
       }
       if (ok) { tState.streak++; tOut.className = 'kl-out ok'; tOut.textContent = T('klT2ok'); }
-      else { tState.streak = 0; tOut.className = 'kl-out err'; tOut.textContent = Tp('klT2wrong', { a: loesung }); }
+      else { tState.streak = 0; tOut.className = 'kl-out err'; tOut.textContent = Tp('klT2wrong', { a: loesung }); if (tWegOut) { toggleWeg(true); } }
       tStreak.textContent = Tp('klT2streak', { n: tState.streak });
     }
     if (tMode) {
@@ -324,6 +363,7 @@
       $('klT2new').addEventListener('click', neueAufgabe);
       tIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { pruefe(); } });
       tMode.addEventListener('change', neueAufgabe);
+      if (tWegBtn) { tWegBtn.addEventListener('click', function () { toggleWeg(); }); }
       neueAufgabe();
     }
 
@@ -448,6 +488,8 @@
     mProGradLat: mProGradLat,
     mProGradLon: mProGradLon,
     decPlaces: decPlaces,
+    umrechnungsSchritte: umrechnungsSchritte,
+    genauSvg: genauSvg,
     fmtM: fmtM
   };
 })();

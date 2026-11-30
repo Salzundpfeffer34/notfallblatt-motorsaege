@@ -118,7 +118,6 @@
 
 @media print {
   .ft-hero { box-shadow: none; }
-  .ft-links .btn { border: 1px solid var(--linie); }
 }
 
 /* Interaktive Iris-Blende (details#ft-iris, SVG + Werte aus js/foto-theorie.js) */

@@ -26,7 +26,9 @@ declare(strict_types=1);
  *   - Statistik-Abruf nur mit Key und mit X-Robots-Tag: noindex.
  *   - Aufbewahrung: Einträge älter als COUNTER_RETENTION_DAYS Tage werden automatisch gelöscht.
  *
- * Einbindung: Die Seiten senden per navigator.sendBeacon/fetch ein POST an diese Datei.
+ * Einbindung: ALLE Seiten binden js/counter.js ein (koordinaten/index.php hat einen inline-Ping);
+ * js/counter.js leitet site aus location.pathname ab (Dateiname ohne Endung, index.* -> Verzeichnisname)
+ * und sendet per navigator.sendBeacon/fetch ein POST an diese Datei (relativ: koordinaten/* -> koordinaten/counter.php).
  * Lokal (file://) oder ohne PHP (GitHub Pages) passiert nichts – der Request schlägt fehl und
  * wird stillschweigend ignoriert.
  *
@@ -34,6 +36,7 @@ declare(strict_types=1);
  *   counter.php?view=1&site=notfallblatt   -> Formular erscheint, Key per POST eingeben
  *   counter.php?view=1&site=koordinaten
  *   counter.php?view=1&site=sonne-mond
+ *   counter.php?view=1&site=foto-theorie  -> jede Seite aus counterSites() (site = Dateiname, z. B. auch t-stop, raw-jpeg ...)
  * Vor der produktiven Nutzung COUNTER_KEY unten auf einen eigenen geheimen Wert ändern!
  *
  * Rechtsgrundlage: berechtigtes Interesse am Betrieb/Reichweitenmessung der Website
@@ -60,7 +63,13 @@ function counterDataFile(string $site): string
 
 function counterSites(): array
 {
-    return array('notfallblatt', 'koordinaten', 'sonne-mond');
+    /* Alle Seiten der Website: site = Dateiname ohne Endung (index.* -> Verzeichnisname),
+       siehe js/counter.js. Neue Seiten hier ergaenzen. */
+    return array(
+        'index', 'notfallblatt', 'gpx-reduce', 'sonne-mond', 'foto-konv', 'bokeh', 'reitplatz', 'ort-db-editor',
+        'foto-theorie', 't-stop', 'weissabgleich', 'belichtungsmessung', 'fokus', 'blitz-verschluss', 'komposition', 'raw-jpeg',
+        'koordinaten', 'datenschutz',
+    );
 }
 
 function counterDefaultSite(): string

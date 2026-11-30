@@ -354,7 +354,17 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   for (const needle of ['function counterDayChart', 'function counterBarRow', 'X-Robots-Tag', 'COUNTER_FILE_HEADER', 'function counterThrottled', 'hash_equals', 'hits-\' . $site . \'.php']) {
     ok('counter.php enthält ' + needle, c1.indexOf(needle) >= 0);
   }
-  ok('counter.php: site sonne-mond in counterSites()', c1.indexOf("array('notfallblatt', 'koordinaten', 'sonne-mond')") >= 0);
+  const expectedSites = ['index', 'notfallblatt', 'gpx-reduce', 'sonne-mond', 'foto-konv', 'bokeh', 'reitplatz', 'ort-db-editor', 'foto-theorie', 't-stop', 'weissabgleich', 'belichtungsmessung', 'fokus', 'blitz-verschluss', 'komposition', 'raw-jpeg', 'koordinaten', 'datenschutz'];
+  ok('counter.php: counterSites() enthaelt alle 18 Seiten (site = Dateiname)', expectedSites.every(x => c1.indexOf("'" + x + "'") >= 0));
+  const rootPages = fs.readdirSync(path.join(__dirname, '..')).filter(x => x.endsWith('.html'));
+  const subPages = fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(x => x.endsWith('.html'));
+  ok('alle HTML-Seiten binden js/counter.js ein (root: js/counter.js, koordinaten: ../js/counter.js)', rootPages.every(x => fs.readFileSync(path.join(__dirname, '..', x), 'utf8').indexOf('src="js/counter.js"') >= 0) && subPages.every(x => fs.readFileSync(path.join(__dirname, '..', 'koordinaten', x), 'utf8').indexOf('src="../js/counter.js"') >= 0));
+  const counterJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'counter.js'), 'utf8');
+  ok('js/counter.js leitet site aus location.pathname ab (Dateiname, index.* -> Verzeichnis)', counterJs.indexOf('location.pathname') >= 0 && counterJs.indexOf("site === 'index'") >= 0);
+  ok('js/counter.js: Beacon nur bei http/https, sendBeacon + fetch-Fallback', counterJs.indexOf("location.protocol !== 'http:'") >= 0 && counterJs.indexOf("sendBeacon('counter.php'") >= 0 && counterJs.indexOf("fetch('counter.php'") >= 0);
+  ok('kein Doppel-Ping: js/sonne-mond.js und js/koordinaten.js beachen nicht mehr selbst', fs.readFileSync(path.join(__dirname, '..', 'js', 'sonne-mond.js'), 'utf8').indexOf("sendBeacon('counter.php'") < 0 && fs.readFileSync(path.join(__dirname, '..', 'js', 'koordinaten.js'), 'utf8').indexOf("sendBeacon('counter.php'") < 0);
+  ok('koordinaten/index.html: CSP connect-src enthaelt self (counter.php erlaubt)', fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'index.html'), 'utf8').indexOf("connect-src 'self' https://nominatim.openstreetmap.org") >= 0);
+  ok('notfallblatt.html: CSP connect-src enthaelt self (counter.php-Beacon war sonst blockiert)', fs.readFileSync(path.join(__dirname, '..', 'notfallblatt.html'), 'utf8').indexOf("connect-src 'self' https://photon.komoot.io") >= 0);
   ok('counter.php: View-URL site=sonne-mond im Kommentar (Key per POST, nicht in URL)', c1.indexOf('counter.php?view=1&site=sonne-mond') >= 0);
   ok('counter.php: Dashboard-Switcher iteriert ueber alle Sites (kein hartkodiertes $other mehr)', c1.indexOf('foreach (counterSites() as') >= 0 && c1.indexOf('$other =') < 0);
   ok('robots.txt vorhanden', fs.existsSync(path.join(__dirname, '..', 'robots.txt')));
@@ -575,8 +585,7 @@ ok('dayLengthExtremes: Zürich 2026 – längster Tag ~21.06. (15 h 57 min), kü
   ok('sonne-mond.html: Zeitquellen-Block als Ausklappmenü (<details class="hint zeitq">, zugeklappt) – Inhalt inkl. Datenschutz darin, Abschalt-Checkbox #zeitSync bleibt sichtbar ausserhalb; Tipp-<details class="hint"> bleibt eindeutig', sm.indexOf('class="hint zeitq"') >= 0 && sm.indexOf('⏱ Zeitquellen') >= 0 && sm.indexOf('</div></details>') < sm.indexOf('id="zeitSync"') && sm.indexOf('.hint.zeitq { font-size:.9rem; }') >= 0 && (sm.match(/<details class="hint">/g) || []).length === 1);
   ok('sonne-mond.html: Zeitabgleich abschaltbar (Checkbox zeitSync)', sm.indexOf('id="zeitSync"') >= 0 && sm.indexOf('Zeitabgleich deaktiviert') >= 0);
   ok('sonne-mond.html: fetchNetTime mit Header-Modus, Fallback Systemuhr', sm.indexOf("src.mode === 'header'") >= 0 && sm.indexOf('Systemuhr (keine Verbindung)') >= 0 && sm.indexOf('function nowMs()') >= 0);
-  ok('sonne-mond.html: Besucherzaehler-Beacon mit site sonne-mond (sendBeacon + fetch-Fallback)', sm.indexOf("site: 'sonne-mond'") >= 0 && sm.indexOf("sendBeacon('counter.php'") >= 0 && sm.indexOf("fetch('counter.php'") >= 0);
-  ok('sonne-mond.html: Beacon nur bei http/https (file:// sendet nichts)', sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
+  ok('sonne-mond.html: Besucherzaehler laeuft ueber js/counter.js (site=sonne-mond aus Dateinamen)', sm.indexOf('src="js/counter.js"') >= 0);
   ok('sonne-mond.html: CSP connect-src enthaelt self (counter.php)', (sm.match(/Content-Security-Policy"[^>]*/) || [''])[0].indexOf("connect-src 'self' https://nominatim.openstreetmap.org") >= 0);
   ok('sonne-mond.html: Datenschutz-Link im Footer', sm.indexOf('href="koordinaten/datenschutz.html"') >= 0);
   ok('shiftDateStr: +1/-1 Tag, Monats-/Jahreswechsel, Schaltjahr', S.shiftDateStr('2026-06-21', 1) === '2026-06-22' && S.shiftDateStr('2026-06-21', -1) === '2026-06-20' && S.shiftDateStr('2026-03-01', -1) === '2026-02-28' && S.shiftDateStr('2024-02-28', 1) === '2024-02-29' && S.shiftDateStr('2026-12-31', 1) === '2027-01-01' && S.shiftDateStr('2026-01-01', -1) === '2025-12-31' && S.shiftDateStr('xx', 1) === 'xx');

@@ -2241,16 +2241,4 @@ if (typeof document !== 'undefined') {
     try { renderAll(); renderClockLine(); if (typeof renderCal === 'function') { renderCal(); } } catch (e) {}
   });
   renderClockLine();
-  try {
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      var cd = { site: 'sonne-mond', tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), lang: (navigator.language || ''), ref: (document.referrer || '') };
-      if (navigator.sendBeacon) {
-        var fd = new FormData();
-        for (var k in cd) { fd.append(k, cd[k]); }
-        navigator.sendBeacon('counter.php', fd);
-      } else {
-        fetch('counter.php', { method: 'POST', keepalive: true, body: new URLSearchParams(cd) }).catch(function () {});
-      }
-    }
-  } catch (e) {}
 }

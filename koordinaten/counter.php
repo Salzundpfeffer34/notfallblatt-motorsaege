@@ -66,7 +66,7 @@ function counterSites(): array
     /* Alle Seiten der Website: site = Dateiname ohne Endung (index.* -> Verzeichnisname),
        siehe js/counter.js. Neue Seiten hier ergaenzen. */
     return array(
-        'index', 'notfallblatt', 'gpx-reduce', 'sonne-mond', 'foto-konv', 'bokeh', 'reitplatz', 'ort-db-editor',
+        'index', 'notfallblatt', 'gpx-reduce', 'koordinaten-lernen', 'sonne-mond', 'foto-konv', 'bokeh', 'reitplatz', 'ort-db-editor',
         'foto-theorie', 't-stop', 'weissabgleich', 'belichtungsmessung', 'fokus', 'blitz-verschluss', 'komposition', 'raw-jpeg',
         'koordinaten', 'datenschutz',
     );

@@ -929,5 +929,53 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('foto-konv.html: GPS-Button-Label gekuerzt auf "GPS auslesen" (alter Langtext entfernt)', fkHtml.indexOf('GPS auslesen</a>') >= 0 && fkHtml.indexOf('Ort &amp; Tag aus dem Foto') < 0 && fkHtml.indexOf('Button oben') < 0);
   ok('GPS-Button nur bei Foto mit EXIF-GPS sichtbar: initial hidden im Markup, JS schaltet classList+display nur bei cur.gps, CSS-Regel a.btn.hidden schlaegt a.btn (Specificity)', fkHtml.indexOf('id="bkGpsBtn" class="btn secondary hidden"') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8').indexOf('.btn.hidden, button.hidden { display: none; }') >= 0 && bkSrc.indexOf("gpsBtn.classList.remove('hidden');") >= 0 && bkSrc.indexOf("gpsBtn.style.display = '';") >= 0 && bkSrc.indexOf("gpsBtn.classList.add('hidden');") >= 0 && bkSrc.indexOf("gpsBtn.style.display = 'none';") >= 0 && bkSrc.indexOf('if (cur.gps) {') >= 0);
 }
+
+// --- 10. koordinaten-lernen.html (Lernen/Praxistest) ---
+{
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const klHtml = rd('koordinaten-lernen.html');
+  const klJs = rd('js/koordinaten-lernen.js');
+  ok('koordinaten-lernen.html: CSP script-src self + connect-src self + framebust + counter.js + navi + fuss + externe Skripte (texte-de/i18n/navi/koordinaten-lernen.js) + CSS + Favicon, kein Inline-Script/on*-Handler', klHtml.indexOf("script-src 'self'") >= 0 && klHtml.indexOf('connect-src') >= 0 && klHtml.indexOf('js/framebust.js') >= 0 && klHtml.indexOf('js/counter.js') >= 0 && klHtml.indexOf('<navi navi>') >= 0 && klHtml.indexOf('<fuss fuss>') >= 0 && klHtml.indexOf('src="js/koordinaten-lernen.js"') >= 0 && klHtml.indexOf('href="css/koordinaten-lernen.css"') >= 0 && klHtml.indexOf('href="img/koordinaten-lernen.svg"') >= 0 && klHtml.indexOf('data-i18n-title="klTitel"') >= 0 && klHtml.indexOf('<script>') < 0 && !/\son[a-z]{2,15}=/i.test(klHtml));
+  ok('Navi: koordinaten-lernen.html in Gruppe Einsatz auf allen Seiten mit <navi>, aktiv nur auf koordinaten-lernen.html', (function () {
+    const naviPages = ['index.html', 'notfallblatt.html', 'sonne-mond.html', 'gpx-reduce.html', 'bokeh.html', 'reitplatz.html', 'ort-db-editor.html', 'foto-konv.html', 'koordinaten-lernen.html', 'foto-theorie.html', 't-stop.html', 'weissabgleich.html', 'belichtungsmessung.html', 'fokus.html', 'blitz-verschluss.html', 'komposition.html', 'raw-jpeg.html', 'koordinaten/index.html', 'koordinaten/datenschutz.html'];
+    return naviPages.every(p => { const h = rd(p); return h.indexOf('data-navi="naviKoLernen"') >= 0 && h.indexOf('koordinaten-lernen.html') >= 0; })
+      && rd('koordinaten-lernen.html').indexOf('<a href="koordinaten-lernen.html" class="aktiv" aria-current="page"') >= 0
+      && naviPages.filter(p => p !== 'koordinaten-lernen.html').every(p => rd(p).indexOf('koordinaten-lernen.html" class="aktiv"') < 0);
+  })());
+  ok('navi.js + texte de/fr/it/es/pt: GRUPPEN-Eintrag koordinaten-lernen in hubGrpEinsatz + naviKoLernen/naviKoLernenD + kl*-Keys in allen 5 Sprachen', (function () {
+    const nv = rd('js/navi.js');
+    if (nv.indexOf("{ href: 'koordinaten-lernen.html', key: 'naviKoLernen', desc: 'naviKoLernenD'") < 0) return false;
+    if (nv.indexOf('naviKoLernen:') < 0 || nv.indexOf('naviKoLernenD:') < 0) return false;
+    const keys = ['klTitel', 'naviKoLernen', 'naviKoLernenD', 'hubC8t', 'hubC8d', 'klH1', 'klIntro', 'klG1h2', 'klG1out', 'klG1c0', 'klG1c8', 'klG1why', 'klT2h2', 'klT2ok', 'klT2wrong', 'klP3h2', 'klP3lv95', 'klP3sea', 'klD4h2', 'klD4out', 'klD4rule', 'klV5h2', 'klV5speak', 'klV5wrong'];
+    return ['js/texte-de.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js'].every(f => { const s = rd(f); return keys.every(k => s.indexOf(k + ':') >= 0); });
+  })());
+  ok('index.html: Hub-Card koordinaten-lernen.html mit data-kw + hubC8t/hubC8d', rd('index.html').indexOf('href="koordinaten-lernen.html"') >= 0 && rd('index.html').indexOf('data-i18n="hubC8t"') >= 0 && rd('index.html').indexOf('data-i18n="hubC8d"') >= 0);
+  ok('counter.php x2: site koordinaten-lernen in counterSites + Kopien byte-identisch', (function () { const c1 = fs.readFileSync(path.join(__dirname, '..', 'counter.php'), 'utf8'); const c2 = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'counter.php'), 'utf8'); return c1.indexOf("'koordinaten-lernen'") >= 0 && c2.indexOf("'koordinaten-lernen'") >= 0 && c1 === c2; })());
+  ok('js/koordinaten-lernen.js (window.KoLernen): WMM2025 gegen NCEI-Testwerte, Parser (Dez/DMS/LV95), Plausi (LV95/CH/Meer/tauschen/range), Deklination Zuerich, sprachText 5 Sprachen, SpeechSynthesis', (function () {
+    const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
+    const m = new module.constructor();
+    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    const K = m.exports;
+    if (!K || !K.wmmField) return false;
+    if (Math.abs(K.wmmField(80, 0, 2025.0).dec - 1.28) > 0.05) return false;
+    if (Math.abs(K.wmmField(0, 120, 2025.0).dec + 0.16) > 0.05) return false;
+    if (Math.abs(K.wmmField(-80, 240, 2025.0).dec - 68.78) > 0.05) return false;
+    const z = K.wmmField(47.3769, 8.5417, 2025.4);
+    if (Math.abs(z.dec - 3.47) > 0.5 || Math.abs(z.dip - 63.5) > 1) return false;
+    const p1 = K.parseKoords("47\u00b022'41\"N 8\u00b032'28\"E");
+    if (!p1 || Math.abs(p1.lat - 47.37806) > 0.001 || Math.abs(p1.lon - 8.54111) > 0.001) return false;
+    const p2 = K.parseKoords("2'680'000 1'230'000");
+    if (!p2 || p2.lat !== 2680000) return false;
+    if (K.plausibel(2680000, 1230000).key !== 'klP3lv95') return false;
+    if (K.plausibel(47.37, 8.54).key !== 'klP3ch') return false;
+    if (K.plausibel(36, 18).key !== 'klP3sea') return false;
+    if (K.plausibel(120, 8).key !== 'klP3swap') return false;
+    if (K.sprachText('47.5', 'de').indexOf('vier') !== 0) return false;
+    if (K.sprachText('47.5', 'fr').indexOf('quatre') !== 0) return false;
+    if (K.mProGradLat(0) < 110000) return false;
+    return klJs.indexOf('speechSynthesis') >= 0 && klJs.indexOf('WMM_EPOCH = 2025.0') >= 0;
+  })());
+}
+
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');
 process.exit(failures === 0 ? 0 : 1);

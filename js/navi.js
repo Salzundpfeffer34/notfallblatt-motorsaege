@@ -10,7 +10,8 @@
     { key: 'hubGrpEinsatz', items: [
       { href: 'notfallblatt.html', key: 'naviNotfallblatt', desc: 'naviNotfallblattD', icon: 'img/motorsaege.svg' },
       { href: 'koordinaten/', key: 'naviKoordinaten', desc: 'hubC2d', icon: '📍' },
-      { href: 'gpx-reduce.html', key: 'naviGpx', desc: 'hubC3d', icon: '🗺️' }
+      { href: 'gpx-reduce.html', key: 'naviGpx', desc: 'hubC3d', icon: '🗺️' },
+      { href: 'koordinaten-lernen.html', key: 'naviKoLernen', desc: 'naviKoLernenD', icon: 'img/koordinaten-lernen.svg' }
     ]},
     { key: 'hubGrpFoto', items: [
       { href: 'sonne-mond.html', key: 'naviSonneMond', desc: 'hubC4d', icon: 'img/sonne-mond.svg' },
@@ -41,6 +42,8 @@
     naviNotfallblatt: 'Notfallblatt',
     naviKoordinaten: 'Koordinaten',
     naviGpx: 'GPX reduzieren',
+    naviKoLernen: 'Koordinaten lernen',
+    naviKoLernenD: 'Genauigkeit, Trainer, Plausi-Check, Deklination & Vorlesen',
     naviSonneMond: 'Sonne & Mond',
     naviFotoKonv: 'Foto konvertieren',
     naviBokeh: 'Bokeh',

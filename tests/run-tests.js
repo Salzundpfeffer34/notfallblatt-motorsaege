@@ -979,6 +979,25 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     if (K.mProGradLat(0) < 110000) return false;
     return klJs.indexOf('speechSynthesis') >= 0 && klJs.indexOf('WMM_EPOCH = 2025.0') >= 0;
   })());
+  ok('koordinaten-lernen Sektion 1: Koord-Eingabe #klG1coord + Loesch-Knopf #klG1clear (nur bei Zahl sichtbar), Auto-Update on input, decPlaces unit-test', (function () {
+    const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
+    const m = new module.constructor();
+    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    const K = m.exports;
+    const r1 = K.decPlaces('47.37790, 8.54030');
+    const r2 = K.decPlaces('47,3779');
+    const r3 = K.decPlaces('47');
+    const r4 = K.decPlaces('abc');
+    return klHtml.indexOf('id="klG1coord"') >= 0 && klHtml.indexOf('id="klG1clear"') >= 0 && klHtml.indexOf('kl-clear hidden') >= 0
+      && klJs.indexOf("gClear.classList.toggle('hidden', !hasNum)") >= 0
+      && klJs.indexOf("gSt.value = String(r.d)") >= 0 && klJs.indexOf("gCoord.addEventListener('input', onCoordInput)") >= 0 && klJs.indexOf("gClear.addEventListener('click'") >= 0
+      && rd('css/koordinaten-lernen.css').indexOf('.kl-clear') >= 0
+      && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => rd(f).indexOf('klG1coordL:') >= 0 && rd(f).indexOf('klG1clearAria:') >= 0)
+      && r1 && r1.d === 5 && Math.abs(r1.lat - 47.3779) < 1e-9
+      && r2 && r2.d === 4
+      && r3 && r3.d === 0 && r3.lat === 47
+      && r4 === null;
+  })());
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

@@ -177,6 +177,18 @@
   /* ================= 1) Genauigkeit: Dezimalstellen -> Meter ================= */
   function mProGradLat(latDeg) { var p = latDeg * Math.PI / 180; return 111132.95 - 559.85 * Math.cos(2 * p) + 1.18 * Math.cos(4 * p); }
   function mProGradLon(latDeg) { var p = latDeg * Math.PI / 180; return 111412.84 * Math.cos(p) - 93.5 * Math.cos(3 * p); }
+  function decPlaces(s) {
+    var nums = String(s == null ? '' : s).match(/-?\d+(?:[.,]\d+)?/g);
+    if (!nums || !nums.length) { return null; }
+    var d = 99, lat = null;
+    for (var i = 0; i < nums.length; i++) {
+      var m = nums[i].match(/[.,](\d+)/);
+      d = Math.min(d, m ? m[1].length : 0);
+      var v = parseFloat(nums[i].replace(',', '.'));
+      if (lat === null && isFinite(v) && Math.abs(v) <= 90) { lat = v; }
+    }
+    return { d: Math.max(0, Math.min(8, d)), lat: lat };
+  }
   var CMP_KEYS = ['klG1c0', 'klG1c1', 'klG1c2', 'klG1c3', 'klG1c4', 'klG1c5', 'klG1c6', 'klG1c7', 'klG1c8'];
   function fmtM(m) {
     if (m >= 1000) { return fmt(m / 1000, m >= 10000 ? 0 : 1) + ' km'; }
@@ -264,6 +276,21 @@
       gSt.setAttribute('aria-valuetext', d + ' ' + T('klG1stellen'));
     }
     if (gSt) { gSt.addEventListener('input', updGenau); gLat.addEventListener('input', updGenau); updGenau(); }
+    var gCoord = $('klG1coord'), gClear = $('klG1clear');
+    function onCoordInput() {
+      var hasNum = /\d/.test(gCoord.value);
+      gClear.classList.toggle('hidden', !hasNum);
+      var r = decPlaces(gCoord.value);
+      if (r) {
+        gSt.value = String(r.d);
+        if (r.lat !== null) { gLat.value = String(Math.round(r.lat * 1e6) / 1e6); }
+        updGenau();
+      }
+    }
+    if (gCoord && gClear) {
+      gCoord.addEventListener('input', onCoordInput);
+      gClear.addEventListener('click', function () { gCoord.value = ''; onCoordInput(); gCoord.focus(); });
+    }
 
     /* --- 2) Trainer --- */
     var tMode = $('klT2mode'), tFrage = $('klT2aufgabe'), tIn = $('klT2in'), tOut = $('klT2out'), tStreak = $('klT2streak');
@@ -420,6 +447,7 @@
     sprachText: sprachText,
     mProGradLat: mProGradLat,
     mProGradLon: mProGradLon,
+    decPlaces: decPlaces,
     fmtM: fmtM
   };
 })();

@@ -627,6 +627,8 @@ window.NOTFALL_TEXTE.pt = {
   klV5ok: "Certo! \u2713",
   klV5wrong: "Errado \u2013 ouvido: {a}",
   klV5streak: "Sequ\u00eancia: {n}",
+  klT2bspA: "Exemplo: 47\u00b022\u203241\u2033N \u2192 47 + 22/60 + 41/3600 = 47,3781\u00b0 (S/O = negativo)",
+  klT2bspB: "Exemplo: 47,3781\u00b0N \u2192 0,3781\u00b760 = 22,686\u2032 \u2192 0,686\u00b760 \u2248 41\u2033 \u2192 47\u00b022\u203241\u2033N",
   hubC8t: "Exposi\u00e7\u00e3o",
   hubC8d: "Tri\u00e2ngulo de exposi\u00e7\u00e3o \u2013 abertura, velocidade e ISO explicados",
   hubC9t: "T-stop",

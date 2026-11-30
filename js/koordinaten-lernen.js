@@ -266,9 +266,11 @@
     if (gSt) { gSt.addEventListener('input', updGenau); gLat.addEventListener('input', updGenau); updGenau(); }
 
     /* --- 2) Trainer --- */
-    var tMode = $('klT2mode'), tFrage = $('klT2aufgabe'), tIn = $('klT2in'), tOut = $('klT2out'), tStreak = $('klT2streak');
+    var tMode = $('klT2mode'), tFrage = $('klT2aufgabe'), tIn = $('klT2in'), tOut = $('klT2out'), tStreak = $('klT2streak'), tBsp = $('klT2bsp');
     var tState = { lat: 0, lon: 0, streak: 0 };
+    function updBsp() { if (tBsp && tMode) { tBsp.textContent = T(tMode.value === 'a' ? 'klT2bspA' : 'klT2bspB'); } }
     function neueAufgabe() {
+      updBsp();
       var c = randomCh();
       tState.lat = c.lat; tState.lon = c.lon;
       if (tMode.value === 'a') { tFrage.textContent = fmtDms(c.lat, true) + '  ' + fmtDms(c.lon, false); }
@@ -403,7 +405,7 @@
 
     document.addEventListener('spracheGeaendert', function () {
       if (gSt) { updGenau(); }
-      if (tFrage) { neueAufgabe(); }
+      if (tFrage) { neueAufgabe(); } else if (tBsp) { updBsp(); }
       if (dLat) { updDeklination(); }
     });
   }

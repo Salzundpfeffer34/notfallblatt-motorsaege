@@ -92,6 +92,10 @@
         <input type="range" id="klG1st" min="0" max="8" step="1" value="6"></div>
       <div class="field"><label for="klG1lat" data-i18n="klG1lat">Breite (für O-W-Auflösung)</label>
         <input type="number" id="klG1lat" value="47" step="0.1" min="-90" max="90"></div>
+      <div class="field kl-clear-wrap"><label for="klG1coord" data-i18n="klG1coordL">Koordinate eingeben (Dezimalstellen werden erkannt)</label>
+        <input type="text" id="klG1coord" inputmode="decimal" placeholder="z. B. 47.37790, 8.54030" autocomplete="off" spellcheck="false" data-i18n-ph="klG1coordPh">
+        <button type="button" id="klG1clear" class="kl-clear hidden" aria-label="Eingabe löschen" data-i18n-aria="klG1clearAria">✕</button>
+      </div>
     </div>
     <div id="klG1svg"></div>
     <div class="kl-out" id="klG1out"></div>

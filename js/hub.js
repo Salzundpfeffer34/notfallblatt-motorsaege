@@ -34,13 +34,18 @@
     });
   }
 
+  function istErlaubterHref(h) {
+    return typeof h === 'string' && /^[a-z0-9][a-z0-9\/._-]*$/i.test(h) && h.indexOf('..') < 0;
+  }
   function ladeZuletzt() {
     try {
       var a = JSON.parse(localStorage.getItem(ZULETZT_KEY) || '[]');
-      return Array.isArray(a) ? a : [];
+      if (!Array.isArray(a)) { return []; }
+      return a.filter(istErlaubterHref);
     } catch (e) { return []; }
   }
   function merke(href) {
+    if (!istErlaubterHref(href)) { return; }
     try {
       var arr = ladeZuletzt().filter(function (x) { return x !== href; });
       arr.unshift(href);

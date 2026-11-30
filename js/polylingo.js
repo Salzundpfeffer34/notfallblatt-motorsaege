@@ -112,5 +112,5 @@
     i18nInit();
   }
 
-  window.NotfallI18n = { t: t, gefahrenListe: gefahrenListe, i18nAnwenden: i18nAnwenden, setzeSprache: setzeSprache, sprache: function () { return sprache; } };
+  window.Polylingo = { t: t, gefahrenListe: gefahrenListe, i18nAnwenden: i18nAnwenden, setzeSprache: setzeSprache, sprache: function () { return sprache; } };
 })();

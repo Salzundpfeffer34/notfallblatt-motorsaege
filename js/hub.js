@@ -1,12 +1,12 @@
 /* index.html (Hub/Übersicht): Suche filtert die Kacheln, "Zuletzt geöffnet" via localStorage.
-   i18n läuft über js/i18n.js (gleiche texte-*.js wie das Notfallblatt); der Titel wird hier
+   i18n läuft über js/polylingo.js (gleiche texte-*.js wie das Notfallblatt); der Titel wird hier
    auf hubTitel überschrieben, damit der Hub nicht den Formular-Titel übernimmt. */
 (function () {
   'use strict';
   var ZULETZT_KEY = 'hub.zuletzt';
   var MAX = 5;
 
-  function t(k) { return window.NotfallI18n ? window.NotfallI18n.t(k) : k; }
+  function t(k) { return window.Polylingo ? window.Polylingo.t(k) : k; }
   function setTitle() { document.title = t('hubTitel'); }
 
   function initSuche() {

@@ -6,7 +6,7 @@
   function $(id) { return document.getElementById(id); }
   function fmt(x, p) { return x.toFixed(p).replace('.', ','); }
   function T(key) {
-    return window.NotfallI18n ? window.NotfallI18n.t(key) : key;
+    return window.Polylingo ? window.Polylingo.t(key) : key;
   }
   function Tp(key, map) {
     var s = T(key);

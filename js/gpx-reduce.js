@@ -3,7 +3,7 @@
 function tx(k, vars) {
   var s;
   var w = (typeof window !== 'undefined') ? window : {};
-  if (w.NotfallI18n && w.NotfallI18n.t) { s = w.NotfallI18n.t(k); }
+  if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
   else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
   if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
   return s;

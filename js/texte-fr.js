@@ -27,6 +27,7 @@ window.NOTFALL_TEXTE.fr = {
   rpjLayer3: "Cavali\u00e8re + cheval",
   rpjLayer2: "Lice + rassemblement",
   rpjP7: "D\u00e9mo \u00b7 moto en for\u00eat",
+  rpjP8: "D\u00e9mo \u00b7 cavali\u00e8re \u00e0 c\u00f4t\u00e9 du cheval",
   rpjP6: "D\u00e9mo \u00b7 chien dans le pr\u00e9",
   rpjP5: "D\u00e9mo \u00b7 mar\u00e9chal-ferrant",
   rpjP4: "D\u00e9mo \u00b7 concours",

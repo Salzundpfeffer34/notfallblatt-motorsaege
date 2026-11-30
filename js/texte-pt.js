@@ -27,6 +27,7 @@ window.NOTFALL_TEXTE.pt = {
   rpjLayer3: "Amazona + cavalo",
   rpjLayer2: "Vala + reuni\u00e3o",
   rpjP7: "Demo \u00b7 mota na floresta",
+  rpjP8: "Demo \u00b7 amazona ao lado do cavalo",
   rpjP6: "Demo \u00b7 c\u00e3o no prado",
   rpjP5: "Demo \u00b7 ferrador",
   rpjP4: "Demo \u00b7 competi\u00e7\u00e3o",

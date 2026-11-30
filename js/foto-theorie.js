@@ -3,6 +3,14 @@
    Kante bleibt dabei tangential zur Oeffnung (Inkreisradius r) – das Neun-Eck dreht sich beim
    Schliessen leicht mit, wie bei einer echten Blende. Oeffnungsflaeche A = π·r².
    Extern wegen CSP (script-src 'self'). */
+function ftT(key) {
+  return window.NotfallI18n ? window.NotfallI18n.t(key) : key;
+}
+function ftTp(key, map) {
+  var s = ftT(key);
+  for (var k in map) s = s.split('{' + k + '}').join(map[k]);
+  return s;
+}
 (function () {
   'use strict';
 
@@ -99,7 +107,7 @@
     var chipsBox = $('ftChips');
     var chipBtns = [];
 
-    var shownR = null, rafId = null;
+    var shownR = null, rafId = null, lastN = 1.2;
     var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function renderBlades(r) {
@@ -109,16 +117,16 @@
     }
 
     function setN(n, animate) {
+      lastN = n;
       var r = rFuerN(n);
       if (nOut) nOut.textContent = fLabel(n);
       var dMm = F_MM / n;
       var rMm = dMm / 2;
       var aMm = Math.PI * rMm * rMm;
-      if (dOut) dOut.textContent = 'bei ' + F_MM + ' mm: d ≈ ' + fmt(dMm, 1) + ' mm';
-      if (rOut) rOut.textContent = 'r = d/2 ≈ ' + fmt(rMm, 2) + ' mm';
-      if (aOut) aOut.textContent = 'π · ' + fmt(rMm, 2) + '² ≈ ' + fmt(aMm, 1) + ' mm²';
-      if (lOut) lOut.textContent = fmt(100 * Math.pow(N_MIN / n, 2), 1) + ' % von f/1,2 · ' +
-                                  fmt(2 * Math.log(n / N_MIN) / Math.LN2, 1) + ' EV dunkler';
+      if (dOut) dOut.textContent = ftTp('ftcD', { f: F_MM, d: fmt(dMm, 1) });
+      if (rOut) rOut.textContent = ftTp('ftcR', { r: fmt(rMm, 2) });
+      if (aOut) aOut.textContent = ftTp('ftcA', { r: fmt(rMm, 2), a: fmt(aMm, 1) });
+      if (lOut) lOut.textContent = ftTp('ftcL', { p: fmt(100 * Math.pow(N_MIN / n, 2), 1), ev: fmt(2 * Math.log(n / N_MIN) / Math.LN2, 1) });
       for (var c = 0; c < chipBtns.length; c++) {
         chipBtns[c].classList.toggle('aktiv', Math.abs(STOPS[c] - n) < 0.05);
       }
@@ -173,6 +181,7 @@
     var start = 2.8;
     slider.value = Math.round(tFuerN(start) * 1000);
     setN(start, false);
+    document.addEventListener('spracheGeaendert', function () { setN(lastN, false); });
   }
 
   if (document.readyState === 'loading') {
@@ -230,17 +239,17 @@
     svg.appendChild(el('rect', { x: X0, y: YTOP, width: 10, height: Y0 - YTOP, fill: '#d52b1e', opacity: '0.35' }));
     svg.appendChild(el('rect', { x: X1 - 10, y: YTOP, width: 10, height: Y0 - YTOP, fill: '#d52b1e', opacity: '0.35' }));
     var lblW = { 'font-size': '7.5', fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(0,0,0,.65)', 'stroke-width': '2' };
-    svg.appendChild(text(X0 + 3, YTOP + 9, 'Schatten-Clipping', lblW));
-    svg.appendChild(text(X1 - 3, YTOP + 9, 'Lichter-Clipping', { 'font-size': '7.5', fill: '#d52b1e', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
+    svg.appendChild(text(X0 + 3, YTOP + 9, ftT('ftcHClipL'), lblW));
+    svg.appendChild(text(X1 - 3, YTOP + 9, ftT('ftcHClipR'), { 'font-size': '7.5', fill: '#d52b1e', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
 
     var sweetX = px(262);
     svg.appendChild(el('line', { x1: sweetX, y1: YTOP, x2: sweetX, y2: Y0, stroke: '#2e7d32', 'stroke-width': '1.4', 'stroke-dasharray': '4 3' }));
-    svg.appendChild(text(sweetX - 4, YTOP + 9, 'Sweet Spot (ETTR)', { 'font-size': '7.5', fill: '#2e7d32', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
+    svg.appendChild(text(sweetX - 4, YTOP + 9, ftT('ftcHSweet'), { 'font-size': '7.5', fill: '#2e7d32', 'text-anchor': 'end', 'font-weight': '700', 'paint-order': 'stroke', stroke: 'rgba(255,255,255,.7)', 'stroke-width': '2' }));
 
     var ax = { 'font-size': '8', fill: '#555' };
-    svg.appendChild(text(X0, Y0 + 12, '0 · schwarz', ax));
-    svg.appendChild(text(X1, Y0 + 12, '255 · weiss', { 'font-size': '8', fill: '#555', 'text-anchor': 'end' }));
-    svg.appendChild(text((X0 + X1) / 2, Y0 + 23, 'Helligkeit →   |   y = Anzahl Pixel', { 'font-size': '8', fill: '#555', 'text-anchor': 'middle' }));
+    svg.appendChild(text(X0, Y0 + 12, ftT('ftcHBlack'), ax));
+    svg.appendChild(text(X1, Y0 + 12, ftT('ftcHWhite'), { 'font-size': '8', fill: '#555', 'text-anchor': 'end' }));
+    svg.appendChild(text((X0 + X1) / 2, Y0 + 23, ftT('ftcHAxis'), { 'font-size': '8', fill: '#555', 'text-anchor': 'middle' }));
 
     var curve = el('path', { fill: '#d52b1e', 'fill-opacity': '0.30', stroke: '#a91e14', 'stroke-width': '1.4' });
     svg.appendChild(curve);
@@ -274,13 +283,13 @@
       if (status) {
         var pctR = 100 * clipR / tot, pctL = 100 * clipL / tot;
         if (pctR > 0.5) {
-          status.textContent = '⚠ Lichter abgeschnitten (rechts ' + fmt(pctR, 1) + ' %) – kürzer belichten!';
+          status.textContent = ftTp('ftcHWarnR', { p: fmt(pctR, 1) });
           status.className = 'ft-histo-status warn';
         } else if (pctL > 0.5) {
-          status.textContent = '⚠ Schatten abgeschnitten (links ' + fmt(pctL, 1) + ' %) – länger belichten!';
+          status.textContent = ftTp('ftcHWarnL', { p: fmt(pctL, 1) });
           status.className = 'ft-histo-status warn';
         } else {
-          status.textContent = '✓ OK – nichts abgeschnitten. Sweet Spot: so weit rechts wie möglich (ETTR), ohne zu clippen.';
+          status.textContent = ftT('ftcHOk');
           status.className = 'ft-histo-status ok';
         }
       }
@@ -288,6 +297,7 @@
     }
 
     slider.addEventListener('input', update);
+    document.addEventListener('spracheGeaendert', update);
     update();
   }
 

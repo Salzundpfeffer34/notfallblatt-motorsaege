@@ -5,6 +5,14 @@
 
   function $(id) { return document.getElementById(id); }
   function fmt(x, p) { return x.toFixed(p).replace('.', ','); }
+  function T(key) {
+    return window.NotfallI18n ? window.NotfallI18n.t(key) : key;
+  }
+  function Tp(key, map) {
+    var s = T(key);
+    for (var k in map) s = s.split('{' + k + '}').join(map[k]);
+    return s;
+  }
 
   function init() {
     var f = $('tsF'), tau = $('tsTau');
@@ -19,12 +27,13 @@
       if (tauOut) tauOut.textContent = fmt(tr * 100, 0) + ' %';
       if (tOut) tOut.textContent = 'T' + fmt(t, 1);
       if (evOut) evOut.textContent = fmt(2 * Math.log(t / n) / Math.LN2, 1) + ' EV';
-      if (backOut) backOut.textContent = 'τ = (N/T)² = ' + fmt((n / t) * (n / t) * 100, 0) + ' %';
+      if (backOut) backOut.textContent = Tp('tscBack', { p: fmt((n / t) * (n / t) * 100, 0) });
       tau.setAttribute('aria-valuetext', fmt(tr * 100, 0) + ' %');
     }
 
     f.addEventListener('input', update);
     tau.addEventListener('input', update);
+    document.addEventListener('spracheGeaendert', update);
     update();
   }
 

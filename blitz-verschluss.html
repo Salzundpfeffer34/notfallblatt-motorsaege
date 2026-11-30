@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="blTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
+<title>Blitz, Verschluss &amp; Stabilisierung · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Blitzen mit Leitzahl GN = Blende × Distanz (Mini-Rechner), TTL vs manuell, X-Synchronzeit, Verschlussarten, Bildstabilisierung 1/Brennweite.">
+<link rel="icon" type="image/svg+xml" href="img/foto-theorie.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/foto-theorie.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/navi.js" defer></script>
+<script src="js/blitz.js" defer></script>
+
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html" class="aktiv" aria-current="page"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+
+<main class="ft-wrap">
+  <header class="ft-hero">
+    <h1 data-i18n="blc01">⚡ Blitz, Verschluss &amp; Stabilisierung</h1>
+    <p class="ft-sub" data-i18n="blc02">Leitzahl (GN = Blende × Distanz) mit Rechner, TTL vs. manuell, X-Synchronzeit, Verschlussarten, 1/Brennweite-Regel. Lokal, offline.</p>
+  </header>
+
+  <section class="ft-card">
+    <h2 data-i18n="blc03">Blitzen mit der Leitzahl</h2>
+    <p data-i18n-html="blc04">Leitzahl <strong>GN</strong> (number guide, bei ISO 100): <span class="ft-mono">GN = Blende × Distanz in m</span>.
+       Umgerechnet: <span class="ft-mono">Blende = GN / Distanz</span>, <span class="ft-mono">Distanz = GN / Blende</span>.
+       Anderer ISO: <span class="ft-mono">GN(ISO) = GN(100) · √(ISO/100)</span> (ISO 400 → GN × 2).</p>
+    <div class="ft-iris-ctl">
+      <label for="blGn" data-i18n="blc05">Leitzahl GN (ISO 100)</label>
+      <input type="number" id="blGn" min="1" max="200" step="1" value="36"  data-i18n-aria="blc33" aria-label="Leitzahl bei ISO 100">
+    </div>
+    <div class="ft-iris-ctl">
+      <label for="blDist" data-i18n="blc06">Motiv-Distanz</label>
+      <input type="number" id="blDist" min="0.3" max="50" step="0.1" value="3"  data-i18n-aria="blc34" aria-label="Distanz in Metern">
+      <output data-i18n="blc07">m</output>
+    </div>
+    <div class="ft-iris-ctl">
+      <label for="blIso" data-i18n="blc08">ISO</label>
+      <select id="blIso"  data-i18n-aria="blc35" aria-label="ISO-Wert">
+        <option value="100" selected>100</option><option value="200">200</option><option value="400">400</option>
+        <option value="800">800</option><option value="1600">1600</option><option value="3200">3200</option>
+      </select>
+    </div>
+    <dl class="ft-iris-werte">
+      <div><dt data-i18n="blc09">Blende</dt><dd id="blOut" data-i18n="blc10">–</dd></div>
+      <div><dt data-i18n="blc11">Reichweite bei f/8</dt><dd id="blOut2" data-i18n="blc12">–</dd></div>
+    </dl>
+    <ul class="ft-liste">
+      <li data-i18n-html="blc13"><strong>TTL</strong> misst durchs Objektiv – gut bei direktem Blitz; bei indirektem/Reflektor-Blitzen oft falsch → dann manuell per GN.</li>
+      <li data-i18n-html="blc14"><strong>X-Synchronzeit:</strong> kürzeste Zeit mit vollem Blitzbild, typisch <span class="ft-mono">1/160–1/250 s</span> – darüber schwarzer Balken am Bildrand.</li>
+    </ul>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="blc15">Verschlussarten</h2>
+    <table class="ft-table">
+      <thead><tr><th data-i18n="blc16">Typ</th><th data-i18n="blc17">Blitzen</th><th data-i18n="blc18">Besonderes</th></tr></thead>
+      <tbody>
+        <tr><td data-i18n-html="blc19"><strong>Zentralverschluss</strong> (im Objektiv)</td><td data-i18n="blc20">bis 1/500 s und schneller</td><td data-i18n="blc21">leise, teuer, Blitz in jeder Zeit</td></tr>
+        <tr><td data-i18n-html="blc22"><strong>Schlitzverschluss</strong> (im Body)</td><td data-i18n="blc23">nur bis X-Sync (1/160–1/250)</td><td data-i18n="blc24">günstig, laut; sehr kurze Zeiten stoppen Bewegung</td></tr>
+        <tr><td data-i18n-html="blc25"><strong>Elektronischer Verschluss</strong></td><td data-i18n="blc26">kein Blitz (ausser Spezialfälle)</td><td data-i18n-html="blc27">lautlos – aber <strong>Rolling Shutter</strong>: schnelle Bewegungen/Blitzen → schiefe Linien, verzerrte Gesichter</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="blc28">Bildstabilisierung &amp; Freihandgrenze</h2>
+    <ul class="ft-liste">
+      <li data-i18n-html="blc29"><strong>Ohne Stabilisierung:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> – 50 mm → nicht länger als 1/50 s, 200 mm → 1/200 s (sonst Verwackeln).</li>
+      <li data-i18n-html="blc30"><strong>IBIS / Objektiv-IS:</strong> typisch <strong>+3 bis +8 EV</strong> (Stufen) → 50 mm mit IS: bis ca. 1/6 s aus der Hand möglich.</li>
+      <li data-i18n="blc31">Bei 1/Brennweite oder länger: Stativ (oder Motiv anlehnen, Ellenbogen am Körper, beim Auslösen ausatmen).</li>
+    </ul>
+    <p class="ft-links" data-i18n-html="blc32">
+      <a class="btn btn-primary" href="foto-theorie.html">📖 Foto-Theorie: Belichtung</a>
+      <a class="btn" href="index.html">⌂ Übersicht</a>
+    </p>
+</section>
+</main>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+</fuss>
+
+</body>
+</html>

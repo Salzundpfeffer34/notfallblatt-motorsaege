@@ -1,17 +1,28 @@
-/* Gemeinsamer Seiten-Footer (<fuss fuss>…</fuss>) auf allen Seiten. */
+/* Gemeinsamer Seiten-Footer (<fuss fuss>…</fuss>) auf allen Seiten – Variante 2: Rot-Band. */
 fuss { display: block; }
 .seiten-fuss {
+  display: block;
   margin-top: 40px;
-  padding: 18px 16px 26px;
-  border-top: 3px solid var(--accent, var(--rot, #d52b1e));
-  background: var(--card, #fff);
+  padding: 16px;
+  border-top: none;
+  background: linear-gradient(180deg, #f06e5f 0%, var(--rot, #d52b1e) 100%);
+  color: #fff;
   text-align: center;
   font-size: 0.75em;
-  color: var(--muted, var(--grau-dunkel, #6b6b6b));
 }
 .seiten-fuss p { margin: 4px 0; }
-.seiten-fuss a { color: var(--accent, var(--rot, #d52b1e)); text-decoration: none; }
-.seiten-fuss a:hover { text-decoration: underline; }
+.seiten-fuss .fuss-haftung, .seiten-fuss .fuss-suva { color: #ffd9d5; }
+.seiten-fuss a { color: #fff; text-decoration: none; }
+.seiten-fuss .fuss-links a {
+  display: inline-block;
+  margin: 2px 4px;
+  padding: 3px 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+}
+.seiten-fuss .fuss-links a:hover { background: rgba(255, 255, 255, 0.28); text-decoration: none; }
 @media print {
   fuss, .seiten-fuss { display: none !important; }
 }

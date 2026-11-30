@@ -7,6 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
 <title>Notfallblatt &amp; Werkzeuge</title>
 <meta name="description" content="Übersicht aller Tools: Notfallblatt Motorsägearbeiten (Suva 88216/88217), Koordinaten-Konverter, GPX-Reduktion, Sonne & Mond, Schärfentiefe & Bokeh. Lokal, offline nutzbar.">
 <link rel="icon" type="image/svg+xml" href="img/motorsaege.svg">
@@ -14,6 +15,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/buttons.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="js/texte-de.js" defer></script>
@@ -41,6 +43,14 @@
           <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
           <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
           <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
         </ul>
       </details></li>
       <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
@@ -137,6 +147,46 @@
         <span class="hub-ct" data-i18n="hubC5t">Schärfentiefe &amp; Bokeh</span>
         <span class="hub-cd" data-i18n="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span>
       </a>
+      <a class="hub-card" href="foto-theorie.html" data-kw="foto theorie belichtung belichtungsdreieck blende diafragma verschlusszeit sluitertijd iso iso-wert lichtempfindlichkeit sensor rauschen grundlagen fotografieren sunny16 reziprozitaet">
+        <span class="hub-ic hub-emoji">📖</span>
+        <span class="hub-ct" data-i18n="hubC8t">Belichtung</span>
+        <span class="hub-cd" data-i18n="hubC8d">Belichtungsdreieck – Blende, Verschlusszeit, ISO verständlich erklärt</span>
+      </a>
+      <a class="hub-card" href="t-stop.html" data-kw="t-stop tstop film video kino f-nummer f-stop blende transmission tau lichtverlust ev 180-regel cinema objektiv">
+        <span class="hub-ic hub-emoji">🎬</span>
+        <span class="hub-ct" data-i18n="hubC9t">T-Stop</span>
+        <span class="hub-cd" data-i18n="hubC9d">f/8 vs T2,0 – Unterschied, Lichtverlust τ, Mini-Rechner</span>
+      </a>
+      <a class="hub-card" href="weissabgleich.html" data-kw="weissabgleich white balance kelvin farbtemperatur licht farbe sonne wolke schatten blitz graue karte goldene stunde blaue stunde">
+        <span class="hub-ic hub-emoji">🎨</span>
+        <span class="hub-ct" data-i18n="hubC10t">Weißabgleich</span>
+        <span class="hub-cd" data-i18n="hubC10d">Kelvin-Tabelle, Auto/manuell, Goldene &amp; Blaue Stunde</span>
+      </a>
+      <a class="hub-card" href="belichtungsmessung.html" data-kw="belichtungsmessung messmodi matrix mittenbetont spot ±ev belichtungskorrektur ettr histogramm gegenlicht schnee">
+        <span class="hub-ic hub-emoji">⚖️</span>
+        <span class="hub-ct" data-i18n="hubC11t">Belichtung messen</span>
+        <span class="hub-cd" data-i18n="hubC11d">Wann Spot/Matrix, wann ±EV korrigieren – mit Histogramm/ETTR</span>
+      </a>
+      <a class="hub-card" href="fokus.html" data-kw="fokus af-s af-c af-a mf autofocus fokusfeld augenerkennung backbutton hyperfokus hyperfokal schärfentiefe bokeh">
+        <span class="hub-ic hub-emoji">🔍</span>
+        <span class="hub-ct" data-i18n="hubC12t">Fokus</span>
+        <span class="hub-cd" data-i18n="hubC12d">AF-Modi, Gesichts-/Augenerkennung, Hyperfokus (Bokeh-Rechner)</span>
+      </a>
+      <a class="hub-card" href="blitz-verschluss.html" data-kw="blitz leitzahl gn number guide ttl x-sync synchronzeit verschluss zentral schlitz elektronisch rolling shutter bildstabilisierung ibis 1/brennweite stativ">
+        <span class="hub-ic hub-emoji">⚡</span>
+        <span class="hub-ct" data-i18n="hubC13t">Blitz &amp; Verschluss</span>
+        <span class="hub-cd" data-i18n="hubC13d">Leitzahl GN = Blende × m (Rechner), X-Sync, Rolling Shutter, IBIS 1/f</span>
+      </a>
+      <a class="hub-card" href="komposition.html" data-kw="komposition kadrage bildaufbau drittel regel goldener schnitt führungslinien symmetrie negativraum vorgrund hochformat querformat">
+        <span class="hub-ic hub-emoji">🖼️</span>
+        <span class="hub-ct" data-i18n="hubC14t">Komposition</span>
+        <span class="hub-cd" data-i18n="hubC14d">Drittel-Regel mit Bildbeispiel, Linien, Symmetrie, Negativraum</span>
+      </a>
+      <a class="hub-card" href="raw-jpeg.html" data-kw="raw jpeg dng dynamikumfang bitrate 8bit 16bit 14bit 12bit Weissabgleich nachträglich konvertieren foto-konv histogram clipping">
+        <span class="hub-ic hub-emoji">💾</span>
+        <span class="hub-ct" data-i18n="hubC15t">RAW vs JPEG</span>
+        <span class="hub-cd" data-i18n="hubC15d">Dynamikumfang, verlustfrei, Dateigrösse – wann was reicht</span>
+      </a>
     </div>
   </section>
 
@@ -160,7 +210,7 @@
 <fuss fuss>
 <footer class="seiten-fuss">
   <p class="fuss-haftung" data-i18n="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
-  <p class="fuss-links"><a href="index.html" data-i18n="btnUebersicht">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a></p>
+  <p class="fuss-links"><a href="index.html" data-i18n="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
 </footer>
 </fuss>
 

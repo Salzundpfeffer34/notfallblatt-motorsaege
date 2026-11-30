@@ -690,6 +690,9 @@ function buildResults(float $lat, float $lon, bool $forceLv95 = false): array
 
 function renderPage(): void
 {
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: SAMEORIGIN');
     $q = isset($_GET['q']) ? (string) $_GET['q'] : '';
     $f = isset($_GET['f']) ? (string) $_GET['f'] : 'auto';
     $swap = !empty($_GET['swap']);
@@ -734,9 +737,14 @@ function renderPage(): void
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
+<script src="../js/framebust.js"></script>
 <title>Koordinaten-Konverter · WGS84, DMS, LV95, NAD83, UTM, MGRS, Mercator</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='93'%20fill='none'%20stroke='%234c504c'%20stroke-width='6'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='72'%20fill='none'%20stroke='%236e726e'%20stroke-width='3'/%3E%3Cg%20fill='%234c504c'%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'%20fill='%23b7bab7'/%3E%3C/g%3E%3Cg%20fill='%236e726e'%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'%20fill='%23d4d6d4'/%3E%3C/g%3E%3Ccircle%20cx='100'%20cy='100'%20r='7'%20fill='%234c504c'/%3E%3C/svg%3E">
 <meta name="description" content="Koordinaten online umrechnen: WGS84 (Dezimalgrad), Grad/Minuten/Sekunden, Schweizer LV95/CH1903+, NAD83, UTM, MGRS und Web Mercator (EPSG:3857 / Google Maps).">
+<link rel="stylesheet" href="../css/buttons.css">
 <style>
 @import url("meer.css");
 :root { --bg:#f0f0ee; --card:#ffffff; --ink:#1c1c1c; --muted:#6b6b6b; --line:#d8d8d4; --accent:#d52b1e; --accent2:#a91e14; }
@@ -756,8 +764,6 @@ label { display:block; font-weight:600; margin-bottom:6px; }
 .row > * { flex:1 1 220px; }
 input[type=text], select { width:100%; padding:12px 14px; font-size:1.05rem; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
 input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
-button.go { flex:0 0 auto; padding:12px 22px; font-size:1.05rem; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
-button.go:hover { background:var(--accent2); }
 .check { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:.92rem; }
 .check input { width:auto; }
 .beispiele { margin-top:14px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fafaf8; }
@@ -776,9 +782,8 @@ button.go:hover { background:var(--accent2); }
 .copy { flex:0 0 auto; font-size:.78rem; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:#f7f7f5; cursor:pointer; color:var(--muted); }
 .copy:hover { border-color:var(--accent); color:var(--accent); }
 .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
-.links a, .links button { font-size:.9rem; color:var(--accent); text-decoration:none; border:1px solid var(--line); padding:8px 12px; border-radius:8px; background:#fff; font-family:inherit; }
-.links button { cursor:pointer; }
-.links a:hover, .links button:hover { border-color:var(--accent); }
+.links a { font-size:.9rem; color:var(--accent); text-decoration:none; border:1px solid var(--line); padding:8px 12px; border-radius:8px; background:#fff; font-family:inherit; }
+.links a:hover { border-color:var(--accent); }
 .map { width:100%; height:300px; border:0; border-radius:10px; margin-top:14px; }
 .help { font-size:.9rem; color:var(--muted); }
 .help h2 { font-size:1rem; color:var(--ink); }
@@ -880,7 +885,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 <div class="note"><?php echo htmlspecialchars($note, ENT_QUOTES, 'UTF-8'); ?></div>
 <?php } ?>
 <div class="card">
-<iframe id="osmmap" class="map" loading="lazy" title="Kartenausschnitt" src="https://www.openstreetmap.org/export/embed.html?bbox=<?php echo $bbox; ?>&amp;layer=mapnik&amp;marker=<?php echo $latUrl; ?>,<?php echo $lonUrl; ?>"></iframe>
+<iframe id="osmmap" class="map" loading="lazy" sandbox="allow-scripts" title="Kartenausschnitt" src="https://www.openstreetmap.org/export/embed.html?bbox=<?php echo $bbox; ?>&amp;layer=mapnik&amp;marker=<?php echo $latUrl; ?>,<?php echo $lonUrl; ?>"></iframe>
 </div>
 <?php } ?>
 

@@ -1,0 +1,241 @@
+/* foto-theorie.html – Theorie-Seite «Belichtung» (eigenes Design, baut auf css/style.css auf) */
+
+.ft-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.ft-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #f4f4f2 100%);
+  border: 1px solid var(--linie);
+  border-left: 6px solid var(--rot);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+}
+.ft-hero h1 { margin: 0 0 6px; font-size: 1.5em; }
+.ft-sub { margin: 0; color: var(--grau-dunkel); font-size: 0.9em; }
+
+.ft-card {
+  background: #fff;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.ft-card h2 { margin: 0 0 8px; font-size: 1.1em; }
+.ft-card p, .ft-card li { font-size: 0.875em; line-height: 1.55; }
+.ft-card p { margin: 6px 0; }
+.ft-card a:not(.btn) { color: var(--rot-dunkel); }
+
+.ft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.ft-grid .ft-card { margin-bottom: 0; border-top: 4px solid var(--rot); }
+.ft-big { font-size: 1.9em; margin: 0 0 4px !important; }
+.ft-tipp {
+  background: var(--grau);
+  border-left: 3px solid var(--rot);
+  border-radius: 4px;
+  padding: 6px 9px;
+  font-size: 0.8125em;
+  color: var(--grau-dunkel);
+}
+
+.ft-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--grau);
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.ft-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125em;
+}
+.ft-table th, .ft-table td {
+  border: 1px solid var(--linie);
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.ft-table thead th { background: var(--grau); font-size: 0.9em; }
+.ft-table td:first-child { font-weight: 600; white-space: nowrap; }
+.ft-table tbody tr:hover { background: #fafaf8; }
+
+.ft-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+}
+.ft-eq li {
+  background: var(--grau);
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8125em;
+}
+.ft-eq .ft-gleich { background: none; border: none; color: var(--grau-dunkel); font-weight: 700; }
+
+.ft-liste { margin: 6px 0 0; padding-left: 18px; }
+.ft-liste li { margin-bottom: 7px; }
+
+.ft-tag {
+  display: inline-block;
+  background: var(--rot);
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.72em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-right: 4px;
+}
+
+.ft-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ft-hinweis { color: var(--grau-dunkel); font-size: 0.78em !important; margin-bottom: 0 !important; }
+
+@media (max-width: 600px) {
+  .ft-wrap { padding: 16px 10px 36px; }
+  .ft-hero h1 { font-size: 1.2em; }
+  .ft-table { font-size: 0.75em; }
+  .ft-table td:first-child { white-space: normal; }
+}
+
+@media print {
+  .ft-hero { box-shadow: none; }
+}
+
+/* Interaktive Iris-Blende (details#ft-iris, SVG + Werte aus js/foto-theorie.js) */
+.ft-iris { background: #fff; border: 1px solid var(--linie); border-radius: 10px; margin-bottom: 20px; }
+.ft-iris > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; font-size: 0.95em; user-select: none; }
+.ft-iris > summary::-webkit-details-marker { display: none; }
+.ft-iris > summary::before { content: "▸ "; color: var(--rot); }
+.ft-iris[open] > summary::before { content: "▾ "; }
+.ft-iris-body { display: flex; flex-wrap: wrap; gap: 18px; padding: 2px 18px 18px; align-items: flex-start; }
+.ft-iris-svg { flex: 0 1 260px; min-width: 220px; }
+.ft-iris-svg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--linie);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #fffbe8 0%, #f1efe8 75%);
+}
+.ft-iris-ring { fill: none; stroke: #1c1c1c; stroke-width: 3; }
+.ft-iris-lamelle { fill: #3a3f44; stroke: #14171a; stroke-width: 1; }
+.ft-iris-pin { fill: #14171a; stroke: #fffbe8; stroke-width: 1; }
+.ft-iris-side { flex: 1 1 280px; min-width: 240px; }
+.ft-iris-ctl { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ft-iris-ctl label { font-size: 0.8125em; font-weight: 600; }
+.ft-iris-ctl input[type="range"] { flex: 1; accent-color: var(--rot); }
+.ft-iris-ctl output { font-weight: 700; min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.ft-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.ft-chips button {
+  border: 1px solid var(--linie);
+  background: var(--grau);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75em;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ft-chips button:hover { border-color: var(--rot); }
+.ft-chips button.aktiv { background: var(--rot); border-color: var(--rot-dunkel); color: #fff; }
+.ft-iris-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 10px; margin: 0 0 10px; }
+.ft-iris-werte > div { border: 1px solid var(--linie); border-radius: 6px; padding: 6px 10px; background: #fbfbf9; }
+.ft-iris-werte dt { margin: 0; font-size: 0.68em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--grau-dunkel); }
+.ft-iris-werte dd { margin: 2px 0 0; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+
+/* Hover-/Focus-Tooltips (z. B. Airy-Scheibe) – reines CSS, ohne JS (CSP script-src 'self') */
+.ft-tip { position: relative; border-bottom: 1px dotted var(--rot); cursor: help; }
+.ft-tip-box {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 7px);
+  width: max-content;
+  max-width: 300px;
+  background: #1c1c1c;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 0.78em;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 7px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  z-index: 60;
+}
+.ft-tip-box::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 18px;
+  border: 6px solid transparent;
+  border-top-color: #1c1c1c;
+}
+.ft-tip:hover .ft-tip-box,
+.ft-tip:focus .ft-tip-box,
+.ft-tip:focus-within .ft-tip-box { opacity: 1; visibility: visible; }
+
+/* Histogramm-Grafik (#ft-histo) */
+.ft-histo { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ft-histo > svg { flex: 0 1 320px; max-width: 100%; height: auto; border: 1px solid var(--linie); border-radius: 8px; background: #fff; }
+.ft-histo-side { flex: 1 1 260px; min-width: 240px; }
+.ft-histo-status { font-weight: 600; font-size: 0.85em; padding: 7px 10px; border-radius: 6px; background: var(--grau); border: 1px solid var(--linie); }
+.ft-histo-status.ok { background: #e5f4e5; border-color: #7fbf7f; }
+.ft-histo-status.warn { background: #fbe3e0; border-color: var(--rot); }
+
+/* Reziprozität: zwei echte Demo-Fotos, DOF per CSS-blur simuliert */
+.ft-rez { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+.ft-rez-fig { margin: 0; border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; background: #fff; }
+.ft-rez-img { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #ddd; }
+.ft-rez-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ft-rez-img .ft-blur {
+  filter: blur(7px);
+  -webkit-mask-image: radial-gradient(ellipse 12% 26% at 20% 40%, transparent 75%, #000 98%);
+  mask-image: radial-gradient(ellipse 12% 26% at 20% 40%, transparent 75%, #000 98%);
+}
+.ft-rez-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--linie);
+  font-size: 0.78em;
+  color: var(--grau-dunkel);
+}
+.ft-rez-cap .ft-mono { color: var(--text); font-weight: 600; }
+
+/* Drittel-Raster über Demo-Bild (komposition.html) – reines CSS */
+.ft-grid9 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+    linear-gradient(to right, transparent calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% + 1px), transparent calc(66.666% + 1px)),
+    linear-gradient(to bottom, transparent calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+    linear-gradient(to bottom, transparent calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% + 1px), transparent calc(66.666% + 1px));
+}

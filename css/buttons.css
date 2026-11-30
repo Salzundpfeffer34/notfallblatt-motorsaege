@@ -1,0 +1,64 @@
+/* buttons.css – zentrale Button-Spezifikation fuer ALLE Seiten (einheitlich).
+   Wird nach dem jeweiligen Basis-CSS geladen. Widget-/seiten-spezifische Regeln
+   mit hoeherer Spezifitaet (z. B. .ft-chips button, .navi-schrift button, .schrift button)
+   gewinnen weiterhin. */
+button, .btn {
+  font: inherit;
+  border: 1px solid var(--linie, var(--line, #d8d8d4));
+  background: var(--card, #fff);
+  color: var(--text, var(--ink, #1c1c1c));
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.8125em;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:hover, .btn:hover { background: var(--grau, #f4f4f2); }
+.btn-primary, button.primary {
+  background: var(--rot, #d52b1e);
+  border-color: var(--rot-dunkel, #a91e14);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-primary:hover, button.primary:hover { background: var(--rot-dunkel, #a91e14); }
+/* grosser Aktions-Button (z. B. "Umrechnen"); Akzentfarbe der Seite, sonst rot */
+button.go, .btn.go {
+  background: var(--accent, var(--rot, #d52b1e));
+  border-color: var(--accent2, var(--rot-dunkel, #a91e14));
+  color: #fff;
+  font-weight: 600;
+  padding: 12px 22px;
+  font-size: 1.05rem;
+  border-radius: 8px;
+}
+button.go:hover, .btn.go:hover { background: var(--accent2, var(--rot-dunkel, #a91e14)); }
+.btn-danger, button.danger { color: var(--rot-dunkel, var(--accent2, #a91e14)); }
+button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.hidden, button.hidden { display: none; }
+button.secondary, .btn.secondary {
+  background: var(--card, #fff);
+  color: var(--ink, var(--text, #1c1c1c));
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+}
+button.secondary:hover, .btn.secondary:hover {
+  border-color: var(--accent, var(--rot, #d52b1e));
+  color: var(--accent, var(--rot, #d52b1e));
+  background: var(--card, #fff);
+}
+button.glow, .btn.glow {
+  box-shadow: 0 0 0 2px var(--accent2, var(--rot-dunkel, #a91e14)), 0 0 10px 2px rgba(47,109,179,.40);
+  box-shadow: 0 0 0 2px var(--accent2, var(--rot-dunkel, #a91e14)), 0 0 12px 3px color-mix(in srgb, var(--accent, var(--rot, #d52b1e)) 45%, transparent);
+}
+button.glow:hover, .btn.glow:hover { background: var(--accent2, var(--rot-dunkel, #a91e14)); color: #fff; }
+button.glow.aktiv, .btn.glow.aktiv { animation: btnGlowPulse 1.8s ease-in-out infinite; }
+@keyframes btnGlowPulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--accent2, var(--rot-dunkel, #a91e14)), 0 0 10px 2px rgba(47,109,179,.40); }
+  50% { box-shadow: 0 0 0 3px var(--accent2, var(--rot-dunkel, #a91e14)), 0 0 20px 7px rgba(47,109,179,.70); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.glow.aktiv, .btn.glow.aktiv { animation: none; }
+}
+@media print {
+  button, .btn { border: 1px solid #888; }
+}

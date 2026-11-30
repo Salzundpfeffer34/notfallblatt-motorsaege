@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="tsTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
+<title>T-Stop vs f-Stop · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Unterschied zwischen f-Nummer (f/8, Foto) und T-Stop (T2,0, Film): Transmission τ, Lichtverlust in EV, Beispiele und Mini-Rechner T = N/√τ. Komplett offline.">
+<link rel="icon" type="image/svg+xml" href="img/foto-theorie.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/foto-theorie.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/navi.js" defer></script>
+<script src="js/t-stop.js" defer></script>
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html" class="aktiv" aria-current="page"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+
+<main class="ft-wrap">
+  <header class="ft-hero">
+    <h1 data-i18n="tsc01">🎬 T-Stop vs f-Stop: f/8 beim Foto, T2,0 beim Film</h1>
+    <p class="ft-sub" data-i18n="tsc02">Warum Objektive zwei Blendenangaben tragen – und wann welche zählt. Mit Mini-Rechner. Alles lokal im Browser, auch offline.</p>
+  </header>
+
+  <section class="ft-card">
+    <h2 data-i18n="tsc03">Der Unterschied in einem Satz</h2>
+    <p data-i18n-html="tsc04">Die <strong>f-Nummer</strong> (z. B. <span class="ft-mono">f/8</span>) ist rein <em>geometrisch</em>: <span class="ft-mono">N = f / d</span>
+       (Brennweite ÷ Blendendurchmesser). Sie sagt nichts darüber, wie viel Licht das Objektiv <em>wirklich</em> durchlässt.
+       Der <strong>T-Stop</strong> (z. B. <span class="ft-mono">T2,0</span> bei Cinema-Objektiven) rechnet den Lichtverlust der Linsen mit ein:
+       <span class="ft-mono">T = N / √τ</span>, wobei <span class="ft-tip" tabindex="0" aria-describedby="ts-tip-tau">τ = Transmission<span class="ft-tip-box" id="ts-tip-tau" role="tooltip">Anteil des Lichts, der durch alle Linsenflächen hindurchkommt (0,80–0,95 typisch; 1,0 = verlustfrei). An jeder Glasfläche geht durch Reflexion/Absorption etwas verloren.</span></span>
+       (z. B. 0,90 = 90 %). Zwei Objektive mit gleichem T-Stop liefern bei gleicher Verschlusszeit und ISO <strong>exakt gleich helle Bilder</strong>.</p>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="tsc05">Warum verliert ein Objektiv Licht?</h2>
+    <p data-i18n-html="tsc06">An jeder Luft-Glas-Fläche wird ein Teil des Lichts reflektiert (unvergütet ca. 4 %, mit Vergütung &lt; 0,5 %) oder absorbiert.
+       Viele Linsengruppen (Zoom, grosse Offenblende) → typisch <span class="ft-mono">τ ≈ 0,80–0,95</span>. Daraus folgt direkt:</p>
+    <ul class="ft-eq">
+      <li data-i18n-html="tsc07"><span class="ft-mono">T = N / √τ</span></li>
+      <li class="ft-gleich" data-i18n="tsc08">⇔</li>
+      <li data-i18n-html="tsc09"><span class="ft-mono">N = T · √τ</span></li>
+      <li class="ft-gleich" data-i18n="tsc10">⇔</li>
+      <li data-i18n-html="tsc11"><span class="ft-mono">τ = (N/T)²</span></li>
+      <li class="ft-gleich" data-i18n="tsc12">⇔</li>
+      <li data-i18n-html="tsc13"><span class="ft-mono">Verlust = 2·log₂(T/N) EV</span></li>
+    </ul>
+    <p data-i18n-html="tsc14">Beispiel: <span class="ft-mono">f/2,8</span> mit <span class="ft-mono">τ = 0,90</span> → <span class="ft-mono">T = 2,8/0,949 ≈ T3,0</span>,
+       also ca. <strong>0,2 EV Lichtverlust</strong> gegenüber der geometrischen Angabe.</p>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="tsc15">Beispiele</h2>
+    <table class="ft-table">
+      <thead>
+        <tr><th data-i18n="tsc16">Objektiv</th><th data-i18n="tsc17">f-Nummer N</th><th data-i18n="tsc18">Transmission τ</th><th data-i18n="tsc19">T-Stop</th><th data-i18n="tsc20">Verlust</th></tr>
+      </thead>
+      <tbody>
+        <tr><td data-i18n="tsc21">Foto-Festbrennweite 50 mm, gut vergütet</td><td data-i18n="tsc22">f/1,8</td><td data-i18n="tsc23">0,93</td><td data-i18n="tsc24">T1,9</td><td data-i18n="tsc25">0,1 EV</td></tr>
+        <tr><td data-i18n="tsc26">Foto-Zoom, mehrere Gruppen</td><td data-i18n="tsc27">f/2,8</td><td data-i18n="tsc28">0,88</td><td data-i18n="tsc29">T3,0</td><td data-i18n="tsc30">0,2 EV</td></tr>
+        <tr><td data-i18n="tsc31">Cinema-Prime (angegeben T2,0)</td><td data-i18n="tsc32">f/1,8</td><td data-i18n="tsc33">0,82</td><td data-i18n="tsc34">T2,0</td><td data-i18n="tsc35">0,2 EV</td></tr>
+        <tr><td data-i18n="tsc36">Altglas, 3 Linsen unvergütet</td><td data-i18n="tsc37">f/4</td><td data-i18n="tsc38">0,75</td><td data-i18n="tsc39">T4,6</td><td data-i18n="tsc40">0,4 EV</td></tr>
+      </tbody>
+    </table>
+    <p class="ft-hinweis" data-i18n-html="tsc41">Faustregel: <span class="ft-mono">T ≈ f · 1,05 … 1,15</span> — der T-Stop liegt typisch 1/3 bis 2/3 Blendenstufe über der f-Angabe.</p>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="tsc42">🧮 Mini-Rechner: f-Nummer → T-Stop</h2>
+    <div class="ft-iris-ctl">
+      <label for="tsF" data-i18n="tsc43">f-Nummer N</label>
+      <input type="number" id="tsF" min="0.5" max="22" step="0.1" value="2.8"  data-i18n-aria="tsc58" aria-label="f-Nummer des Objektivs">
+    </div>
+    <div class="ft-iris-ctl">
+      <label for="tsTau" data-i18n="tsc44">Transmission τ</label>
+      <input type="range" id="tsTau" min="70" max="100" value="90"  data-i18n-aria="tsc59" aria-label="Transmission in Prozent">
+      <output id="tsTauOut" aria-live="polite" data-i18n="tsc45">90 %</output>
+    </div>
+    <dl class="ft-iris-werte">
+      <div><dt data-i18n="tsc46">T-Stop</dt><dd id="tsT" data-i18n="tsc47">T3,0</dd></div>
+      <div><dt data-i18n="tsc48">Lichtverlust</dt><dd id="tsEv" data-i18n="tsc49">0,2 EV</dd></div>
+      <div><dt data-i18n="tsc50">τ rückgerechnet</dt><dd id="tsTauBack" data-i18n="tsc51">τ = (N/T)² = 90 %</dd></div>
+    </dl>
+    <p class="ft-hinweis" data-i18n="tsc52">T = N / √τ · Verlust (EV) = 2·log₂(T/N) · τ = (N/T)² — Beispiel: f/2,8 bei τ = 90 % → T = 2,8 / 0,949 ≈ T3,0.</p>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="tsc53">Wann zählt was?</h2>
+    <ul class="ft-liste">
+      <li data-i18n-html="tsc54"><span class="ft-tag">Foto</span> <strong>f-Nummer reicht:</strong> Die Kamera misst sowieso durchs Objektiv (TTL) bzw. man stellt nach Histogramm ein – der Lichtverlust ist bereits „drin“. Siehe <a href="foto-theorie.html">Foto-Theorie: Belichtung</a>.</li>
+      <li data-i18n-html="tsc55"><span class="ft-tag">Film/Video</span> <strong>T-Stop zählt:</strong> Die Verschlusszeit ist fix (180°-Regel: 1/(2·fps) → bei 25 fps = 1/50 s, bei 24 fps = 1/48 s) und der ISO meist auch. Nur die Blende regelt die Helligkeit – deshalb sind Cinema-Objektive in T-Stops beschriftet. Beim Objektivwechsel im selben Shot: T-Stops vergleichen, sonst gibt es Helligkeitssprünge.</li>
+      <li data-i18n-html="tsc56"><span class="ft-tag">Faustregel</span> Beim Filmen mit verschiedenen Objektiven im selben Projekt die T-Stops angleichen; fürs Fotografieren genügt die f-Angabe.</li>
+    </ul>
+    <p class="ft-links" data-i18n-html="tsc57">
+      <a class="btn btn-primary" href="foto-theorie.html">📖 Foto-Theorie: Belichtung</a>
+      <a class="btn" href="index.html">⌂ Übersicht</a>
+    </p>
+  </section>
+</main>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+</fuss>
+
+</body>
+</html>

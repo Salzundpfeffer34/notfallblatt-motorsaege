@@ -224,3 +224,16 @@ html, body {
 /* iOS safe-area (Notch / Home-Indicator) */
 .app-header { padding-top: env(safe-area-inset-top); }
 .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+/* Dark Mode (prefers-color-scheme: dark) – Basis fuer alle style.css-Seiten (Desktop/macOS) */
+@media (prefers-color-scheme: dark) {
+  :root { --rot:#e06055; --rot-dunkel:#c0392b; --grau:#26282a; --grau-dunkel:#a9adb4; --linie:#3a3d42; --text:#ececec; --card:#26282a; --bg:#1d1f1c; }
+  html, body { background:#141519; color: var(--text); }
+  .app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }
+  #skizze { background:#26282a; }
+}
+
+/* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
+:focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 3000; background: var(--rot, #d52b1e); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; border-radius: 0 0 8px 0; }
+.skip-link:focus { left: 0; }

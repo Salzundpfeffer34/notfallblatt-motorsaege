@@ -3,6 +3,7 @@ var TEXTE = {
   de: {
     docTitle: 'Datenschutzerkl&auml;rung &middot; Koordinaten-Konverter',
     langAria: 'Sprache',
+    skipLink: 'Zum Inhalt springen',
     h1: 'Datenschutzerkl&auml;rung',
     stand: 'Koordinaten-Konverter &middot; Stand: <em>[Datum einsetzen]</em>',
     platz: '<strong>Hinweis:</strong> Die rot markierten Platzhalter in eckigen Klammern m&uuml;ssen vor dem Ver&ouml;ffentlichen noch ausgef&uuml;llt werden (Name, Adresse, E-Mail, Datum).',
@@ -52,6 +53,7 @@ var TEXTE = {
   en: {
     docTitle: 'Privacy Policy &middot; Coordinate Converter',
     langAria: 'Language',
+    skipLink: 'Skip to content',
     h1: 'Privacy Policy',
     stand: 'Coordinate Converter &middot; Last updated: <em>[insert date]</em>',
     platz: '<strong>Note:</strong> The red placeholders in square brackets must be filled in before publishing (name, address, email, date).',
@@ -101,6 +103,7 @@ var TEXTE = {
   fr: {
     docTitle: 'Politique de confidentialit&eacute; &middot; Convertisseur de coordonn&eacute;es',
     langAria: 'Langue',
+    skipLink: 'Aller au contenu',
     h1: 'Politique de confidentialit&eacute;',
     stand: 'Convertisseur de coordonn&eacute;es &middot; &Eacute;tat&nbsp;: <em>[ins&eacute;rer la date]</em>',
     platz: '<strong>Remarque&nbsp;:</strong> Les espaces r&eacute;serv&eacute;s rouges entre crochets doivent &ecirc;tre remplis avant la publication (nom, adresse, e-mail, date).',
@@ -150,6 +153,7 @@ var TEXTE = {
   it: {
     docTitle: 'Informativa sulla privacy &middot; Convertitore di coordinate',
     langAria: 'Lingua',
+    skipLink: 'Salta al contenuto',
     h1: 'Informativa sulla privacy',
     stand: 'Convertitore di coordinate &middot; Aggiornamento: <em>[inserire la data]</em>',
     platz: '<strong>Nota:</strong> I segnaposto rossi tra parentesi quadre devono essere compilati prima della pubblicazione (nome, indirizzo, e-mail, data).',
@@ -199,6 +203,7 @@ var TEXTE = {
   es: {
     docTitle: 'Política de privacidad &middot; Convertidor de coordenadas',
     langAria: 'Idioma',
+    skipLink: 'Saltar al contenido',
     h1: 'Política de privacidad',
     stand: 'Convertidor de coordenadas &middot; Estado: <em>[insertar fecha]</em>',
     platz: '<strong>Nota:</strong> Los marcadores de posición rojos entre corchetes deben rellenarse antes de publicar (nombre, dirección, correo electrónico, fecha).',

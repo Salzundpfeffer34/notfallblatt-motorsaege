@@ -524,6 +524,7 @@ window.NOTFALL_TEXTE.es = {
   naviKompD: "Regla de los tercios, l\xedneas gu\xeda, espacio negativo",
   naviRawD: "Rango din\xe1mico, 8/16 bits, balance de blancos posterior",
   btnUebersicht: "⌂ Vista general",
+  skipLink: "Saltar al contenido",
   hubTitel: "Hoja de emergencia & herramientas",
   hubUntertitel: "Todas las herramientas para trabajos con motosierra y fotografía – local, sin conexión",
   hubCta: "▶ Abrir la hoja de emergencia",

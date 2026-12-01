@@ -1211,6 +1211,36 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
+
+
+  // --- Desktop: HiDPI-srcset + Dark Mode Basis + Skip-Link/focus-visible ---
+  ok('Desktop HiDPI: demo-imgs in foto-theorie.html (3x) + komposition.html (1x) mit srcset "1x + -4k 2x"; -4k-Dateien existieren', (function () {
+    return ['foto-theorie.html', 'komposition.html'].every(f => {
+      const c = rd(f);
+      const imgs = c.match(/<img [^>]*demo-[^>]*>/g) || [];
+      return imgs.length > 0 && imgs.every(t => {
+        const m = t.match(/srcset="img\/(demo-[^"]+)\.jpg 1x, img\/\1-4k\.jpg 2x"/);
+        return !!m && fs.existsSync(path.join(__dirname, '..', 'img', m[1] + '-4k.jpg'));
+      });
+    });
+  })());
+  ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit prefers-color-scheme-dark (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block', (function () {
+    const dark = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'koordinaten/index.html', 'koordinaten/index.php'];
+    return dark.every(f => rd(f).indexOf('prefers-color-scheme') >= 0)
+      && rd('css/style.css').indexOf('--card:#26282a') >= 0
+      && rd('css/style.css').indexOf('.app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }') >= 0;
+  })());
+  ok('Desktop A11y: alle 22 Seiten + index.php mit Skip-Link href="#main" + id="main" auf <main>/<div class="wrap">; navi.css + style.css + koordinaten-inline mit :focus-visible + .skip-link:focus; texte-de.js skipLink', (function () {
+    const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+      .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
+    return files.length >= 22 && files.every(f => {
+      const c = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+      return c.indexOf('<a class="skip-link" href="#main" data-i18n="skipLink">') >= 0 && c.indexOf('id="main"') >= 0;
+    }) && ['css/navi.css', 'css/style.css', 'koordinaten/index.html', 'koordinaten/index.php'].every(f => {
+      const c = rd(f); return c.indexOf(':focus-visible { outline: 2px solid') >= 0 && c.indexOf('.skip-link:focus { left: 0; }') >= 0;
+    }) && rd('js/texte-de.js').indexOf('skipLink:') >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

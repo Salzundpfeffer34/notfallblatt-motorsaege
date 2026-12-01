@@ -524,6 +524,7 @@ window.NOTFALL_TEXTE.it = {
   naviKompD: "Regola dei terzi, linee guida, spazio negativo",
   naviRawD: "Gamma dinamica, 8/16 bit, bilanciamento bianco a posteriori",
   btnUebersicht: "⌂ Panoramica",
+  skipLink: "Salta al contenuto",
   hubTitel: "Foglio d’emergenza & strumenti",
   hubUntertitel: "Tutti gli strumenti per interventi con motosega & fotografia – in locale, offline",
   hubCta: "▶ Apri il foglio d’emergenza",

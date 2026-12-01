@@ -35,8 +35,13 @@ jobs:
           php -l koordinaten/counter.php
           php -l koordinaten/index.php
           php -l ort-db.php
-      - name: PHP-Smoke (ort-db.php ohne DB -> JSON-Fehler 500; counter.php?view=1 -> Key-Formular)
+      - name: PHP-Smoke ueber eingebauten Webserver (ort-db.php ohne DB -> JSON-Fehler; counter.php?view=1 -> Key-Formular)
         run: |
-          php -r '$_GET=["lat"=>"47.37","lon"=>"8.54","maxkm"=>"60"]; include "ort-db.php";' | grep -q '"error"'
-          php -r '$_GET=["count"=>"1"]; include "ort-db.php";' | grep -q '"error"'
-          php -r '$_GET=["view"=>"1","site"=>"sonne-mond"]; include "counter.php";' | grep -q 'name="key"'
+          php -S 127.0.0.1:8099 >/dev/null 2>&1 &
+          SRV=$!
+          sleep 1
+          curl -s 'http://127.0.0.1:8099/ort-db.php?lat=47.37&lon=8.54&maxkm=60' | grep -q '"error"'
+          curl -s 'http://127.0.0.1:8099/ort-db.php?count=1' | grep -q '"error"'
+          curl -s 'http://127.0.0.1:8099/ort-db.php?lat=abc' | grep -q '"error"'
+          curl -s 'http://127.0.0.1:8099/counter.php?view=1&site=sonne-mond' | grep -q 'name="key"'
+          kill $SRV

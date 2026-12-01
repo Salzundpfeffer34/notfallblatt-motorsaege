@@ -524,6 +524,7 @@ window.NOTFALL_TEXTE.pt = {
   naviKompD: "Regra dos ter\xe7os, linhas-guia, espa\xe7o negativo",
   naviRawD: "Gama din\xe2mica, 8/16 bits, balan\xe7o de brancos em p\xf3s-processamento",
   btnUebersicht: "⌂ Visão geral",
+  skipLink: "Saltar para o conte\u00fado",
   hubTitel: "Folha de emergência & ferramentas",
   hubUntertitel: "Todas as ferramentas para trabalhos com motosserra e fotografia – local, offline",
   hubCta: "▶ Abrir a folha de emergência",

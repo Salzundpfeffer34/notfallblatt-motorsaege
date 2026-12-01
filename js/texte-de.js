@@ -524,6 +524,7 @@ window.NOTFALL_TEXTE.de = {
   naviKompD: "Drittel-Regel, F\xfchrungslinien, Negativraum",
   naviRawD: "Dynamikumfang, 8/16-bit, WB nachtr\xe4glich",
   btnUebersicht: "⌂ Übersicht",
+  skipLink: "Zum Inhalt springen",
   hubTitel: "Notfallblatt & Werkzeuge",
   hubUntertitel: "Alle Tools für Motorsägen-Einsätze & Fotografie – lokal im Browser, offline nutzbar",
   hubCta: "▶ Notfallblatt öffnen",

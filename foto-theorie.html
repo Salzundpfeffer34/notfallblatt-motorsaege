@@ -28,6 +28,7 @@
 <script src="js/foto-theorie.js" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 <navi navi>
 <nav class="navi-bar" aria-label="Hauptnavigation">
   <div class="navi-inner">
@@ -83,7 +84,7 @@
 </nav>
 </navi>
 
-<main class="ft-wrap">
+<main class="ft-wrap" id="main">
   <header class="ft-hero">
     <h1 data-i18n="ftc01">📖 Foto-Theorie: Belichtung</h1>
     <p class="ft-sub" data-i18n="ftc02">Das Belichtungsdreieck – Blende, Verschlusszeit und ISO – verständlich erklärt. Reine Theorie-Seite, komplett lokal und offline.</p>
@@ -210,14 +211,14 @@
     <div class="ft-rez">
       <figure class="ft-rez-fig">
         <div class="ft-rez-img">
-          <img src="img/demo-4-motorrad-wald.jpg" alt="Motorrad im Wald, gleiche Szene – weit geöffnete Blende: Motiv scharf, Hintergrund weich" loading="lazy" decoding="async">
-          <img class="ft-blur" src="img/demo-4-motorrad-wald.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <img src="img/demo-4-motorrad-wald.jpg" srcset="img/demo-4-motorrad-wald.jpg 1x, img/demo-4-motorrad-wald-4k.jpg 2x" alt="Motorrad im Wald, gleiche Szene – weit geöffnete Blende: Motiv scharf, Hintergrund weich" loading="lazy" decoding="async">
+          <img class="ft-blur" src="img/demo-4-motorrad-wald.jpg" srcset="img/demo-4-motorrad-wald.jpg 1x, img/demo-4-motorrad-wald-4k.jpg 2x" alt="" aria-hidden="true" loading="lazy" decoding="async">
         </div>
         <figcaption class="ft-rez-cap" data-i18n-html="ftc85"><span class="ft-mono">f/2,8 · 1/1000 s · ISO 100</span><span>wenig Schärfentiefe – Hintergrund weich (Bokeh)</span></figcaption>
       </figure>
       <figure class="ft-rez-fig">
         <div class="ft-rez-img">
-          <img src="img/demo-4-motorrad-wald.jpg" alt="Motorrad im Wald, gleiche Szene – abgeblendet: alles scharf" loading="lazy" decoding="async">
+          <img src="img/demo-4-motorrad-wald.jpg" srcset="img/demo-4-motorrad-wald.jpg 1x, img/demo-4-motorrad-wald-4k.jpg 2x" alt="Motorrad im Wald, gleiche Szene – abgeblendet: alles scharf" loading="lazy" decoding="async">
         </div>
         <figcaption class="ft-rez-cap" data-i18n-html="ftc86"><span class="ft-mono">f/11 · 1/60 s · ISO 100</span><span>alles scharf (aber ab f/16 droht <a href="#ft-beugung">Beugung</a>)</span></figcaption>
       </figure>

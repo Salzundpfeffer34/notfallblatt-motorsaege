@@ -80,6 +80,13 @@ textarea:focus { outline:2px solid var(--accent); outline-offset:1px; border-col
 h3.batchhint { font-size:1.05rem; margin:16px 0 0; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 .hidden { display:none; }
+
+@media (prefers-color-scheme: dark) { :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } body { background:var(--bg); color:var(--ink); } }
+
+/* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
+:focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 3000; background: var(--rot, #d52b1e); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; border-radius: 0 0 8px 0; }
+.skip-link:focus { left: 0; }
 </style>
 <link rel="stylesheet" href="../css/buttons.css">
 <link rel="stylesheet" href="../css/navi.css">
@@ -88,6 +95,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 <link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 <navi navi>
 <nav class="navi-bar" aria-label="Hauptnavigation">
   <div class="navi-inner">
@@ -132,7 +140,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
   </div>
 </nav>
 </navi>
-<div class="wrap">
+<div class="wrap" id="main">
 <header>
 <div class="schrift" role="group" aria-label="Schriftgrösse" data-i18n-aria="ariaSchrift">
 <select id="sprache" aria-label="Sprache" data-i18n-aria="ariaSprache">

@@ -524,6 +524,7 @@ window.NOTFALL_TEXTE.fr = {
   naviKompD: "R\xe8gle des tiers, lignes directrices, espace n\xe9gatif",
   naviRawD: "Plage dynamique, 8/16 bits, BA en post-traitement",
   btnUebersicht: "⌂ Vue d’ensemble",
+  skipLink: "Aller au contenu",
   hubTitel: "Feuille d’urgence & outils",
   hubUntertitel: "Tous les outils pour interventions à la tronçonneuse & la photo – en local, hors ligne",
   hubCta: "▶ Ouvrir la feuille d’urgence",

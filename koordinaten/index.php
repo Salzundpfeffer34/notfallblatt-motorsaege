@@ -794,11 +794,19 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 .help h2 { font-size:1rem; color:var(--ink); }
 .help code { background:#e9e9e5; padding:1px 5px; border-radius:4px; font-size:.85rem; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
+
+@media (prefers-color-scheme: dark) { :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } body { background:var(--bg); color:var(--ink); } }
+
+/* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
+:focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 3000; background: var(--rot, #d52b1e); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; border-radius: 0 0 8px 0; }
+.skip-link:focus { left: 0; }
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
-<div class="wrap">
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
+<div class="wrap" id="main">
 <header>
 <div class="schrift" role="group" aria-label="Schriftgrösse">
 <button type="button" id="fontMinus" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>

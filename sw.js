@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, 8.7 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v3';
+var CACHE = 'notfallblatt-v4';
 var ROOT = new URL('./', self.location.href);
 var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',
@@ -17,7 +17,7 @@ var CORE = [
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js',
   'js/texte-en.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
   'js/tz-cities.js', 'js/ort-suche-data.js',
-  'img/motorsaege.svg', 'img/sonne-mond.svg', 'img/pepe.svg', 'img/favicon.ico', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
+  'img/motorsaege.svg', 'img/sonne-mond.svg', 'img/eule.svg', 'img/reiterin.svg', 'img/pepe.svg', 'img/favicon.ico', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
   'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js',
   'belichtungsmessung.html', 'blitz-verschluss.html', 'fokus.html', 'foto-konv.html', 'foto-theorie.html',
   'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',

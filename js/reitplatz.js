@@ -163,7 +163,7 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
     var hs = '';
     BOKEH_SENSORS.forEach(function (sn, i) { hs += '<option value="' + i + '">' + escHtml(sn.name) + '</option>'; });
     $('sensor').innerHTML = hs;
-    st.lens = lensById('l8514') || BOKEH_LINSEN[0];
+    st.lens = lensById('l2014') || BOKEH_LINSEN[0];
     st.n = st.lens.n;
     Array.prototype.forEach.call($('chips').children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-id') === st.lens.id ? 'true' : 'false'); });
     $('sensor').value = '0';

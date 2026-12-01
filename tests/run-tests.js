@@ -522,7 +522,7 @@ ok('sonne-mond Ort-Suche: #ortBtn leuchtet (class="glow", secondary raus), Hinwe
   ok('sonne-mond: beim Laden + nach auto Ort-TZ = aktuelle Zeit in Ortszeit (minutenJetztView), Slider gesetzt; nowBtn/heuteBtn nutzen Ortszeit statt Geraetezeit; Formel: minutes == lokale Uhrzeit (device tz im Test)', smJs.indexOf('function minutenJetztView()') >= 0 && (smJs.match(/state\.minutes = minutenJetztView\(\);/g) || []).length === 4 && smJs.indexOf('now.getHours() * 60 + now.getMinutes()') < 0 && smJs.indexOf('var x2 = minutenJetztView();') >= 0 && (function () { const now = Date.now(); const heute = S.dateStrOf(now); const ds = S.dayStartView(heute); const m = ds == null ? 720 : Math.max(0, Math.min(1439, Math.floor((now - ds) / 60000))); const d = new Date(now); return Math.abs(m - (d.getHours() * 60 + d.getMinutes())) <= 1; })());
   ok('sonne-mond Chips wie im Koordinaten-Konverter: .beispiele-Box + .beispiele-titel "Beispiele \u2013 zum Ausprobieren anklicken:" + #chips + title-Tooltips mit Koordinaten; CSS wie Konverter (.chips margin-top:8px/.chip padding 6px 10px, hover mit bg #fff wg. button:hover) + Box hebt sich ab (hellblau #eef4f9/#c7d9e8 wie .card.help) + Titel wie .card h2 (1.05rem/700) + Dark Mode (#1c2735/#2f4a66)', sm.indexOf('class="beispiele"') >= 0 && sm.indexOf('class="beispiele-titel"') >= 0 && sm.indexOf('Beispiele \u2013 zum Ausprobieren anklicken:') >= 0 && sm.indexOf('id="chips"') >= 0 && sm.indexOf('title="46.0207, 7.7491"') >= 0 && sm.indexOf('title="48.8584, 2.2945"') >= 0 && (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return c.indexOf('.beispiele { margin-top:14px; border:1px solid #c7d9e8; border-radius:10px; padding:10px 12px; background:#eef4f9;') >= 0 && c.indexOf('.beispiele-titel { margin:0 0 8px; font-size:1.05rem; font-weight:700;') >= 0 && c.indexOf('.beispiele { background:#1c2735; border-color:#2f4a66; }') >= 0 && c.indexOf('.chips { margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; }') >= 0 && c.indexOf('.chip { font-size:.82rem; padding:6px 10px;') >= 0 && c.indexOf('.chip:hover { border-color:var(--accent); color:var(--accent); background:#fff; }') >= 0 && c.indexOf('.beispiele { background:#262a33;') >= 0; })());
   ok('sonne-mond.html: CSP mit self + nominatim connect-src, keine externen Skripte', sm.indexOf("connect-src 'self' https://nominatim.openstreetmap.org") >= 0 && !/<script src="http/.test(sm));
-  ok('sonne-mond.html: nutzt js/coords.js (LV95)', sm.indexOf('<script src="js/coords.js"></script>') >= 0);
+  ok('sonne-mond.html: nutzt js/coords.js (LV95)', sm.indexOf('<script src="js/coords.js" defer></script>') >= 0);
   ok('sonne-mond.html: Slider + Sky-SVG + 24h-Balken + Tabelle', ['id="timeSlider"', 'id="sky"', 'id="bar"', 'id="times"'].every(x => sm.indexOf(x) >= 0));
   ok('sonne-mond.html: Zahlen-Spalten (Zeit/Höhe/Azimut) rechts ausgerichtet + tabular-nums in #times (th+td nth-child 2-4)', sm.indexOf('#times th:nth-child(2), #times th:nth-child(3), #times th:nth-child(4), #times td:nth-child(2), #times td:nth-child(3), #times td:nth-child(4) { text-align:right; font-variant-numeric:tabular-nums; }') >= 0);
       ok('shadowRatio: 45° -> 1.0, 30° -> 1.73, 90° -> ~0, unter/am Horizont (<=0.5°) -> null', Math.abs(S.shadowRatio(45) - 1) < 0.01 && Math.abs(S.shadowRatio(30) - 1.732) < 0.01 && S.shadowRatio(90) < 0.001 && S.shadowRatio(-5) === null && S.shadowRatio(0.3) === null);
@@ -670,7 +670,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf("dem: (typeof j.dem === 'number' ? j.dem : null)") >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
   ok('sonne-mond.js: ETOPO1 lazy (js/etopo1.js + bin-Gitter erst bei Bedarf via loadEtopo1, Hoehenanzeige in ortDbApply/applyElevation; graceful bei fehlendem bin)', sm.indexOf('function loadEtopo1(cb)') >= 0 && sm.indexOf('function etopo1Loaded()') >= 0 && sm.indexOf("sc.src = 'js/etopo1.js'") >= 0 && sm.indexOf("etopo1Load('etopo1_ice_g_i2.bin'") >= 0 && sm.indexOf('function applyElevation()') >= 0 && sm.indexOf('applyElevation();') >= 0);
   ok('sonne-mond.js: ortDbFallback versucht zuerst ort-db.php (same-origin, AbortController 4 s) und faellt auf lokale js/ort-db.js zurueck; Anzeige weiterhin "≈ Name (ca. x km)"', sm.indexOf("fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60'") >= 0 && sm.indexOf('AbortController') >= 0 && sm.indexOf('setTimeout(function () { ctl.abort(); }, 4000)') >= 0 && sm.indexOf('function ortDbLocal()') >= 0 && sm.indexOf('function ortDbApply(hit)') >= 0 && sm.indexOf('ortDbApply(ortDbLookup(ORT_DB, state.lat, state.lon, 60))') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0);
-  ok('ort-db-editor.html: eigene Seite, nur externe Skripte (framebust + ort-db.js + ort-db-editor.js), kein Inline-Script, CSP script-src self ohne unsafe-inline + Permissions-Policy + Referrer-Policy', (function () { const e = fs.readFileSync(path.join(__dirname, '..', 'ort-db-editor.html'), 'utf8'); const csp = (e.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || ''; return e.indexOf('src="js/framebust.js"') >= 0 && e.indexOf('src="js/ort-db.js"') >= 0 && e.indexOf('src="js/ort-db-editor.js"') >= 0 && e.indexOf('<script>\n') < 0 && csp.indexOf("script-src 'self'") >= 0 && csp.indexOf('unsafe-inline') < 0 || (csp.indexOf("script-src 'self'") >= 0 && csp.split(';').every(p => !/^\s*script-src/.test(p) || p.indexOf('unsafe-inline') < 0)) && e.indexOf('Permissions-Policy') >= 0 && e.indexOf('strict-origin-when-cross-origin') >= 0 && e.indexOf('href="css/ort-db-editor.css"') >= 0; })());
+  ok('ort-db-editor.html: eigene Seite, nur externe Skripte (framebust + ort-db.js + ort-db-editor.js), kein Inline-Script, CSP script-src self ohne unsafe-inline + Permissions-Policy + Referrer-Policy', (function () { const e = fs.readFileSync(path.join(__dirname, '..', 'ort-db-editor.html'), 'utf8'); const csp = (e.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || ''; return e.indexOf('src="js/framebust.js"') >= 0 && !/src="js\/ort-db\.js"/.test(e) && e.indexOf('src="js/ort-db-editor.js"') >= 0 && e.indexOf('<script>\n') < 0 && csp.indexOf("script-src 'self'") >= 0 && csp.indexOf('unsafe-inline') < 0 || (csp.indexOf("script-src 'self'") >= 0 && csp.split(';').every(p => !/^\s*script-src/.test(p) || p.indexOf('unsafe-inline') < 0)) && e.indexOf('Permissions-Policy') >= 0 && e.indexOf('strict-origin-when-cross-origin') >= 0 && e.indexOf('href="css/ort-db-editor.css"') >= 0; })());
   ok('ort-db-editor pure: parse (kaputte Zeilen raus) + serialize roundtrip + Sanitize (| und Zeilenumbruch im Namen)', (function () { const p = S.parseOrtDb('Zuerich|47.377|8.542|CH\nkaputt\nA|b'); return p.length === 1 && p[0].name === 'Zuerich' && p[0].cc === 'CH' && S.serializeOrtDb(p) === 'Zuerich|47.377|8.542|CH' && S.serializeOrtDb([{ name: 'A|b\nc', lat: 1, lon: 2, cc: 'ES' }]) === 'A b c|1|2|ES'; })());
   ok('ort-db-editor: ortDbValidate (Name/Pipe, Lat/Lon-Bereich, CC 2 Buchstaben)', S.ortDbValidate('', 1, 2, 'CH') !== null && S.ortDbValidate('a|b', 1, 2, 'CH') !== null && S.ortDbValidate('Test', 91, 0, 'CH') !== null && S.ortDbValidate('Test', 0, 181, 'CH') !== null && S.ortDbValidate('Test', 47, 8, 'CHE') !== null && S.ortDbValidate('Test', 47.1, 8.2, 'ch') === null);
   ok('ort-db-editor: addOrtEntry (dedupe nach norm(name)+CC, Rundung auf 3 Dez.) + applyOrtDbEdits (added/removed)', (function () { let r = S.addOrtEntry([{ name: 'Zuerich', lat: 47.377, lon: 8.542, cc: 'CH' }], 'Z\u00fcrich', 47.3769, 8.5417, 'ch'); if (r.error) { return false; } const l1 = r.entries; if (l1.length !== 1 || l1[0].name !== 'Zürich' || l1[0].lat !== 47.377) { return false; } const eff = S.applyOrtDbEdits([{ name: 'Alt', lat: 1, lon: 2, cc: 'DE' }, { name: 'Neu', lat: 3, lon: 4, cc: 'FR' }], { added: [{ name: 'Extra', lat: 5, lon: 6, cc: 'IT' }], removed: ['alt|DE'] }); return eff.length === 2 && eff.some(e => e.name === 'Neu') && eff.some(e => e.name === 'Extra') && !eff.some(e => e.name === 'Alt'); })());
@@ -1109,6 +1109,38 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && e.site === 'koordinaten' && e.tz === 'Europe/Zurich' && e.lang === 'de-CH' && e.ref === 'https://a.example/x'
       && typeof e.ts === 'number';
   })());
+
+
+  // --- Ladezeit: defer ueberall + ort-db lazy im Editor + lazy Bilder + webp-Icon ---
+  ok('Ladezeit: in ALLEN HTML-Dateien hat jeder <script src> ausser framebust.js defer/async (First Paint nicht durch Page-JS blockiert)', (function () {
+    const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+      .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html')).map(f => 'koordinaten/' + f));
+    return files.length >= 20 && files.every(f => {
+      const c = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+      const tags = c.match(/<script src="[^"]*"[^>]*>/g) || [];
+      return tags.every(t => /defer|async/.test(t) || t.indexOf('framebust.js') >= 0);
+    });
+  })());
+  ok('Ladezeit: ort-db-editor.html laedt js/ort-db.js (8,7 MB) NICHT mehr eager; ort-db-editor.js laedt sie dynamisch nach erstem Paint (createElement + onload -> parseOrtDb(ORT_DB) -> boot) mit Status-Text im #stats', (function () {
+    const e = rd('ort-db-editor.html'); const j = rd('js/ort-db-editor.js');
+    return !/<script src="js\/ort-db\.js"/.test(e)
+      && e.indexOf('<script src="js/ort-db-editor.js" defer></script>') >= 0
+      && j.indexOf("document.createElement('script')") >= 0 && j.indexOf("s.src = 'js/ort-db.js';") >= 0
+      && j.indexOf('s.onload') >= 0 && j.indexOf('base = parseOrtDb(ORT_DB)') >= 0
+      && j.indexOf('function loadOrtDb()') >= 0 && j.indexOf('loadOrtDb();') >= 0
+      && j.indexOf('var base = [];') >= 0 && j.indexOf('function boot()') >= 0;
+  })());
+  ok('Ladezeit: Demo-Bilder in foto-theorie.html + komposition.html mit loading="lazy" decoding="async"; reitplatz.html Icon als webp (6 KB statt PNG 247 KB) + apple-touch-icon.png', (function () {
+    const imgsOk = ['foto-theorie.html', 'komposition.html'].every(f => {
+      const c = rd(f); const imgs = c.match(/<img [^>]*demo-[^>]*>/g) || [];
+      return imgs.length > 0 && imgs.every(t => t.indexOf('loading="lazy"') >= 0 && t.indexOf('decoding="async"') >= 0);
+    });
+    const c = rd('reitplatz.html');
+    return imgsOk && c.indexOf('<link rel="icon" type="image/webp" href="img/samtreitkappe.webp">') >= 0
+      && c.indexOf('rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"') >= 0
+      && c.indexOf('samtreitkappe.png') < 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

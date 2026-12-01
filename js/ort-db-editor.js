@@ -156,7 +156,7 @@ if (typeof document !== 'undefined') {
     var LS_KEY = 'ortDbEditorEdits';
     var MAX_ROWS = 200;
 
-    var base = (typeof ORT_DB !== 'undefined') ? parseOrtDb(ORT_DB) : [];
+    var base = []; /* js/ort-db.js (8,7 MB) wird per loadOrtDb() nach dem ersten Paint dynamisch geladen */
     var edits = { added: [], removed: [] };
     try {
       var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
@@ -295,7 +295,17 @@ if (typeof document !== 'undefined') {
     });
 
     document.addEventListener('spracheGeaendert', function () { try { renderStats(); renderTable(); } catch (e) {} });
-    renderStats();
-    renderTable();
+    function boot() { renderStats(); renderTable(); }
+    function loadOrtDb() {
+      var st = $('stats');
+      if (typeof ORT_DB !== 'undefined') { try { base = parseOrtDb(ORT_DB); } catch (e) {} boot(); return; }
+      if (st) { st.textContent = 'Ortsdatenbank wird geladen \u2026 (js/ort-db.js, ca. 8,7 MB \u2013 ab dem zweiten Besuch im SW-Cache)'; }
+      var s = document.createElement('script');
+      s.src = 'js/ort-db.js';
+      s.onload = function () { try { base = parseOrtDb(ORT_DB); } catch (e) { base = []; } boot(); };
+      s.onerror = function () { if (st) { st.textContent = 'Ortsdatenbank konnte nicht geladen werden \u2013 Editor startet mit leerer Basis.'; } boot(); };
+      document.body.appendChild(s);
+    }
+    loadOrtDb();
   })();
 }

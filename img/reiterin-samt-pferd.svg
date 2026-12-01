@@ -1,39 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <ellipse cx="205" cy="272" rx="115" ry="9" fill="#33362f" opacity="0.08"/>
-  <path d="M118 168 Q92 190 98 230 Q108 240 120 226 Q110 200 128 182 Z" fill="#5d3a1a"/>
-  <path d="M150 205 L142 262 L152 264 L162 208 Z" fill="#7a4e24" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M170 208 L168 264 L180 264 L184 210 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="138" y="258" width="18" height="9" rx="3" fill="#33362f"/>
-  <rect x="164" y="258" width="18" height="9" rx="3" fill="#33362f"/>
-  <path d="M268 208 L264 262 L274 264 L280 210 Z" fill="#7a4e24" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M288 204 L294 260 L306 260 L306 202 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="260" y="258" width="18" height="9" rx="3" fill="#33362f"/>
-  <rect x="290" y="256" width="18" height="9" rx="3" fill="#33362f"/>
-  <path d="M118 172 Q116 146 152 142 L252 140 Q294 146 298 174 Q300 204 268 214 L156 216 Q120 206 118 172 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M252 150 Q272 112 300 96 L322 108 Q306 140 292 172 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M298 94 Q286 126 278 164 L290 170 Q300 134 310 108 Z" fill="#5d3a1a"/>
-  <path d="M298 100 Q312 82 336 88 L348 102 Q344 118 324 120 L304 118 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M306 92 L312 78 L320 90 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="326" cy="98" r="3" fill="#33362f"/>
-  <circle cx="342" cy="106" r="2.5" fill="#33362f"/>
-  <path d="M258 130 Q292 144 330 116" fill="none" stroke="#5a3a1a" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M186 148 Q218 140 250 150 L245 163 Q218 155 190 163 Z" fill="#6b4423" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M232 160 L233 222" fill="none" stroke="#33362f" stroke-width="2"/>
-  <rect x="226" y="218" width="14" height="9" rx="4" fill="none" stroke="#33362f" stroke-width="2.5"/>
-  <path d="M206 148 L240 164 L236 194 L216 188 Z" fill="#e8e3d5" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M236 178 L239 226 Q239 232 233 232 L222 232 Q217 232 217 226 L219 180 Z" fill="#33362f"/>
-  <rect x="213" y="228" width="30" height="8" rx="3.5" fill="#33362f"/>
-  <path d="M194 150 Q191 116 206 98 L230 100 Q238 126 232 152 Z" fill="#c0392b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M226 106 Q244 116 256 128" fill="none" stroke="#c0392b" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="258" cy="130" r="4.5" fill="#f2c9a0" stroke="#33362f" stroke-width="2.5"/>
-  <circle cx="219" cy="82" r="16" fill="#f2c9a0" stroke="#33362f" stroke-width="4"/>
-  <path d="M205 76 Q189 84 191 104 Q193 110 198 106 Q195 90 207 82 Z" fill="#6b4423"/>
-  <path d="M203 80 Q203 61 219 60 Q235 61 235 80 Q235 84 219 85 Q203 84 203 80 Z" fill="#1f2c4d"/>
-  <path d="M233 78 Q243 79 244 83 Q240 86 232 84 Z" fill="#1f2c4d"/>
-  <circle cx="219" cy="60" r="2.5" fill="#16203a"/>
-  <path d="M204 81 Q219 86 234 81" fill="none" stroke="#d9c9a3" stroke-width="1.8" opacity="0.9"/>
-  <path d="M207 84 Q219 94 231 84" fill="none" stroke="#8b5e34" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M208 69 Q214 63 222 63" fill="none" stroke="#3d4f7a" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
-  <circle cx="224" cy="84" r="2.2" fill="#33362f"/>
-  <path d="M221 91 Q225 94 229 92" fill="none" stroke="#33362f" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="215" cy="272" rx="125" ry="9" fill="#33362f" opacity="0.08"/>
+  <!-- Schweif -->
+  <path d="M120 156 Q96 176 98 216 Q100 240 112 248 Q120 240 115 216 Q113 192 130 172 Z" fill="#5d3a1a"/>
+  <!-- Hinterbeine (fern = dunkler) -->
+  <path d="M134 204 Q128 224 132 242 L142 242 Q144 224 147 206 Z" fill="#7a4e24" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M133 242 L131 262 L139 262 L140 242 Z" fill="#7a4e24" stroke="#33362f" stroke-width="3.5"/>
+  <rect x="127" y="258" width="16" height="8" rx="3" fill="#33362f"/>
+  <path d="M156 206 Q150 226 154 244 L166 244 Q168 226 171 208 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M155 244 L153 264 L162 264 L163 244 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5"/>
+  <rect x="149" y="260" width="16" height="8" rx="3" fill="#33362f"/>
+  <!-- Vorderbeine -->
+  <path d="M280 204 Q278 222 281 238 L291 238 Q293 220 295 204 Z" fill="#7a4e24" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M281 238 L280 260 L288 260 L289 238 Z" fill="#7a4e24" stroke="#33362f" stroke-width="3.5"/>
+  <rect x="276" y="256" width="16" height="8" rx="3" fill="#33362f"/>
+  <path d="M262 206 Q258 224 261 240 L273 240 Q275 224 278 208 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M262 240 L260 262 L269 262 L271 240 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5"/>
+  <rect x="256" y="258" width="16" height="8" rx="3" fill="#33362f"/>
+  <!-- Körper + Hals + Kopf als eine Silhouette -->
+  <path d="M118 158 Q160 140 205 142 Q245 144 262 152 Q285 120 308 98 L318 92 Q330 82 342 92 L356 106 Q358 114 348 116 Q332 124 318 120 Q300 128 292 150 Q298 168 292 182 Q288 205 270 212 Q220 222 165 216 Q130 210 122 190 Q114 175 118 158 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Ohr -->
+  <path d="M314 92 L320 76 L330 90 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Mähne -->
+  <path d="M306 96 Q290 124 282 156 L294 162 Q304 132 318 106 Z" fill="#5d3a1a"/>
+  <circle cx="322" cy="98" r="2.5" fill="#33362f"/>
+  <circle cx="346" cy="106" r="2" fill="#33362f"/>
+  <!-- Zügel -->
+  <path d="M262 132 Q296 146 334 120" fill="none" stroke="#5a3a1a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Sattel + Steigbügel -->
+  <path d="M192 148 Q222 140 252 150 L247 162 Q222 154 196 162 Z" fill="#6b4423" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M236 160 L237 218" fill="none" stroke="#33362f" stroke-width="2"/>
+  <rect x="230" y="214" width="14" height="9" rx="4" fill="none" stroke="#33362f" stroke-width="2.5"/>
+  <!-- Reiterin: Bein, Stiefel -->
+  <path d="M212 150 L244 166 L240 196 L220 190 Z" fill="#e8e3d5" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M240 180 L243 226 Q243 232 237 232 L226 232 Q221 232 221 226 L223 182 Z" fill="#33362f"/>
+  <rect x="217" y="228" width="30" height="8" rx="3.5" fill="#33362f"/>
+  <!-- Torso, Arm -->
+  <path d="M200 150 Q198 116 212 100 L234 102 Q242 128 236 152 Z" fill="#c0392b" stroke="#33362f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M230 108 Q248 118 260 130" fill="none" stroke="#c0392b" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="262" cy="132" r="4.5" fill="#f2c9a0" stroke="#33362f" stroke-width="2.5"/>
+  <!-- Kopf, Schwanz -->
+  <circle cx="222" cy="82" r="15" fill="#f2c9a0" stroke="#33362f" stroke-width="4"/>
+  <path d="M208 76 Q193 84 195 104 Q197 110 202 106 Q199 90 210 82 Z" fill="#6b4423"/>
+  <!-- Samt-Reithelm (Hampton) -->
+  <path d="M207 80 Q207 62 222 61 Q237 62 237 80 Q237 84 222 85 Q207 84 207 80 Z" fill="#1f2c4d"/>
+  <path d="M235 78 Q245 79 246 83 Q242 86 234 84 Z" fill="#1f2c4d"/>
+  <circle cx="222" cy="61" r="2.5" fill="#16203a"/>
+  <path d="M208 81 Q222 86 236 81" fill="none" stroke="#d9c9a3" stroke-width="1.8" opacity="0.9"/>
+  <path d="M210 84 Q222 94 234 84" fill="none" stroke="#8b5e34" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M211 69 Q217 63 224 63" fill="none" stroke="#3d4f7a" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+  <circle cx="227" cy="84" r="2.2" fill="#33362f"/>
+  <path d="M224 91 Q228 94 232 92" fill="none" stroke="#33362f" stroke-width="2" stroke-linecap="round"/>
 </svg>

@@ -1075,14 +1075,14 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 
   // --- Offline++: SW-Deckung alle Seiten + Counter-Outbox (Background Sync) ---
-  ok('sw.js: CACHE v4, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin statt pepe), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
+  ok('sw.js: CACHE v4, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
     return sw.indexOf("var CACHE = 'notfallblatt-v4';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'img/eule.svg'") >= 0
       && sw.indexOf("'img/reiterin.svg'") >= 0
-      && sw.indexOf("'img/pepe.svg'") < 0
+      && sw.indexOf("'img/pepe.svg'") >= 0
       && sw.indexOf("'js/ort-db.js'") < 0
       && sw.indexOf('c.add(p).catch') >= 0
       && sw.indexOf('new URL(p, ROOT).href') >= 0;

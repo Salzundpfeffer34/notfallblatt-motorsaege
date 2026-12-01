@@ -17,7 +17,7 @@ var CORE = [
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js',
   'js/texte-en.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
   'js/tz-cities.js', 'js/ort-suche-data.js',
-  'img/motorsaege.svg', 'img/sonne-mond.svg', 'img/eule.svg', 'img/reiterin.svg', 'img/favicon.ico', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
+  'img/motorsaege.svg', 'img/sonne-mond.svg', 'img/eule.svg', 'img/reiterin.svg', 'img/pepe.svg', 'img/favicon.ico', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',
   'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js',
   'belichtungsmessung.html', 'blitz-verschluss.html', 'fokus.html', 'foto-konv.html', 'foto-theorie.html',
   'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',

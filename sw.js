@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, 8.7 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v4';
+var CACHE = 'notfallblatt-v5';
 var ROOT = new URL('./', self.location.href);
 var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',

@@ -26,3 +26,6 @@ fuss { display: block; }
 @media print {
   fuss, .seiten-fuss { display: none !important; }
 }
+
+/* iOS safe-area: Home-Indicator */
+.seiten-fuss { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

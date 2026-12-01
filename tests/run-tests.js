@@ -1164,6 +1164,30 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && css.indexOf('.ft-det-body') >= 0;
   })());
 
+
+
+  // --- iOS/iPhone: theme-color + apple-mobile-web-app + apple-touch-icon auf ALLEN Seiten + safe-area-CSS ---
+  ok('iOS: ALLE HTML-Seiten + koordinaten/index.php haben theme-color (#2f6db3 = manifest theme_color) + apple-mobile-web-app-capable + apple-mobile-web-app-status-bar-style + apple-touch-icon (root: img/, koordinaten/: ../img/)', (function () {
+    const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+      .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
+    const mani = rd('manifest.webmanifest');
+    const tc = (mani.match(/"theme_color":\s*"([^"]+)"/) || [])[1];
+    return files.length >= 22 && files.every(f => {
+      const c = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+      const pre = f.startsWith('koordinaten/') ? '../' : '';
+      return c.indexOf('<meta name="theme-color" content="' + tc + '">') >= 0
+        && c.indexOf('<meta name="apple-mobile-web-app-capable" content="yes">') >= 0
+        && c.indexOf('<meta name="apple-mobile-web-app-status-bar-style" content="default">') >= 0
+        && c.indexOf('<link rel="apple-touch-icon" sizes="180x180" href="' + pre + 'img/apple-touch-icon.png">') >= 0;
+    });
+  })());
+  ok('iOS safe-area: navi.css (body seitlich + navi oben), fuss.css (Footer unten), style.css (.app-header oben + .toast unten) mit env(safe-area-inset-*)', (function () {
+    return rd('css/navi.css').indexOf('env(safe-area-inset-left)') >= 0 && rd('css/navi.css').indexOf('navi { padding-top: env(safe-area-inset-top); }') >= 0
+      && rd('css/fuss.css').indexOf('calc(16px + env(safe-area-inset-bottom))') >= 0
+      && rd('css/style.css').indexOf('.app-header { padding-top: env(safe-area-inset-top); }') >= 0
+      && rd('css/style.css').indexOf('calc(20px + env(safe-area-inset-bottom))') >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

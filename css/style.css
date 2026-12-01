@@ -220,3 +220,7 @@ html, body {
   .header-actions { justify-content: flex-start; }
   #karte { height: 300px; }
 }
+
+/* iOS safe-area (Notch / Home-Indicator) */
+.app-header { padding-top: env(safe-area-inset-top); }
+.toast { bottom: calc(20px + env(safe-area-inset-bottom)); }

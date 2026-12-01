@@ -1,8 +1,18 @@
+/* Reine Hilfsfunktion (top-level, testbar): Einsatzliste validieren/sanitizen. */
+function nfSanitizeEinsaetze(arr) {
+  if (!Array.isArray(arr)) { return []; }
+  return arr
+    .filter(e => e && typeof e === 'object' && typeof e.id === 'string' && e.daten && typeof e.daten === 'object')
+    .map(e => ({ id: String(e.id).slice(0, 40), name: String(e.name || '').slice(0, 120), daten: e.daten, skizze: Array.isArray(e.skizze) ? e.skizze.slice(0, 2000) : [] }));
+}
+
 (function () {
   'use strict';
 
   const SPEICHER_KEY = 'notfallblatt.einsaetze.v1';
   const AKTUELL_KEY = 'notfallblatt.aktuell.v1';
+  const BACKUP_KEY = 'notfallblatt.einsaetze.v1.backup';
+  const BACKUP_TS_KEY = 'notfallblatt.einsaetze.v1.backupTs';
 
   const TEXTFELDER = [
     'mitteOrt', 'mitteE', 'mitteN',
@@ -77,26 +87,53 @@
     return state.einsaetze.find(e => e.id === state.aktuellId) || null;
   }
 
+  function speicherStatus(ok) {
+    const el = $('speicherStatus');
+    if (!el) { return; }
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+    el.textContent = T('speicherLokal') + ' ' + hh + ':' + mm + ':' + ss + ' \u00b7 ' + (ok ? T('backupOk') : T('backupFehler'));
+    el.classList.toggle('warn', !ok);
+  }
+
   function speichern() {
     clearTimeout(speicherTimer);
     speicherTimer = setTimeout(() => {
       const e = aktuellerEinsatz();
       if (e) e.skizze = state.skizze;
+      const json = JSON.stringify(state.einsaetze);
       try {
-        localStorage.setItem(SPEICHER_KEY, JSON.stringify(state.einsaetze));
+        localStorage.setItem(SPEICHER_KEY, json);
         localStorage.setItem(AKTUELL_KEY, state.aktuellId || '');
-      } catch (err) { /* Speicher voll oder gesperrt */ }
+        localStorage.setItem(BACKUP_KEY, json); // Doppel-Backup gegen Datenverlust (offline!)
+        localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+        speicherStatus(true);
+      } catch (err) {
+        try {
+          localStorage.setItem(BACKUP_KEY, json);
+          localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+        } catch (e2) { /* komplett voll */ }
+        speicherStatus(false);
+        toast(T('msgSpeicherVoll'));
+      }
     }, 250);
   }
 
   function laden() {
-    try {
-      const raw = localStorage.getItem(SPEICHER_KEY);
-      if (raw) state.einsaetze = JSON.parse(raw);
-    } catch (err) {
-      state.einsaetze = [];
+    let raw = null, ausBackup = false;
+    try { raw = localStorage.getItem(SPEICHER_KEY); } catch (err) { raw = null; }
+    if (!raw) {
+      try { raw = localStorage.getItem(BACKUP_KEY); ausBackup = !!raw; } catch (err) { raw = null; }
     }
-    if (!Array.isArray(state.einsaetze)) state.einsaetze = [];
+    try {
+      state.einsaetze = nfSanitizeEinsaetze(raw ? JSON.parse(raw) : []);
+    } catch (err) {
+      try {
+        state.einsaetze = nfSanitizeEinsaetze(JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]'));
+        ausBackup = state.einsaetze.length > 0;
+      } catch (e2) { state.einsaetze = []; }
+    }
+    state.ausBackup = ausBackup;
     state.aktuellId = localStorage.getItem(AKTUELL_KEY) || null;
     if (!state.einsaetze.length) {
       const e = neuerEinsatz();
@@ -226,6 +263,8 @@
       const e = aktuellerEinsatz();
       if (!e) return;
       if (!confirm(T('confirmLoeschen1') + e.name + T('confirmLoeschen2'))) return;
+      exportEinsatz(e, 'geloescht-'); // vor dem Loeschen automatisch als JSON sichern (offline!)
+      toast(T('msgGeloeschtExport'));
       state.einsaetze = state.einsaetze.filter(x => x.id !== e.id);
       if (!state.einsaetze.length) state.einsaetze.push(neuerEinsatz());
       state.aktuellId = state.einsaetze[0].id;
@@ -234,15 +273,48 @@
       toast(T('msgGeloescht'));
     });
 
-    $('btnExport').addEventListener('click', () => {
-      const e = aktuellerEinsatz();
-      if (!e) return;
+    function exportEinsatz(e, prefix) {
       const blob = new Blob([JSON.stringify(e, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'notfallblatt-' + e.name.replace(/[^\wäöüÄÖÜ-]+/g, '_') + '.json';
+      a.download = 'notfallblatt-' + (prefix || '') + String(e.name || 'einsatz').replace(/[^a-zA-Z0-9_-]+/g, '_') + '.json';
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(a.href), 500);
+    }
+
+    $('btnExport').addEventListener('click', () => {
+      const e = aktuellerEinsatz();
+      if (!e) return;
+      exportEinsatz(e);
+    });
+
+    $('btnExportAlle').addEventListener('click', () => {
+      const d = new Date();
+      const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+      const blob = new Blob([JSON.stringify({ version: 1, export: d.toISOString(), einsaetze: state.einsaetze }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'notfallblatt-alle-' + stamp + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 500);
+      toast(T('msgAlleExportiert'));
+    });
+
+    $('btnBackupWdh').addEventListener('click', () => {
+      let raw = null;
+      try { raw = localStorage.getItem(BACKUP_KEY); } catch (err) { raw = null; }
+      if (!raw) { toast(T('msgKeinBackup')); return; }
+      try {
+        const list = nfSanitizeEinsaetze(JSON.parse(raw));
+        if (!list.length) { throw new Error('leer'); }
+        state.einsaetze = list;
+        state.ausBackup = false;
+        if (!aktuellerEinsatz()) { state.aktuellId = list[0].id; }
+        einsatzSelectFuellen();
+        formularFuellen();
+        speichern();
+        toast(T('msgAusBackup'));
+      } catch (err) { toast(T('msgKeinBackup')); }
     });
 
     $('btnImport').addEventListener('click', () => $('importFile').click());
@@ -930,6 +1002,13 @@
 
   function init() {
     laden();
+    if (state.ausBackup) { toast(T('msgAusBackup')); }
+    const bk = $('btnBackupWdh');
+    if (bk) {
+      let hatBackup = false;
+      try { hatBackup = !!localStorage.getItem(BACKUP_KEY); } catch (err) {}
+      if (hatBackup) { bk.classList.remove('hidden'); }
+    }
     eventsBinden();
     formularFuellen();
     karteInitialisieren();

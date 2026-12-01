@@ -1067,6 +1067,42 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && rd('css/koordinaten-lernen.css').indexOf('.kl-weg') >= 0 && rd('css/koordinaten-lernen.css').indexOf('.hidden { display: none; }') >= 0
       && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => rd(f).indexOf('klT2wegLineB:') >= 0 && rd(f).indexOf('klT2bsp:') >= 0);
   })());
+
+  // --- Offline++: SW-Deckung alle Seiten + Counter-Outbox (Background Sync) ---
+  ok('sw.js: CACHE v2, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons, aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
+    const sw = rd('sw.js');
+    const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
+    return sw.indexOf("var CACHE = 'notfallblatt-v2';") >= 0
+      && need.every(x => sw.indexOf(x) >= 0)
+      && sw.indexOf("'js/ort-db.js'") < 0
+      && sw.indexOf('c.add(p).catch') >= 0
+      && sw.indexOf('new URL(p, ROOT).href') >= 0;
+  })());
+  ok('alle HTML-Seiten (inkl. 11 neue foto-*/reitplatz/koordinaten-lernen + koordinaten/*) laden js/sw-register.js', (function () {
+    const all = ['index.html','sonne-mond.html','notfallblatt.html','gpx-reduce.html','bokeh.html','ort-db-editor.html','impressum.html','404.html',
+      'belichtungsmessung.html','blitz-verschluss.html','fokus.html','foto-konv.html','foto-theorie.html','komposition.html','koordinaten-lernen.html','raw-jpeg.html','reitplatz.html','t-stop.html','weissabgleich.html',
+      'koordinaten/index.html','koordinaten/datenschutz.html'];
+    return all.every(f => rd(f).indexOf('sw-register.js') >= 0);
+  })());
+  ok('counter.js: Offline-Outbox (IndexedDB notfallblatt-counter/outbox) + sync.register(counter-outbox) + flush-counter postMessage + online-Listener; online weiter sendBeacon/fetch', (function () {
+    const c = rd('js/counter.js');
+    return ['function counterSiteOf(pathname)', 'function counterHitEntry(href, data)', "indexedDB.open('notfallblatt-counter', 1)", "createObjectStore('outbox'", "sync.register('counter-outbox')", "postMessage({ type: 'flush-counter' })", "addEventListener('online', flushOutbox)", 'navigator.onLine === false', 'navigator.sendBeacon', "fetch('counter.php', { method: 'POST', keepalive: true"].every(x => c.indexOf(x) >= 0);
+  })());
+  ok('sw.js: sync-Event counter-outbox + message flush-counter + flushCounterOutbox (POST an gespeicherte absolute URL, 404 loescht Eintrag, Netzfehler behaelt ihn)', (function () {
+    const sw = rd('sw.js');
+    return ["addEventListener('sync'", "'counter-outbox'", "addEventListener('message'", "'flush-counter'", 'function flushCounterOutbox()', 'function counterIdbOpen()', "indexedDB.open('notfallblatt-counter', 1)", "method: 'POST'", 'keepalive: true', 'store.delete(it.id)', 'URLSearchParams({ site:'].every(x => sw.indexOf(x) >= 0);
+  })());
+  ok('counterSiteOf/counterHitEntry (pure, aus counter.js via new Function): site aus Pfad (index.* -> Verzeichnisname), Eintrag mit absoluter counter.php-URL + Payload + ts', (function () {
+    const f = new Function(rd('js/counter.js') + '\nreturn { counterSiteOf: counterSiteOf, counterHitEntry: counterHitEntry };')();
+    const e = f.counterHitEntry('https://h.github.io/repo/koordinaten/index.html', { site: 'koordinaten', tz: 'Europe/Zurich', lang: 'de-CH', ref: 'https://a.example/x' });
+    return f.counterSiteOf('/repo/koordinaten/index.html') === 'koordinaten'
+      && f.counterSiteOf('/repo/notfallblatt.html') === 'notfallblatt'
+      && f.counterSiteOf('/') === 'index'
+      && f.counterSiteOf('/repo/') === 'repo'
+      && e.url === 'https://h.github.io/repo/koordinaten/counter.php'
+      && e.site === 'koordinaten' && e.tz === 'Europe/Zurich' && e.lang === 'de-CH' && e.ref === 'https://a.example/x'
+      && typeof e.ts === 'number';
+  })());
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

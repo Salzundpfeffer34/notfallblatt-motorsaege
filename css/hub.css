@@ -98,3 +98,7 @@
 @keyframes hubblitz { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
 @keyframes hubcam { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.15); } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .hub-foto.blitz .hub-flash, .hub-foto.blitz .hub-cam { animation: none; } }
+
+.hub-card[href="reitplatz.html"] .hub-foto img { transition: transform .25s ease; }
+.hub-card[href="reitplatz.html"]:hover .hub-foto img,
+.hub-card[href="reitplatz.html"]:focus-visible .hub-foto img { transform: scale(1.05); }

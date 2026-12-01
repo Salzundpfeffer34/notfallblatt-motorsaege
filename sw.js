@@ -2,9 +2,10 @@
    und liefert sie offline aus dem Cache (Cache-first, Netzwerk als Fallback).
    Externe APIs (Nominatim, Photon, Open-Meteo, worldtimeapi, Cloudflare, unpkg …)
    werden NICHT gecacht und gehen bei Netz normal durch; ohne Netz schlagen sie fehl
-   (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Dateien (js/ort-db.js,
-   js/etopo1.js) werden nicht precached, aber beim Laden gecacht. */
-var CACHE = 'notfallblatt-v1';
+   (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, 8.7 MB) wird NICHT precached, aber beim Laden gecacht.
+   Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
+   ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
+var CACHE = 'notfallblatt-v2';
 var ROOT = new URL('./', self.location.href);
 var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',
@@ -17,13 +18,22 @@ var CORE = [
   'js/texte-en.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
   'js/tz-cities.js', 'js/ort-suche-data.js',
   'img/motorsaege.svg', 'img/sonne-mond.svg', 'img/pepe.svg', 'img/favicon.ico', 'img/apple-touch-icon.png',
-  'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js'
-].map(function (p) { return new URL(p, ROOT); });
+  'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js',
+  'belichtungsmessung.html', 'blitz-verschluss.html', 'fokus.html', 'foto-konv.html', 'foto-theorie.html',
+  'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',
+  '', 'koordinaten/',
+  'js/bild-konv.js', 'js/blitz.js', 'js/etopo1.js', 'js/exif-gps.js', 'js/foto-theorie.js', 'js/koordinaten-lernen.js',
+  'js/navi.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js',
+  'css/buttons.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/fuss.css', 'css/koordinaten-lernen.css', 'css/navi.css', 'css/reitplatz.css',
+  'img/foto-konv.svg', 'img/foto-theorie.svg', 'img/koordinaten-lernen.svg', 'img/samtreitkappe.png',
+  'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/demo-3-hund-wiese.jpg', 'img/demo-4-motorrad-wald.jpg'
+].map(function (p) { return new URL(p, ROOT).href; });
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(CORE); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(CORE.map(function (p) { return c.add(p).catch(function () { /* einzeln fehlschlagend: egal */ }); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -58,4 +68,50 @@ self.addEventListener('fetch', function (e) {
       });
     })
   );
+});
+
+
+/* --- Offline-Puffer fuer den Besucherzaehler (Background Sync) ---
+   js/counter.js legt bei offline einen Eintrag in IndexedDB ('notfallblatt-counter'/'outbox') ab
+   und registriert den Sync-Tag 'counter-outbox'. Hier werden die gepufferten Hits per POST
+   nachgesendet (identisches Payload wie counter.js: site/tz/lang/ref an counter.php).
+   404 (z. B. GitHub Pages ohne PHP) loescht den Eintrag; Netzfehler behaelt ihn fuer den naechsten Sync. */
+function counterIdbOpen() {
+  return new Promise(function (res, rej) {
+    var r = indexedDB.open('notfallblatt-counter', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true }); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+}
+function flushCounterOutbox() {
+  return counterIdbOpen().then(function (db) {
+    return new Promise(function (resolve) {
+      var tx;
+      try { tx = db.transaction('outbox', 'readwrite'); } catch (e) { resolve(); return; }
+      var store = tx.objectStore('outbox');
+      var req = store.getAll();
+      req.onsuccess = function () {
+        var items = req.result || [];
+        if (!items.length) { resolve(); return; }
+        Promise.all(items.map(function (it) {
+          return fetch(it.url, {
+            method: 'POST',
+            keepalive: true,
+            body: new URLSearchParams({ site: it.site || '', tz: it.tz || '', lang: it.lang || '', ref: it.ref || '' })
+          }).then(function (r) {
+            if (r.ok || r.status === 404) { store.delete(it.id); } /* 404 = kein PHP hier: verwerfen */
+            return r.ok;
+          }).catch(function () { return false; }); /* offline: bleibt in der Outbox */
+        })).then(function () { resolve(); });
+      };
+      req.onerror = function () { resolve(); };
+    });
+  }).catch(function () {});
+}
+self.addEventListener('sync', function (e) {
+  if (e.tag === 'counter-outbox') { e.waitUntil(flushCounterOutbox()); }
+});
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'flush-counter') { e.waitUntil(flushCounterOutbox()); }
 });

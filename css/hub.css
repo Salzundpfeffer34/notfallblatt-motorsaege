@@ -88,3 +88,13 @@
 @media (prefers-color-scheme: dark) {
   .hub-masc-bubble { background: #26282a; color: #ececec; border-color: #3a3d42; }
 }
+
+.hub-foto { position: relative; display: block; border-radius: 8px; overflow: hidden; }
+.hub-foto img { width: 100%; height: 110px; object-fit: cover; object-position: 30% 38%; display: block; }
+.hub-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.hub-cam { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; opacity: 0; transform: scale(.4); pointer-events: none; }
+.hub-foto.blitz .hub-flash { animation: hubblitz .45s ease-out; }
+.hub-foto.blitz .hub-cam { animation: hubcam .9s ease-out; }
+@keyframes hubblitz { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes hubcam { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.15); } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .hub-foto.blitz .hub-flash, .hub-foto.blitz .hub-cam { animation: none; } }

@@ -11,6 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="img/sonne-mond.svg">
 <meta name="description" content="Offline-Ortsdatenbank (js/ort-db.js / ort-db.sql) lokal bearbeiten: Orte suchen, hinzuf&uuml;gen, l&ouml;schen und als fertige Datei exportieren.">
 <link rel="stylesheet" href="css/ort-db-editor.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div class="wrap">
@@ -53,9 +54,11 @@
   <p class="hint" id="more"></p>
 </div>
 
-<footer class="foot"><p>Format pro Zeile: <code>Name|lat|lon|CC</code> (CC = ISO2). Quellen/Lizenz siehe Header von <code>js/ort-db.js</code> (GeoNames CC BY 4.0, Natural Earth public domain).</p></footer>
+<footer class="foot"><p><a href="impressum.html">Impressum</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a></p>
+<p>Format pro Zeile: <code>Name|lat|lon|CC</code> (CC = ISO2). Quellen/Lizenz siehe Header von <code>js/ort-db.js</code> (GeoNames CC BY 4.0, Natural Earth public domain).</p></footer>
 </div>
 <script src="js/ort-db.js"></script>
 <script src="js/ort-db-editor.js"></script>
+<script src="js/sw-register.js" defer></script>
 </body>
 </html>

@@ -20,6 +20,7 @@
 <script src="js/i18n.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/counter.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 
@@ -251,6 +252,7 @@
       <a class="notfall-nummer" href="tel:145"><strong>145</strong> <span data-i18n="nr145">Vergiftungen</span></a>
       <a class="notfall-nummer" href="tel:117"><strong>117</strong> <span data-i18n="nr117">Polizeinotruf</span></a>
     </div>
+    <p class="hint">EU-weit gilt <strong>112</strong> (Schweiz aus dem Ausland: <strong>+41 144</strong> Rettung, <strong>+41 1414</strong> Rega). Deutschland: Polizei <strong>110</strong>, Feuerwehr/Rettung <strong>112</strong>. Österreich: Feuerwehr <strong>122</strong>, Polizei <strong>133</strong>, Bergrettung <strong>140</strong>, Rettung <strong>144</strong>. Im Zweifel immer <strong>112</strong> wählen – mit Schweizer Koordinaten (LV95) und genauer Adresse melden.</p>
     <div class="grid">
       <div class="field">
         <label for="arztName" data-i18n="arzt">Nächster Arzt</label>
@@ -366,8 +368,9 @@
 
 <footer class="app-footer no-print">
   <p data-i18n="footer">Daten bleiben ausschliesslich auf diesem Gerät (localStorage). Keine Übertragung an einen Server. Geocoding: Photon/Nominatim © OpenStreetMap-Mitwirkende · Wetter: Open-Meteo · Karten: Leaflet + OpenStreetMap. · Dieses Blatt ersetzt keine Ausbildung bzw. Sicherheitsunterweisung nach Suva-Vorgaben. Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</p>
-  <p><a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a></p>
+  <p><a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
 </footer>
 
+<script src="js/sw-register.js" defer></script>
 </body>
 </html>

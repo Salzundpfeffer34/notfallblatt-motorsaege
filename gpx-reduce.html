@@ -54,6 +54,7 @@
   footer a { color:var(--accent); text-decoration:none; }
   footer a:hover { text-decoration:underline; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div class="wrap">
@@ -136,10 +137,11 @@
   <span>← <a href="koordinaten/index.html">Koordinaten-Konverter</a></span>
   <span><a href="index.html">⌂ Übersicht</a></span>
   <span>Reine lokale HTML-Datei – keine Server, keine Cookies; die optionale Karte mit GPX-Punkten lädt erst beim Anhaken Leaflet + OpenStreetMap (extern).</span>
-  <span>Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. · <a href="koordinaten/datenschutz.html">Datenschutz</a></span>
+  <span>Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></span>
 </footer>
 </div>
 
 <script src="js/gpx-reduce.js"></script>
+<script src="js/sw-register.js" defer></script>
 </body>
 </html>

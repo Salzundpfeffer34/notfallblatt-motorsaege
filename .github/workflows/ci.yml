@@ -35,3 +35,8 @@ jobs:
           php -l koordinaten/counter.php
           php -l koordinaten/index.php
           php -l ort-db.php
+      - name: PHP-Smoke (ort-db.php ohne DB -> JSON-Fehler 500; counter.php?view=1 -> Key-Formular)
+        run: |
+          php -r '$_GET=["lat"=>"47.37","lon"=>"8.54","maxkm"=>"60"]; include "ort-db.php";' | grep -q '"error"'
+          php -r '$_GET=["count"=>"1"]; include "ort-db.php";' | grep -q '"error"'
+          php -r '$_GET=["view"=>"1","site"=>"sonne-mond"]; include "counter.php";' | grep -q 'name="key"'

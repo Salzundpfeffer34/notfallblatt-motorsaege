@@ -80,6 +80,7 @@ h3.batchhint { font-size:1.05rem; margin:16px 0 0; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 .hidden { display:none; }
 </style>
+<link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
 <div class="wrap">
@@ -279,12 +280,13 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </div>
 
 <footer data-i18n="footer">
-Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. Die Berechnung läuft komplett im Browser. · <a href="datenschutz.html">Datenschutz</a> · Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.
+Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. Die Berechnung läuft komplett im Browser. · <a href="datenschutz.html">Datenschutz</a> · <a href="../impressum.html">Impressum</a> · Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.
 </footer>
 </div>
 
 <script src="../js/koordinaten.js"></script>
 <script src="../js/meer.js"></script>
 
+<script src="../js/sw-register.js" defer></script>
 </body>
 </html>

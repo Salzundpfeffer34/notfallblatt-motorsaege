@@ -1141,6 +1141,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('samtreitkappe.png') < 0;
   })());
 
+
+
+  // --- komposition.html: Regeln des Bildaufbaus mit Ausklapp-Details (beim Laden zu) ---
+  ok('komposition.html: 7 Regeln koc07..koc13 – kurzer Text bleibt (span[data-i18n-html=kocXX]) + je <details class="ft-det"> mit <summary data-i18n="kocMore"> + div[data-i18n-html=kocXXd]; KEIN open-Attribut (beim Laden geschlossen)', (function () {
+    const c = rd('komposition.html');
+    const sec = c.slice(c.indexOf('koc06'), c.indexOf('koc14'));
+    const keys = ['koc07','koc08','koc09','koc10','koc11','koc12','koc13'];
+    return keys.every(k => sec.indexOf('<span data-i18n-html="' + k + '">') >= 0 && sec.indexOf('data-i18n-html="' + k + 'd"') >= 0)
+      && (sec.match(/<details class="ft-det">/g) || []).length === 7
+      && (sec.match(/<summary data-i18n="kocMore">/g) || []).length === 7
+      && (sec.match(/<details class="ft-det" open/g) || []).length === 0
+      && (sec.match(/<li data-i18n-html="koc\d+">/g) || []).length === 0;
+  })());
+  ok('texte-de.js: kocMore + koc07d..koc13d vorhanden, Details ausfuehrlich (>= 100 Zeichen); css/foto-theorie.css: .ft-det-Styling mit summary-Marker + [open]-Umschaltung', (function () {
+    const t = rd('js/texte-de.js'); const css = rd('css/foto-theorie.css');
+    const dk = ['koc07','koc08','koc09','koc10','koc11','koc12','koc13'].map(k => k + 'd');
+    return t.indexOf('kocMore:') >= 0
+      && dk.every(k => { const m = t.match(new RegExp(k + ': "((?:[^"\\\\]|\\\\.)*)"')); return !!m && m[1].length >= 100; })
+      && css.indexOf('.ft-liste details.ft-det > summary') >= 0
+      && css.indexOf('details.ft-det[open] > summary::before') >= 0
+      && css.indexOf('.ft-det-body') >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

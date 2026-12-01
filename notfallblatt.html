@@ -24,6 +24,7 @@
 <script src="js/navi.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/counter.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 
@@ -299,7 +300,8 @@
       <a class="notfall-nummer" href="tel:140"><strong>140</strong> <span data-i18n="nr140">Pannenhilfe</span></a>
       <a class="notfall-nummer" href="tel:145"><strong>145</strong> <span data-i18n="nr145">Vergiftungen</span></a>
       <a class="notfall-nummer" href="tel:117"><strong>117</strong> <span data-i18n="nr117">Polizeinotruf</span></a>
-    </div>
+    
+    <p class="hint">EU-weit gilt <strong>112</strong> (Schweiz aus dem Ausland: <strong>+41 144</strong> Rettung, <strong>+41 1414</strong> Rega). Deutschland: Polizei <strong>110</strong>, Feuerwehr/Rettung <strong>112</strong>. Österreich: Feuerwehr <strong>122</strong>, Polizei <strong>133</strong>, Bergrettung <strong>140</strong>, Rettung <strong>144</strong>. Im Zweifel immer <strong>112</strong> wählen – mit Schweizer Koordinaten (LV95) und genauer Adresse melden.</p></div>
     <div class="grid">
       <div class="field">
         <label for="arztName" data-i18n="arzt">Nächster Arzt</label>
@@ -417,9 +419,11 @@
 <footer class="seiten-fuss">
   <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
   <p class="fuss-suva" data-navi="suvaHinweis">Dieses Blatt ersetzt keine Ausbildung bzw. Sicherheitsunterweisung nach Suva-Vorgaben.</p>
-  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="impressum.html">Impressum</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
 </footer>
 </fuss>
 
+<script src="js/sw-register.js" defer></script>
+<script src="js/print-css.js" defer></script>
 </body>
 </html>

@@ -69,6 +69,7 @@ function counterSites(): array
         'index', 'notfallblatt', 'gpx-reduce', 'koordinaten-lernen', 'sonne-mond', 'foto-konv', 'bokeh', 'reitplatz', 'ort-db-editor',
         'foto-theorie', 't-stop', 'weissabgleich', 'belichtungsmessung', 'fokus', 'blitz-verschluss', 'komposition', 'raw-jpeg',
         'koordinaten', 'datenschutz',
+        'impressum', '404'
     );
 }
 

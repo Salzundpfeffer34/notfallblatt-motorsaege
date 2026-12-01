@@ -1,0 +1,18 @@
+{
+  "name": "Notfallblatt Motorsäge & Tools",
+  "short_name": "Notfallblatt",
+  "description": "Notfallblatt, Koordinaten-Konverter, Sonne & Mond, GPX-Reduktion – lokal im Browser, offline nutzbar.",
+  "lang": "de-CH",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f6f2",
+  "theme_color": "#2f6db3",
+  "icons": [
+    { "src": "img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "img/motorsaege.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "img/sonne-mond.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

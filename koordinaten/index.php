@@ -790,6 +790,7 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 .help code { background:#e9e9e5; padding:1px 5px; border-radius:4px; font-size:.85rem; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </style>
+<link rel="manifest" href="../manifest.webmanifest">
 </head>
 <body>
 <div class="wrap">
@@ -906,7 +907,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </div>
 
 <footer>
-Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. · <a href="datenschutz.html">Datenschutz</a>
+Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. · <a href="datenschutz.html">Datenschutz</a><a href="../impressum.html">Impressum</a>
 </footer>
 </div>
 
@@ -1102,6 +1103,8 @@ document.querySelectorAll('.copy').forEach(function (b) {
   else { zufallsPhase(); }
 })();
 </script>
+<script src="../js/sw-register.js" defer></script>
+<script src="../js/print-css.js" defer></script>
 </body>
 </html>
 <?php

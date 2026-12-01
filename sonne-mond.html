@@ -18,6 +18,7 @@
 <script src="js/texte-de.js" defer></script>
 <script src="js/polylingo.js" defer></script>
 <script src="js/navi.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <navi navi>
@@ -265,7 +266,7 @@
   <span><a href="bokeh.html" data-navi="naviBokeh">🎯 Schärfentiefe &amp; Bokeh</a></span>
   <span><a href="foto-konv.html" data-navi="naviFotoKonv">📷 Foto konvertieren</a></span>
   <span><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a></span>
-  <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a></span>
+  <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="impressum.html">Impressum</a></span>
   <span data-i18n="smFootNote">Sonne nach NOAA-Formeln, Mond nach präziser Mondtheorie (Meeus/ELP2000-82, gekürzte Serie + Gezeiten-Term – über Jahrtausende brauchbar) – alles lokal im Browser. Nur mit Internet: Ortssuche (OpenStreetMap), Zeitabgleich (worldtimeapi.org, timeapi.io, Open-Meteo, Cloudflare) sowie Wetter/Zeitzone des Ortes (Open-Meteo) – offline läuft alles über die Systemuhr bzw. die Geräte-Zeitzone (manuell korrigierbar per UTC±x-Auswahl).</span>
   <span data-i18n="fkFootA">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
 </footer>
@@ -279,5 +280,7 @@
 
 <script src="js/coords.js"></script>
 <script src="js/sonne-mond.js"></script>
+<script src="js/sw-register.js" defer></script>
+<script src="js/print-css.js" defer></script>
 </body>
 </html>

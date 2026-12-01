@@ -23,11 +23,11 @@
   };
 
   function T(key) {
-    return window.NotfallI18n ? window.NotfallI18n.t(key) : key;
+    return window.Polylingo ? window.Polylingo.t(key) : key;
   }
 
   function sprache() {
-    return window.NotfallI18n ? window.NotfallI18n.sprache() : 'de';
+    return window.Polylingo ? window.Polylingo.sprache() : 'de';
   }
 
   function locale() {
@@ -296,7 +296,7 @@
   function chipsErzeugen() {
     const gefahrenTA = $('gefahren');
     $('gefahrenChips').innerHTML = '';
-    window.NotfallI18n.gefahrenListe().forEach(g => {
+    window.Polylingo.gefahrenListe().forEach(g => {
       const chip = document.createElement('span');
       chip.className = 'chip';
       chip.textContent = g;

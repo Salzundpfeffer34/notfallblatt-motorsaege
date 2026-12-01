@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="klTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
+<title>Koordinaten lernen &amp; üben · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Koordinaten lernen & üben: Dezimalstellen→Meter, Umrechnungs-Trainer, Plausibilitäts-Check (LV95/WGS84), magnetische Deklination (WMM2025) und Funk-Vorlesen – lokal im Browser.">
+<link rel="icon" type="image/svg+xml" href="img/koordinaten-lernen.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/koordinaten-lernen.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
+<script src="js/koordinaten-lernen.js" defer></script>
+
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html" class="aktiv" aria-current="page"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+<main class="kl-wrap">
+  <div class="kl-hero">
+    <h1 data-i18n="klH1">Koordinaten lernen &amp; üben</h1>
+    <p class="kl-sub" data-i18n="klIntro">Fünf kurze Übungen zu Koordinaten – alles lokal im Browser gerechnet, offline nutzbar: wie genau Dezimalstellen sind, Umrechnung üben, Plausibilität prüfen, magnetische Missweisung (Kompass vs Karte) und Koordinaten fürs Funkgespräch vorlesen.</p>
+  </div>
+
+  <section class="kl-card">
+    <h2 data-i18n="klG1h2">1 · Genauigkeit: Dezimalstellen → Meter</h2>
+    <p data-i18n="klG1p">Je mehr Dezimalstellen eine Koordinate hat, desto genauer ist sie. 1° Breite sind etwa 111 km – jede Dezimalstelle teilt das durch 10.</p>
+    <div class="kl-row">
+      <div class="field"><label for="klG1st" data-i18n="klG1slider">Dezimalstellen</label>
+        <input type="range" id="klG1st" min="0" max="8" step="1" value="6"></div>
+      <div class="field"><label for="klG1lat" data-i18n="klG1lat">Breite (für O-W-Auflösung)</label>
+        <input type="number" id="klG1lat" value="47" step="0.1" min="-90" max="90"></div>
+      <div class="field kl-clear-wrap"><label for="klG1coord" data-i18n="klG1coordL">Koordinate eingeben (Dezimalstellen werden erkannt)</label>
+        <input type="text" id="klG1coord" inputmode="decimal" placeholder="z. B. 47.37790, 8.54030" autocomplete="off" spellcheck="false" data-i18n-ph="klG1coordPh">
+        <button type="button" id="klG1clear" class="kl-clear hidden" aria-label="Eingabe löschen" data-i18n-aria="klG1clearAria">✕</button>
+      </div>
+    </div>
+    <div id="klG1svg"></div>
+    <div class="kl-out" id="klG1out"></div>
+    <p><b data-i18n="klG1cmpL">Vergleich:</b> <span id="klG1cmp"></span></p>
+    <p class="hint" data-i18n="klG1why">Warum zeigen GPS-Handys trotzdem 6–7 Stellen? Die Anzeige ist genauer als die Messung: Ein normales Handy hat ca. 3–5 m Genauigkeit, also sind 5–6 Stellen sinnvoll. Die 7. Stelle (Zentimeter) ist reines Rauschen – sie täuscht Genauigkeit vor.</p>
+  </section>
+
+  <section class="kl-card">
+    <h2 data-i18n="klT2h2">2 · Umrechnungs-Trainer</h2>
+    <p data-i18n="klT2p">Zufällige Schweizer Koordinate umrechnen – sofortiges Feedback. Toleranz: ±0,0005°.</p>
+    <p class="hint" data-i18n="klT2bsp">Beispiel: 47°22'41"N = 47 + (22 ÷ 60) + (41 ÷ 3600) = 47,378056° · umgekehrt: 47,3786° → 47° · (0,3786 × 60) = 22,716' → 22' · (0,716 × 60) ≈ 43" → 47°22'43"N</p>
+    <div class="kl-row">
+      <div class="field"><label for="klT2mode" data-i18n="klT2mode">Richtung</label>
+        <select id="klT2mode">
+          <option value="a" data-i18n="klT2a">Grad/Min/Sek → Dezimal</option>
+          <option value="b" data-i18n="klT2b">Dezimal → Grad/Min/Sek</option>
+        </select></div>
+    </div>
+    <p class="kl-frage"><span data-i18n="klT2frage">Aufgabe:</span> <span id="klT2aufgabe"></span></p>
+    <div class="kl-row">
+      <div class="field"><input type="text" id="klT2in" data-i18n-ph="klT2ph" placeholder="Antwort … (z. B. 47.3786, 8.5411 bzw. 47 22 41 N 8 32 28 E)" autocomplete="off" style="min-width:320px"></div>
+    </div>
+    <div class="kl-btns">
+      <button type="button" id="klT2check" class="primary" data-i18n="klT2check">Prüfen</button>
+      <button type="button" id="klT2new" class="secondary" data-i18n="klT2new">Neue Aufgabe</button>
+      <button type="button" id="klT2weg" class="secondary" data-i18n="klT2wegBtn">📖 Rechenweg zeigen</button>
+      <span class="kl-streak" id="klT2streak"></span>
+    </div>
+    <div class="kl-out kl-weg hidden" id="klT2wegOut"></div>
+    <div class="kl-out" id="klT2out"></div>
+  </section>
+
+  <section class="kl-card">
+    <h2 data-i18n="klP3h2">3 · Plausibilitäts-Check</h2>
+    <p data-i18n="klP3p">Eingabe prüfen, bevor man sie weitergibt: LV95 statt WGS84? Vertauscht? Im Meer?</p>
+    <div class="kl-row">
+      <div class="field"><input type="text" id="klP3in" data-i18n-ph="klP3ph" placeholder="z. B. 47.3769, 8.5417 · 47°22&#x27;41&quot;N 8°32&#x27;28&quot;E · 2&#x27;680&#x27;000 1&#x27;230&#x27;000 …" autocomplete="off" style="min-width:340px"></div>
+    </div>
+    <div class="kl-btns">
+      <button type="button" id="klP3check" class="primary" data-i18n="klP3check">Prüfen</button>
+    </div>
+    <div class="kl-out" id="klP3out"></div>
+  </section>
+
+  <section class="kl-card">
+    <h2 data-i18n="klD4h2">4 · Magnetische Missweisung (Deklination)</h2>
+    <p data-i18n="klD4p">Der Kompass zeigt nicht auf geografisch Nord, sondern auf magnetisch Nord. Die Abweichung heisst Deklination (Missweisung) – sie hängt von Ort und Jahr ab. Hier lokal mit WMM2025 gerechnet.</p>
+    <div class="kl-row">
+      <div class="field"><label for="klD4lat" data-i18n="klD4lat">Breite (°)</label>
+        <input type="number" id="klD4lat" value="47.3769" step="0.0001" min="-90" max="90"></div>
+      <div class="field"><label for="klD4lon" data-i18n="klD4lon">Länge (°)</label>
+        <input type="number" id="klD4lon" value="8.5417" step="0.0001" min="-180" max="180"></div>
+      <div class="field"><label for="klD4year" data-i18n="klD4year">Jahr</label>
+        <input type="number" id="klD4year" step="1" min="2025" max="2030"></div>
+      <div class="field"><button type="button" id="klD4go" class="primary" data-i18n="klD4go">Berechnen</button></div>
+    </div>
+    <div id="klD4svg" style="max-width:240px;margin:0 auto"></div>
+    <div class="kl-out" id="klD4out"></div>
+  </section>
+
+  <section class="kl-card">
+    <h2 data-i18n="klV5h2">5 · Koordinaten vorlesen (Funk)</h2>
+    <p data-i18n="klV5p">Koordinaten Ziffer für Ziffer vorlesen – so kommen sie im Funkgespräch eindeutig an. Danach Readback-Übung: Du hörst eine Koordinate und tippst sie nach.</p>
+    <div class="kl-row">
+      <div class="field"><input type="text" id="klV5in" data-i18n-ph="klV5ph" placeholder="z. B. 47.3769, 8.5417 oder 47°22&#x27;41&quot;N 8°32&#x27;28&quot;E" autocomplete="off" style="min-width:320px"></div>
+    </div>
+    <div class="kl-btns">
+      <button type="button" id="klV5speak" class="primary" data-i18n="klV5speak">Vorlesen</button>
+      <button type="button" id="klV5stop" class="secondary" data-i18n="klV5stop">Stopp</button>
+    </div>
+    <div class="kl-out" id="klV5out"></div>
+    <p><b data-i18n="klV5text">Gesprochen:</b> <span id="klV5gesprochen"></span></p>
+    <h3 style="margin:16px 0 6px" data-i18n="klV5uh2">Readback-Übung</h3>
+    <div class="kl-row">
+      <div class="field"><input type="text" id="klV5uin" data-i18n-ph="klV5uph" placeholder="Gehörte Koordinate …" autocomplete="off" style="min-width:280px"></div>
+    </div>
+    <div class="kl-btns">
+      <button type="button" id="klV5ustart" class="primary" data-i18n="klV5ustart">Neu vorlesen</button>
+      <button type="button" id="klV5ucheck" class="secondary" data-i18n="klV5ucheck">Prüfen</button>
+      <span class="kl-streak" id="klV5ustreak"></span>
+    </div>
+    <div class="kl-out" id="klV5uout"></div>
+  </section>
+</main>
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+</fuss>
+</body>
+</html>

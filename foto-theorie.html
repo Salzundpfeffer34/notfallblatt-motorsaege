@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="ftTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
+<title>Foto-Theorie: Belichtung · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Belichtungsdreieck verständlich erklärt: Blende (Diafragma), Verschlusszeit und ISO – Wirkung, Faustregeln und Praxisbeispiele. Komplett offline.">
+<link rel="icon" type="image/svg+xml" href="img/foto-theorie.svg">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/foto-theorie.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
+<script src="js/foto-theorie.js" defer></script>
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html" class="aktiv" aria-current="page"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+
+<main class="ft-wrap">
+  <header class="ft-hero">
+    <h1 data-i18n="ftc01">📖 Foto-Theorie: Belichtung</h1>
+    <p class="ft-sub" data-i18n="ftc02">Das Belichtungsdreieck – Blende, Verschlusszeit und ISO – verständlich erklärt. Reine Theorie-Seite, komplett lokal und offline.</p>
+  </header>
+
+  <section class="ft-card ft-intro">
+    <h2 data-i18n="ftc03">Das Belichtungsdreieck</h2>
+    <p data-i18n-html="ftc04">Wie hell ein Foto wird, bestimmen drei Einstellungen zusammen – das <strong>Belichtungsdreieck</strong>:
+       <strong>Blende</strong>, <strong>Verschlusszeit</strong> und <strong>ISO</strong>. Jede Einstellung regelt, wie viel Licht
+       auf den Sensor fällt. Ändert man einen Wert, muss man mindestens einen anderen anpassen, damit das Bild gleich hell bleibt.</p>
+    <p data-i18n-html="ftc05">Die drei Werte haben aber nicht nur Einfluss auf die Helligkeit, sondern auch auf das <em>Bild</em>:
+       Schärfentiefe, Bewegungsunschärfe und Rauschen. Deshalb lohnt es sich, bewusst zu wählen, welchen Wert man „opfert“.</p>
+  </section>
+
+  <section class="ft-grid">
+    <article class="ft-card ft-pillar">
+      <p class="ft-big" data-i18n="ftc06">🕳️</p>
+      <h2 data-i18n="ftc07">1 · Blende (Diafragma, f-Zahl)</h2>
+      <p data-i18n-html="ftc08">Die Blende ist die Öffnung im Objektiv. <strong>Kleine f-Zahl</strong> (z. B. <span class="ft-mono">f/1.8</span>) = grosse Öffnung = <strong>viel Licht</strong>.
+         <strong>Grosse f-Zahl</strong> (z. B. <span class="ft-mono">f/16</span>) = kleine Öffnung = <strong>wenig Licht</strong>.</p>
+      <p data-i18n-html="ftc09">Nebeneffekt: die <strong>Schärfentiefe</strong>. Weit offen (f/1.8) ist nur eine schmale Ebene scharf – der Hintergrund wird weich (Bokeh).
+         Stark abgeblendet (f/11–f/16) ist (fast) alles scharf.</p>
+      <p class="ft-tipp" data-i18n-html="ftc10">Tipp: Wie Blende und Abstand die Schärfezone verändern, rechnet <a href="bokeh.html">Schärfentiefe &amp; Bokeh</a> interaktiv. <a href="#ft-iris">Interaktiv ansehen: 9 Lamellen von f/1,2 bis f/22</a> Ab ca. f/16 droht <a href="#ft-beugung">Beugungsunschärfe</a>.</p>
+    </article>
+    <article class="ft-card ft-pillar">
+      <p class="ft-big" data-i18n="ftc11">⏱️</p>
+      <h2 data-i18n="ftc12">2 · Verschlusszeit</h2>
+      <p data-i18n-html="ftc13">Wie lange der Sensor Licht sammelt. <strong>Kurz</strong> (z. B. <span class="ft-mono">1/1000 s</span>) = wenig Licht, <strong>Bewegung wird eingefroren</strong>.
+         <strong>Lang</strong> (z. B. <span class="ft-mono">1 s</span> oder länger) = viel Licht, Bewegung wird zur <strong>Bewegungsunschärfe</strong> (gewollt z. B. bei Wasserfällen).</p>
+      <p class="ft-tipp" data-i18n-html="ftc14">Faustregel fürs Freihandhalten: Verschlusszeit mindestens <span class="ft-mono">1/Brennweite</span> – bei 50 mm also nicht länger als ca. <span class="ft-mono">1/50 s</span>, sonst Stativ oder höherer ISO.</p>
+    </article>
+    <article class="ft-card ft-pillar">
+      <p class="ft-big" data-i18n="ftc15">🎚️</p>
+      <h2 data-i18n="ftc16">3 · ISO (Lichtempfindlichkeit)</h2>
+      <p data-i18n-html="ftc17">Der ISO-Wert sagt, wie empfindlich der Sensor ist. <strong>Niedrig</strong> (ISO 100) = wenig Rauschen (Körnung), braucht aber mehr Licht.
+         <strong>Hoch</strong> (ISO 3200, 6400 …) = funktioniert bei wenig Licht, produziert aber sichtbares <strong>Rauschen</strong>.</p>
+      <p data-i18n="ftc18">Jedes Verdoppeln (100 → 200 → 400 → 800 …) verdoppelt die Empfindlichkeit – und damit die Helligkeit um eine Stufe.</p>
+      <p class="ft-tipp" data-i18n-html="ftc19">Merksatz: <strong>ISO so niedrig wie möglich, so hoch wie nötig.</strong></p>
+    </article>
+  </section>
+
+  <details class="ft-iris" id="ft-iris" open>
+    <summary data-i18n="ftc20">🌀 Blende interaktiv: 9 Lamellen von f/1,2 bis f/22 – Öffnungsfläche mit π berechnen</summary>
+    <div class="ft-iris-body">
+      <div class="ft-iris-svg">
+        <svg id="ftIrisSvg" viewBox="-100 -100 200 200" width="260" height="260" role="img"  data-i18n-aria="ftc109" aria-label="Irisblende mit 9 Lamellen; die Öffnung wird mit steigender Blendenzahl kleiner"></svg>
+      </div>
+      <div class="ft-iris-side">
+        <div class="ft-iris-ctl">
+          <label for="ftBlende" data-i18n="ftc21">Blende</label>
+          <input type="range" id="ftBlende" min="0" max="1000" value="291"  data-i18n-aria="ftc110" aria-label="Blende von f/1,2 bis f/22">
+          <output id="ftNOut" aria-live="polite" data-i18n="ftc22">f/2,8</output>
+        </div>
+        <div class="ft-chips" id="ftChips" role="group"  data-i18n-aria="ftc111" aria-label="Blendenstufen"></div>
+        <dl class="ft-iris-werte">
+          <div><dt data-i18n="ftc23">Durchmesser d = f/N</dt><dd id="ftD" data-i18n="ftc24">–</dd></div>
+          <div><dt data-i18n="ftc25">Radius r = d/2</dt><dd id="ftR" data-i18n="ftc26">–</dd></div>
+          <div><dt data-i18n="ftc27">Fläche A = π·r²</dt><dd id="ftA" data-i18n="ftc28">–</dd></div>
+          <div><dt data-i18n="ftc29">Licht (proportional zu A)</dt><dd id="ftL" data-i18n="ftc30">–</dd></div>
+        </dl>
+        <p class="ft-hinweis" data-i18n="ftc31">Berechnung mit π ≈ 3,14159265: A = π · r² = π · (d/2)², gerechnet mit der Beispiel-Brennweite 50 mm. Eine volle Blendenstufe = doppeltes Licht, die Blendenzahl N ändert sich dabei um √2 ≈ 1,414. Mechanik wie im echten Objektiv: Jede der 9 Lamellen dreht sich um ihren festen Stift am Rand (schwarze Punkte); ihre gerade Kante bleibt dabei tangential zur Öffnung – deshalb dreht sich das Neun-Eck beim Schliessen leicht mit. Bei f/1,2 sind die Lamellen ganz in den Rand zurückgezogen und die Blende ist voll offen.</p>
+      </div>
+    </div>
+  </details>
+
+  <section class="ft-card">
+    <h2 data-i18n="ftc32">Übersicht: die drei Stellschrauben im Vergleich</h2>
+    <table class="ft-table">
+      <thead>
+        <tr><th data-i18n="ftc33"></th><th data-i18n="ftc34">Blende (f-Zahl)</th><th data-i18n="ftc35">Verschlusszeit</th><th data-i18n="ftc36">ISO</th></tr>
+      </thead>
+      <tbody>
+        <tr><td data-i18n="ftc37">Lichtmenge</td><td data-i18n="ftc38">kleine Zahl = viel Licht</td><td data-i18n="ftc39">lange Zeit = viel Licht</td><td data-i18n="ftc40">hoher Wert = viel Licht (bzw. wenig nötig)</td></tr>
+        <tr><td data-i18n="ftc41">Bildwirkung</td><td data-i18n="ftc42">Schärfentiefe (Bokeh ↔ alles scharf)</td><td data-i18n="ftc43">Bewegung (eingefroren ↔ verwischt)</td><td data-i18n="ftc44">Rauschen / Körnung</td></tr>
+        <tr><td data-i18n="ftc45">Typische Werte</td><td data-i18n="ftc46">f/1.4 – f/22</td><td data-i18n="ftc47">1/8000 s – 30 s (Bulb)</td><td data-i18n="ftc48">ISO 50 – ISO 102400+</td></tr>
+        <tr><td data-i18n="ftc49">Achtung</td><td data-i18n-html="ftc50"><a href="#ft-beugung">Beugungsunschärfe ab ca. f/16–f/22</a></td><td data-i18n="ftc51">lange Zeiten ohne Stativ = unscharf</td><td data-i18n="ftc52">hoher ISO = Bildrauschen</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="ft-card" id="ft-beugung">
+    <h2 data-i18n="ftc53">⚠️ Beugungsunschärfe: f/16 oder f/22 ist NICHT automatisch das Schärfste</h2>
+    <p data-i18n-html="ftc54">Licht wird an der Blendenkante gebeugt (Diffraction): Ein Punkt wird nicht punktförmig abgebildet, sondern zur
+       <strong><span class="ft-tip" tabindex="0" aria-describedby="ft-tip-airy">Airy-Scheibe<span class="ft-tip-box" id="ft-tip-airy" role="tooltip">Beugungsbild eines Punktes: Durch die Beugung an der Blendenkante entsteht kein Punkt, sondern ein heller Kern mit schwachen konzentrischen Ringen – die Airy-Scheibe. Ihr Durchmesser wächst mit der Blendenzahl (d = 2,44 · λ · N); ab ca. f/16–f/22 ist sie grösser als ein paar Pixel und macht das ganze Bild weich.</span></span></strong>
+       mit dem Durchmesser <span class="ft-tip" tabindex="0" aria-describedby="ft-tip-formel"><span class="ft-mono">d = 2,44 · λ · N</span><span class="ft-tip-box" id="ft-tip-formel" role="tooltip">d = Durchmesser der Airy-Scheibe, λ = Wellenlänge des Lichts (550 nm ≈ grün, Mitte des sichtbaren Spektrums), N = Blendenzahl (f-Wert). Beispiel f/16: d = 2,44 · 0,00055 mm · 16 ≈ 21,5 µm.</span></span>
+       (λ ≈ 550 nm = grünes Licht, N = Blendenzahl). Je kleiner die Öffnung, desto grösser die Scheibe:</p>
+    <table class="ft-table">
+      <thead>
+        <tr><th data-i18n="ftc55">Blende</th><th data-i18n="ftc56">f/2,8</th><th data-i18n="ftc57">f/4</th><th data-i18n="ftc58">f/5,6</th><th data-i18n="ftc59">f/8</th><th data-i18n="ftc60">f/11</th><th data-i18n="ftc61">f/16</th><th data-i18n="ftc62">f/22</th></tr>
+      </thead>
+      <tbody>
+        <tr><td data-i18n="ftc63">Airy-Ø (λ = 550 nm)</td><td data-i18n="ftc64">3,8 µm</td><td data-i18n="ftc65">5,4 µm</td><td data-i18n="ftc66">7,5 µm</td><td data-i18n="ftc67">10,7 µm</td><td data-i18n="ftc68">14,8 µm</td><td data-i18n="ftc69">21,5 µm</td><td data-i18n="ftc70">29,5 µm</td></tr>
+      </tbody>
+    </table>
+    <ul class="ft-liste">
+      <li data-i18n-html="ftc71"><strong>Sichtbar wird die Beugung, wenn die Airy-Scheibe grösser als ca. 2–3 Pixel ist.</strong>
+          Beispiel: 24 MP Vollformat ≈ 6 µm/Pixel → Beugung ab ca. f/11–f/16; APS-C ≈ 3,9 µm/Pixel → schon ab ca. f/8.
+          Faustregel: je kleiner die Pixel, desto früher wird das Bild weich.</li>
+      <li data-i18n-html="ftc72"><strong>Sweet Spot:</strong> Die meisten Objektive zeichnen bei <strong>f/5,6 bis f/11</strong> am schärfsten –
+          dort halten sich Objektivfehler (bei Offenblende) und Beugung (beim Abblenden) die Waage.
+          Ab f/16–f/22 gewinnt die Beugung: das <em>ganze</em> Bild wird gleichmässig weicher, auch die Schärfeebene.</li>
+      <li data-i18n-html="ftc73"><strong>Praxis:</strong> Für Landschaften reichen meist <span class="ft-mono">f/8–f/11</span> für „alles scharf“;
+          nur bei sehr kleinen Sensoren oder grossem Aufnahmeabstand weiter abblenden. Den Airy-Ø pro Blende rechnet
+          <a href="reitplatz.html">Reitplatz &amp; Blende</a> live mit (Unschärfekreis = Defokus ⊕ Beugung).</li>
+    </ul>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="ftc74">Reziprozität: gleiche Helligkeit, anderer Look</h2>
+    <p data-i18n="ftc75">Eine Stufe in einem Wert lässt sich durch eine Stufe in einem anderen Wert ausgleichen – das Bild bleibt gleich hell, sieht aber anders aus:</p>
+    <ul class="ft-eq">
+      <li data-i18n-html="ftc76"><span class="ft-mono">f/2.8 · 1/1000 s · ISO 100</span></li>
+      <li class="ft-gleich" data-i18n="ftc77">=</li>
+      <li data-i18n-html="ftc78"><span class="ft-mono">f/4 · 1/500 s · ISO 100</span></li>
+      <li class="ft-gleich" data-i18n="ftc79">=</li>
+      <li data-i18n-html="ftc80"><span class="ft-mono">f/5.6 · 1/250 s · ISO 100</span></li>
+      <li class="ft-gleich" data-i18n="ftc81">=</li>
+      <li data-i18n-html="ftc82"><span class="ft-mono">f/8 · 1/125 s · ISO 100</span></li>
+    </ul>
+    <p data-i18n="ftc83">Links im Beispiel: weit offen = wenig Schärfentiefe, kurze Zeit = Bewegung scharf.
+       Rechts: abgeblendet = alles scharf, dafür längere Zeit = Bewegungsunschärfe möglich.</p>
+    <p data-i18n-html="ftc84">Dieselbe Szene, zwei äquivalente Belichtungen (je 4 Stufen ausgeglichen, ISO 100) – <strong>beide Bilder gleich hell</strong>,
+       nur der Look unterscheidet sich. (Echtes Demo-Foto, Hintergrund per CSS-`blur()` weichgezeichnet wie bei Offenblende.)</p>
+    <div class="ft-rez">
+      <figure class="ft-rez-fig">
+        <div class="ft-rez-img">
+          <img src="img/demo-4-motorrad-wald.jpg" alt="Motorrad im Wald, gleiche Szene – weit geöffnete Blende: Motiv scharf, Hintergrund weich">
+          <img class="ft-blur" src="img/demo-4-motorrad-wald.jpg" alt="" aria-hidden="true">
+        </div>
+        <figcaption class="ft-rez-cap" data-i18n-html="ftc85"><span class="ft-mono">f/2,8 · 1/1000 s · ISO 100</span><span>wenig Schärfentiefe – Hintergrund weich (Bokeh)</span></figcaption>
+      </figure>
+      <figure class="ft-rez-fig">
+        <div class="ft-rez-img">
+          <img src="img/demo-4-motorrad-wald.jpg" alt="Motorrad im Wald, gleiche Szene – abgeblendet: alles scharf">
+        </div>
+        <figcaption class="ft-rez-cap" data-i18n-html="ftc86"><span class="ft-mono">f/11 · 1/60 s · ISO 100</span><span>alles scharf (aber ab f/16 droht <a href="#ft-beugung">Beugung</a>)</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="ftc87">Praxisbeispiele</h2>
+    <ul class="ft-liste">
+      <li data-i18n-html="ftc88"><span class="ft-tag">Sonne</span> <strong>Sonniger Tag draussen – „Sunny 16“:</strong> <span class="ft-mono">f/16 · 1/100 s · ISO 100</span> (Verschlusszeit ≈ 1/ISO).</li>
+      <li data-i18n-html="ftc89"><span class="ft-tag">Wolke</span> <strong>Bedeckter Tag:</strong> <span class="ft-mono">f/5.6 · 1/60 s · ISO 200</span> (ca. 3–4 Stufen dunkler als Sonne).</li>
+      <li data-i18n-html="ftc90"><span class="ft-tag">Innen</span> <strong>Innenraum, wenig Licht:</strong> Blende ganz offen <span class="ft-mono">f/1.8 · 1/60 s · ISO 1600</span> – oder Stativ und ISO 100.</li>
+      <li data-i18n-html="ftc91"><span class="ft-tag">Sport</span> <strong>Bewegung einfrieren</strong> (spielende Kinder, Sport): <span class="ft-mono">1/1000 s</span> oder kürzer, dafür <span class="ft-mono">f/4</span> und <span class="ft-mono">ISO 400–800</span>.</li>
+      <li data-i18n-html="ftc92"><span class="ft-tag">Landschaft</span> <strong>Alles scharf, von vorn bis hinten:</strong> <span class="ft-mono">f/8–f/11 · ISO 100 · Stativ</span> – die lange Verschlusszeit ist dann egal.</li>
+      <li data-i18n-html="ftc93"><span class="ft-tag">Nacht</span> <strong>Mondnacht / Blaue Stunde:</strong> lange Verschlusszeit auf Stativ, hoher ISO nur wenn nötig – wann welche Stunde ist, rechnet <a href="sonne-mond.html">Sonne &amp; Mond</a>.</li>
+    </ul>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="ftc94">Faustregeln zum Mitnehmen</h2>
+    <ul class="ft-liste">
+      <li data-i18n-html="ftc95"><strong>Sunny 16:</strong> Bei praller Sonne <span class="ft-mono">f/16</span> und Verschlusszeit ≈ <span class="ft-mono">1/ISO</span> wählen.</li>
+      <li data-i18n-html="ftc96"><strong>Eine Stufe auf, eine Stufe zu:</strong> Blende eine Stufe öffnen (z. B. f/4 → f/2.8) und Verschlusszeit eine Stufe kürzen (z. B. 1/500 s → 1/1000 s) = gleiche Belichtung.</li>
+      <li data-i18n-html="ftc97"><strong>ISO zuletzt:</strong> Erst Blende und Verschlusszeit setzen, dann den ISO so niedrig wie möglich wählen.</li>
+      <li data-i18n-html="ftc98"><strong>Freihand-Grenze:</strong> Verschlusszeit nicht länger als <span class="ft-mono">1/Brennweite</span> (50 mm → 1/50 s), sonst verwackelt es.</li>
+      <li data-i18n-html="ftc99"><strong>Histogramm checken:</strong> Am Display/Histogramm kontrollieren, ob Lichter oder Schatten „abgeschnitten“ sind – dann eine Stufe korrigieren. <a href="#ft-histo">Grafik mit Sweet Spot ansehen ↓</a></li>
+    </ul>
+  </section>
+
+  <section class="ft-card" id="ft-histo">
+    <h2 data-i18n="ftc100">📊 Histogramm lesen – wo ist der Sweet Spot?</h2>
+    <p data-i18n-html="ftc101">Das Histogramm ist ein Balkendiagramm: <strong>x = Helligkeit</strong> (links schwarz, rechts weiss),
+       <strong>y = wie viele Pixel</strong> so hell sind. Entscheidend ist nicht, ob die Kurve „in der Mitte“ steht,
+       sondern ob sie an einem Rand <strong>abgeschnitten</strong> ist: links = zugelaufene Schatten (keine Details),
+       rechts = ausgefressene Lichter (keine Details).</p>
+    <div class="ft-histo">
+      <svg id="ftHistoSvg" viewBox="0 0 320 190" width="320" height="190" role="img"  data-i18n-aria="ftc112" aria-label="Histogramm: Helligkeitsverteilung als Kurve; Belichtungs-Schieber verschiebt sie, rote Ränder = Clipping, grüne Linie = Sweet Spot ETTR"></svg>
+      <div class="ft-histo-side">
+        <div class="ft-iris-ctl">
+          <label for="ftHistoEv" data-i18n="ftc102">Belichtung</label>
+          <input type="range" id="ftHistoEv" min="-3" max="3" step="0.5" value="0.5"  data-i18n-aria="ftc113" aria-label="Belichtung in EV – verschiebt das Histogramm">
+          <output id="ftHistoOut" aria-live="polite" data-i18n="ftc103">+0,5 EV</output>
+        </div>
+        <p class="ft-histo-status" id="ftHistoStatus" data-i18n="ftc104">…</p>
+        <p class="ft-hinweis" data-i18n-html="ftc105"><strong>Sweet Spot (ETTR, „expose to the right“):</strong> so weit <em>rechts</em> belichten
+           wie möglich, ohne dass rechts Lichter clippen — mehr Signal in den Lichtern (besseres Rauschverhalten) und mehr
+           Spielraum in der Nachbearbeitung. Faustregel: etwas rechts der Mitte ist meist ideal. Bei hartem Kontrast
+           (Sonne + Schatten) clippen die Ränder manchmal trotzdem → dann mittig belichten oder Verlauf/HDR.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ft-card">
+    <h2 data-i18n="ftc106">Weiterführende Tools auf dieser Seite</h2>
+    <p class="ft-links" data-i18n-html="ftc107">
+      <a class="btn" href="bokeh.html">🎯 Schärfentiefe &amp; Bokeh</a>
+      <a class="btn" href="sonne-mond.html">🌕 Sonne &amp; Mond</a>
+      <a class="btn" href="foto-konv.html">📷 Foto konvertieren</a>
+      <a class="btn btn-primary" href="index.html">⌂ Übersicht</a>
+    </p>
+    <p class="ft-hinweis" data-i18n="ftc108">Alle Tools laufen lokal im Browser – auch offline nutzbar.</p>
+  </section>
+</main>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+</fuss>
+
+</body>
+</html>

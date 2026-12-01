@@ -1,4 +1,13 @@
 // bokeh.js – Schärfentiefe & Bokeh (bokeh.html). Reine Physik oben, DOM-Block unten (wie sonne-mond.js).
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+
 // Alles lokal, keine Netzwerkzugriffe.
 var BOKEH_STOPS = [1, 1.2, 1.4, 1.8, 2, 2.5, 2.8, 3.5, 4, 5.6, 8, 11, 16, 22];
 
@@ -28,7 +37,9 @@ function stopsFor(lens) { return BOKEH_STOPS.filter(function (x) { return x >= l
 function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 if (typeof document !== 'undefined') {
+  document.addEventListener('spracheGeaendert', function () { try { render(); } catch (e) {} });
   var $ = function (id) { return document.getElementById(id); };
+  if (document.getElementById('lens')) {
   var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.8, s: 2 };
   var W = 800, H = 320, HOR = 225, GY = 268;
 
@@ -73,10 +84,10 @@ if (typeof document !== 'undefined') {
       }
       var sharp = b <= 0.8;
       body += '<g transform="translate(' + o.x + ',' + GY + ') scale(' + sc.toFixed(3) + ')' + '"' + filt + '>' + KINDS[o.kind]() + '</g>';
-      body += '<text x="' + o.x + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="' + (sharp ? '#2c7a4b' : '#b0432f') + '" font-weight="600">' + escHtml(fmtM(o.d * 1000)) + (sharp ? ' · scharf' : ' · unscharf') + '</text>';
+      body += '<text x="' + o.x + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="' + (sharp ? '#2c7a4b' : '#b0432f') + '" font-weight="600">' + escHtml(fmtM(o.d * 1000)) + (sharp ? tx('bkjSharpS') : tx('bkjBlurS')) + '</text>';
     });
     body += '<text x="14" y="20" font-size="12" fill="var(--muted)" font-weight="600">Szene – Motiv in ' + escHtml(fmtM(s * 1000)) + ', Lichter bei ' + escHtml(fmtM(uL * 1000)) + ' (Bokeh Ø ' + (rL * 2).toFixed(0) + ' px)</text>';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Szene mit Schärfentiefe und Bokeh">' + defs + body + '</svg>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tx('bkjSceneAria') + '">' + defs + body + '</svg>';
   }
 
   function dofBarHtml() {
@@ -102,14 +113,14 @@ if (typeof document !== 'undefined') {
     var df = dofFarMm(st.s * 1000, st.lens.f, st.n, c) / 1000;
     var bg = blurPx(2.2 * st.s * 1000, st.s * 1000, st.lens.f, st.n, st.sensor, W);
     return st.lens.name + ' · ' + st.sensor.name + ' (CoC ' + c.toFixed(3).replace('.', ',') + ' mm) → Hyperfokus ' + fmtM(Hm * 1000)
-      + ' · scharf ' + fmtM(dn * 1000) + ' – ' + fmtM(df * 1000)
+      + tx('bkjSharp', { a: fmtM(dn * 1000), b: fmtM(df * 1000) })
       + ' · Bokeh Ø ca. ' + Math.max(1, Math.round(bg * 2)) + ' px';
   }
 
   function render() {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
-    $('lensInfo').textContent = st.lens.note ? st.lens.note : (st.lens.f + ' mm · Lichtstärke bis f/' + st.lens.n);
+    $('lensInfo').textContent = st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n });
     $('scene').innerHTML = sceneSvg();
     $('dofbar').innerHTML = dofBarHtml();
     $('dofOut').textContent = outText();
@@ -164,4 +175,5 @@ if (typeof document !== 'undefined') {
   }
 
   buildControls();
+  }
 }

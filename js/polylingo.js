@@ -34,14 +34,31 @@
 
   function i18nAnwenden() {
     document.documentElement.lang = sprache;
-    document.title = t('titel');
+    document.title = t(document.documentElement.getAttribute('data-i18n-title') || 'titel');
     const knotsen = document.querySelectorAll('[data-i18n]');
     for (let i = 0; i < knotsen.length; i++) {
       knotsen[i].textContent = t(knotsen[i].getAttribute('data-i18n'));
     }
+    const htmlKnoten = document.querySelectorAll('[data-i18n-html]');
+    for (let i = 0; i < htmlKnoten.length; i++) {
+      htmlKnoten[i].innerHTML = t(htmlKnoten[i].getAttribute('data-i18n-html'));
+    }
     const platzhalter = document.querySelectorAll('[data-i18n-ph]');
     for (let i = 0; i < platzhalter.length; i++) {
       platzhalter[i].setAttribute('placeholder', t(platzhalter[i].getAttribute('data-i18n-ph')));
+    }
+    const ariaKnoten = document.querySelectorAll('[data-i18n-aria]');
+    for (let i = 0; i < ariaKnoten.length; i++) {
+      ariaKnoten[i].setAttribute('aria-label', t(ariaKnoten[i].getAttribute('data-i18n-aria')));
+    }
+    const titelKnoten = document.querySelectorAll('[data-i18n-title]');
+    for (let i = 0; i < titelKnoten.length; i++) {
+      if (titelKnoten[i] === document.documentElement) continue;
+      titelKnoten[i].setAttribute('title', t(titelKnoten[i].getAttribute('data-i18n-title')));
+    }
+    const altKnoten = document.querySelectorAll('[data-i18n-alt]');
+    for (let i = 0; i < altKnoten.length; i++) {
+      altKnoten[i].setAttribute('alt', t(altKnoten[i].getAttribute('data-i18n-alt')));
     }
   }
 
@@ -57,15 +74,26 @@
     } catch (e) { cb(false); }
   }
 
-  function setzeSprache(neu) {
+  function spracheAnwendenUndMelden(neu, speichern) {
     if (SPRACHEN.indexOf(neu) === -1 || neu === sprache) return;
     ladeTexte(neu, function () {
       sprache = neu;
-      try { localStorage.setItem(SPRACHE_KEY, sprache); } catch (e) { /* ignorieren */ }
+      if (speichern) { try { localStorage.setItem(SPRACHE_KEY, sprache); } catch (e) { /* ignorieren */ } }
+      const select = document.getElementById('spracheSelect');
+      if (select) select.value = sprache;
       i18nAnwenden();
       document.dispatchEvent(new CustomEvent('spracheGeaendert', { detail: { sprache: sprache } }));
     });
   }
+
+  function setzeSprache(neu) {
+    spracheAnwendenUndMelden(neu, true);
+  }
+
+  /* Live-Sync zwischen offenen Tabs: storage-Event feuert nur in den ANDEREN Tabs */
+  window.addEventListener('storage', function (e) {
+    if (e.key === SPRACHE_KEY && e.newValue) spracheAnwendenUndMelden(e.newValue, false);
+  });
 
   function i18nInit() {
     const select = document.getElementById('spracheSelect');
@@ -74,7 +102,8 @@
       select.addEventListener('change', function () { setzeSprache(select.value); });
     }
     i18nAnwenden();
-    if (sprache !== 'de') { ladeTexte(sprache, function () { i18nAnwenden(); }); }
+    document.dispatchEvent(new CustomEvent('spracheGeaendert', { detail: { sprache: sprache } }));
+    if (sprache !== 'de') { ladeTexte(sprache, function () { i18nAnwenden(); document.dispatchEvent(new CustomEvent('spracheGeaendert', { detail: { sprache: sprache } })); }); }
   }
 
   if (document.readyState === 'loading') {
@@ -83,5 +112,5 @@
     i18nInit();
   }
 
-  window.NotfallI18n = { t: t, gefahrenListe: gefahrenListe, i18nAnwenden: i18nAnwenden, setzeSprache: setzeSprache, sprache: function () { return sprache; } };
+  window.Polylingo = { t: t, gefahrenListe: gefahrenListe, i18nAnwenden: i18nAnwenden, setzeSprache: setzeSprache, sprache: function () { return sprache; } };
 })();

@@ -1,5 +1,14 @@
 /* Hauptlogik fuer gpx-reduce.html (aus dem HTML ausgelagert, cachebar; CSP script-src self). */
 'use strict';
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+
 /* ---------- Geometrie / Reduktion (rein, testbar) ---------- */
 var EARTH_R = 6371000;
 function haversineKm(a, b) {
@@ -88,7 +97,7 @@ function reducePoints(points, limit, forced, epsStart) {
 function childText(el, tag) { var c = el.getElementsByTagName(tag); return c.length ? (c[0].textContent || '').trim() : ''; }
 function parseGpx(text) {
   var doc = new DOMParser().parseFromString(text, 'text/xml');
-  if (doc.getElementsByTagName('parsererror').length) { throw new Error('kein gültiges GPX/XML'); }
+  if (doc.getElementsByTagName('parsererror').length) { throw new Error(tx('gxjNoXml')); }
   var trkpts = [], tp = doc.getElementsByTagName('trkpt');
   for (var i = 0; i < tp.length; i++) {
     trkpts.push({
@@ -169,7 +178,7 @@ if (typeof document !== 'undefined') {
     loadLeaflet(function () {
       if (!mapObj) {
         mapObj = L.map(mapEl).setView([46.8, 8.2], 8);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap-Mitwirkende' }).addTo(mapObj);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: tx('gxjOsm') }).addTo(mapObj);
         mapLayer = L.layerGroup().addTo(mapObj);
       }
       mapLayer.clearLayers();
@@ -207,7 +216,7 @@ if (typeof document !== 'undefined') {
     r.onload = function () {
       try {
         gpx = parseGpx(r.result);
-        if (!gpx.trkpts.length) { throw new Error('keine Trackpunkte gefunden'); }
+        if (!gpx.trkpts.length) { throw new Error(tx('gxjNoPts')); }
         reduced = null;
         updateMap();
         document.getElementById('result').style.display = 'none';
@@ -219,13 +228,13 @@ if (typeof document !== 'undefined') {
         var st = document.getElementById('stats');
         st.style.display = 'flex';
         st.innerHTML =
-          '<div class="stat"><b>' + gpx.trkpts.length + '</b><span>Trackpunkte</span></div>' +
-          '<div class="stat"><b>' + gpx.wpts.length + '</b><span>Waypoints</span></div>' +
-          '<div class="stat"><b>' + named + '</b><span>benannte Punkte</span></div>' +
-          '<div class="stat"><b>' + trackKm(gpx.trkpts).toFixed(1) + ' km</b><span>Tourlänge</span></div>' +
-          '<div class="stat"><b>' + esc(gpx.trkName || '–') + '</b><span>Tourname</span></div>';
-        msg('GPX geladen: ' + f.name + ' – jetzt Limit wählen und „Reduzieren“ klicken.', 'ok');
-      } catch (e) { msg('Fehler: ' + e.message, 'err'); }
+          '<div class="stat"><b>' + gpx.trkpts.length + '</b><span>' + tx('gxjTrack') + '</span></div>' +
+          '<div class="stat"><b>' + gpx.wpts.length + '</b><span>' + tx('gxjWp') + '</span></div>' +
+          '<div class="stat"><b>' + named + '</b><span>' + tx('gxjNamed') + '</span></div>' +
+          '<div class="stat"><b>' + trackKm(gpx.trkpts).toFixed(1) + ' km</b><span>' + tx('gxjKm') + '</span></div>' +
+          '<div class="stat"><b>' + esc(gpx.trkName || '–') + '</b><span>' + tx('gxjName') + '</span></div>';
+        msg(tx('gxjLoadedA') + f.name + tx('gxjLoadedB'), 'ok');
+      } catch (e) { msg(tx('gxjErr') + e.message, 'err'); }
     };
     r.readAsText(f);
   }
@@ -234,7 +243,7 @@ if (typeof document !== 'undefined') {
     return isFinite(c) && c >= 2 ? c : parseInt(document.getElementById('limit').value, 10);
   }
   document.getElementById('run').addEventListener('click', function () {
-    if (!gpx) { msg('Bitte zuerst eine GPX-Datei laden (Datei oben auf die Fläche ziehen oder anklicken).', 'err'); return; }
+    if (!gpx) { msg(tx('gxjNoGpx'), 'err'); return; }
     var limit = limitVal();
     var keepEnds = document.getElementById('keepEnds').checked;
     var keepNamed = document.getElementById('keepNamed').checked;
@@ -250,17 +259,17 @@ if (typeof document !== 'undefined') {
     reduced = { pts: keptPts, eps: res.eps, limit: limit };
     var km0 = trackKm(gpx.trkpts), km1 = trackKm(keptPts);
     document.getElementById('cmp').innerHTML =
-      '<tr><th></th><th>Punkte</th><th>Länge</th></tr>' +
-      '<tr><td>Original</td><td>' + gpx.trkpts.length + '</td><td>' + km0.toFixed(2) + ' km</td></tr>' +
-      '<tr><td>Reduziert</td><td><b>' + keptPts.length + '</b> (Limit ' + limit + ')</td><td>' + km1.toFixed(2) + ' km (' + (km0 ? (100 * (km1 - km0) / km0).toFixed(1) : '0') + ' %)</td></tr>' +
-      '<tr><td>Toleranz</td><td colspan="2">' + res.eps.toFixed(1) + ' m</td></tr>';
+      '<tr><th></th><th>' + tx('gxjThPts') + '</th><th>' + tx('gxjThLen') + '</th></tr>' +
+      '<tr><td>' + tx('gxjOrig') + '</td><td>' + gpx.trkpts.length + '</td><td>' + km0.toFixed(2) + ' km</td></tr>' +
+      '<tr><td>' + tx('gxjRed') + '</td><td><b>' + keptPts.length + '</b> ' + tx('gxjLimit', { n: limit }) + '</td><td>' + km1.toFixed(2) + ' km (' + (km0 ? (100 * (km1 - km0) / km0).toFixed(1) : '0') + ' %)</td></tr>' +
+      '<tr><td>' + tx('gxjTol') + '</td><td colspan="2">' + res.eps.toFixed(1) + ' m</td></tr>';
     drawPreview(gpx.trkpts, keptPts);
     updateMap();
     document.getElementById('result').style.display = '';
     var dlBtn = document.getElementById('dl');
     dlBtn.disabled = false;
     dlBtn.classList.remove('secondary');
-    msg('Fertig: ' + gpx.trkpts.length + ' → ' + keptPts.length + ' Punkte. Limit oben ändern und erneut „Reduzieren“ klicken für eine andere Punktzahl (Datei bleibt bis zum Download im Speicher).', 'ok');
+    msg(tx('gxjDoneA') + gpx.trkpts.length + tx('gxjDoneB') + keptPts.length + tx('gxjDoneC'), 'ok');
   });
   function drawPreview(origPts, keptPts) {
     var svg = document.getElementById('preview');
@@ -293,7 +302,7 @@ if (typeof document !== 'undefined') {
     a.download = name + '-garmin-' + reduced.pts.length + 'p.gpx';
     document.body.appendChild(a); a.click();
     setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 500);
-    clearGpx('GPX heruntergeladen – die Datei wurde aus dem Arbeitsspeicher entfernt (Datenschutz). Für eine andere Punktzahl bitte Datei erneut laden.');
+    clearGpx(tx('gxjDl'));
   });
   function clearGpx(note) {
     gpx = null; reduced = null;
@@ -307,6 +316,6 @@ if (typeof document !== 'undefined') {
     msg(note, 'ok');
   }
   document.getElementById('clearFile').addEventListener('click', function () {
-    clearGpx('Datei verworfen – nichts bleibt im Speicher (nie localStorage/Cookies).');
+    clearGpx(tx('gxjClear'));
   });
 }

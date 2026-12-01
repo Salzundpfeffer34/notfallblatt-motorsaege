@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-i18n-title="oeTitel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,59 +7,125 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
 <title>Ortsdatenbank bearbeiten &middot; Notfallblatt Motors&auml;ge</title>
 <link rel="icon" type="image/svg+xml" href="img/sonne-mond.svg">
 <meta name="description" content="Offline-Ortsdatenbank (js/ort-db.js / ort-db.sql) lokal bearbeiten: Orte suchen, hinzuf&uuml;gen, l&ouml;schen und als fertige Datei exportieren.">
 <link rel="stylesheet" href="css/ort-db-editor.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst" class="aktiv">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html" class="aktiv" aria-current="page"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
 <div class="wrap">
 <header class="top">
   <div>
-    <h1><span class="brand-icon"><img src="img/sonne-mond.svg" alt="" width="34" height="34"></span> Ortsdatenbank bearbeiten</h1>
-    <p class="sub">Offline-Ortsdatenbank f&uuml;r die Ortsnamens-Anzeige auf <a href="sonne-mond.html">Sonne &amp; Mond</a>. &Auml;nderungen bleiben lokal in deinem Browser (localStorage) &ndash; exportiere am Ende die fertige Datei und lege sie als <code>js/ort-db.js</code> (bzw. <code>ort-db.sql</code>) ins Repo.</p>
+    <h1><span class="brand-icon"><img src="img/sonne-mond.svg" alt="" width="34" height="34"></span> <span data-i18n="oeH1">Ortsdatenbank bearbeiten</span></h1>
+    <p class="sub"><span data-i18n="oeSubA">Offline-Ortsdatenbank f&uuml;r die Ortsnamens-Anzeige auf</span> <a href="sonne-mond.html" data-navi="naviSonneMond">Sonne &amp; Mond</a><span data-i18n="oeSubB">. &Auml;nderungen bleiben lokal in deinem Browser (localStorage) &ndash; exportiere am Ende die fertige Datei und lege sie als</span> <code>js/ort-db.js</code><span data-i18n="oeSubC"> (bzw.</span> <code>ort-db.sql</code><span data-i18n="oeSubD"> ) ins Repo.</span></p>
   </div>
-  <a class="back" href="sonne-mond.html">&larr; Sonne &amp; Mond</a> <a class="back" href="index.html">&#8962; &Uuml;bersicht</a>
+  <a class="back" href="sonne-mond.html" data-i18n="oeBackSm">&larr; Sonne &amp; Mond</a> <a class="back" href="index.html" data-navi="btnUebersicht">&#8962; &Uuml;bersicht</a>
 </header>
 
 <div class="card">
   <p class="stats" id="stats">&ndash;</p>
 
   <form id="addForm" class="addform">
-    <div class="field"><label for="fName">Name</label><input type="text" id="fName" placeholder="z. B. Playa Paraiso" autocomplete="off" spellcheck="false"></div>
-    <div class="field small"><label for="fLat">Lat (&plusmn;90)</label><input type="text" id="fLat" placeholder="28.199" inputmode="decimal" autocomplete="off"></div>
-    <div class="field small"><label for="fLon">Lon (&plusmn;180)</label><input type="text" id="fLon" placeholder="-16.775" inputmode="decimal" autocomplete="off"></div>
-    <div class="field tiny"><label for="fCc">CC</label><input type="text" id="fCc" placeholder="ES" maxlength="2" autocomplete="off"></div>
-    <div class="field btn"><label>&nbsp;</label><button type="submit">+ Hinzuf&uuml;gen</button></div>
+    <div class="field"><label for="fName" data-i18n="lblName">Name</label><input type="text" id="fName" placeholder="z. B. Playa Paraiso" data-i18n-ph="oePhName" autocomplete="off" spellcheck="false"></div>
+    <div class="field small"><label for="fLat" data-i18n="oeLblLat">Lat (&plusmn;90)</label><input type="text" id="fLat" placeholder="28.199" inputmode="decimal" autocomplete="off"></div>
+    <div class="field small"><label for="fLon" data-i18n="oeLblLon">Lon (&plusmn;180)</label><input type="text" id="fLon" placeholder="-16.775" inputmode="decimal" autocomplete="off"></div>
+    <div class="field tiny"><label for="fCc" data-i18n="oeLblCc">CC</label><input type="text" id="fCc" placeholder="ES" maxlength="2" autocomplete="off"></div>
+    <div class="field btn"><label>&nbsp;</label><button type="submit" data-i18n="oeAdd">+ Hinzuf&uuml;gen</button></div>
   </form>
   <div id="addErr" class="error hidden"></div>
 
   <div class="toolbar">
-    <input type="text" id="search" placeholder="Suchen (Name oder Land, z. B. «tenerife» oder «ES») &hellip;" autocomplete="off" spellcheck="false">
-    <button type="button" id="expJs" class="secondary">js/ort-db.js exportieren</button>
-    <button type="button" id="expSql" class="secondary">ort-db.sql exportieren</button>
-    <button type="button" id="expCsv" class="secondary">CSV exportieren</button>
-    <label class="secondary importlbl">Import&hellip; <input type="file" id="importFile" accept=".js,.sql,.csv,.txt,.tsv"></label>
-    <button type="button" id="resetEdits" class="secondary danger">Änderungen zurücksetzen</button>
+    <input type="text" id="search" placeholder="Suchen (Name oder Land, z. B. «tenerife» oder «ES») &hellip;" data-i18n-ph="oePhSearch" autocomplete="off" spellcheck="false">
+    <button type="button" id="expJs" class="secondary" data-i18n="oeExpJs">js/ort-db.js exportieren</button>
+    <button type="button" id="expSql" class="secondary" data-i18n="oeExpSql">ort-db.sql exportieren</button>
+    <button type="button" id="expCsv" class="secondary" data-i18n="oeExpCsv">CSV exportieren</button>
+    <label class="secondary importlbl"><span data-i18n="oeImport">Import&hellip;</span> <input type="file" id="importFile" accept=".js,.sql,.csv,.txt,.tsv"></label>
+    <button type="button" id="resetEdits" class="secondary danger" data-i18n="oeReset">Änderungen zurücksetzen</button>
   </div>
   <div id="impMsg" class="hint"></div>
 
   <div class="tablewrap">
   <table class="dltab" id="tab">
-    <thead><tr><th>Name</th><th>Lat</th><th>Lon</th><th>CC</th><th></th></tr></thead>
+    <thead><tr><th data-i18n="lblName">Name</th><th>Lat</th><th>Lon</th><th data-i18n="oeLblCc">CC</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   </div>
   <p class="hint" id="more"></p>
 </div>
 
-<footer class="foot"><p><a href="impressum.html">Impressum</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a></p>
-<p>Format pro Zeile: <code>Name|lat|lon|CC</code> (CC = ISO2). Quellen/Lizenz siehe Header von <code>js/ort-db.js</code> (GeoNames CC BY 4.0, Natural Earth public domain).</p></footer>
+<footer class="foot"><p><span data-i18n="oeHintA">Format pro Zeile: </span><code>Name|lat|lon|CC</code><span data-i18n="oeHintB"> (CC = ISO2). Quellen/Lizenz siehe Header von </span><code>js/ort-db.js</code><span data-i18n="oeHintC"> (GeoNames CC BY 4.0, Natural Earth public domain).</span></p></footer>
 </div>
 <script src="js/ort-db.js"></script>
 <script src="js/ort-db-editor.js"></script>
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="impressum.html">Impressum</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
+</footer>
+</fuss>
 <script src="js/sw-register.js" defer></script>
 </body>
 </html>

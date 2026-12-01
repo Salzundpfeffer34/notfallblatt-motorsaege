@@ -1,0 +1,29 @@
+/* reitplatz.css – nur die seiten-spezifischen Regeln; Basis kommt aus css/sonne-mond.css, Steuerelemente aus css/bokeh.css */
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .chip { font:inherit; font-weight:600; padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink); cursor:pointer; }
+  .chip:hover { border-color:var(--accent); }
+  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ticks { display:flex; justify-content:space-between; margin:3px 2px 0; padding:0 4px; font-size:.62rem; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; gap:2px; }
+  @media (prefers-color-scheme: dark) {
+    .chip { background:#262a33; }
+    .chip[aria-pressed="true"] { background:var(--accent); color:#fff; }
+  }
+  #scene { overflow:hidden; border-radius:10px; }
+  .photo { position:relative; transform-origin:36% 44%; transition:transform .25s ease; }
+  .photo .ph { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:10px; }
+  .photo .ph.l-mid, .photo .ph.l-fg { position:absolute; inset:0; width:100%; height:100%; border:none; }
+  /* Mittelebene: alles unterhalb des Horizonts (Bande, zweite Reiterin) */
+  .photo .l-mid {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 44%, #000 60%);
+    mask-image: linear-gradient(to bottom, transparent 44%, #000 60%); }
+  /* Vordergrund: Reiterin + Pferd (weich auslaufende Ellipse) */
+  .photo .l-fg {
+    -webkit-mask-image: radial-gradient(ellipse 48% 55% at 38% 45%, #000 52%, transparent 78%);
+    mask-image: radial-gradient(ellipse 48% 55% at 38% 45%, #000 52%, transparent 78%); }
+  .hicon { width:30px; height:30px; border-radius:8px; vertical-align:-6px; margin-right:6px; border:1px solid var(--line); }
+  .pchips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .pchip { font:inherit; border:2px solid var(--line); border-radius:8px; padding:2px; background:var(--card); cursor:pointer; }
+  .pchip:hover { border-color:var(--accent); }
+  .pchip[aria-pressed="true"] { border-color:var(--accent); }
+  .pchip img { width:110px; height:auto; display:block; border-radius:6px; }
+  @media (prefers-color-scheme: dark) { .pchip { background:#262a33; } }

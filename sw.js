@@ -12,7 +12,7 @@ var CORE = [
   'css/style.css', 'css/hub.css', 'css/sonne-mond.css', 'css/bokeh.css', 'css/ort-db-editor.css',
   'js/framebust.js', 'js/sw-register.js', 'js/coords.js', 'js/i18n.js', 'js/texte-de.js',
   'js/app.js', 'js/hub.js', 'js/counter.js', 'js/sonne-mond.js', 'js/gpx-reduce.js',
-  'js/bokeh.js', 'js/bokeh-linsen.js', 'js/ort-db-editor.js', 'js/koordinaten.js', 'js/koordinaten-php.js',
+  'js/bokeh.js', 'js/bokeh-linsen.js', 'js/ort-db-editor.js', 'js/koordinaten.js', 
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js',
   'js/texte-en.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
   'js/tz-cities.js', 'js/ort-suche-data.js',

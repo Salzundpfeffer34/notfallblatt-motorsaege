@@ -2,6 +2,15 @@
  * Lazy nachgeladen: js/tz-cities.js, js/ort-suche-data.js. */
 'use strict';
 var RAD = Math.PI / 180;
+function tx(k, vars) {
+  var s;
+  var w = (typeof window !== 'undefined') ? window : {};
+  if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
+  else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+  if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+  return s;
+}
+
 var DEG = 180 / Math.PI;
 var DAY_MS = 86400000;
 
@@ -20,7 +29,7 @@ function fmtDur(ms) {
   return Math.floor(m / 60) + ' h ' + pad2(m % 60) + ' min';
 }
 function compass(az) {
-  var dirs = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+  var dirs = [tx('smjCmp0'), tx('smjCmp1'), tx('smjCmp2'), tx('smjCmp3'), tx('smjCmp4'), tx('smjCmp5'), tx('smjCmp6'), tx('smjCmp7')];
   return dirs[Math.round(norm360(az) / 45) % 8];
 }
 function localDayStart(dateStr) {
@@ -70,7 +79,7 @@ function dayStartView(dateStr) {
   var utcMid = Date.UTC(+p[1], +p[2] - 1, +p[3], 0, 0, 0);
   return utcMid - viewOffsetMs(utcMid - viewOffsetMs(utcMid));
 }
-/* St\u00e4dte-/Alias-Daten liegen in js/tz-cities.js und werden erst bei Bedarf per loadTzCities() nachgeladen. */
+/* Städte-/Alias-Daten liegen in js/tz-cities.js und werden erst bei Bedarf per loadTzCities() nachgeladen. */
 function normalizeTzKey(s) {
   return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 }
@@ -222,7 +231,7 @@ function parseTzInput(v) {
     var sign = m[1].charAt(0) === '-' ? -1 : 1;
     var min = sign * (Math.abs(parseInt(m[1], 10)) * 60 + (m[2] ? parseInt(m[2], 10) : 0));
     if (Math.abs(min) <= 840) { return { tzMin: min }; }
-    return { error: 'UTC-Offset max. ±14:00' };
+    return { error: tx('smjUtcOff') };
   }
   var key = normalizeTzKey(v);
   if (TZ_CITY_MAP[key]) { return { tz: TZ_CITY_MAP[key], label: v }; }
@@ -245,8 +254,8 @@ function dateStrOf(ms) {
   var d = new Date(ms + viewOffsetMs(ms));
   return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
 }
-var MONTH_NAMES_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-var DOW_NAMES_DE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+var MONTH_NAMES_DE = [tx('smjMon0'), tx('smjMon1'), tx('smjMon2'), tx('smjMon3'), tx('smjMon4'), tx('smjMon5'), tx('smjMon6'), tx('smjMon7'), tx('smjMon8'), tx('smjMon9'), tx('smjMon10'), tx('smjMon11')];
+var DOW_NAMES_DE = [tx('smjWd0'), tx('smjWd1'), tx('smjWd2'), tx('smjWd3'), tx('smjWd4'), tx('smjWd5'), tx('smjWd6')];
 function monthLabel(year, month) { return MONTH_NAMES_DE[month] + ' ' + year; }
 function calendarGrid(year, month) {
   var first = new Date(year, month, 1, 12, 0, 0, 0);
@@ -264,7 +273,7 @@ function stripLeadingWs(s) {
 }
 function normalizeQuery(q) {
   return String(q || '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -467,13 +476,13 @@ function sunPosition(lat, lon, ms) {
 
 var SUN_CROSS = [-18, -12, -6, -4, -0.833, 0, 6];
 var CROSS_NAMES = {
-  '-18': 'Astronomische Dämmerung (Sonne −18°)',
-  '-12': 'Nautische Dämmerung (Sonne −12°)',
-  '-6': 'Bürgerliche Dämmerung (Sonne −6°)',
-  '-4': 'Grenze Blaue Stunde (Sonne −4°)',
-  '-0.833': 'Sonnenauf-/untergang (−0,83°, mit Refraktion)',
-  '0': 'Sonne am Horizont (0°)',
-  '6': 'Grenze Goldene Stunde (Sonne +6°)'
+  '-18': tx('smjCross0'),
+  '-12': tx('smjCross1'),
+  '-6': tx('smjCross2'),
+  '-4': tx('smjCross3'),
+  '-0.833': tx('smjCross4'),
+  '0': tx('smjCross5'),
+  '6': tx('smjCross6')
 };
 
 function shadowRatio(altDeg) {
@@ -551,8 +560,8 @@ function shadowWindows(lat, lon, dayStartMs) {
 
 function dayLengthSeries(lat, lon, fromStr, toStr, maxDays) {
   var a = localDayStart(fromStr), b = localDayStart(toStr);
-  if (a == null || b == null) { return { error: 'Ungültiges Datum (Format JJJJ-MM-TT)' }; }
-  if (b < a) { return { error: '«Bis» liegt vor «Von»' }; }
+  if (a == null || b == null) { return { error: tx('smjBadDate') }; }
+  if (b < a) { return { error: tx('smjRange') }; }
   var max = maxDays || 400;
   var n = Math.floor((b - a) / DAY_MS) + 1;
   var truncated = false;
@@ -581,8 +590,8 @@ function dayLengthChartSvg(days) {
   function x(i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (n - 1)); }
   function y(v) { return padT + (1 - (v - min) / (max - min)) * (H - padT - padB); }
   var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:760px;height:auto;background:#fbfbf9;border:1px solid var(--line);border-radius:10px" role="img" aria-label="Liniendiagramm: Tageslänge pro Tag im Zeitraum">';
-  s += '<text x="' + padL + '" y="14" font-size="11" font-weight="600" fill="var(--muted)">Tageslänge</text>';
-  s += '<text x="' + ((W + padL) / 2).toFixed(0) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted)">Datum</text>';
+  s += '<text x="' + padL + '" y="14" font-size="11" font-weight="600" fill="var(--muted)">' + tx('smjAxLen') + '</text>';
+  s += '<text x="' + ((W + padL) / 2).toFixed(0) + '" y="' + (H - 2) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted)">' + tx('smjAxDate') + '</text>';
   var STEPS = 4, g, v, gy;
   for (g = 0; g <= STEPS; g++) {
     v = min + (max - min) * g / STEPS;
@@ -611,7 +620,7 @@ function dayLengthChartSvg(days) {
   });
   return s + '</svg>';
 }
-var MONTHS_SHORT = ['Jan', 'Feb', 'M\u00e4r', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+var MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 function yearLenChartSvg(days, todayStr) {
   var pts = days.filter(function (d) { return d.len != null; });
   if (!pts.length) { return ''; }
@@ -622,10 +631,10 @@ function yearLenChartSvg(days, todayStr) {
   function x(i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (n - 1)); }
   function y(v) { return padT + (1 - (v - min) / (max - min)) * (H - padT - padB); }
   var year = n ? days[0].date.slice(0, 4) : '';
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:760px;height:auto;background:#fbfbf9;border:1px solid var(--line);border-radius:10px" role="img" aria-label="Jahresgrafik: Tagesl\u00e4nge pro Tag">';
-  s += '<text x="' + padL + '" y="15" font-size="11" font-weight="700" fill="var(--muted)">Tagesl\u00e4nge ' + escHtml(year) + '</text>';
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:760px;height:auto;background:#fbfbf9;border:1px solid var(--line);border-radius:10px" role="img" aria-label="Jahresgrafik: Tageslänge pro Tag">';
+  s += '<text x="' + padL + '" y="15" font-size="11" font-weight="700" fill="var(--muted)">' + tx('smjAxLen') + ' ' + escHtml(year) + '</text>';
   if (maxD && minD) {
-    s += '<text x="' + (W - padR) + '" y="15" text-anchor="end" font-size="10.5" fill="var(--muted)">l\u00e4ngster <tspan font-weight="700">' + escHtml(fmtDateDE(maxD.date)) + '</tspan> (' + fmtDurHM(max) + ') \u00b7 k\u00fcrzester <tspan font-weight="700">' + escHtml(fmtDateDE(minD.date)) + '</tspan> (' + fmtDurHM(min) + ')</text>';
+    s += '<text x="' + (W - padR) + '" y="15" text-anchor="end" font-size="10.5" fill="var(--muted)">längster <tspan font-weight="700">' + escHtml(fmtDateDE(maxD.date)) + '</tspan> (' + fmtDurHM(max) + ') · kürzester <tspan font-weight="700">' + escHtml(fmtDateDE(minD.date)) + '</tspan> (' + fmtDurHM(min) + ')</text>';
   }
   var STEPS = 4, g, v, gy;
   for (g = 0; g <= STEPS; g++) {
@@ -683,7 +692,7 @@ function dayLenCsv(days, meta) {
     if (meta.name) { parts.push('Ort: ' + String(meta.name).replace(/[;\r\n]/g, ',')); }
     if (hasLL) { parts.push('Lat: ' + meta.lat + '; Lon: ' + meta.lon); }
     if (hasTZ) { parts.push('TZ: ' + meta.tz); }
-    if (meta.from || meta.to) { parts.push('Zeitraum: ' + (meta.from || '') + ' bis ' + (meta.to || '')); }
+    if (meta.from || meta.to) { parts.push(tx('smjRange') + (meta.from || '') + ' bis ' + (meta.to || '')); }
     parts.push('Export: ' + (meta.export || new Date().toISOString()));
     out.push('# ' + parts.join('; '));
   }
@@ -861,7 +870,7 @@ function moonIllumination(ms) {
   return { fraction: fraction, phase: ((phase % 1) + 1) % 1 };
 }
 
-var MOON_PHASE_NAMES = ['Neumond', 'Sichelmond (zunehmend)', 'Halbmond (erstes Viertel)', 'Zunehmender Mond', 'Vollmond', 'Abnehmender Mond', 'Halbmond (letztes Viertel)', 'Sichelmond (abnehmend)'];
+var MOON_PHASE_NAMES = [tx('smjMp0'), tx('smjMp1'), tx('smjMp2'), tx('smjMp3'), tx('smjMp4'), tx('smjMp5'), tx('smjMp6'), tx('smjMp7')];
 
 function moonPhaseInfo(ms) {
   var jd = toJD(ms);
@@ -943,12 +952,12 @@ function specialMoonInfo(dayStartMs) {
   }
   if (todayFm != null) {
     var ec = eclipseAt(todayFm);
-    if (ec.type === 'total') { out.push({ label: 'Blutmond', opp: ec.opp, detail: 'totale Mondfinsternis, Maximum ca. ' + fmtHM(ec.opp) + ' – Mond kupferrot' }); }
-    else if (ec.type === 'partiell') { out.push({ label: 'Partielle Mondfinsternis', detail: 'Maximum ca. ' + fmtHM(ec.opp) }); }
-    else if (ec.type === 'halbschatten') { out.push({ label: 'Halbschatten-Mondfinsternis', detail: 'Maximum ca. ' + fmtHM(ec.opp) }); }
-    if (ec.dist < 360000) { out.push({ label: 'Supermond', detail: 'Vollmond nahe Perigäum · ' + Math.round(ec.dist) + ' km' }); }
-    else if (ec.dist > 405000) { out.push({ label: 'Mikromond', detail: 'Vollmond nahe Apogäum · ' + Math.round(ec.dist) + ' km' }); }
-    if (fms.length >= 2 && todayIdx === 1) { out.push({ label: 'Blauer Mond', detail: '2. Vollmond im ' + MONTH_NAMES_DE[mo] + ' ' + y }); }
+    if (ec.type === 'total') { out.push({ label: tx('smjBlood'), opp: ec.opp, detail: tx('smjEclDet', { t: fmtHM(ec.opp) }) }); }
+    else if (ec.type === 'partiell') { out.push({ label: tx('smjPartEcl'), detail: tx('smjEclMax', { t: fmtHM(ec.opp) }) }); }
+    else if (ec.type === 'halbschatten') { out.push({ label: tx('smjHalfEcl'), detail: tx('smjEclMax', { t: fmtHM(ec.opp) }) }); }
+    if (ec.dist < 360000) { out.push({ label: tx('smjSuper'), detail: tx('smjPeri', { km: Math.round(ec.dist) }) }); }
+    else if (ec.dist > 405000) { out.push({ label: tx('smjMicro'), detail: tx('smjApo', { km: Math.round(ec.dist) }) }); }
+    if (fms.length >= 2 && todayIdx === 1) { out.push({ label: tx('smjBlue'), detail: tx('smjBlueDet', { month: MONTH_NAMES_DE[mo], year: y }) }); }
   }
   return out;
 }
@@ -1016,16 +1025,16 @@ function collectCalendarEvents(lat, lon, dayStart) {
   var ec = nextEclipse(dayStart);
   if (ec) {
     var total = ec.type === 'total';
-    out.push({ uid: 'eclipse-' + icsStamp(ec.opp), summary: total ? '🔴 Blutmond – totale Mondfinsternis' : '🌘 Mondfinsternis (' + ec.type + ')', desc: 'Maximum ca. ' + fmtHM(ec.opp) + ' · Ort ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ' · lokal berechnet (Meeus/ELP2000-82)', start: ec.opp, durMin: 180 });
+    out.push({ uid: 'eclipse-' + icsStamp(ec.opp), summary: total ? tx('smjIcsBlood') : tx('smjIcsEcl', { type: ec.type }), desc: tx('smjIcsMax', { t: fmtHM(ec.opp), lat: lat.toFixed(4), lon: lon.toFixed(4) }), start: ec.opp, durMin: 180 });
   }
   var bm = nextBlueMoon(dayStart);
-  if (bm) { out.push({ uid: 'blauermond-' + icsStamp(bm.t), summary: '🔵 Blauer Mond (2. Vollmond im ' + MONTH_NAMES_DE[bm.month] + ' ' + bm.year + ')', desc: 'Vollmond am ' + fmtDateDE(dateStrOf(bm.t)) + ' · ' + fmtHM(bm.t), start: bm.t, durMin: 60 }); }
+  if (bm) { out.push({ uid: 'blauermond-' + icsStamp(bm.t), summary: tx('smjIcsBlue', { month: MONTH_NAMES_DE[bm.month], year: bm.year }), desc: tx('smjIcsFull', { d: fmtDateDE(dateStrOf(bm.t)), t: fmtHM(bm.t) }), start: bm.t, durMin: 60 }); }
   var sm2 = nextSuperMoon(dayStart);
-  if (sm2) { out.push({ uid: 'supermond-' + icsStamp(sm2.t), summary: '🟠 Supermond (Vollmond nahe Perigäum)', desc: 'Distanz ca. ' + Math.round(sm2.dist) + ' km · ' + fmtDateDE(dateStrOf(sm2.t)) + ' ' + fmtHM(sm2.t), start: sm2.t, durMin: 60 }); }
+  if (sm2) { out.push({ uid: 'supermond-' + icsStamp(sm2.t), summary: tx('smjIcsSuper'), desc: tx('smjIcsDist', { km: Math.round(sm2.dist), d: fmtDateDE(dateStrOf(sm2.t)), t: fmtHM(sm2.t) }), start: sm2.t, durMin: 60 }); }
   var mm = nextMicroMoon(dayStart);
-  if (mm) { out.push({ uid: 'mikromond-' + icsStamp(mm.t), summary: '⚫ Mikromond (Vollmond nahe Apogäum)', desc: 'Distanz ca. ' + Math.round(mm.dist) + ' km · ' + fmtDateDE(dateStrOf(mm.t)) + ' ' + fmtHM(mm.t), start: mm.t, durMin: 60 }); }
+  if (mm) { out.push({ uid: 'mikromond-' + icsStamp(mm.t), summary: tx('smjIcsMicro'), desc: tx('smjIcsDist', { km: Math.round(mm.dist), d: fmtDateDE(dateStrOf(mm.t)), t: fmtHM(mm.t) }), start: mm.t, durMin: 60 }); }
   var mw = nextMilkyWayNight(lat, lon, dayStart);
-  if (mw) { out.push({ uid: 'milchstrasse-' + icsStamp(mw.dayStart), summary: '🌌 Milchstrasse fotografieren – beste Nacht', desc: 'Zentrum kulminiert ' + fmtHM(mw.mw.transit) + ' bei ' + mw.mw.alt.toFixed(1) + '° · ' + mw.mw.verdict + ' · Ort ' + lat.toFixed(4) + ', ' + lon.toFixed(4), start: mw.dayStart + 43200000, durMin: 240 }); }
+  if (mw) { out.push({ uid: 'milchstrasse-' + icsStamp(mw.dayStart), summary: tx('smjIcsMw'), desc: tx('smjIcsMwDet', { t: fmtHM(mw.mw.transit), alt: mw.mw.alt.toFixed(1), verdict: mw.mw.verdict, lat: lat.toFixed(4), lon: lon.toFixed(4) }), start: mw.dayStart + 43200000, durMin: 240 }); }
   return out;
 }
 function buildEventsIcs(lat, lon, dayStart, nowMs, onlyUids, locText) {
@@ -1068,10 +1077,10 @@ function cloudIcon(cc) {
   return '☁️';
 }
 function cloudLabel(cc) {
-  if (cc <= 10) { return 'Himmel frei'; }
-  if (cc <= 35) { return 'leicht bewölkt'; }
-  if (cc <= 65) { return 'mittel bewölkt'; }
-  return 'stark bewölkt';
+  if (cc <= 10) { return tx('smjCloud0'); }
+  if (cc <= 35) { return tx('smjCloud1'); }
+  if (cc <= 65) { return tx('smjCloud2'); }
+  return tx('smjCloud3');
 }
 function renderMwWeather(lat, lon, dayStart, mw) {
   var el = $('mwWetter');
@@ -1182,10 +1191,10 @@ function milkyWayInfo(lat, lon, dayStartMs, sunEv) {
   var mid = overlap ? (overlap[0] + overlap[1]) / 2 : (above ? (above[0] + above[1]) / 2 : t);
   var moonAlt = moonPosition(lat, lon, mid).alt;
   var reasons = [];
-  if (p.alt < 20) { reasons.push('Zentrum max. nur ' + p.alt.toFixed(0) + '° hoch'); }
-  if (!overlap) { reasons.push('kaum dunkle Zeit mit Zentrum > 15°'); }
-  if (ph.fraction > 0.6 && moonAlt > 0) { reasons.push('Mond ' + Math.round(ph.fraction * 100) + ' % beleuchtet und sichtbar'); }
-  var verdict = reasons.length ? 'Eher nein – ' + reasons.join('; ') : 'Ja – lohnenswert';
+  if (p.alt < 20) { reasons.push(tx('smjMwLow', { a: p.alt.toFixed(0) })); }
+  if (!overlap) { reasons.push(tx('smjMwDark')); }
+  if (ph.fraction > 0.6 && moonAlt > 0) { reasons.push(tx('smjMwMoon', { p: Math.round(ph.fraction * 100) })); }
+  var verdict = reasons.length ? tx('smjMwNo') + reasons.join('; ') : tx('smjMwYes');
   return { transit: t, alt: p.alt, az: p.az, above: above, overlap: overlap, windowText: windowText, verdict: verdict, moonFrac: ph.fraction, bestT: bestT, bestAlt: bestAlt, bestAz: bestAz, darkStart: darkStart, darkEnd: darkEnd };
 }
 function hexA(hex, a) {
@@ -1193,25 +1202,25 @@ function hexA(hex, a) {
   return 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) + ',' + a + ')';
 }
 function phaseInfo(alt) {
-  if (alt >= 6) { return { c: '#ffdf7e', l: 'Tageslicht (Sonne ≥ +6°)' }; }
-  if (alt >= 0) { return { c: '#f7b955', l: 'Goldene Stunde (0° bis +6°)' }; }
-  if (alt >= -4) { return { c: '#e98a3c', l: 'Goldene Stunde (bis −4°)' }; }
-  if (alt >= -6) { return { c: '#6f8fc0', l: 'Blaue Stunde (−6° bis −4°)' }; }
-  if (alt >= -12) { return { c: '#46608f', l: 'Nautische Dämmerung (−12° bis −6°)' }; }
-  if (alt >= -18) { return { c: '#2c3a63', l: 'Astronomische Dämmerung (−18° bis −12°)' }; }
-  return { c: '#161d36', l: 'Nacht' };
+  if (alt >= 6) { return { c: '#ffdf7e', l: tx('smjPhDay') }; }
+  if (alt >= 0) { return { c: '#f7b955', l: tx('smjPhGoldA') }; }
+  if (alt >= -4) { return { c: '#e98a3c', l: tx('smjPhGoldB') }; }
+  if (alt >= -6) { return { c: '#6f8fc0', l: tx('smjPhBlue') }; }
+  if (alt >= -12) { return { c: '#46608f', l: tx('smjPhNaut') }; }
+  if (alt >= -18) { return { c: '#2c3a63', l: tx('smjPhAstro') }; }
+  return { c: '#161d36', l: tx('smjPhNight') };
 }
 
 function checkLatLon(lat, lon) {
   if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-    throw new Error('Ungültige Koordinaten (Breite ±90°, Länge ±180°)');
+    throw new Error(tx('smjBadCoord'));
   }
 }
 
 function parseCoordInput(raw) {
-  if (typeof raw !== 'string') { throw new Error('Bitte Koordinaten eingeben'); }
+  if (typeof raw !== 'string') { throw new Error(tx('smjNoCoord')); }
   var s = raw.trim();
-  if (!s) { throw new Error('Bitte Koordinaten eingeben'); }
+  if (!s) { throw new Error(tx('smjNoCoord')); }
   var parts = s.split(/[,;/\s]+/).filter(function (p) { return p !== ''; }).map(function (p) { return p.replace(/['’]/g, ''); });
   if (parts.length === 2 && /^\d{6,7}$/.test(parts[0]) && /^\d{6,7}$/.test(parts[1]) && typeof lv95ToWgs84 === 'function') {
     var e = parseInt(parts[0], 10), n = parseInt(parts[1], 10);
@@ -1268,9 +1277,9 @@ function parseCoordInput(raw) {
       latX = a; lonX = b;
     }
     checkLatLon(latX, lonX);
-    return { lat: latX, lon: lonX, note: 'WGS84 Dezimal' };
+    return { lat: latX, lon: lonX, note: tx('smjWgs') };
   }
-  throw new Error('Format nicht erkannt – z. B. 46.5225, 6.6325 oder 46°31\'21"N 6°37\'57"E');
+  throw new Error(tx('smjBadFmt'));
 }
 
 function fmtCoord(lat, lon) {
@@ -1341,12 +1350,12 @@ if (typeof document !== 'undefined') {
   function nextEvent(nowT) {
     var list = [];
     state.ev.events.forEach(function (e2) {
-      if (e2.morning != null && e2.morning > nowT && e2.morning <= state.dayStart + DAY_MS) { list.push({ t: e2.morning, label: CROSS_NAMES[String(e2.alt)] + ' (morgens)' }); }
-      if (e2.evening != null && e2.evening > nowT && e2.evening <= state.dayStart + DAY_MS) { list.push({ t: e2.evening, label: CROSS_NAMES[String(e2.alt)] + ' (abends)' }); }
+      if (e2.morning != null && e2.morning > nowT && e2.morning <= state.dayStart + DAY_MS) { list.push({ t: e2.morning, label: CROSS_NAMES[String(e2.alt)] + tx('smjMorning') }); }
+      if (e2.evening != null && e2.evening > nowT && e2.evening <= state.dayStart + DAY_MS) { list.push({ t: e2.evening, label: CROSS_NAMES[String(e2.alt)] + tx('smjEvening') }); }
     });
-    if (state.ev.solarNoon > nowT && state.ev.solarNoon <= state.dayStart + DAY_MS) { list.push({ t: state.ev.solarNoon, label: 'Wahrer Mittag (Höchststand)' }); }
+    if (state.ev.solarNoon > nowT && state.ev.solarNoon <= state.dayStart + DAY_MS) { list.push({ t: state.ev.solarNoon, label: tx('smjNoon') }); }
     moonEventsInDay().forEach(function (me) {
-      if (me.t > nowT) { list.push({ t: me.t, label: me.rise ? 'Mondaufgang' : 'Monduntergang' }); }
+      if (me.t > nowT) { list.push({ t: me.t, label: me.rise ? tx('smjMoonrise') : tx('smjMoonset') }); }
     });
     list.sort(function (a, b) { return a.t - b.t; });
     return list[0] || null;
@@ -1389,12 +1398,12 @@ if (typeof document !== 'undefined') {
         s += '<circle cx="' + X(p.az).toFixed(1) + '" cy="' + Y(p.alt).toFixed(1) + '" r="3" fill="' + col + '"><title>' + CROSS_NAMES[String(e2.alt)] + ' · ' + fmtHM(t) + '</title></circle>';
       });
     });
-    s += '<circle cx="' + X(state.ev.noonAz).toFixed(1) + '" cy="' + Y(state.ev.noonAlt).toFixed(1) + '" r="4.5" fill="#e8710a"><title>Wahrer Mittag · ' + fmtHM(state.ev.solarNoon) + ' · Höhe ' + state.ev.noonAlt.toFixed(1) + '° · Azimut ' + state.ev.noonAz.toFixed(0) + '°</title></circle>';
+    s += '<circle cx="' + X(state.ev.noonAz).toFixed(1) + '" cy="' + Y(state.ev.noonAlt).toFixed(1) + '" r="4.5" fill="#e8710a"><title>' + tx('smjNoonTitle', { t: fmtHM(state.ev.solarNoon), a: state.ev.noonAlt.toFixed(1), z: state.ev.noonAz.toFixed(0) }) + '</title></circle>';
     var tm = dayStart + state.minutes * 60000;
     var sp2 = sunPosition(state.lat, state.lon, tm), mp2 = moonPosition(state.lat, state.lon, tm);
-    s += '<circle cx="' + X(sp2.az).toFixed(1) + '" cy="' + Y(Math.max(sp2.alt, -20)).toFixed(1) + '" r="6.5" fill="#ffd76a" stroke="#b3261e" stroke-width="2"><title>Sonne ' + fmtHM(tm) + ' · Höhe ' + sp2.alt.toFixed(1) + '° · Azimut ' + sp2.az.toFixed(0) + '° ' + compass(sp2.az) + '</title></circle>';
+    s += '<circle cx="' + X(sp2.az).toFixed(1) + '" cy="' + Y(Math.max(sp2.alt, -20)).toFixed(1) + '" r="6.5" fill="#ffd76a" stroke="#b3261e" stroke-width="2"><title>' + tx('smjSunTitle', { t: fmtHM(tm), a: sp2.alt.toFixed(1), z: sp2.az.toFixed(0), c: compass(sp2.az) }) + '</title></circle>';
     if (mp2.alt >= -20) {
-      s += '<circle cx="' + X(mp2.az).toFixed(1) + '" cy="' + Y(mp2.alt).toFixed(1) + '" r="5.5" fill="#e8eef7" stroke="#33507e" stroke-width="2"><title>Mond ' + fmtHM(tm) + ' · Höhe ' + mp2.alt.toFixed(1) + '° · Azimut ' + mp2.az.toFixed(0) + '° ' + compass(mp2.az) + '</title></circle>';
+      s += '<circle cx="' + X(mp2.az).toFixed(1) + '" cy="' + Y(mp2.alt).toFixed(1) + '" r="5.5" fill="#e8eef7" stroke="#33507e" stroke-width="2"><title>' + tx('smjMoonTitle', { t: fmtHM(tm), a: mp2.alt.toFixed(1), z: mp2.az.toFixed(0), c: compass(mp2.az) }) + '</title></circle>';
     }
     var stickPx = 26;
     var altNow = sp2.alt;
@@ -1406,14 +1415,14 @@ if (typeof document !== 'undefined') {
       var maxShadow = pw * 0.35;
       var shPx = Math.min(maxShadow, stickPx * ratio);
       /* Stab steht an der Horizontlinie im Sonnen-Azimut … */
-      s += '<line x1="' + x0.toFixed(1) + '" y1="' + yH.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y2="' + (yH - stickPx).toFixed(1) + '" stroke="#33362f" stroke-width="4" stroke-linecap="round"><title>Stab (1×) im Sonnen-Azimut ' + sp2.az.toFixed(0) + '°</title></line>';
+      s += '<line x1="' + x0.toFixed(1) + '" y1="' + yH.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y2="' + (yH - stickPx).toFixed(1) + '" stroke="#33362f" stroke-width="4" stroke-linecap="round"><title>' + tx('smjStick', { az: sp2.az.toFixed(0) }) + '</title></line>';
       /* … der Schatten liegt im "unterirdischen" Band darunter, gegen das Azimut, gedeckelt */
       if (shPx >= 5) {
         var xe = Math.max(padL + 6, Math.min(padL + pw - 6, x0 + sgn * shPx));
         var yS = yH + 10;
-        s += '<line x1="' + x0.toFixed(1) + '" y1="' + yS.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y2="' + yS.toFixed(1) + '" stroke="#8a6f4d" stroke-width="5" stroke-linecap="round" opacity=".8"><title>Schatten ' + ratio.toFixed(1) + '× Stabhöhe (Sonne ' + fmtHM(tm) + ', Höhe ' + altNow.toFixed(1) + '°)</title></line>';
+        s += '<line x1="' + x0.toFixed(1) + '" y1="' + yS.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y2="' + yS.toFixed(1) + '" stroke="#8a6f4d" stroke-width="5" stroke-linecap="round" opacity=".8"><title>' + tx('smjShadowT', { r: ratio.toFixed(1), t: fmtHM(tm), a: altNow.toFixed(1) }) + '</title></line>';
         var lx = Math.max(padL + 30, Math.min(padL + pw - 30, (x0 + xe) / 2));
-        s += '<text x="' + lx.toFixed(1) + '" y="' + (yH + 24).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#6b6b64">Schatten ' + ratio.toFixed(1) + '×</text>';
+        s += '<text x="' + lx.toFixed(1) + '" y="' + (yH + 24).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#6b6b64">' + tx('smjShadow', { r: ratio.toFixed(1) }) + '</text>';
       }
     }
     svg.innerHTML = s;
@@ -1437,11 +1446,11 @@ if (typeof document !== 'undefined') {
     }
     moonEventsInDay().forEach(function (me) {
       var x = (me.t - dayStart) / 60000;
-      s += '<text x="' + x.toFixed(1) + '" y="9" text-anchor="middle" font-size="10" fill="#33507e">' + (me.rise ? '☾↑' : '☾↓') + '<title>' + (me.rise ? 'Mondaufgang ' : 'Monduntergang ') + fmtHM(me.t) + '</title></text>';
+      s += '<text x="' + x.toFixed(1) + '" y="9" text-anchor="middle" font-size="10" fill="#33507e">' + (me.rise ? '☾↑' : '☾↓') + '<title>' + (me.rise ? tx('smjMoonrise') + ' ' : tx('smjMoonset') + ' ') + fmtHM(me.t) + '</title></text>';
     });
     if (state.datum === dateStrOf(nowMs())) {
       var x2 = minutenJetztView();
-      s += '<line x1="' + x2 + '" x2="' + x2 + '" y1="4" y2="47" stroke="#b3261e" stroke-width="1.5"><title>Jetzt ' + fmtHM(dayStart + x2 * 60000) + '</title></line>';
+      s += '<line x1="' + x2 + '" x2="' + x2 + '" y1="4" y2="47" stroke="#b3261e" stroke-width="1.5"><title>' + tx('smjNow') + fmtHM(dayStart + x2 * 60000) + '</title></line>';
     }
     svg.innerHTML = s;
   }
@@ -1466,60 +1475,60 @@ if (typeof document !== 'undefined') {
     function crossRow(altKey, suffix) {
       var e2 = ev.byAlt[altKey];
       var t = suffix === 'morgens' ? e2.morning : e2.evening;
-      if (t == null) { row(CROSS_NAMES[altKey] + ' ' + suffix, '–', '–', '–'); return; }
+      if (t == null) { row(CROSS_NAMES[altKey] + (suffix === 'morgens' ? tx('smjMorning') : tx('smjEvening')), '–', '–', '–'); return; }
       var c = posCell(t);
-      row(CROSS_NAMES[altKey] + ' ' + suffix, fmtHM(t), c.alt, c.az);
+      row(CROSS_NAMES[altKey] + (suffix === 'morgens' ? tx('smjMorning') : tx('smjEvening')), fmtHM(t), c.alt, c.az);
     }
     function rangeRow(label, t1, t2, altText) {
       if (t1 == null || t2 == null) { row(label, '–', '–', '–'); return; }
       row(label, fmtHM(t1) + ' – ' + fmtHM(t2), altText, azCell(t1) + ' – ' + azCell(t2));
     }
     if (ev.sunrise == null) {
-      row('☀️ Hinweis', ev.noonAlt > 0 ? 'Polartag – die Sonne geht heute nicht unter' : 'Polarnacht – die Sonne geht heute nicht auf', ev.noonAlt.toFixed(1) + '° (Mittag)', ev.noonAz.toFixed(0) + '° ' + compass(ev.noonAz));
+      row(tx('smjEvHint'), ev.noonAlt > 0 ? tx('smjPolDay') : tx('smjPolNight'), ev.noonAlt.toFixed(1) + '° (Mittag)', ev.noonAz.toFixed(0) + '° ' + compass(ev.noonAz));
     }
     var shw = shadowWindows(state.lat, state.lon, dayStart);
     var shwHtml = '–';
-    if (shw.morning && shw.evening) { shwHtml = 'morgens ' + fmtHM(shw.morning[0]) + ' – ' + fmtHM(shw.morning[1]) + ' · abends ' + fmtHM(shw.evening[0]) + ' – ' + fmtHM(shw.evening[1]); }
-    else if (shw.morning) { shwHtml = fmtHM(shw.morning[0]) + ' – ' + fmtHM(shw.morning[1]) + ' (ganzer Tag Sonne ≤ 15°)'; }
+    if (shw.morning && shw.evening) { shwHtml = tx('smjShwM') + fmtHM(shw.morning[0]) + ' – ' + fmtHM(shw.morning[1]) + tx('smjShwE') + fmtHM(shw.evening[0]) + ' – ' + fmtHM(shw.evening[1]); }
+    else if (shw.morning) { shwHtml = fmtHM(shw.morning[0]) + ' – ' + fmtHM(shw.morning[1]) + tx('smjShwAll'); }
     var stEl = $('shdwTimes');
     if (stEl) { stEl.textContent = shwHtml; }
     var dli = dayLengthExtremes(state.lat, state.lon, +dateStrOf(state.dayStart).slice(0, 4), state.datum);
     var dlHtml = '–';
     if (dli.today || dli.longest || dli.shortest) {
       var parts = [];
-      if (dli.today) { parts.push('heute ' + fmtDur(dli.today.len)); }
-      if (dli.longest) { parts.push('längster Tag ' + fmtDateDE(dateStrOf(dli.longest.dayStart)) + ' (' + fmtDur(dli.longest.len) + ')'); }
-      if (dli.shortest) { parts.push('kürzester Tag ' + fmtDateDE(dateStrOf(dli.shortest.dayStart)) + ' (' + fmtDur(dli.shortest.len) + ')'); }
+      if (dli.today) { parts.push(tx('smjToday') + fmtDur(dli.today.len)); }
+      if (dli.longest) { parts.push(tx('smjLongest') + fmtDateDE(dateStrOf(dli.longest.dayStart)) + ' (' + fmtDur(dli.longest.len) + ')'); }
+      if (dli.shortest) { parts.push(tx('smjShortest') + fmtDateDE(dateStrOf(dli.shortest.dayStart)) + ' (' + fmtDur(dli.shortest.len) + ')'); }
       dlHtml = parts.join(' · ');
     }
     var dlEl = $('dayLenInfo');
     if (dlEl) { dlEl.textContent = dlHtml; }
-    sec('🌃 Dämmerung');
+    sec(tx('smjSecDusk'));
     crossRow('-18', 'morgens'); crossRow('-18', 'abends');
     crossRow('-12', 'morgens'); crossRow('-12', 'abends');
     crossRow('-6', 'morgens'); crossRow('-6', 'abends');
-    row('☀️ Wahrer Mittag (Höchststand)', fmtHM(ev.solarNoon), ev.noonAlt.toFixed(1) + '°', ev.noonAz.toFixed(0) + '° ' + compass(ev.noonAz), 'noon');
-    sec('🌅 Morgen', true);
-    rangeRow('🌃 Blaue Stunde morgens', ev.byAlt['-6'].morning, ev.byAlt['-4'].morning, '−6° → −4°');
-    if (ev.sunrise != null) { var c1 = posCell(ev.sunrise); row('🌅 Sonnenaufgang', fmtHM(ev.sunrise), c1.alt, c1.az); }
-    else { row('🌅 Sonnenaufgang', '–', '–', '–'); }
-    rangeRow('🌇 Goldene Stunde morgens', ev.byAlt['-4'].morning, ev.byAlt['6'].morning, '−4° → +6°');
-    if (ev.dayLength != null) { row('⏱️ Tageslicht', fmtHM(ev.sunrise) + ' – ' + fmtHM(ev.sunset), 'Dauer ' + fmtDur(ev.dayLength), azCell(ev.sunrise) + ' – ' + azCell(ev.sunset), 'day'); }
-    sec('🌇 Abend', true);
-    rangeRow('🌇 Goldene Stunde abends', ev.byAlt['6'].evening, ev.byAlt['-4'].evening, '+6° → −4°');
-    if (ev.sunset != null) { var c2 = posCell(ev.sunset); row('🌇 Sonnenuntergang', fmtHM(ev.sunset), c2.alt, c2.az); }
-    else { row('🌇 Sonnenuntergang', '–', '–', '–'); }
-    rangeRow('🌃 Blaue Stunde abends', ev.byAlt['-4'].evening, ev.byAlt['-6'].evening, '−4° → −6°');
+    row(tx('smjEvNoon'), fmtHM(ev.solarNoon), ev.noonAlt.toFixed(1) + '°', ev.noonAz.toFixed(0) + '° ' + compass(ev.noonAz), 'noon');
+    sec(tx('smjSecMorn'), true);
+    rangeRow(tx('smjEvBlueM'), ev.byAlt['-6'].morning, ev.byAlt['-4'].morning, '−6° → −4°');
+    if (ev.sunrise != null) { var c1 = posCell(ev.sunrise); row(tx('smjEvSunrise'), fmtHM(ev.sunrise), c1.alt, c1.az); }
+    else { row(tx('smjEvSunrise'), '–', '–', '–'); }
+    rangeRow(tx('smjEvGoldM'), ev.byAlt['-4'].morning, ev.byAlt['6'].morning, '−4° → +6°');
+    if (ev.dayLength != null) { row(tx('smjEvDay'), fmtHM(ev.sunrise) + ' – ' + fmtHM(ev.sunset), tx('smjDur') + fmtDur(ev.dayLength), azCell(ev.sunrise) + ' – ' + azCell(ev.sunset), 'day'); }
+    sec(tx('smjSecEve'), true);
+    rangeRow(tx('smjEvGoldE'), ev.byAlt['6'].evening, ev.byAlt['-4'].evening, '+6° → −4°');
+    if (ev.sunset != null) { var c2 = posCell(ev.sunset); row(tx('smjEvSunset'), fmtHM(ev.sunset), c2.alt, c2.az); }
+    else { row(tx('smjEvSunset'), '–', '–', '–'); }
+    rangeRow(tx('smjEvBlueE'), ev.byAlt['-4'].evening, ev.byAlt['-6'].evening, '−4° → −6°');
     var ph = moonPhaseInfo(dayStart + 43200000);
-    sec(moonPhaseEmoji(ph.phase) + ' Mond');
+    sec(moonPhaseEmoji(ph.phase) + ' ' + tx('smjSecMoon'));
     var mEv = moonEventsInDay();
     var rise = null, set = null;
     mEv.forEach(function (me) { if (me.rise && !rise) { rise = me.t; } if (!me.rise && !set) { set = me.t; } });
-    if (rise != null) { var mr = moonPosition(state.lat, state.lon, rise); row('🌙 Mondaufgang', fmtHM(rise), mr.alt.toFixed(1) + '°', mr.az.toFixed(0) + '° ' + compass(mr.az)); }
-    else { row('🌙 Mondaufgang', '– (heute keiner)', '–', '–'); }
-    if (set != null) { var ms2 = moonPosition(state.lat, state.lon, set); row('🌙 Monduntergang', fmtHM(set), ms2.alt.toFixed(1) + '°', ms2.az.toFixed(0) + '° ' + compass(ms2.az)); }
-    else { row('🌙 Monduntergang', '– (heute keiner)', '–', '–'); }
-    row(moonPhaseEmoji(ph.phase) + ' Mondphase (am Mittag)', ph.name, Math.round(ph.fraction * 100) + ' % beleuchtet', ph.age.toFixed(1) + ' Tage alt');
+    if (rise != null) { var mr = moonPosition(state.lat, state.lon, rise); row(tx('smjEvMoonrise'), fmtHM(rise), mr.alt.toFixed(1) + '°', mr.az.toFixed(0) + '° ' + compass(mr.az)); }
+    else { row(tx('smjEvMoonrise'), '–' + tx('smjNoRise'), '–', '–'); }
+    if (set != null) { var ms2 = moonPosition(state.lat, state.lon, set); row(tx('smjEvMoonset'), fmtHM(set), ms2.alt.toFixed(1) + '°', ms2.az.toFixed(0) + '° ' + compass(ms2.az)); }
+    else { row(tx('smjEvMoonset'), '–' + tx('smjNoRise'), '–', '–'); }
+    row(moonPhaseEmoji(ph.phase) + tx('smjEvPhase'), ph.name, Math.round(ph.fraction * 100) + tx('smjIllum'), ph.age.toFixed(1) + tx('smjAge'));
     if (state.specDay !== dayStart) {
       state.specDay = dayStart;
       state.spec = specialMoonInfo(dayStart);
@@ -1529,20 +1538,20 @@ if (typeof document !== 'undefined') {
     if (state.spec.length) {
       state.spec.forEach(function (s) { specHtml += '<li>' + specMoonB(s.label, s.label) + ' – ' + s.detail + '</li>'; });
     } else {
-      specHtml += '<li>An diesem Tag keine besonderen Mond-Ereignisse (kein Blauer Mond, keine Finsternis, kein Super-/Mikromond).</li>';
+      specHtml += tx('smjNoSpec');
     }
-    if (state.specNext.eclipse) { specHtml += '<li>' + specMoonB(state.specNext.eclipse.type === 'total' ? 'Blutmond' : state.specNext.eclipse.type === 'partiell' ? 'Partielle Mondfinsternis' : 'Halbschatten-Mondfinsternis', 'Nächste Mondfinsternis:') + ' ' + fmtDateDE(dateStrOf(state.specNext.eclipse.opp)) + ' – ' + (state.specNext.eclipse.type === 'total' ? 'total (Blutmond)' : state.specNext.eclipse.type === 'partiell' ? 'partiell' : 'Halbschatten') + ', Maximum ca. ' + fmtHM(state.specNext.eclipse.opp) + '</li>'; }
+    if (state.specNext.eclipse) { specHtml += '<li>' + specMoonB(state.specNext.eclipse.type === 'total' ? tx('smjBlood') : state.specNext.eclipse.type === 'partiell' ? tx('smjPartEcl') : tx('smjHalfEcl'), tx('smjNextEcl')) + ' ' + fmtDateDE(dateStrOf(state.specNext.eclipse.opp)) + ' – ' + (state.specNext.eclipse.type === 'total' ? tx('smjTotal') : state.specNext.eclipse.type === 'partiell' ? tx('smjPart') : tx('smjHalf')) + ', ' + tx('smjEclMax', { t: fmtHM(state.specNext.eclipse.opp) }) + '</li>'; }
     var blutNext = nextTotalEclipse(dayStart + DAY_MS);
-    if (blutNext) { specHtml += '<li>' + specMoonB('Blutmond', 'Nächster Blutmond (totale Finsternis):') + ' ' + fmtDateDE(dateStrOf(blutNext.opp)) + ', Maximum ca. ' + fmtHM(blutNext.opp) + '</li>'; }
-    if (state.specNext.blueMoon) { specHtml += '<li>' + specMoonB('Blauer Mond', 'Nächster Blauer Mond:') + ' ' + MONTH_NAMES_DE[state.specNext.blueMoon.month] + ' ' + state.specNext.blueMoon.year + ' (2. Vollmond am ' + fmtDateDE(dateStrOf(state.specNext.blueMoon.t)) + ')</li>'; }
+    if (blutNext) { specHtml += '<li>' + specMoonB(tx('smjBlood'), tx('smjNextBlood')) + ' ' + fmtDateDE(dateStrOf(blutNext.opp)) + ', ' + tx('smjEclMax', { t: fmtHM(blutNext.opp) }) + '</li>'; }
+    if (state.specNext.blueMoon) { specHtml += '<li>' + specMoonB(tx('smjBlue'), tx('smjNextBlue')) + ' ' + MONTH_NAMES_DE[state.specNext.blueMoon.month] + ' ' + state.specNext.blueMoon.year + ' ' + tx('smjBlueIn') + fmtDateDE(dateStrOf(state.specNext.blueMoon.t)) + ')</li>'; }
     specHtml += '</ul>';
-    curSec().html.push('<tr><td colspan="4"><details class="hint spec"><summary>⭐ Besondere Mond-Daten (Blauer Mond, Blutmond, Supermond …) – ausklappen</summary><div>' + specHtml + '<div style="margin-top:6px"><button type="button" class="secondary" id="btnIcs">📅 Im Kalender eintragen</button></div></div></details></td></tr>');
-    sec('🌌 Milchstrasse');
+    curSec().html.push('<tr><td colspan="4"><details class="hint spec"><summary>' + tx('smjSpecSum') + '</summary><div>' + specHtml + '<div style="margin-top:6px"><button type="button" class="secondary" id="btnIcs">' + tx('smH2Ics') + '</button></div></div></details></td></tr>');
+    sec(tx('smjSecMw'));
     var mw = milkyWayInfo(state.lat, state.lon, dayStart, ev);
-    row('🌌 Milchstrassen-Zentrum kulminiert', fmtHM(mw.transit), mw.alt.toFixed(1) + '°', mw.az.toFixed(0) + '° ' + compass(mw.az));
-    row('🌌 Milchstrasse fotografieren?', mw.windowText, mw.verdict + ' · beste Zeit ' + fmtHM(mw.bestT) + ' (' + mw.bestAlt.toFixed(0) + '° ' + compass(mw.bestAz) + ')', '');
-    row('🌌 Wetter in der Nacht (Open-Meteo, inkl. Temperatur zur besten Zeit)', '<span id="mwWetter">–</span>', '', '');
-    var outRows = ['<tr><th>Ereignis</th><th>Zeit</th><th>Höhe</th><th>Azimut</th></tr>'];
+    row(tx('smjMwCulm'), fmtHM(mw.transit), mw.alt.toFixed(1) + '°', mw.az.toFixed(0) + '° ' + compass(mw.az));
+    row(tx('smjMwPhoto'), mw.windowText, mw.verdict + tx('smjMwBest') + fmtHM(mw.bestT) + ' (' + mw.bestAlt.toFixed(0) + '° ' + compass(mw.bestAz) + ')', '');
+    row(tx('smjMwWx'), '<span id="mwWetter">–</span>', '', '');
+    var outRows = ['<tr><th>' + tx('smThEvent') + '</th><th>' + tx('smThTime') + '</th><th>' + tx('smjThAlt') + '</th><th>' + tx('smjThAz') + '</th></tr>'];
     sections.forEach(function (s2) {
       if (s2.title == null) { outRows.push(s2.html.join('')); return; }
       outRows.push('<tr class="sec"><td colspan="4"><details class="secmenu"' + (s2.open ? ' open' : '') + '><summary>' + s2.title + '</summary><table class="sect"><tbody>' + s2.html.join('') + '</tbody></table></details></td></tr>');
@@ -1559,26 +1568,26 @@ if (typeof document !== 'undefined') {
     var mp = moonPosition(state.lat, state.lon, t);
     var pi = phaseInfo(sp.alt);
     $('stTime').textContent = fmtDateDE(state.datum) + ' · ' + fmtHM(t);
-    $('stSun').textContent = sp.alt.toFixed(1) + '° Höhe · ' + sp.az.toFixed(0) + '° ' + compass(sp.az);
-    $('stPhase').textContent = pi.l + (sp.alt >= -0.833 ? ' · Sonne über Horizont' : ' · Sonne unter Horizont');
+    $('stSun').textContent = sp.alt.toFixed(1) + tx('smjAltH') + sp.az.toFixed(0) + '° ' + compass(sp.az);
+    $('stPhase').textContent = pi.l + (sp.alt >= -0.833 ? tx('smjSunUp') : tx('smjSunDn'));
     var sc = $('statusCard');
     sc.style.borderTop = '5px solid ' + pi.c;
     sc.style.background = 'linear-gradient(180deg, ' + hexA(pi.c, 0.12) + ', var(--card) 46%)';
-    $('stMoon').textContent = mp.alt.toFixed(1) + '° Höhe · ' + mp.az.toFixed(0) + '° ' + compass(mp.az) + (mp.alt >= 0 ? ' · über Horizont' : ' · unter Horizont');
+    $('stMoon').textContent = mp.alt.toFixed(1) + tx('smjAltH') + mp.az.toFixed(0) + '° ' + compass(mp.az) + (mp.alt >= 0 ? tx('smjUp') : tx('smjDn'));
     var ph = moonPhaseInfo(t);
-    $('stMoonPhase').textContent = moonPhaseEmoji(ph.phase) + ' ' + ph.name + ' · ' + Math.round(ph.fraction * 100) + ' % beleuchtet · ' + ph.age.toFixed(1) + ' Tage alt';
+    $('stMoonPhase').textContent = moonPhaseEmoji(ph.phase) + ' ' + ph.name + ' · ' + Math.round(ph.fraction * 100) + tx('smjIllum') + ' · ' + ph.age.toFixed(1) + tx('smjAge');
     $('timeLabel').textContent = fmtHM(t);
     var nx = nextEvent(t);
-    $('stNext').textContent = nx ? nx.label + ' um ' + fmtHM(nx.t) + ' (in ' + fmtDur(nx.t - t) + ')' : 'Heute keine weiteren Ereignisse';
+    $('stNext').textContent = nx ? nx.label + tx('smjAt') + fmtHM(nx.t) + tx('smjIn') + fmtDur(nx.t - t) + ')' : tx('smjNoMore');
   }
   function renderCoordInfo() {
     var tz = viewTz();
     var tzHtml = '';
-    if (state.tzMin != null) { tzHtml = ' &nbsp;·&nbsp; <b>' + fmtUtcOffset(state.tzMin * 60000) + ' (manuell)</b>'; }
-    else if (tz) { tzHtml = ' &nbsp;·&nbsp; <b>' + escHtml(tz) + '</b> (' + fmtUtcOffset(tzOffsetMs(nowMs(), tz)) + (state.tzAuto ? '' : ' manuell') + ')'; }
+    if (state.tzMin != null) { tzHtml = ' &nbsp;·&nbsp; <b>' + fmtUtcOffset(state.tzMin * 60000) + tx('smjManual') + '</b>'; }
+    else if (tz) { tzHtml = ' &nbsp;·&nbsp; <b>' + escHtml(tz) + '</b> (' + fmtUtcOffset(tzOffsetMs(nowMs(), tz)) + (state.tzAuto ? '' : tx('smjManual2')) + ')'; }
     var hzHtml = '';
-    if (_horizon) { hzHtml = ' &nbsp;·&nbsp; Horizont: max ' + (Math.round(_horizon.maxAngle * 10) / 10) + '° (' + _horizon.maxDir + '), frei ≤ 0,5° in ' + _horizon.freeDirs + '/' + _horizon.total + ' Richtungen'; }
-    $('coordInfo').innerHTML = 'Ort: <b>' + (state.name ? escHtml(state.name) : '–') + '</b> &nbsp;·&nbsp; <b>' + fmtCoord(state.lat, state.lon) + '</b> &nbsp;·&nbsp; Tag: <b>' + fmtDateDE(state.datum) + '</b>' + tzHtml + hzHtml;
+    if (_horizon) { hzHtml = ' &nbsp;·&nbsp; ' + tx('smjHorizon', { a: Math.round(_horizon.maxAngle * 10) / 10, dir: _horizon.maxDir, free: _horizon.freeDirs, total: _horizon.total }); }
+    $('coordInfo').innerHTML = tx('smjOrt') + '<b>' + (state.name ? escHtml(state.name) : '–') + '</b> &nbsp;·&nbsp; <b>' + fmtCoord(state.lat, state.lon) + '</b> &nbsp;·&nbsp;' + tx('smjTag') + '<b>' + fmtDateDE(state.datum) + '</b>' + tzHtml + hzHtml;
     var tw = $('tzManWrap');
     if (tw) {
       var showTz = !state.tzAuto;
@@ -1632,15 +1641,15 @@ if (typeof document !== 'undefined') {
     var d = new Date(t);
     var pi = phaseInfo(sunPosition(state.lat, state.lon, t).alt);
     var src = !state.zeitSync
-      ? 'Systemuhr (Zeitabgleich deaktiviert)'
+      ? tx('smjSysOff')
       : (netSource
-        ? 'Quelle: ' + netSource + ' · Abweichung ' + (netOffsetMs >= 0 ? '+' : '−') + (Math.abs(netOffsetMs) / 1000).toFixed(1) + ' s'
-        : 'Systemuhr (keine Verbindung)');
-    $('clockLine').textContent = 'Jetzt: ' + fmtHM(t) + ':' + pad2(d.getSeconds()) + ' · ' + src + ' · ' + pi.l;
+        ? tx('smjSource', { s: netSource, sgn: (netOffsetMs >= 0 ? '+' : '−'), sec: (Math.abs(netOffsetMs) / 1000).toFixed(1) })
+        : tx('smjSysNo'));
+    $('clockLine').textContent = tx('smjNow') + fmtHM(t) + ':' + pad2(d.getSeconds()) + ' · ' + src + ' · ' + pi.l;
   }
   function renderAll() {
     state.dayStart = dayStartView(state.datum);
-    if (state.dayStart == null) { err('Ungültiges Datum'); return; }
+    if (state.dayStart == null) { err(tx('smjBadDate2')); return; }
     err(null);
     state.ev = sunEventsForDay(state.lat, state.lon, state.dayStart);
     $('q').value = state.lat.toFixed(5) + ', ' + state.lon.toFixed(5);
@@ -1873,7 +1882,7 @@ if (typeof document !== 'undefined') {
     var btn = $('copyLink');
     var done = function () {
       var old = btn.textContent;
-      btn.textContent = '✓ kopiert';
+      btn.textContent = tx('smjCopied');
       setTimeout(function () { btn.textContent = old; }, 1500);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1881,13 +1890,13 @@ if (typeof document !== 'undefined') {
     } else { done(); }
   });
   $('posBtn').addEventListener('click', function () {
-    if (!navigator.geolocation) { err('Geolokalisierung wird von diesem Browser nicht unterstützt'); return; }
+    if (!navigator.geolocation) { err(tx('smjNoGeo')); return; }
     err(null);
     navigator.geolocation.getCurrentPosition(function (pos) {
       applyCoords(pos.coords.latitude, pos.coords.longitude, '');
       reverseGeocode();
     }, function () {
-      err('Position konnte nicht ermittelt werden (Berechtigung fehlt oder kein GPS-Empfang)');
+      err(tx('smjNoPos'));
     }, { timeout: 10000 });
   });
   function searchOrt(q) {
@@ -2029,7 +2038,7 @@ if (typeof document !== 'undefined') {
     var r = dayLengthSeries(state.lat, state.lon, year + '-01-01', year + '-12-31', 370);
     if (r.error) { el.innerHTML = '<p class="help">' + escHtml(r.error) + '</p>'; return; }
     var svg = yearLenChartSvg(r.days, state.datum);
-    el.innerHTML = svg || '<p class="help">Keine Daten (Polarnacht/-tag \u00fcber das ganze Jahr?).</p>';
+    el.innerHTML = svg || '<p class="help">Keine Daten (Polarnacht/-tag über das ganze Jahr?).</p>';
   }
   (function initYearLen() {
     var det = $('yearLenDet');
@@ -2052,19 +2061,19 @@ if (typeof document !== 'undefined') {
     var vis = visibleDays(rows, showAll, 10);
     var html = '';
     if (maxD && minD) {
-      html += '<p class="help" style="margin:2px 0 8px">Im Zeitraum: längster Tag <b>' + fmtDateDE(maxD.date) + '</b> (' + fmtDur(maxD.len) + '), kürzester <b>' + fmtDateDE(minD.date) + '</b> (' + fmtDur(minD.len) + ').</p>';
+      html += '<p class="help" style="margin:2px 0 8px">' + tx('smjInRange', { d: fmtDateDE(maxD.date), len: fmtDur(maxD.len), d2: fmtDateDE(minD.date), len2: fmtDur(minD.len) }) + '</p>';
     }
     html += dayLengthChartSvg(r.days);
     html += '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 6px">'
-      + '<label style="font-size:.9rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dlShowAll"' + (showAll ? ' checked' : '') + '> alle Tage anzeigen</label>'
-      + '<button type="button" id="dlCsv" class="secondary">CSV exportieren</button>'
-      + '<button type="button" id="dlSvg" class="secondary">Diagramm (SVG)</button>'
-      + (vis.hidden > 0 ? '<span class="help">' + vis.list.length + ' von ' + r.days.length + ' Tagen angezeigt (Anfang + Ende + gleichmäßig verteilt)</span>' : '')
+      + '<label style="font-size:.9rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dlShowAll"' + (showAll ? ' checked' : '') + '>' + tx('smjShowAll') + '</label>'
+      + '<button type="button" id="dlCsv" class="secondary">' + tx('smjCsv') + '</button>'
+      + '<button type="button" id="dlSvg" class="secondary">' + tx('smjSvg') + '</button>'
+      + (vis.hidden > 0 ? '<span class="help">' + tx('smjShown', { a: vis.list.length, b: r.days.length }) + '</span>' : '')
       + '</div>';
     function sortTh(key, label) {
       return '<th class="dlsort' + (dlSort.key === key ? ' on' : '') + '" data-key="' + key + '">' + label + '<span class="sarr">' + (dlSort.key === key ? (dlSort.dir === 1 ? '▲' : '▼') : '') + '</span></th>';
     }
-    html += '<div style="max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="dltab"><thead><tr>' + sortTh('datum', 'Datum') + sortTh('auf', 'Aufgang') + sortTh('unter', 'Untergang') + sortTh('laenge', 'Tageslänge') + sortTh('delta', 'Δ') + '</tr></thead><tbody>';
+    html += '<div style="max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="dltab"><thead><tr>' + sortTh('datum', tx('smjThDate')) + sortTh('auf', tx('smjThUp')) + sortTh('unter', tx('smjThDn')) + sortTh('laenge', tx('smjThLen')) + sortTh('delta', 'Δ') + '</tr></thead><tbody>';
     var lastMonth = null;
     vis.list.forEach(function (row, pos) {
       var d = row.d;
@@ -2078,7 +2087,7 @@ if (typeof document !== 'undefined') {
       }
       var isToday = d.date === state.datum;
       html += '<tr class="dlrow' + (pos % 2 ? ' alt' : '') + (isToday ? ' today' : '') + '" data-i="' + row.i + '">'
-        + '<td>' + fmtDateDE(d.date) + (isToday ? ' <span class="dltoday">heute</span>' : '') + '</td>'
+        + '<td>' + fmtDateDE(d.date) + (isToday ? ' <span class="dltoday">' + tx('smjTodayTag') + '</span>' : '') + '</td>'
         + '<td>' + (d.sunrise != null ? fmtHM(d.sunrise) : '–') + '</td>'
         + '<td>' + (d.sunset != null ? fmtHM(d.sunset) : '–') + '</td>'
         + '<td>' + (d.len != null ? fmtDur(d.len) : '–') + '</td>'
@@ -2086,7 +2095,7 @@ if (typeof document !== 'undefined') {
         + '</tr>';
     });
     html += '</tbody></table></div>';
-    if (r.truncated) { html += '<p class="help">Zeitraum auf ' + r.days.length + ' Tage gekürzt (max. 400).</p>'; }
+    if (r.truncated) { html += '<p class="help">' + tx('smjTrunc', { n: r.days.length }) + '</p>'; }
     el.innerHTML = html;
     Array.prototype.forEach.call(el.querySelectorAll('th.dlsort'), function (th) {
       th.addEventListener('click', function () {
@@ -2100,7 +2109,7 @@ if (typeof document !== 'undefined') {
     var csvBtn = $('dlCsv');
     if (csvBtn) {
       csvBtn.addEventListener('click', function () {
-        var blob = new Blob(['\uFEFF' + dayLenCsv(r.days, { lat: state.lat, lon: state.lon, tz: viewTz(), name: state.name, from: from, to: to })], { type: 'text/csv;charset=utf-8' });
+        var blob = new Blob(['﻿' + dayLenCsv(r.days, { lat: state.lat, lon: state.lon, tz: viewTz(), name: state.name, from: from, to: to })], { type: 'text/csv;charset=utf-8' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'tageslaengen_' + (slug ? slug + '_' : '') + from + '_' + to + '.csv';
@@ -2228,17 +2237,8 @@ if (typeof document !== 'undefined') {
     renderClockLine();
     if (state.datum === dateStrOf(nowMs())) { drawBar(); }
   }, 30000);
+  document.addEventListener('spracheGeaendert', function () {
+    try { renderAll(); renderClockLine(); if (typeof renderCal === 'function') { renderCal(); } } catch (e) {}
+  });
   renderClockLine();
-  try {
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      var cd = { site: 'sonne-mond', tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), lang: (navigator.language || ''), ref: (document.referrer || '') };
-      if (navigator.sendBeacon) {
-        var fd = new FormData();
-        for (var k in cd) { fd.append(k, cd[k]); }
-        navigator.sendBeacon('counter.php', fd);
-      } else {
-        fetch('counter.php', { method: 'POST', keepalive: true, body: new URLSearchParams(cd) }).catch(function () {});
-      }
-    }
-  } catch (e) {}
 }

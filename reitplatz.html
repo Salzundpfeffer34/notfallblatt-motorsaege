@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de" data-i18n-title="rpTitel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()">
+<script src="js/framebust.js?v=1008f1c"></script>
+<script src="js/counter.js" defer></script>
+<title>Reitplatz &amp; Blende &middot; Dressurplatz mit Sch&auml;rfentiefe-Regler</title>
+<link rel="icon" type="image/png" href="img/samtreitkappe.png">
+<link rel="apple-touch-icon" sizes="180x180" href="img/samtreitkappe.png">
+<link rel="stylesheet" href="css/sonne-mond.css?v=1008f1c">
+<link rel="stylesheet" href="css/bokeh.css?v=1008f1c">
+<link rel="stylesheet" href="css/reitplatz.css?v=1008f1c">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
+</head>
+<body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html" class="aktiv" aria-current="page"><span class="navi-ic"><img src="img/samtreitkappe.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1><img class="hicon" src="img/samtreitkappe.webp" alt="" width="30" height="30"> <span data-i18n="rpH1">Reitplatz &amp; Blende</span></h1>
+    <p class="sub" data-i18n="rpSub">Foto „Dressurplatz interaktiv“: Reiterin mit Helm &amp; Stiefeln scharf im Vordergrund, zweite Reiterin in der Versammlung im Hintergrund – das Foto hat ein 3-Ebenen-Tiefenmodell (Vordergrund scharf, Mitte Bande+Versammlung, Ferne Bäume/Himmel) – jede Ebene bekommt ihren eigenen Unschärfekreis (geometrischer Defokus + Beugung/Airy-Scheibchen) aus Blende, Brennweite, Abstand und Sensor live gerechnet. Blende per Regler von f/1.4 bis f/16, Objektiv 20&ndash;85&nbsp;mm w&auml;hlbar &ndash; so verh&auml;lt sich die Unsch&auml;rfe. Alles lokal im Browser, auch offline.</p>
+  </div>
+  <a class="back" href="index.html" data-navi="btnUebersicht">&#x2302; &Uuml;bersicht</a>
+</header>
+
+<div class="card">
+  <h2 data-i18n="rpH2a">Objektiv (Brennweite)</h2>
+  <div class="chips" id="chips" role="group" aria-label="Brennweite w&auml;hlen" data-i18n-aria="rpAriaLens"></div>
+  <div class="row">
+    <div class="field"><label for="sensor" data-i18n="lblSensor">Sensor / Format</label><select id="sensor"></select></div>
+  </div>
+  <p id="lensInfo" class="hint"></p>
+</div>
+
+<div class="card">
+  <h2 data-i18n="lblApDist">Blende &amp; Abstand</h2>
+  <div class="ctl">
+    <label for="ap" data-i18n="lblAp">Blende</label>
+    <input type="range" id="ap" min="0" max="13" step="1" value="0" aria-label="Blende" data-i18n-aria="lblAp">
+    <output id="apOut">f/1.4</output>
+  </div>
+  <div class="ticks" id="apTicks" aria-hidden="true"></div>
+  <div class="ctl">
+    <label for="dist" data-i18n="lblDist">Motiv-Abstand</label>
+    <input type="range" id="dist" min="0" max="1000" step="1" value="500" aria-label="Motiv-Abstand in Metern (logarithmisch)" data-i18n-aria="lblDistM">
+    <output id="distOut">3 m</output>
+  </div>
+  <p class="hint" data-i18n="rpHint">Regler nach links = kleine Blendenzahl (z. B. f/1.4): wenig Sch&auml;rfentiefe, Hintergrund stark unscharf. Regler nach rechts bis f/16: gro&szlig;e Sch&auml;rfentiefe, Dressurplatz im Hintergrund wird scharf. Bildgr&ouml;&szlig;e bleibt immer gleich, nur der Bildausschnitt &auml;ndert sich wie bei einem echten Objektiv: 20&nbsp;mm zeigt die volle Breite, 85&nbsp;mm croppt auf den Portr&auml;t-Ausschnitt (ca. 24&nbsp;% der Breite). Weitwinkel zeichnet au&szlig;erdem mehr scharf als Tele.</p>
+</div>
+
+<div class="card">
+  <h2 data-i18n="rpH2c">Foto: Dressurplatz</h2>
+  <div class="pchips" id="pchips" role="group" aria-label="Foto wählen" data-i18n-aria="rpAriaFoto"></div>
+  <div id="scene"></div>
+  <div id="dofbar"></div>
+  <p id="dofOut" class="hint"></p>
+</div>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
+</footer>
+</fuss>
+</div>
+
+<script src="js/bokeh-linsen.js?v=1008f1c"></script>
+<script src="js/bokeh.js?v=1008f1c"></script>
+<script src="js/reitplatz.js?v=1008f1c"></script>
+</body>
+</html>

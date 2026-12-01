@@ -690,6 +690,9 @@ function buildResults(float $lat, float $lon, bool $forceLv95 = false): array
 
 function renderPage(): void
 {
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: SAMEORIGIN');
     $q = isset($_GET['q']) ? (string) $_GET['q'] : '';
     $f = isset($_GET['f']) ? (string) $_GET['f'] : 'auto';
     $swap = !empty($_GET['swap']);
@@ -734,13 +737,14 @@ function renderPage(): void
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://nominatim.openstreetmap.org; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="../js/framebust.js"></script>
 <title>Koordinaten-Konverter · WGS84, DMS, LV95, NAD83, UTM, MGRS, Mercator</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='93'%20fill='none'%20stroke='%234c504c'%20stroke-width='6'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='72'%20fill='none'%20stroke='%236e726e'%20stroke-width='3'/%3E%3Cg%20fill='%234c504c'%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'%20fill='%23b7bab7'/%3E%3C/g%3E%3Cg%20fill='%236e726e'%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'%20fill='%23d4d6d4'/%3E%3C/g%3E%3Ccircle%20cx='100'%20cy='100'%20r='7'%20fill='%234c504c'/%3E%3C/svg%3E">
 <meta name="description" content="Koordinaten online umrechnen: WGS84 (Dezimalgrad), Grad/Minuten/Sekunden, Schweizer LV95/CH1903+, NAD83, UTM, MGRS und Web Mercator (EPSG:3857 / Google Maps).">
+<link rel="stylesheet" href="../css/buttons.css">
 <style>
 @import url("meer.css");
 :root { --bg:#f0f0ee; --card:#ffffff; --ink:#1c1c1c; --muted:#6b6b6b; --line:#d8d8d4; --accent:#d52b1e; --accent2:#a91e14; }
@@ -760,8 +764,6 @@ label { display:block; font-weight:600; margin-bottom:6px; }
 .row > * { flex:1 1 220px; }
 input[type=text], select { width:100%; padding:12px 14px; font-size:1.05rem; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
 input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
-button.go { flex:0 0 auto; padding:12px 22px; font-size:1.05rem; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
-button.go:hover { background:var(--accent2); }
 .check { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:.92rem; }
 .check input { width:auto; }
 .beispiele { margin-top:14px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fafaf8; }
@@ -780,9 +782,8 @@ button.go:hover { background:var(--accent2); }
 .copy { flex:0 0 auto; font-size:.78rem; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:#f7f7f5; cursor:pointer; color:var(--muted); }
 .copy:hover { border-color:var(--accent); color:var(--accent); }
 .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
-.links a, .links button { font-size:.9rem; color:var(--accent); text-decoration:none; border:1px solid var(--line); padding:8px 12px; border-radius:8px; background:#fff; font-family:inherit; }
-.links button { cursor:pointer; }
-.links a:hover, .links button:hover { border-color:var(--accent); }
+.links a { font-size:.9rem; color:var(--accent); text-decoration:none; border:1px solid var(--line); padding:8px 12px; border-radius:8px; background:#fff; font-family:inherit; }
+.links a:hover { border-color:var(--accent); }
 .map { width:100%; height:300px; border:0; border-radius:10px; margin-top:14px; }
 .help { font-size:.9rem; color:var(--muted); }
 .help h2 { font-size:1rem; color:var(--ink); }
@@ -886,7 +887,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 <div class="note"><?php echo htmlspecialchars($note, ENT_QUOTES, 'UTF-8'); ?></div>
 <?php } ?>
 <div class="card">
-<iframe id="osmmap" class="map" loading="lazy" title="Kartenausschnitt" src="https://www.openstreetmap.org/export/embed.html?bbox=<?php echo $bbox; ?>&amp;layer=mapnik&amp;marker=<?php echo $latUrl; ?>,<?php echo $lonUrl; ?>"></iframe>
+<iframe id="osmmap" class="map" loading="lazy" sandbox="allow-scripts" title="Kartenausschnitt" src="https://www.openstreetmap.org/export/embed.html?bbox=<?php echo $bbox; ?>&amp;layer=mapnik&amp;marker=<?php echo $latUrl; ?>,<?php echo $lonUrl; ?>"></iframe>
 </div>
 <?php } ?>
 
@@ -907,11 +908,202 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </div>
 
 <footer>
-Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. · <a href="datenschutz.html">Datenschutz</a> · <a href="../impressum.html">Impressum</a>
+Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die offiziellen Näherungsformeln von swisstopo (Abweichung typischerweise &lt; 0,2 m). Höhenangaben werden nicht umgerechnet. · <a href="datenschutz.html">Datenschutz</a><a href="../impressum.html">Impressum</a>
 </footer>
 </div>
 
-<script src="../js/koordinaten-php.js" defer></script>
+<script>
+(function () {
+  var el = document.getElementById('q');
+  var sel = document.querySelector('select[name=f]');
+  var autoclearEl = document.getElementById('autoclear');
+  if (!el || !sel) { return; }
+  var OKCHARS = '0123456789 ,;./*+-\t\'' + '\u2019\u2018\u201D\u00B4\u00B0"';
+  var CFG = {
+    wgs84:    { letters: '', max: 0 },
+    lv95:     { letters: '', max: 0 },
+    lv03:     { letters: '', max: 0 },
+    mercator: { letters: '', max: 0 },
+    dms:      { letters: 'NSEW', max: 2 },
+    utm:      { letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', max: 2 },
+    mgrs:     { letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', max: 3 },
+    auto:     { letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', max: 3 }
+  };
+  function clean(v) {
+    var cfg = CFG[sel.value] || CFG.auto;
+    v = v.toUpperCase();
+    var out = '';
+    var n = 0;
+    for (var i = 0; i < v.length; i++) {
+      var c = v.charAt(i);
+      if (c >= 'A' && c <= 'Z') {
+        if (cfg.letters.indexOf(c) !== -1 && n < cfg.max) { out += c; n++; }
+      } else if (OKCHARS.indexOf(c) !== -1) {
+        out += c;
+      }
+    }
+    return out;
+  }
+  el.addEventListener('input', function () {
+    var v = clean(el.value);
+    if (v !== el.value) { el.value = v; }
+  });
+  el.addEventListener('focus', function () {
+    if (autoclearEl && autoclearEl.checked && el.value !== '') { el.value = ''; }
+  });
+  if (autoclearEl) {
+    try {
+      if (localStorage.getItem('konverter-autoclear') === '0') { autoclearEl.checked = false; }
+    } catch (e) {}
+    autoclearEl.addEventListener('change', function () {
+      try { localStorage.setItem('konverter-autoclear', autoclearEl.checked ? '1' : '0'); } catch (e) {}
+    });
+  }
+  var mapToggle = document.getElementById('karte');
+  var mapFrame = document.getElementById('osmmap');
+  if (mapToggle && mapFrame) {
+    var mapSrcSaved = mapFrame.src;
+    var karteAn = true;
+    try {
+      if (localStorage.getItem('konverter-karte') === '0') { karteAn = false; }
+    } catch (e) {}
+    mapToggle.checked = karteAn;
+    if (!karteAn) {
+      mapFrame.src = 'about:blank';
+      mapFrame.classList.add('hidden');
+    }
+    mapToggle.addEventListener('change', function () {
+      try { localStorage.setItem('konverter-karte', mapToggle.checked ? '1' : '0'); } catch (e) {}
+      if (!mapToggle.checked) {
+        mapSrcSaved = mapFrame.src;
+        mapFrame.src = 'about:blank';
+        mapFrame.classList.add('hidden');
+      } else {
+        if (mapSrcSaved && mapSrcSaved.indexOf('about:blank') !== 0) { mapFrame.src = mapSrcSaved; }
+        mapFrame.classList.remove('hidden');
+      }
+    });
+  }
+  sel.addEventListener('change', function () {
+    var v = clean(el.value);
+    if (v !== el.value) { el.value = v; }
+  });
+})();
+  var FONT_SIZES = [90, 100, 115, 130, 150];
+  var fontIdx = 1;
+  try {
+    var savedFont = parseInt(localStorage.getItem('konverter-schrift'), 10);
+    if (savedFont >= 0 && savedFont < FONT_SIZES.length) { fontIdx = savedFont; }
+  } catch (e) {}
+  function applyFont() {
+    document.documentElement.style.fontSize = (16 * FONT_SIZES[fontIdx] / 100) + 'px';
+    try { localStorage.setItem('konverter-schrift', String(fontIdx)); } catch (e) {}
+  }
+  applyFont();
+  document.getElementById('fontMinus').addEventListener('click', function () {
+    if (fontIdx > 0) { fontIdx--; applyFont(); }
+  });
+  document.getElementById('fontPlus').addEventListener('click', function () {
+    if (fontIdx < FONT_SIZES.length - 1) { fontIdx++; applyFont(); }
+  });
+  document.getElementById('fontReset').addEventListener('click', function () {
+    fontIdx = 1; applyFont();
+  });
+
+document.querySelectorAll('.chip').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById('q');
+    el.value = b.getAttribute('data-q');
+    document.querySelector('select[name=f]').value = 'auto';
+    el.closest('form').submit();
+  });
+});
+function copyFeedback(btn) {
+  var t = btn.textContent;
+  btn.textContent = 'Kopiert \u2713';
+  setTimeout(function () { btn.textContent = t; }, 1200);
+}
+var copyAllBtn = document.getElementById('copyAll');
+if (copyAllBtn) {
+  copyAllBtn.addEventListener('click', function () {
+    var lines = [];
+    document.querySelectorAll('.results .resrow').forEach(function (r) {
+      if (r.querySelector('.links')) { return; }
+      var lbl = r.querySelector('.lbl');
+      var val = r.querySelector('.val');
+      if (lbl && val) { lines.push(lbl.textContent + ': ' + val.textContent); }
+    });
+    if (navigator.clipboard && lines.length) {
+      navigator.clipboard.writeText(lines.join('\n')).then(function () { copyFeedback(copyAllBtn); });
+    }
+  });
+}
+var copyLinkBtn = document.getElementById('copyLink');
+if (copyLinkBtn) {
+  copyLinkBtn.addEventListener('click', function () {
+    var qEl = document.getElementById('q');
+    var fSel = document.querySelector('select[name=f]');
+    var params = new URLSearchParams();
+    params.set('q', qEl.value);
+    params.set('f', fSel.value);
+    var swapEl = document.getElementById('swap');
+    if (swapEl && swapEl.checked) { params.set('swap', '1'); }
+    var url = location.origin + location.pathname + '?' + params.toString();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { copyFeedback(copyLinkBtn); });
+    }
+  });
+}
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var v = b.getAttribute('data-v');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(v).then(function () {
+        var t = b.textContent;
+        b.textContent = 'Kopiert ✓';
+        setTimeout(function () { b.textContent = t; }, 1200);
+      });
+    }
+  });
+});
+</script>
+<script>
+(function () {
+  try {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') { return; }
+    var d = { site: 'koordinaten', tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), lang: (navigator.language || ''), ref: (document.referrer || '') };
+    if (navigator.sendBeacon) { var fd = new FormData(); for (var k in d) { fd.append(k, d[k]); } navigator.sendBeacon('counter.php', fd); }
+    else { fetch('counter.php', { method: 'POST', keepalive: true, body: new URLSearchParams(d) }).catch(function () {}); }
+  } catch (e) {}
+})();
+</script>
+<script>
+// Meeres-Animation (Wellen + Tiere auf den Karten): pro Box eine zufällige Phase,
+// damit bei jedem Seitenaufruf nicht alle Boxen synchron laufen.
+;
+// Meeres-Animation (Wellen + Tiere auf den Karten): pro Box eine zufällige Phase,
+// damit bei jedem Seitenaufruf nicht alle Boxen synchron laufen.
+(function () {
+  function zufallsPhase() {
+    try {
+      if (!document.querySelectorAll || !Element.prototype.getAnimations) { return; }
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+      var cards = document.querySelectorAll('.card:not(.help)');
+      for (var i = 0; i < cards.length; i++) {
+        var anims = cards[i].getAnimations({ subtree: true });
+        for (var j = 0; j < anims.length; j++) {
+          var a = anims[j];
+          var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
+          var dur = t && t.duration;
+          if (dur && isFinite(dur) && dur > 0) { a.currentTime = Math.random() * dur; }
+        }
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', zufallsPhase); }
+  else { zufallsPhase(); }
+})();
+</script>
 <script src="../js/sw-register.js" defer></script>
 </body>
 </html>

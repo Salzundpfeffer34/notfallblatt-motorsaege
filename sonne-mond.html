@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-i18n-title="smTitel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,14 +7,75 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
 <title>Sonne &amp; Mond für Fotografen · Blaue Stunde, Goldene Stunde, Wahrer Mittag</title>
 <link rel="icon" type="image/svg+xml" href="img/sonne-mond.svg">
 <meta name="description" content="Koordinate eingeben und Sonnenstand sehen: Sonnenauf-/untergang, Blaue Stunde, Goldene Stunde, Wahrer Mittag (Höchststand), Tageslänge sowie Mondauf-/untergang, Mondphase und Beleuchtung – für Fotografen. Alles wird lokal im Browser berechnet.">
 <link rel="stylesheet" href="css/sonne-mond.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body>
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html" class="aktiv" aria-current="page"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weißabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+  </div>
+</nav>
+</navi>
 <div class="sky-bg" aria-hidden="true">
   <svg class="bg-sun" viewBox="0 0 200 200"><defs><radialGradient id="bgSunG" cx="42%" cy="38%" r="78%"><stop offset="0%" stop-color="#fff3c4"/><stop offset="42%" stop-color="#ffd54a"/><stop offset="78%" stop-color="#f7ad24"/><stop offset="100%" stop-color="#ef9412"/></radialGradient><linearGradient id="bgRayG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd54a"/><stop offset="100%" stop-color="#e8890c"/></linearGradient></defs><g stroke="url(#bgRayG)" stroke-width="7" stroke-linecap="round"><line x1="120" y1="76" x2="134" y2="76"/><line x1="107.1" y1="107.1" x2="117.1" y2="117.1"/><line x1="76" y1="120" x2="76" y2="134"/><line x1="44.9" y1="107.1" x2="34.9" y2="117.1"/><line x1="32" y1="76" x2="18" y2="76"/><line x1="44.9" y1="44.9" x2="34.9" y2="34.9"/><line x1="76" y1="32" x2="76" y2="18"/><line x1="107.1" y1="44.9" x2="117.1" y2="34.9"/></g><circle cx="76" cy="76" r="32" fill="url(#bgSunG)" stroke="#33362f" stroke-width="7"/></svg>
   <svg class="bg-moon" viewBox="0 0 200 200"><defs><linearGradient id="bgMoonG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eef4fd"/><stop offset="55%" stop-color="#b9cbe4"/><stop offset="100%" stop-color="#8fa9c9"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#bgMoonG)" d="M134 96 a38 38 0 1 0 0.0001 0 Z M152 86 a32 32 0 1 0 0.0001 0 Z"/><circle cx="134" cy="134" r="38" fill="none" stroke="#33362f" stroke-width="7"/></svg>
@@ -22,64 +83,64 @@
 <div class="wrap">
 <header class="top">
   <div>
-    <h1><span class="brand-icon"><img src="img/sonne-mond.svg" alt="Sonne und Mond" width="34" height="34"></span> Sonne &amp; Mond für Fotografen</h1>
-    <p class="sub">Koordinate eingeben – und du siehst Sonnenauf-/untergang, Blaue Stunde, Goldene Stunde, Wahren Mittag (Höchststand) und den Mond. Alles lokal im Browser berechnet, auch offline nutzbar.</p>
+    <h1><span class="brand-icon"><img src="img/sonne-mond.svg" alt="Sonne und Mond" data-i18n-alt="smAltLogo" width="34" height="34"></span> <span data-i18n="smH1">Sonne &amp; Mond für Fotografen</span></h1>
+    <p class="sub" data-i18n="smSub">Koordinate eingeben – und du siehst Sonnenauf-/untergang, Blaue Stunde, Goldene Stunde, Wahren Mittag (Höchststand) und den Mond. Alles lokal im Browser berechnet, auch offline nutzbar.</p>
   </div>
-  <a class="back" href="koordinaten/index.html">← Koordinaten-Konverter</a>
+  <a class="back" href="koordinaten/index.html" data-i18n="gxBack">← Koordinaten-Konverter</a>
 </header>
 
 <div class="card">
-  <h2>Ort &amp; Tag</h2>
+  <h2 data-i18n="smH2Ort">Ort &amp; Tag</h2>
   <form id="coordForm">
   <div class="row">
-    <div class="field" style="flex:2 1 300px"><label for="q">Koordinaten (WGS84 Dezimal, Grad/Min/Sek oder LV95)</label>
-      <input type="text" id="q" placeholder="z. B. 46.5225, 6.6325 oder 46°31'21&quot;N 6°37'57&quot;E oder 2624043, 1096620" autocomplete="off" spellcheck="false">
+    <div class="field" style="flex:2 1 300px"><label for="q" data-i18n="smLblCoord">Koordinaten (WGS84 Dezimal, Grad/Min/Sek oder LV95)</label>
+      <input type="text" id="q" placeholder="z. B. 46.5225, 6.6325 oder 46°31'21&quot;N 6°37'57&quot;E oder 2624043, 1096620" data-i18n-ph="smLblCoordPh" autocomplete="off" spellcheck="false">
     </div>
-    <div class="field" style="flex:0 0 auto;position:relative"><label for="datum">Datum</label>
+    <div class="field" style="flex:0 0 auto;position:relative"><label for="datum" data-i18n="smLblDatum">Datum</label>
       <div style="display:flex;gap:6px">
         <input type="date" id="datum">
-        <button type="button" id="calBtn" class="secondary" title="Kalender öffnen – Datum mit der Maus wählen" aria-label="Kalender öffnen"><span id="calIcon" aria-hidden="true"></span></button>
+        <button type="button" id="calBtn" class="secondary" title="Kalender öffnen – Datum mit der Maus wählen" data-i18n-title="smCalTitle" aria-label="Kalender öffnen" data-i18n-aria="smCalAria"><span id="calIcon" aria-hidden="true"></span></button>
       </div>
-      <div id="calPop" class="calpop hidden" role="dialog" aria-label="Datum mit der Maus wählen"></div>
+      <div id="calPop" class="calpop hidden" role="dialog" aria-label="Datum mit der Maus wählen" data-i18n-aria="smCalPopAria"></div>
     </div>
     <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
       <div style="display:flex;gap:6px">
-        <button type="button" id="dayMinus" class="secondary" title="Ein Tag zurück">◀ −1 Tag</button>
-        <button type="button" id="dayPlus" class="secondary" title="Ein Tag vor">+1 Tag ▶</button>
+        <button type="button" id="dayMinus" class="secondary" title="Ein Tag zurück" data-i18n-title="smDayMinusT"><span data-i18n="smDayMinus">◀ −1 Tag</span></button>
+        <button type="button" id="dayPlus" class="secondary" title="Ein Tag vor" data-i18n-title="smDayPlusT"><span data-i18n="smDayPlus">+1 Tag ▶</span></button>
       </div>
     </div>
     <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-      <button type="submit" id="goBtn">Anzeigen</button>
+      <button type="submit" id="goBtn" data-i18n="smGo">Anzeigen</button>
     </div>
   </div>
   </form>
   <div class="row" style="margin-top:10px">
-    <div class="field" style="flex:2 1 300px"><label for="ort">Ort suchen (optional, braucht Internet – Nominatim + Photon/OpenStreetMap)</label>
-      <input type="text" id="ort" placeholder="z. B. San Andrés Teneriffa, Matterhorn, Lofoten …" autocomplete="off">
+    <div class="field" style="flex:2 1 300px"><label for="ort" data-i18n="smLblOrt">Ort suchen (optional, braucht Internet – Nominatim + Photon/OpenStreetMap)</label>
+      <input type="text" id="ort" placeholder="z. B. San Andrés Teneriffa, Matterhorn, Lofoten …" data-i18n-ph="smOrtPh" autocomplete="off">
     </div>
     <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-      <button type="button" id="ortBtn" class="glow">Suchen</button>
+      <button type="button" id="ortBtn" class="glow" data-i18n="smSearch">Suchen</button>
     </div>
-    <div class="field" style="flex:0 0 auto"><label for="biasGeo">📍 lokal priorisieren</label>
+    <div class="field" style="flex:0 0 auto"><label for="biasGeo" data-i18n="smLblBias">📍 lokal priorisieren</label>
       <input type="checkbox" id="biasGeo" checked style="accent-color:var(--accent);width:auto">
     </div>
   </div>
-  <p class="ort-hint" id="ortHint">💡 Suche starten: <kbd>Enter</kbd> im Feld drücken oder auf <strong>„Suchen“</strong> klicken – sie startet <em>nicht</em> automatisch beim Tippen.</p>
+  <p class="ort-hint" id="ortHint"><span data-i18n="smHintA">💡 Suche starten:</span> <kbd>Enter</kbd> <span data-i18n="smHintB">im Feld drücken oder auf</span> <strong><span data-i18n="smHintC">„Suchen“</span></strong> <span data-i18n="smHintD">klicken – sie startet</span> <em><span data-i18n="smHintE">nicht</span></em> <span data-i18n="smHintF">automatisch beim Tippen.</span></p>
   <div id="ortResults"></div>
-  <details class="hint"><summary>Tipp: Ort + Region/Land angeben (z. B. «San Andrés Teneriffa» oder «San Andrés Kanarische Inseln») – ausklappen</summary><div>Die Suche fragt Nominatim und Photon ab und filtert Duplikate. «📍 lokal priorisieren» biegt die Treffer um deinen Gerätestandort (Geolokalisierung); dabei ist «📍 Mein Gerätestandort» als erster Eintrag gesetzt. Zusätzlich wird immer auch weltweit ohne Bias gesucht – Treffer mit exakt passendem Namen (z. B. «Eiffelturm») stehen ganz oben vor rein lokalen Treffern. Ohne Geolokalisierung und ohne gesetzte Koordinate wird nur weltweit gesucht. Gross-/Kleinschreibung und Akzente sind egal («san andres» findet «San Andrés»); bei mehreren Wörtern wird notfalls das letzte (Region) abgeschnitten und erneut gesucht. USA: Bundesstaat anhängen (z. B. «Springfield MA» oder «Springfield, Illinois») – die Suche wird dann automatisch auf die USA eingeschränkt (countrycodes=us). Europa/Länder: Land ans Ende anhängen (z. B. «Zermatt Schweiz», «Zermatt CH», «Paris Frankreich», «Lissabon Portugal») – die Suche wird automatisch auf dieses Land eingeschränkt (countrycodes=ch/fr/pt …); Schweiz: Kanton anhängen (z. B. «Küsnacht ZH», «Lausanne VD», «Genf GE») → countrycodes=ch. 2-Buchstaben-Codes bitte gross schreiben, sonst Land/Kanton voll ausschreiben («Berlin Deutschland»). Offline (oder wenn Nominatim nicht antwortet) wird der Ortsname aus einer lokalen Ortsliste geschätzt – nächster Eintrag im Umkreis ≤ 60 km, als «≈ Name (ca. x km)» angezeigt (js/ort-db.js (bzw. auf eigenem PHP/MySQL-Server der Endpunkt ort-db.php), wird nur bei Bedarf geladen; rund 290 000 Orte: GeoNames weltweit ALLE Siedlungen ab 50 Einw. + kuratierte Kanaren/Schweiz/Kanada/Australien/Afrika/Amerika/Sehenswürdigkeiten). <a href="ort-db-editor.html">Ortsdatenbank selbst bearbeiten (Maske)</a></div></details>
+  <details class="hint"><summary data-i18n="smTipSum">Tipp: Ort + Region/Land angeben (z. B. «San Andrés Teneriffa» oder «San Andrés Kanarische Inseln») – ausklappen</summary><div><span data-i18n-html="smTipBody">Die Suche fragt Nominatim und Photon ab und filtert Duplikate. «📍 lokal priorisieren» biegt die Treffer um deinen Gerätestandort (Geolokalisierung); dabei ist «📍 Mein Gerätestandort» als erster Eintrag gesetzt. Zusätzlich wird immer auch weltweit ohne Bias gesucht – Treffer mit exakt passendem Namen (z. B. «Eiffelturm») stehen ganz oben vor rein lokalen Treffern. Ohne Geolokalisierung und ohne gesetzte Koordinate wird nur weltweit gesucht. Gross-/Kleinschreibung und Akzente sind egal («san andres» findet «San Andrés»); bei mehreren Wörtern wird notfalls das letzte (Region) abgeschnitten und erneut gesucht. USA: Bundesstaat anhängen (z. B. «Springfield MA» oder «Springfield, Illinois») – die Suche wird dann automatisch auf die USA eingeschränkt (countrycodes=us). Europa/Länder: Land ans Ende anhängen (z. B. «Zermatt Schweiz», «Zermatt CH», «Paris Frankreich», «Lissabon Portugal») – die Suche wird automatisch auf dieses Land eingeschränkt (countrycodes=ch/fr/pt …); Schweiz: Kanton anhängen (z. B. «Küsnacht ZH», «Lausanne VD», «Genf GE») → countrycodes=ch. 2-Buchstaben-Codes bitte gross schreiben, sonst Land/Kanton voll ausschreiben («Berlin Deutschland»). Offline (oder wenn Nominatim nicht antwortet) wird der Ortsname aus einer lokalen Ortsliste geschätzt – nächster Eintrag im Umkreis ≤ 60 km, als «≈ Name (ca. x km)» angezeigt (js/ort-db.js (bzw. auf eigenem PHP/MySQL-Server der Endpunkt ort-db.php), wird nur bei Bedarf geladen; rund 290 000 Orte: GeoNames weltweit ALLE Siedlungen ab 50 Einw. + kuratierte Kanaren/Schweiz/Kanada/Australien/Afrika/Amerika/Sehenswürdigkeiten). </span><a href="ort-db-editor.html" data-i18n="smTipLink">Ortsdatenbank selbst bearbeiten (Maske)</a></div></details>
   <div class="btnrow">
-    <button type="button" id="posBtn" class="secondary">📍 Meine Position</button>
-    <button type="button" id="heuteBtn" class="secondary">Heute</button>
-    <button type="button" id="copyLink" class="secondary">🔗 Link kopieren</button>
+    <button type="button" id="posBtn" class="secondary" data-i18n="smPos">📍 Meine Position</button>
+    <button type="button" id="heuteBtn" class="secondary" data-i18n="smHeute">Heute</button>
+    <button type="button" id="copyLink" class="secondary" data-i18n="smCopy">🔗 Link kopieren</button>
   </div>
   <p class="coordinfo" id="coordInfo"></p>
   <div id="tzManWrap" class="hint" style="display:none;margin-top:4px">
-    <label for="tzMan">Zeitzone manuell setzen (nur nötig ohne automatische Ermittlung, z. B. offline) – UTC±x oder Stadt:</label>
-    <input type="text" id="tzMan" list="tzCityList" placeholder="z. B. UTC+2, Paris, New York, Tenerife …" autocomplete="off">
+    <label for="tzMan" data-i18n="smLblTz">Zeitzone manuell setzen (nur nötig ohne automatische Ermittlung, z. B. offline) – UTC±x oder Stadt:</label>
+    <input type="text" id="tzMan" list="tzCityList" placeholder="z. B. UTC+2, Paris, New York, Tenerife …" data-i18n-ph="smTzPh" autocomplete="off">
     <datalist id="tzCityList"></datalist>
   </div>
   <div class="beispiele">
-  <p class="beispiele-titel">Beispiele – zum Ausprobieren anklicken:</p>
+  <p class="beispiele-titel" data-i18n="smBeispiele">Beispiele – zum Ausprobieren anklicken:</p>
   <div class="chips" id="chips">
     <button type="button" class="chip" data-lat="46.0207" data-lon="7.7491" data-name="Matterhorn" title="46.0207, 7.7491">Matterhorn</button>
     <button type="button" class="chip" data-lat="46.6938" data-lon="11.9447" data-name="Lago di Braies" title="46.6938, 11.9447">Lago di Braies</button>
@@ -94,121 +155,128 @@
 </div>
 
 <div class="card" id="statusCard">
-  <h2>Status zum gewählten Zeitpunkt</h2>
+  <h2 data-i18n="smH2Status">Status zum gewählten Zeitpunkt</h2>
   <div class="stats">
-    <div class="stat"><div class="lbl">Zeitpunkt</div><div class="val" id="stTime">–</div><div class="sub2" id="clockLine"></div></div>
-    <div class="stat"><div class="lbl">Sonne</div><div class="val" id="stSun">–</div><div class="sub2" id="stPhase">–</div></div>
-    <div class="stat"><div class="lbl">Mond</div><div class="val" id="stMoon">–</div><div class="sub2" id="stMoonPhase">–</div></div>
-    <div class="stat"><div class="lbl">Nächstes Ereignis</div><div class="val" style="font-size:.95rem" id="stNext">–</div></div>
+    <div class="stat"><div class="lbl" data-i18n="smLblZeit">Zeitpunkt</div><div class="val" id="stTime">–</div><div class="sub2" id="clockLine"></div></div>
+    <div class="stat"><div class="lbl" data-i18n="smLblSonne">Sonne</div><div class="val" id="stSun">–</div><div class="sub2" id="stPhase">–</div></div>
+    <div class="stat"><div class="lbl" data-i18n="smLblMond">Mond</div><div class="val" id="stMoon">–</div><div class="sub2" id="stMoonPhase">–</div></div>
+    <div class="stat"><div class="lbl" data-i18n="smLblNext">Nächstes Ereignis</div><div class="val" style="font-size:.95rem" id="stNext">–</div></div>
   </div>
 </div>
 
 <div class="card">
-  <h2>Himmelsbahn (Azimut → Höhe)</h2>
-  <svg id="sky" viewBox="0 0 720 360" role="img" aria-label="Sonnen- und Mondbahn über dem Horizont"></svg>
+  <h2 data-i18n="smH2Bahn">Himmelsbahn (Azimut → Höhe)</h2>
+  <svg id="sky" viewBox="0 0 720 360" role="img" aria-label="Sonnen- und Mondbahn über dem Horizont" data-i18n-aria="smSkyAria"></svg>
   <div class="sliderrow">
-    <input type="range" id="timeSlider" min="0" max="1439" step="1" value="720" aria-label="Uhrzeit des Tages">
+    <input type="range" id="timeSlider" min="0" max="1439" step="1" value="720" aria-label="Uhrzeit des Tages" data-i18n-aria="smSliderAria">
     <span id="timeLabel">12:00</span>
-    <button type="button" id="nowBtn" class="secondary">Jetzt</button>
+    <button type="button" id="nowBtn" class="secondary" data-i18n="smBtnNow">Jetzt</button>
   </div>
   <div class="legend">
-    <span><span class="ln"></span>Sonnenbahn</span>
-    <span><span class="ln m"></span>Mondbahn</span>
-    <span><span class="ln sh"></span>Schatten-Stab (Länge = 1/tan(Sonnenhöhe))</span>
-    <span>🟡 aktueller Sonnenstand</span>
-    <span>⚪ aktueller Mondstand</span>
-    <span>Tipp: Auf die Bahn klicken springt zur passenden Uhrzeit</span>
+    <span><span class="ln"></span><span data-i18n="smLegSun">Sonnenbahn</span></span>
+    <span><span class="ln m"></span><span data-i18n="smLegMoon">Mondbahn</span></span>
+    <span><span class="ln sh"></span><span data-i18n="smLegSh">Schatten-Stab (Länge = 1/tan(Sonnenhöhe))</span></span>
+    <span><span data-i18n="smLegSunNow">🟡 aktueller Sonnenstand</span></span>
+    <span><span data-i18n="smLegMoonNow">⚪ aktueller Mondstand</span></span>
+    <span><span data-i18n="smLegTip">Tipp: Auf die Bahn klicken springt zur passenden Uhrzeit</span></span>
   </div>
 </div>
 
 <div class="card">
-  <h2>24-Stunden-Übersicht</h2>
-  <svg id="bar" viewBox="0 0 1440 64" role="img" aria-label="Lichtphasen über 24 Stunden"></svg>
+  <h2 data-i18n="smH2_24">24-Stunden-Übersicht</h2>
+  <svg id="bar" viewBox="0 0 1440 64" role="img" aria-label="Lichtphasen über 24 Stunden" data-i18n-aria="smBarAria"></svg>
   <div class="legend">
-    <span><span class="sw" style="background:#ffdf7e"></span>Tag (&ge; +6°)</span>
-    <span><span class="sw" style="background:#f7b955"></span>Goldene Stunde (0°…+6°)</span>
-    <span><span class="sw" style="background:#e98a3c"></span>Goldene Stunde (bis −4°)</span>
-    <span><span class="sw" style="background:#6f8fc0"></span>Blaue Stunde (−6°…−4°)</span>
-    <span><span class="sw" style="background:#46608f"></span>Nautisch (−12°…−6°)</span>
-    <span><span class="sw" style="background:#2c3a63"></span>Astronomisch (−18°…−12°)</span>
-    <span><span class="sw" style="background:#161d36"></span>Nacht</span>
+    <span><span class="sw" style="background:#ffdf7e"></span><span data-i18n="smLegDay">Tag (&ge; +6°)</span></span>
+    <span><span class="sw" style="background:#f7b955"></span><span data-i18n="smLegGoldA">Goldene Stunde (0°…+6°)</span></span>
+    <span><span class="sw" style="background:#e98a3c"></span><span data-i18n="smLegGoldB">Goldene Stunde (bis −4°)</span></span>
+    <span><span class="sw" style="background:#6f8fc0"></span><span data-i18n="smLegBlue">Blaue Stunde (−6°…−4°)</span></span>
+    <span><span class="sw" style="background:#46608f"></span><span data-i18n="smLegNaut">Nautisch (−12°…−6°)</span></span>
+    <span><span class="sw" style="background:#2c3a63"></span><span data-i18n="smLegAstro">Astronomisch (−18°…−12°)</span></span>
+    <span><span class="sw" style="background:#161d36"></span><span data-i18n="smLegNight">Nacht</span></span>
   </div>
-  <details class="hint shdw" style="font-size:.9rem;margin-top:8px"><summary>☀️ <strong>Tageslängen</strong>: <span id="dayLenInfo">–</span></summary><div style="margin-top:4px">Längster Tag ≈ Sommersonnenwende (ca. 21.06.), kürzester ≈ Wintersonnenwende (ca. 21.12.); Tageslänge = Sonnenaufgang bis -untergang am gewählten Ort. Gelten für das Jahr des gewählten Datums.</div></details>
-  <details class="hint" id="dayLenRangeDet" style="font-size:.9rem;margin-top:8px"><summary>📊 <strong>Tageslängen über Zeitraum</strong> – Liniendiagramm + Tabelle (ausklappen)</summary>
+  <details class="hint shdw" style="font-size:.9rem;margin-top:8px"><summary>☀️ <strong><span data-i18n="smDayLen">Tageslängen</span></strong>: <span id="dayLenInfo">–</span></summary><div style="margin-top:4px" data-i18n="smDayLenBody">Längster Tag ≈ Sommersonnenwende (ca. 21.06.), kürzester ≈ Wintersonnenwende (ca. 21.12.); Tageslänge = Sonnenaufgang bis -untergang am gewählten Ort. Gelten für das Jahr des gewählten Datums.</div></details>
+  <details class="hint" id="dayLenRangeDet" style="font-size:.9rem;margin-top:8px"><summary>📊 <strong><span data-i18n="smRangeSum">Tageslängen über Zeitraum</span></strong><span data-i18n="smRangeSumB"> – Liniendiagramm + Tabelle (ausklappen)</span></summary>
     <div class="row" style="margin-top:8px">
-      <div class="field"><label for="dayLenFrom">Von (Kalender)</label><input type="date" id="dayLenFrom"></div>
-      <div class="field"><label for="dayLenTo">Bis (Kalender)</label><input type="date" id="dayLenTo"></div>
-      <button type="button" id="dlReset" class="secondary" title="Von/Bis löschen – Diagramm und Tabelle ausblenden" aria-label="Von/Bis löschen und ausblenden" style="flex:0 0 auto;align-self:end">🗑</button>
+      <div class="field"><label for="dayLenFrom" data-i18n="smLblFrom">Von (Kalender)</label><input type="date" id="dayLenFrom"></div>
+      <div class="field"><label for="dayLenTo" data-i18n="smLblTo">Bis (Kalender)</label><input type="date" id="dayLenTo"></div>
+      <button type="button" id="dlReset" class="secondary" title="Von/Bis löschen – Diagramm und Tabelle ausblenden" data-i18n-title="smDlTitle" aria-label="Von/Bis löschen und ausblenden" data-i18n-aria="smDlAria" style="flex:0 0 auto;align-self:end">🗑</button>
     </div>
     <div id="dayLenRange" style="margin-top:8px"></div>
   </details>
-  <details class="hint" id="yearLenDet" style="font-size:.9rem;margin-top:8px"><summary>📈 <strong>Tageslänge übers ganze Jahr</strong> – Grafik (ausklappen)</summary>
-    <div class="hint" style="margin-top:4px">Berechnet aus der Koordinate unter «Ort &amp; Tag» für das Jahr des gewählten Datums (Orts-Zeitzone). Nordhalbkugel: längster Tag ≈ 21.06., kürzester ≈ 21.12. (Südhalbkugel vertauscht.)</div>
+  <details class="hint" id="yearLenDet" style="font-size:.9rem;margin-top:8px"><summary>📈 <strong><span data-i18n="smYearSum">Tageslänge übers ganze Jahr</span></strong><span data-i18n="smYearSumB"> – Grafik (ausklappen)</span></summary>
+    <div class="hint" style="margin-top:4px" data-i18n="smYearBody">Berechnet aus der Koordinate unter «Ort &amp; Tag» für das Jahr des gewählten Datums (Orts-Zeitzone). Nordhalbkugel: längster Tag ≈ 21.06., kürzester ≈ 21.12. (Südhalbkugel vertauscht.)</div>
     <div id="yearLenChart" style="margin-top:8px"></div>
   </details>
 </div>
 
 <div class="card">
-  <h2>Alle Zeiten am gewählten Tag</h2>
+  <h2 data-i18n="smH2Times">Alle Zeiten am gewählten Tag</h2>
   <table id="times">
-    <tr><th>Ereignis</th><th>Zeit</th><th>Sonne Höhe</th><th>Sonne Azimut</th></tr>
+    <tr><th data-i18n="smThEvent">Ereignis</th><th data-i18n="smThTime">Zeit</th><th data-i18n="smThSunH">Sonne Höhe</th><th data-i18n="smThSunAz">Sonne Azimut</th></tr>
   </table>
 </div>
 
 <div class="card help">
-  <details class="hint zeitq"><summary>⏱ Zeitquellen für die aktuelle Uhrzeit &amp; Datenschutz – ausklappen</summary><div>
-  <p style="margin:0 0 6px">Die Seite fragt beim Laden und alle 30 s diese Quellen <strong>der Reihe nach</strong> ab (je 6 s Timeout) und nutzt die Zeit für «Jetzt», die rote Linie im 24h-Balken und die Abweichungsanzeige. Ohne Internetverbindung (oder abgeschaltetem Abgleich) gilt automatisch die <strong>Systemuhr</strong> (<code>Date.now()</code>).</p>
-  <p style="margin:0 0 6px"><strong>Automatisch werden nur parameterfreie URLs abgefragt</strong> – keine Koordinaten, keine Zeitzone, kein Datum in der URL:</p>
+  <details class="hint zeitq"><summary data-i18n="smZqSum">⏱ Zeitquellen für die aktuelle Uhrzeit &amp; Datenschutz – ausklappen</summary><div>
+  <p style="margin:0 0 6px" data-i18n-html="smZqP1">Die Seite fragt beim Laden und alle 30 s diese Quellen <strong>der Reihe nach</strong> ab (je 6 s Timeout) und nutzt die Zeit für «Jetzt», die rote Linie im 24h-Balken und die Abweichungsanzeige. Ohne Internetverbindung (oder abgeschaltetem Abgleich) gilt automatisch die <strong>Systemuhr</strong> (<code>Date.now()</code>).</p>
+  <p style="margin:0 0 6px" data-i18n-html="smZqP2"><strong>Automatisch werden nur parameterfreie URLs abgefragt</strong> – keine Koordinaten, keine Zeitzone, kein Datum in der URL:</p>
   <ul>
-    <li><a href="https://www.cloudflare.com/cdn-cgi/trace" target="_blank" rel="noopener">cloudflare.com/cdn-cgi/trace</a> – Klartext mit <code>ts=…</code> (Unix-Sekunden)</li>
-    <li><a href="https://worldtimeapi.org/api/ip" target="_blank" rel="noopener">worldtimeapi.org/api/ip</a> – JSON mit <code>unixtime</code>; kostenlos, ohne API-Key, CORS offen</li>
-    <li><a href="https://api.open-meteo.com/v1/forecast?latitude=0&amp;longitude=0&amp;current=temperature_2m&amp;timezone=UTC" target="_blank" rel="noopener">api.open-meteo.com</a> mit <code>latitude=0&amp;longitude=0&amp;timezone=UTC</code> – JSON mit <code>current.time</code> + <code>utc_offset_seconds</code>; derselbe Dienst wie die Wetter-Abfrage auf dem Notfallblatt</li>
-    <li>HTTP-<code>Date</code>-Header (HEAD-Anfrage, z. B. an www.cloudflare.com) – nur lesbar, wenn der Server den Header per CORS freigibt</li>
+    <li data-i18n-html="smZqL1"><a href="https://www.cloudflare.com/cdn-cgi/trace" target="_blank" rel="noopener">cloudflare.com/cdn-cgi/trace</a> – Klartext mit <code>ts=…</code> (Unix-Sekunden)</li>
+    <li data-i18n-html="smZqL2"><a href="https://worldtimeapi.org/api/ip" target="_blank" rel="noopener">worldtimeapi.org/api/ip</a> – JSON mit <code>unixtime</code>; kostenlos, ohne API-Key, CORS offen</li>
+    <li data-i18n-html="smZqL3"><a href="https://api.open-meteo.com/v1/forecast?latitude=0&amp;longitude=0&amp;current=temperature_2m&amp;timezone=UTC" target="_blank" rel="noopener">api.open-meteo.com</a> mit <code>latitude=0&amp;longitude=0&amp;timezone=UTC</code> – JSON mit <code>current.time</code> + <code>utc_offset_seconds</code>; derselbe Dienst wie die Wetter-Abfrage auf dem Notfallblatt</li>
+    <li data-i18n-html="smZqL4">HTTP-<code>Date</code>-Header (HEAD-Anfrage, z. B. an www.cloudflare.com) – nur lesbar, wenn der Server den Header per CORS freigibt</li>
   </ul>
-  <p style="margin:6px 0">Weitere Quellen zum Nachschlagen (hier steht die Zeitzone in der URL):</p>
+  <p style="margin:6px 0" data-i18n="smZqIntro">Weitere Quellen zum Nachschlagen (hier steht die Zeitzone in der URL):</p>
   <ul>
-    <li><a href="https://worldtimeapi.org/api/timezone/Europe/Zurich" target="_blank" rel="noopener">worldtimeapi.org/api/timezone/Europe/Zurich</a> – JSON mit <code>unixtime</code>, <code>datetime</code>, <code>utc_offset</code></li>
-    <li><a href="https://timeapi.io/api/time/current/zone?timeZone=Europe/Zurich" target="_blank" rel="noopener">timeapi.io</a> – JSON mit <code>dateTime</code>; kostenlos, ohne API-Key</li>
-    <li><a href="https://www.time.gov/" target="_blank" rel="noopener">time.gov</a> – offizielle UTC(NIST)-Seite zum Ablesen. Das NIST-Daytime-Protokoll (TCP-Port 13, time.nist.gov) ist aus Browsern nicht direkt nutzbar (kein HTTP/CORS); im Browser ist der HTTP-<code>Date</code>-Header die nächste programmatische Quelle.</li>
+    <li data-i18n-html="smZqL5"><a href="https://worldtimeapi.org/api/timezone/Europe/Zurich" target="_blank" rel="noopener">worldtimeapi.org/api/timezone/Europe/Zurich</a> – JSON mit <code>unixtime</code>, <code>datetime</code>, <code>utc_offset</code></li>
+    <li data-i18n-html="smZqL6"><a href="https://timeapi.io/api/time/current/zone?timeZone=Europe/Zurich" target="_blank" rel="noopener">timeapi.io</a> – JSON mit <code>dateTime</code>; kostenlos, ohne API-Key</li>
+    <li data-i18n-html="smZqL7"><a href="https://www.time.gov/" target="_blank" rel="noopener">time.gov</a> – offizielle UTC(NIST)-Seite zum Ablesen. Das NIST-Daytime-Protokoll (TCP-Port 13, time.nist.gov) ist aus Browsern nicht direkt nutzbar (kein HTTP/CORS); im Browser ist der HTTP-<code>Date</code>-Header die nächste programmatische Quelle.</li>
   </ul>
-  <p style="margin:6px 0 0"><strong>Datenschutz:</strong> Beim Zeitabgleich geht technisch bedingt eine HTTPS-Anfrage an den jeweiligen Dienst – die <strong>IP-Adresse</strong> sieht der Server wie bei jedem Website-Aufruf (TLS verschlüsselt den Inhalt, nicht die Verbindungspartner); worldtimeapi.org meldet die IP sogar als <code>client_ip</code> in der Antwort. Die automatische Abfrage sendet darüber hinaus <strong>nichts</strong> (parameterfreie URLs). Koordinaten oder ein Suchbegriff werden nur bei der Ortssuche (Nominatim) übertragen. Ohne Internet bzw. mit abgeschaltetem Abgleich: Systemuhr, gar keine Übertragung. Wetterprognose und Zeitzone des Ortes (z. B. Atlantic/Canary) fragen die Koordinate bei api.open-meteo.com ab (nur mit Internet; sonst Geräte-Zeitzone – manuell korrigierbar per UTC±x-Auswahl – und kein Wettersymbol).</p>
+  <p style="margin:6px 0 0" data-i18n-html="smZqP5"><strong>Datenschutz:</strong> Beim Zeitabgleich geht technisch bedingt eine HTTPS-Anfrage an den jeweiligen Dienst – die <strong>IP-Adresse</strong> sieht der Server wie bei jedem Website-Aufruf (TLS verschlüsselt den Inhalt, nicht die Verbindungspartner); worldtimeapi.org meldet die IP sogar als <code>client_ip</code> in der Antwort. Die automatische Abfrage sendet darüber hinaus <strong>nichts</strong> (parameterfreie URLs). Koordinaten oder ein Suchbegriff werden nur bei der Ortssuche (Nominatim) übertragen. Ohne Internet bzw. mit abgeschaltetem Abgleich: Systemuhr, gar keine Übertragung. Wetterprognose und Zeitzone des Ortes (z. B. Atlantic/Canary) fragen die Koordinate bei api.open-meteo.com ab (nur mit Internet; sonst Geräte-Zeitzone – manuell korrigierbar per UTC±x-Auswahl – und kein Wettersymbol).</p>
   </div></details>
-  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:.9rem;color:var(--muted)"><input type="checkbox" id="zeitSync" checked> Zeitabgleich über Internet aktiv (abschalten = nur Systemuhr, keine externen Anfragen)</label>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:.9rem;color:var(--muted)"><input type="checkbox" id="zeitSync" checked> <span data-i18n="smZeitSync">Zeitabgleich über Internet aktiv (abschalten = nur Systemuhr, keine externen Anfragen)</label>
 </div>
 
 <div class="card help">
-  <h2 style="font-size:1rem;margin:0 0 6px;color:var(--ink)">Tipps für Fotografen</h2>
+  <h2 style="font-size:1rem;margin:0 0 6px;color:var(--ink)" data-i18n="smH2Tips">Tipps für Fotografen</h2>
   <ul>
-    <li><strong>Goldene Stunde</strong> (Sonne −4° bis +6°): weiches, warmes Streiflicht – beste Zeit für Landschaften und Porträts. Azimut am Auf-/Untergang zeigt, von wo das Licht kommt.</li>
-    <li><strong>Blaue Stunde</strong> (−6° bis −4°): kühles, gleichmässiges Licht – ideal für Städte und Dämmerungsaufnahmen mit Kunstlicht; meist 1–2 Stufen länger belichten oder Stativ.</li>
-    <li><strong>Wahrer Mittag</strong>: Sonne steht im Süden (Azimut 180°) am höchsten – kürzeste Schatten, härtestes Licht.</li>
-    <li><strong>Mond</strong>: Vollmond geht etwa bei Sonnenuntergang auf (hell für Nachtlandschaften); bei Neumond/Sichel ist der Nachthimmel dunkel – ideal für Milchstrasse.</li>
-    <li><details class="hint shdw" style="font-size:.9rem"><summary>🌓 <strong>Schöne Schatten</strong> (Sonne ≤ 15°): <span id="shdwTimes">–</span></summary><div style="margin-top:4px">Sonne steht tief → lange, weiche Schatten (Schattenverhältnis typisch ca. 2:1 bis 4:1 – weich bei bedecktem Himmel als Fill, dramatisch bei klarem Himmel/Gegenlicht). Zeitfenster gelten für den gewählten Ort und Tag.</div></details></li>
-    <li>Koordinaten-Formate wie im <a href="koordinaten/index.html">Koordinaten-Konverter</a>: Dezimalgrad (<code>46.5225, 6.6325</code>), Grad/Min/Sek (<code>46°31'21"N 6°37'57"E</code>), Dezimalminuten (<code>N46 31.375 E6 37.95</code>) oder LV95 (<code>2624043, 1096620</code>).</li>
+    <li><strong><span data-i18n="smTipGold">Goldene Stunde</span></strong> <span data-i18n="smTipGoldB">(Sonne −4° bis +6°): weiches, warmes Streiflicht – beste Zeit für Landschaften und Porträts. Azimut am Auf-/Untergang zeigt, von wo das Licht kommt.</span></li>
+    <li><strong><span data-i18n="smTipBlue">Blaue Stunde</span></strong> <span data-i18n="smTipBlueB">(−6° bis −4°): kühles, gleichmässiges Licht – ideal für Städte und Dämmerungsaufnahmen mit Kunstlicht; meist 1–2 Stufen länger belichten oder Stativ.</span></li>
+    <li><strong><span data-i18n="smTipNoon">Wahrer Mittag</span></strong><span data-i18n="smTipNoonB">: Sonne steht im Süden (Azimut 180°) am höchsten – kürzeste Schatten, härtestes Licht.</span></li>
+    <li><strong><span data-i18n="smTipMoon">Mond</span></strong><span data-i18n="smTipMoonB">: Vollmond geht etwa bei Sonnenuntergang auf (hell für Nachtlandschaften); bei Neumond/Sichel ist der Nachthimmel dunkel – ideal für Milchstrasse.</span></li>
+    <li><details class="hint shdw" style="font-size:.9rem"><summary>🎓 <strong><span data-i18n="smShadow">Schöne Schatten</span></strong><span data-i18n="smShadowDeg"> (Sonne ≤ 15°): </span><span id="shdwTimes">–</span></summary><div style="margin-top:4px" data-i18n="smShadowB">Sonne steht tief → lange, weiche Schatten (Schattenverhältnis typisch ca. 2:1 bis 4:1 – weich bei bedecktem Himmel als Fill, dramatisch bei klarem Himmel/Gegenlicht). Zeitfenster gelten für den gewählten Ort und Tag.</div></details></li>
+    <li><span data-i18n="smLiCoordA">Koordinaten-Formate wie im</span> <a href="koordinaten/index.html" data-i18n="smLinkK2">Koordinaten-Konverter</a><span data-i18n-html="smLiCoordB">: Dezimalgrad (<code>46.5225, 6.6325</code>), Grad/Min/Sek (<code>46°31'21"N 6°37'57"E</code>), Dezimalminuten (<code>N46 31.375 E6 37.95</code>) oder LV95 (<code>2624043, 1096620</code>).</span></li>
+    <li><span data-i18n="smLiFotoA">📷 Foto lokal konvertieren (Format &amp; Grösse, RAW via eingebettetes Vorschau-JPEG):</span> <a href="foto-konv.html" data-navi="naviFotoKonv">Foto konvertieren</a><span data-i18n="smLiFotoB"> – liest auch EXIF-GPS und kann diese Seite direkt mit</span> <code>?lat&amp;lon&amp;datum</code><span data-i18n="smLiFotoC"> öffnen.</span></li>
   </ul>
 </div>
 
-<div id="icsModal" role="dialog" aria-modal="true" aria-label="Im Kalender eintragen">
+<div id="icsModal" role="dialog" aria-modal="true" aria-label="Im Kalender eintragen" data-i18n-aria="smIcsAria">
   <div class="card">
-    <h2>📅 Im Kalender eintragen</h2>
-    <p class="sub">Ereignisse auswählen – pro Event Eintrag + Erinnerungen (7 T / 1 T / am Ereignis) mit Ort:</p>
+    <h2 data-i18n="smH2Ics">📅 Im Kalender eintragen</h2>
+    <p class="sub" data-i18n="smIcsSub">Ereignisse auswählen – pro Event Eintrag + Erinnerungen (7 T / 1 T / am Ereignis) mit Ort:</p>
     <div id="icsList"></div>
     <div class="btnrow" style="margin-top:12px">
-      <button type="button" id="icsOk">✅ Exportieren (.ics)</button>
-      <button type="button" class="secondary" id="icsCancel">Abbrechen</button>
+      <button type="button" id="icsOk" data-i18n="smIcsOk">✅ Exportieren (.ics)</button>
+      <button type="button" class="secondary" id="icsCancel" data-i18n="smIcsCancel">Abbrechen</button>
     </div>
   </div>
 </div>
 <footer>
-  <span>← <a href="koordinaten/index.html">Koordinaten-Konverter</a></span>
-  <span><a href="gpx-reduce.html">GPX-Reduktion für Garmin</a></span>
-  <span><a href="bokeh.html">🎯 Schärfentiefe &amp; Bokeh</a></span>
-  <span><a href="index.html">⌂ Übersicht</a></span>
-  <span><a href="koordinaten/datenschutz.html">Datenschutz</a></span>
-  <span><a href="impressum.html">Impressum</a></span>
-  <span>Sonne nach NOAA-Formeln, Mond nach präziser Mondtheorie (Meeus/ELP2000-82, gekürzte Serie + Gezeiten-Term – über Jahrtausende brauchbar) – alles lokal im Browser. Nur mit Internet: Ortssuche (OpenStreetMap), Zeitabgleich (worldtimeapi.org, timeapi.io, Open-Meteo, Cloudflare) sowie Wetter/Zeitzone des Ortes (Open-Meteo) – offline läuft alles über die Systemuhr bzw. die Geräte-Zeitzone (manuell korrigierbar per UTC±x-Auswahl).</span>
-  <span>Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
+  <span>← <a href="koordinaten/index.html" data-i18n="smLinkK2">Koordinaten-Konverter</a></span>
+  <span><a href="gpx-reduce.html" data-navi="naviGpx">GPX-Reduktion für Garmin</a></span>
+  <span><a href="bokeh.html" data-navi="naviBokeh">🎯 Schärfentiefe &amp; Bokeh</a></span>
+  <span><a href="foto-konv.html" data-navi="naviFotoKonv">📷 Foto konvertieren</a></span>
+  <span><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a></span>
+  <span><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="impressum.html">Impressum</a></span>
+  <span data-i18n="smFootNote">Sonne nach NOAA-Formeln, Mond nach präziser Mondtheorie (Meeus/ELP2000-82, gekürzte Serie + Gezeiten-Term – über Jahrtausende brauchbar) – alles lokal im Browser. Nur mit Internet: Ortssuche (OpenStreetMap), Zeitabgleich (worldtimeapi.org, timeapi.io, Open-Meteo, Cloudflare) sowie Wetter/Zeitzone des Ortes (Open-Meteo) – offline läuft alles über die Systemuhr bzw. die Geräte-Zeitzone (manuell korrigierbar per UTC±x-Auswahl).</span>
+  <span data-i18n="fkFootA">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr.</span>
 </footer>
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-navi="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-navi="datenschutzLink">Datenschutz</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
+</footer>
+</fuss>
 </div>
 
 <script src="js/coords.js"></script>

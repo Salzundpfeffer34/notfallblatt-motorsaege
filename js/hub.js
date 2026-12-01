@@ -82,31 +82,45 @@
       els[i].addEventListener('click', function () { merke(this.getAttribute('href')); });
     }
   }
-  var PEPE_KEYS = ['hubPepeQ1', 'hubPepeQ2', 'hubPepeQ3', 'hubPepeQ4'];
-  function initPepe() {
-    var pepe = document.getElementById('hubPepe');
-    var bubble = document.getElementById('hubPepeSpruch');
-    if (!pepe || !bubble) { return; }
-    pepe.setAttribute('aria-label', t('hubPepeAria'));
-    function sprich() {
-      var keys = PEPE_KEYS.filter(function (k) { return t(k) !== k; });
-      var pool = keys.length ? keys : PEPE_KEYS;
-      bubble.textContent = t(pool[Math.floor(Math.random() * pool.length)]);
-      pepe.classList.remove('wackel');
-      void pepe.offsetWidth;
-      pepe.classList.add('wackel');
+  var MASC_KEYS = ['hubMascQ1', 'hubMascQ2', 'hubMascQ3', 'hubMascQ4'];
+  var FOTO_KEYS = ['hubFotoQ1', 'hubFotoQ2', 'hubFotoQ3', 'hubFotoQ4'];
+  function initMasc() {
+    var row = document.getElementById('hubMascRow');
+    var bubble = document.getElementById('hubMascSpruch');
+    if (!row || !bubble) { return; }
+    var items = [
+      { el: document.getElementById('hubMasc'), keys: MASC_KEYS, aria: 'hubMascAria' },
+      { el: document.getElementById('hubMasc2'), keys: FOTO_KEYS, aria: 'hubFotoAria' }
+    ];
+    for (var i = 0; i < items.length; i++) {
+      (function (it) {
+        if (!it.el) { return; }
+        it.el.setAttribute('aria-label', t(it.aria));
+        function sprich() {
+          var keys = it.keys.filter(function (k) { return t(k) !== k; });
+          var pool = keys.length ? keys : it.keys;
+          bubble.textContent = t(pool[Math.floor(Math.random() * pool.length)]);
+          row.classList.remove('wackel');
+          it.el.classList.remove('wackel');
+          void it.el.offsetWidth;
+          row.classList.add('wackel');
+          it.el.classList.add('wackel');
+        }
+        it.el.addEventListener('click', sprich);
+        it.el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sprich(); }
+        });
+      })(items[i]);
     }
-    pepe.addEventListener('click', sprich);
-    pepe.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sprich(); }
-    });
     document.addEventListener('spracheGeaendert', function () {
-      pepe.setAttribute('aria-label', t('hubPepeAria'));
+      for (var j = 0; j < items.length; j++) {
+        if (items[j].el) { items[j].el.setAttribute('aria-label', t(items[j].aria)); }
+      }
     });
   }
   function init() {
     setTitle();
-    initPepe();
+    initMasc();
     initSuche();
     initKlicks();
     renderZuletzt();

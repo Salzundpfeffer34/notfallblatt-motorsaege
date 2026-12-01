@@ -82,31 +82,31 @@
       els[i].addEventListener('click', function () { merke(this.getAttribute('href')); });
     }
   }
-  var PEPE_KEYS = ['hubPepeQ1', 'hubPepeQ2', 'hubPepeQ3', 'hubPepeQ4'];
-  function initPepe() {
-    var pepe = document.getElementById('hubPepe');
-    var bubble = document.getElementById('hubPepeSpruch');
-    if (!pepe || !bubble) { return; }
-    pepe.setAttribute('aria-label', t('hubPepeAria'));
+  var MASC_KEYS = ['hubMascQ1', 'hubMascQ2', 'hubMascQ3', 'hubMascQ4'];
+  function initMasc() {
+    var masc = document.getElementById('hubMasc');
+    var bubble = document.getElementById('hubMascSpruch');
+    if (!masc || !bubble) { return; }
+    masc.setAttribute('aria-label', t('hubMascAria'));
     function sprich() {
-      var keys = PEPE_KEYS.filter(function (k) { return t(k) !== k; });
-      var pool = keys.length ? keys : PEPE_KEYS;
+      var keys = MASC_KEYS.filter(function (k) { return t(k) !== k; });
+      var pool = keys.length ? keys : MASC_KEYS;
       bubble.textContent = t(pool[Math.floor(Math.random() * pool.length)]);
-      pepe.classList.remove('wackel');
-      void pepe.offsetWidth;
-      pepe.classList.add('wackel');
+      masc.classList.remove('wackel');
+      void masc.offsetWidth;
+      masc.classList.add('wackel');
     }
-    pepe.addEventListener('click', sprich);
-    pepe.addEventListener('keydown', function (e) {
+    masc.addEventListener('click', sprich);
+    masc.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sprich(); }
     });
     document.addEventListener('spracheGeaendert', function () {
-      pepe.setAttribute('aria-label', t('hubPepeAria'));
+      masc.setAttribute('aria-label', t('hubMascAria'));
     });
   }
   function init() {
     setTitle();
-    initPepe();
+    initMasc();
     initSuche();
     initKlicks();
     renderZuletzt();

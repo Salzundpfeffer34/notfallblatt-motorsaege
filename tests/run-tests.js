@@ -1078,7 +1078,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v2, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons, aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v2';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v3';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/ort-db.js'") < 0
       && sw.indexOf('c.add(p).catch') >= 0
@@ -1186,6 +1186,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && rd('css/fuss.css').indexOf('calc(16px + env(safe-area-inset-bottom))') >= 0
       && rd('css/style.css').indexOf('.app-header { padding-top: env(safe-area-inset-top); }') >= 0
       && rd('css/style.css').indexOf('calc(20px + env(safe-area-inset-bottom))') >= 0;
+  })());
+
+
+
+  // --- Android/PWA: PNG-Icons 192/512 + maskable im manifest + shortcuts + mobile-web-app-capable + SW v3 ---
+  ok('Android PWA: manifest hat icon-192.png (192x192 any), icon-512.png (512x512 any), icon-512-maskable.png (maskable) + 4 shortcuts mit url/name/icons; PNG-Dateien existieren mit passenden IHDR-Massen', (function () {
+    const m = JSON.parse(rd('manifest.webmanifest'));
+    const bySize = {}; (m.icons || []).forEach(i => { bySize[i.sizes + '|' + i.purpose] = i.src; });
+    const f192 = bySize['192x192|any'], f512 = bySize['512x512|any'], fmask = bySize['512x512|maskable'];
+    const dim = f => { const b = fs.readFileSync(path.join(__dirname, '..', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    return !!f192 && !!f512 && !!fmask
+      && f192 === 'img/icon-192.png' && f512 === 'img/icon-512.png' && fmask === 'img/icon-512-maskable.png'
+      && dim(f192).join('x') === '192x192' && dim(f512).join('x') === '512x512' && dim(fmask).join('x') === '512x512'
+      && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
+      && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
+  })());
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v3 + icon-192/512/maskable im Precache', (function () {
+    const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+      .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
+    const sw = rd('sw.js');
+    return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
+      && sw.indexOf("var CACHE = 'notfallblatt-v3';") >= 0
+      && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
 }

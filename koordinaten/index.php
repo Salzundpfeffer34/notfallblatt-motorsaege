@@ -791,7 +791,6 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="../css/print.css" media="print">
 </head>
 <body>
 <div class="wrap">
@@ -1105,6 +1104,7 @@ document.querySelectorAll('.copy').forEach(function (b) {
 })();
 </script>
 <script src="../js/sw-register.js" defer></script>
+<script src="../js/print-css.js" defer></script>
 </body>
 </html>
 <?php

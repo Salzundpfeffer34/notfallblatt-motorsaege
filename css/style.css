@@ -225,42 +225,6 @@ html, body {
 
 .druck { display: none; }
 
-@media print {
-  @page { size: A4; margin: 12mm; }
-  body { background: #fff; font-size: 11pt; }
-  .app-header, .app-footer, .no-print { display: none !important; }
-  .sheet { display: none !important; }
-  .druck { display: block; }
-  .druck-blatt { page-break-after: always; }
-  .druck-blatt h2, .druck-karten-titel { font-size: 12pt; border-bottom: 1.5pt solid #000; margin: 10pt 0 5pt; }
-  .druck-kopf h1 { font-size: 15pt; margin: 0; }
-  .druck-kopf p { font-size: 9.5pt; color: #444; margin: 2pt 0 0; }
-  .druck-tabelle { width: 100%; border-collapse: collapse; }
-  .druck-tabelle th, .druck-tabelle td { border: 0.6pt solid #888; padding: 4pt 6pt; text-align: left; vertical-align: top; font-size: 10pt; }
-  .druck-tabelle th { width: 32%; background: #f0f0ee; font-size: 9.5pt; }
-  .notfall-druck th { width: 18%; }
-  .druck-skizze-wrap { page-break-inside: avoid; }
-  .druck-skizze { border: 0.6pt solid #888; }
-  .druck-skizze canvas { width: 100%; height: auto; }
-  .druck-fuss { font-size: 8.5pt; color: #555; margin-top: 8pt; }
-  .druck-karten-seite { page-break-before: always; }
-  .druck-karten-titel { font-size: 11pt; }
-  .karte-druck {
-    width: 154mm;
-    height: 96mm;
-    border: 0.6pt dashed #999;
-    margin: 6mm auto;
-    padding: 5mm 6mm;
-    font-size: 8.5pt;
-    overflow: hidden;
-  }
-  .karte-druck h3 { margin: 0 0 2mm; font-size: 11pt; border-bottom: 1pt solid var(--rot); padding-bottom: 1mm; }
-  .karte-druck table { width: 100%; border-collapse: collapse; }
-  .karte-druck td { padding: 0.8mm 0; vertical-align: top; }
-  .karte-druck td:first-child { font-weight: 700; white-space: nowrap; padding-right: 3mm; width: 34mm; }
-  .karte-druck .kd-notfall { margin-top: 2mm; font-size: 8pt; color: #333; column-count: 2; }
-  .karte-druck .kd-notfall strong { color: var(--rot-dunkel); }
-}
 
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; }

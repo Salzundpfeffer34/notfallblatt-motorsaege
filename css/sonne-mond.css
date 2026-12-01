@@ -167,14 +167,3 @@
     .bg-sun { opacity:.3; }
     .bg-moon { opacity:.24; }
   }
-
-  /* Druck: interaktive Bedienelemente und animierter Hintergrund ausblenden, Karten/Tabelle kompakt */
-  @media print {
-    @page { size: A4; margin: 12mm; }
-    body { background: #fff; font-size: 11pt; }
-    .sky-bg, header .top .back, #coordForm button, #calBtn, #dayLenRangeDet, #yearLenDet, .hint details, footer { display: none !important; }
-    .card { box-shadow: none; border: 1px solid #bbb; page-break-inside: avoid; margin-top: 8px; }
-    svg { max-width: 100% !important; height: auto !important; }
-    a { color: #000; text-decoration: none; }
-    .dltab { font-size: 9pt; }
-  }

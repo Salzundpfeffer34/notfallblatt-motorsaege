@@ -790,6 +790,7 @@ button.go:hover { background:var(--accent2); }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../css/print.css" media="print">
 </head>
 <body>
 <div class="wrap">

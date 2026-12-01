@@ -16,16 +16,14 @@
   <path d="M262 206 Q258 224 261 240 L273 240 Q275 224 278 208 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
   <path d="M262 240 L260 262 L269 262 L271 240 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5"/>
   <rect x="256" y="258" width="16" height="8" rx="3" fill="#33362f"/>
-  <!-- Körper + Hals + Kopf als eine Silhouette -->
-  <path d="M118 158 Q160 140 205 142 Q245 144 262 152 Q285 120 308 98 L318 92 Q330 82 342 92 L356 106 Q358 114 348 116 Q332 124 318 120 Q300 128 292 150 Q298 168 292 182 Q288 205 270 212 Q220 222 165 216 Q130 210 122 190 Q114 175 118 158 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="5" stroke-linejoin="round"/>
-  <!-- Ohr -->
-  <path d="M314 92 L320 76 L330 90 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Körper + Hals + Kopf als eine Silhouette (pferdetypischer Kopf: lange Schnauze, 2 spitze Ohren) -->
+  <path d="M118 158 Q160 140 205 142 Q245 144 262 152 Q282 122 298 102 L304 94 L308 74 L316 90 L324 86 L332 72 L338 90 Q350 98 358 110 Q363 119 355 123 Q345 127 336 123 Q318 131 306 147 Q298 165 294 182 Q288 205 270 212 Q220 222 165 216 Q130 210 122 190 Q114 175 118 158 Z" fill="#8b5a2b" stroke="#33362f" stroke-width="5" stroke-linejoin="round"/>
   <!-- Mähne -->
-  <path d="M306 96 Q290 124 282 156 L294 162 Q304 132 318 106 Z" fill="#5d3a1a"/>
-  <circle cx="322" cy="98" r="2.5" fill="#33362f"/>
-  <circle cx="346" cy="106" r="2" fill="#33362f"/>
+  <path d="M304 96 Q288 124 280 156 L292 162 Q302 132 316 106 Z" fill="#5d3a1a"/>
+  <circle cx="325" cy="101" r="2.5" fill="#33362f"/>
+  <circle cx="352" cy="115" r="2" fill="#33362f"/>
   <!-- Zügel -->
-  <path d="M262 132 Q296 146 334 120" fill="none" stroke="#5a3a1a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M262 132 Q300 148 342 118" fill="none" stroke="#5a3a1a" stroke-width="3.5" stroke-linecap="round"/>
   <!-- Sattel + Steigbügel -->
   <path d="M192 148 Q222 140 252 150 L247 162 Q222 154 196 162 Z" fill="#6b4423" stroke="#33362f" stroke-width="3.5" stroke-linejoin="round"/>
   <path d="M236 160 L237 218" fill="none" stroke="#33362f" stroke-width="2"/>

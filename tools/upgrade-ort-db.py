@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """upgrade-ort-db.py – Ort-DB mit dem offiziellen GeoNames-Dump (allCountries.txt)
-auf volle Präzision (6 Dezimalstellen, ~0,1 m nominal) und Höhen (dem) heben.
+erweitern: volle Präzision (6 Dezimalstellen), Höhen (dem) und zusätzliche
+Feature-Klassen (z. B. FRST Wald, PEAK Gipfel, PASS Pass – fürs Forst-Thema).
 
 Matching: zuerst über (Ländercode, normalisierter Name / ASCII-Name), bei
 Mehrdeutigkeit derjenige Kandidat, der den gespeicherten (gerundeten)
 Koordinaten am nächsten liegt; Fallback: reiner Koordinaten-Match (<= 0.002°).
+Bestehende (kuratierte) Einträge bleiben erhalten und gewinnen an Präzision;
+neue GeoNames-Einträge der gewählten Feature-Klassen werden angehängt.
 
 Aufruf (auf einem Rechner mit Netz):
     curl -O https://download.geonames.org/export/dump/allCountries.txt
-    python3 tools/upgrade-ort-db.py \
-        --sql ort-db-10.sql --geonames allCountries.txt \
+    # nur bisherige Siedlungen (P), Präzision + dem:
+    python3 tools/upgrade-ort-db.py --sql ort-db-10.sql --geonames allCountries.txt \
         --out-js js/ort-db.js --out-sql ort-db-11.sql
+    # erweitert um Wald/Gipfel/Pass:
+    python3 tools/upgrade-ort-db.py --sql ort-db-10.sql --geonames allCountries.txt \
+        --features P,FRST,PEAK,PASS --out-js js/ort-db.js --out-sql ort-db-11.sql
 
 Lizenz: GeoNames CC BY 4.0 (Namensnennung beim Verteilen der Daten beachten).
 """
@@ -47,15 +53,24 @@ def parse_sql_entries(path):
     return out
 
 
-def load_geonames(path):
-    """allCountries.txt: nur Feature-Klasse P (Siedlungen). Index nach (cc, norm(name))."""
+def load_geonames(path, features, min_pop):
+    """allCountries.txt: nur gewünschte Feature-Codes (p[7]); bei Klasse P zusätzlich min. Population.
+    Index nach (cc, norm(name)) sowie nach cc für den Koordinaten-Fallback."""
+    feats = {f.strip().upper() for f in features.split(',') if f.strip()}
     by_name = {}
     by_cc = {}
+    per_feat = {}
     with open(path, encoding='utf-8') as f:
         for line in f:
             p = line.rstrip('\n').split('\t')
-            if len(p) < 17 or p[6] != 'P':
+            if len(p) < 17 or (p[6].upper() not in feats and p[7].upper() not in feats):
                 continue
+            if p[6] == 'P':
+                try:
+                    if int(p[14] or 0) < min_pop:
+                        continue
+                except ValueError:
+                    pass
             try:
                 lat, lon = float(p[4]), float(p[5])
             except ValueError:
@@ -66,12 +81,13 @@ def load_geonames(path):
                     dem = int(p[16])
                 except ValueError:
                     pass
-            rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem}
+            rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper()}
             cc = p[8].upper()
             for k in {norm(p[1]), norm(p[2])} - {''}:
                 by_name.setdefault((cc, k), []).append(rec)
             by_cc.setdefault(cc, []).append(rec)
-    return by_name, by_cc
+            per_feat[rec['feat']] = per_feat.get(rec['feat'], 0) + 1
+    return by_name, by_cc, per_feat
 
 
 def dist_deg(a, b, c, d):
@@ -84,11 +100,15 @@ def main():
     ap.add_argument('--geonames', required=True)
     ap.add_argument('--out-js', required=True)
     ap.add_argument('--out-sql', required=True)
+    ap.add_argument('--features', default='P',
+                    help='GeoNames-Feature-Codes, kommasepariert (Default: P = Siedlungen; z. B. P,FRST,PEAK,PASS)')
+    ap.add_argument('--min-pop', type=int, default=10,
+                    help='min. Einwohner für Feature-Klasse P (Default: 10)')
     args = ap.parse_args()
 
     entries = parse_sql_entries(args.sql)
-    by_name, by_cc = load_geonames(args.geonames)
-    print(f'DB-Einträge: {len(entries)} | GeoNames P: {sum(len(v) for v in by_cc.values())}')
+    by_name, by_cc, per_feat = load_geonames(args.geonames, args.features, args.min_pop)
+    print(f'DB-Einträge: {len(entries)} | GeoNames-Treffer pro Feature: {per_feat}')
 
     matched = upgraded = dem_filled = 0
     out_entries = []
@@ -115,6 +135,28 @@ def main():
 
     print(f'gematcht: {matched} ({100.0 * matched / max(1, len(entries)):.1f}%) | '
           f'Koordinaten präzisiert: {upgraded} | dem neu gefüllt: {dem_filled}')
+
+    # neue GeoNames-Einträge anhängen, die in der DB noch fehlen
+    existing_keys = {(e['cc'], norm(e['name'])) for e in entries}
+    existing_pts = [(e['cc'], e['lat'], e['lon']) for e in entries]
+    added = 0
+    added_feat = {}
+    for cc, recs in by_cc.items():
+        for g in recs:
+            if (cc, norm(g['name'])) in existing_keys:
+                continue
+            near = any(c == cc and abs(la - g['lat']) <= 0.002 and abs(lo - g['lon']) <= 0.002
+                       for c, la, lo in existing_pts)
+            if near:
+                continue
+            existing_keys.add((cc, norm(g['name'])))
+            existing_pts.append((cc, g['lat'], g['lon']))
+            entries.append({'name': g['name'], 'lat': round(g['lat'], 6), 'lon': round(g['lon'], 6),
+                            'cc': cc, 'dem': g['dem']})
+            added += 1
+            added_feat[g['feat']] = added_feat.get(g['feat'], 0) + 1
+    print(f'neu angehängt: {added} {added_feat} | gesamt: {len(entries)}')
+    out_entries = entries
 
     lines = ['|'.join([e['name'],
                        f"{e['lat']:.6f}", f"{e['lon']:.6f}",

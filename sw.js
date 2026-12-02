@@ -2,7 +2,7 @@
    und liefert sie offline aus dem Cache (Cache-first, Netzwerk als Fallback).
    Externe APIs (Nominatim, Photon, Open-Meteo, worldtimeapi, Cloudflare, unpkg …)
    werden NICHT gecacht und gehen bei Netz normal durch; ohne Netz schlagen sie fehl
-   (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 15 MB) wird NICHT precached, aber beim Laden gecacht.
+   (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
 var CACHE = 'notfallblatt-v7';

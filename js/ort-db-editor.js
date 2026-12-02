@@ -44,7 +44,7 @@ function serializeOrtDb(entries) {
     if (seen[key]) { return; }
     seen[key] = 1;
     var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? '|' + Math.round(e.dem) : '';
-    lines.push(name + '|' + (Math.round(e.lat * 1000) / 1000) + '|' + (Math.round(e.lon * 1000) / 1000) + '|' + cc + dem);
+    lines.push(name + '|' + (Math.round(e.lat * 1000000) / 1000000) + '|' + (Math.round(e.lon * 1000000) / 1000000) + '|' + cc + dem);
   });
   lines.sort();
   return lines.join('\n');
@@ -67,7 +67,7 @@ function addOrtEntry(entries, name, lat, lon, cc) {
   cc = String(cc).toUpperCase();
   var key = ortNorm(String(name).trim()).slice(0, 28) + '|' + cc;
   var list = (entries || []).filter(function (e) { return ortKeyOf(e) !== key; });
-  list.push({ name: String(name).trim(), lat: Math.round(parseFloat(lat) * 1000) / 1000, lon: Math.round(parseFloat(lon) * 1000) / 1000, cc: cc });
+  list.push({ name: String(name).trim(), lat: Math.round(parseFloat(lat) * 1000000) / 1000000, lon: Math.round(parseFloat(lon) * 1000000) / 1000000, cc: cc });
   return { entries: list };
 }
 function applyOrtDbEdits(base, edits) {
@@ -111,7 +111,7 @@ function ortDbSqlContent(entries) {
     'CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
     'USE notfallblatt;',
     'DROP TABLE IF EXISTS orte;',
-    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(8,5) NOT NULL,\n  lon DECIMAL(9,5) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
+    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
     '-- ' + n + ' Datensaetze:'
   ];
   var B = 500;

@@ -135,7 +135,24 @@ var TEXTE = {
     errLv95: 'Bitte Ost und Nord angeben, z. B. 2\'624\'043, 1\'096\'620',
     errMercator: 'Bitte Ost (x) und Nord (y) angeben, z. B. 683303, 247925',
     errMercXY: 'Bitte X und Y in Metern angeben (EPSG:3857).',
-    errUtm: 'Bitte Zone (optional), Ost und Nord angeben, z. B. 30U 699316 5710164'
+    errUtm: 'Bitte Zone (optional), Ost und Nord angeben, z. B. 30U 699316 5710164',
+    rowPlace: 'Ort (OpenStreetMap)',
+    rowAlt: 'Höhe (m ü. M., Open-Meteo)',
+    altLoading: 'lädt …',
+    altUnknown: '– (offline?)',
+    qrBtn: 'QR-Code',
+    qrHint: 'Link als QR-Code – scannen zum Öffnen auf einem anderen Gerät',
+    distH2: 'Distanz & Peilung',
+    lblDistA: 'Von (Koordinate)',
+    lblDistB: 'Nach (Koordinate)',
+    phDist: 'z. B. 48.8566, 2.3522',
+    btnDist: 'Berechnen',
+    btnDistPos: '📍 Mein Standort als „Von“',
+    errDist: 'Beide Felder brauchen eine erkannte Koordinate.',
+    distKm: '{a} km · Peilung {b}° ({c})',
+    distM: '{a} m · Peilung {b}° ({c})',
+    batchRoute: 'Route: {a} Punkte · Gesamtlänge {b} km',
+    wind: ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
   }
 };
 
@@ -584,6 +601,21 @@ function distM(lat1, lon1, lat2, lon2) {
   var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
+function bearingDeg(lat1, lon1, lat2, lon2) {
+  var rad = Math.PI / 180;
+  var p1 = lat1 * rad, p2 = lat2 * rad, dl = (lon2 - lon1) * rad;
+  var y = Math.sin(dl) * Math.cos(p2);
+  var x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+function compass16(deg) {
+  var w = t('wind');
+  return w[Math.round(deg / 22.5) % 16];
+}
+function fmtDist(m) {
+  if (m < 1000) { return { txt: formatNum(m, 0), key: 'distM' }; }
+  return { txt: formatNum(m / 1000, 2), key: 'distKm' };
+}
 function filterMinDist(pts, minM) {
   if (!minM || minM <= 0) { return pts.slice(); }
   var out = [];
@@ -693,6 +725,7 @@ function exifGps(buf) {
     return exifGpsXmp(v, xmpRanges);
   }
   var latRef = '', lonRef = '', lat = null, lon = null, m = u16(gpsPtr);
+  var altRef = 0, altVal = null;
   function rationals(eo, cnt) {
     var valOff = cnt * 8 > 4 ? u32(eo + 8) : eo + 8, out = [], k, num, den;
     if (valOff < 0 || valOff + cnt * 8 > v.byteLength - tiff) { return null; }
@@ -730,11 +763,14 @@ function exifGps(buf) {
     else if (tag === 2) { var a2 = gpsCoord(e, typ, cnt); if (a2 !== null) { lat = a2; } }
     else if (tag === 3) { lonRef = String.fromCharCode(v.getUint8(tiff + e + 8)); }
     else if (tag === 4) { var b2 = gpsCoord(e, typ, cnt); if (b2 !== null) { lon = b2; } }
+    else if (tag === 5) { altRef = v.getUint8(tiff + e + 8); }
+    else if (tag === 6 && typ === 5 && cnt === 1) { var av = rationals(e, 1); if (av && isFinite(av[0])) { altVal = av[0]; } }
   }
   if (lat !== null && lon !== null && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) {
     if (latRef === 'S') { lat = -lat; }
     if (lonRef === 'W') { lon = -lon; }
-    return { lat: lat, lon: lon, time: parseExifTimeStr(timeStr) };
+    var alt = (altVal !== null && isFinite(altVal)) ? (altRef === 1 ? -altVal : altVal) : null;
+    return { lat: lat, lon: lon, time: parseExifTimeStr(timeStr), alt: alt };
   }
   return exifGpsXmp(v, xmpRanges);
 }
@@ -1168,6 +1204,7 @@ function buildResults(lat, lon, forceLv95) {
   var maplinks = document.getElementById('maplinks');
   var mapFrame = document.getElementById('osmmap');
   var resultsTitle = document.getElementById('results-title');
+  var lastMetaKey = '';
   if (!el || !sel) { return; }
 
   var OKCHARS = '0123456789 ,;./*+-\t\'' + '’‘”´°"';
@@ -1576,13 +1613,26 @@ function buildResults(lat, lon, forceLv95) {
     var lonS = formatNum(lon, 6);
     resultsTitle.textContent = t('resultFor').replace('{a}', latS).replace('{b}', lonS);
     var rows = buildResults(lat, lon, lv95ForceEl && lv95ForceEl.checked);
-    var html = '';
+    var html = '<div class="resrow"><div class="lbl">' + esc(t('rowPlace')) + '</div><div class="val" id="resPlace">…</div></div>' +
+      '<div class="resrow"><div class="lbl">' + esc(t('rowAlt')) + '</div><div class="val" id="resAlt">' + esc(t('altLoading')) + '</div></div>';
     for (var i = 0; i < rows.length; i++) {
       html += '<div class="resrow"><div class="lbl">' + esc(rows[i][0]) + '</div>' +
         '<div class="val">' + esc(rows[i][1]) + '</div>' +
         '<button type="button" class="copy" data-v="' + esc(rows[i][1]) + '">' + t('copyBtn') + '</button></div>';
     }
     resrows.innerHTML = html;
+    var metaKey = lat.toFixed(6) + ',' + lon.toFixed(6);
+    lastMetaKey = metaKey;
+    fetchPlaceName(lat, lon, function (name) {
+      if (metaKey !== lastMetaKey) { return; }
+      var pe = document.getElementById('resPlace');
+      if (pe) { pe.textContent = name || t('altUnknown'); }
+    });
+    fetchElevation(lat, lon, function (ele) {
+      if (metaKey !== lastMetaKey) { return; }
+      var ae = document.getElementById('resAlt');
+      if (ae) { ae.textContent = (ele !== null && isFinite(ele)) ? formatNum(ele, 0) + ' m' : t('altUnknown'); }
+    });
     var lv95 = latlonToLv95(lat, lon);
     maplinks.innerHTML =
       '<a href="https://www.google.com/maps/search/?api=1&amp;query=' + latS + ',' + lonS + '" target="_blank" rel="noopener">Google Maps</a>' +
@@ -1690,6 +1740,50 @@ function buildResults(lat, lon, forceLv95) {
     });
   }
 
+  var qrBtn = document.getElementById('qrBtn');
+  var qrBox = document.getElementById('qrBox');
+  var qrCanvas = document.getElementById('qrCanvas');
+  if (qrBtn && qrBox && qrCanvas) {
+    qrBtn.addEventListener('click', function () {
+      var params = new URLSearchParams();
+      params.set('q', el.value);
+      params.set('f', sel.value);
+      if (swapEl.checked) { params.set('swap', '1'); }
+      var url = location.origin + location.pathname + '?' + params.toString();
+      if (window.qrDraw && window.qrDraw(qrCanvas, url, 6)) {
+        qrBox.classList.remove('hidden');
+      }
+    });
+  }
+
+  var distAEl = document.getElementById('distA');
+  var distBEl = document.getElementById('distB');
+  var distOut = document.getElementById('distOut');
+  function runDist() {
+    if (!distAEl || !distBEl || !distOut) { return; }
+    var a = null, b = null;
+    try { a = parseInput(distAEl.value, 'auto', false); } catch (e) {}
+    try { b = parseInput(distBEl.value, 'auto', false); } catch (e) {}
+    distOut.classList.remove('hidden');
+    if (!a || !b) { distOut.textContent = t('errDist'); return; }
+    var m = distM(a.lat, a.lon, b.lat, b.lon);
+    var brg = bearingDeg(a.lat, a.lon, b.lat, b.lon);
+    var f = fmtDist(m);
+    distOut.textContent = t(f.key).replace('{a}', f.txt).replace('{b}', formatNum(brg, 0)).replace('{c}', compass16(brg));
+  }
+  var distGoBtn = document.getElementById('distGo');
+  if (distGoBtn) { distGoBtn.addEventListener('click', runDist); }
+  var distPosBtn = document.getElementById('distPos');
+  if (distPosBtn) {
+    distPosBtn.addEventListener('click', function () {
+      if (!navigator.geolocation || !distAEl) { return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        distAEl.value = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+        runDist();
+      }, function () {}, { timeout: 10000 });
+    });
+  }
+
   var batchInputEl = document.getElementById('batchInput');
   if (batchInputEl) {
     batchInputEl.addEventListener('input', function () {
@@ -1700,6 +1794,7 @@ function buildResults(lat, lon, forceLv95) {
 
   var batchLines = [];
   var batchPoints = [];
+  var photoEle = {};
   function batchValue(lat, lon, target, forceLv95) {
     if (target === 'dms') { return formatDms(lat, lon); }
     if (target === 'lv95') { var v = latlonToLv95(lat, lon); if (!isInChArea(v) && !forceLv95) { return '\u2013'; } return formatNum(v.east, 2) + ', ' + formatNum(v.north, 2); }
@@ -1724,7 +1819,7 @@ function buildResults(lat, lon, forceLv95) {
       count++;
       if (count > 5000) { break; }
       var val = null;
-      try { var ll = parseInput(q, 'auto', false); val = batchValue(ll.lat, ll.lon, target, forceLv95); batchLines.push(val); batchPoints.push({ lat: ll.lat, lon: ll.lon }); } catch (e) { val = null; }
+      try { var ll = parseInput(q, 'auto', false); val = batchValue(ll.lat, ll.lon, target, forceLv95); batchLines.push(val); batchPoints.push({ lat: ll.lat, lon: ll.lon, ele: photoEle[ll.lat.toFixed(6) + ', ' + ll.lon.toFixed(6)] || null }); } catch (e) { val = null; }
       if (count <= 300) {
         html += '<div class="resrow"><div class="lbl">' + esc(q) + '</div>' +
           '<div class="val">' + (val === null ? '<span class="batcherr">' + t('fmtUnknown') + '</span>' : esc(val)) + '</div>' +
@@ -1733,6 +1828,11 @@ function buildResults(lat, lon, forceLv95) {
     }
     if (count > 5000) { html += '<p class="help">' + t('cap1000') + '</p>'; }
     if (count > 300) { html += '<p class="help">' + t('capShown').replace('{a}', '300').replace('{b}', String(count)) + '</p>'; }
+    if (batchPoints.length >= 2) {
+      var totalM = 0;
+      for (var i = 1; i < batchPoints.length; i++) { totalM += distM(batchPoints[i - 1].lat, batchPoints[i - 1].lon, batchPoints[i].lat, batchPoints[i].lon); }
+      html = '<p class="help"><strong>' + esc(t('batchRoute').replace('{a}', String(batchPoints.length)).replace('{b}', formatNum(totalM / 1000, 2))) + '</strong></p>' + html;
+    }
     out.innerHTML = (html === '') ? '<p class="help">' + t('noLines') + '</p>' : html;
     var copies = out.querySelectorAll('.copy');
     for (var j = 0; j < copies.length; j++) {
@@ -1781,7 +1881,8 @@ function buildResults(lat, lon, forceLv95) {
           var g = exifGps(reader.result);
           if (g && isFinite(g.lat) && isFinite(g.lon) && Math.abs(g.lat) <= 90 && Math.abs(g.lon) <= 180) {
             withGps++;
-            pts.push({ lat: g.lat, lon: g.lon, time: (g.time != null && isFinite(g.time)) ? g.time : null, name: f.name });
+            pts.push({ lat: g.lat, lon: g.lon, time: (g.time != null && isFinite(g.time)) ? g.time : null, name: f.name, alt: (g.alt != null && isFinite(g.alt)) ? g.alt : null });
+            if (g.alt != null && isFinite(g.alt)) { photoEle[g.lat.toFixed(6) + ', ' + g.lon.toFixed(6)] = g.alt; }
           }
         } catch (e) {}
         fotosMsgEl.textContent = t('noteFotosFortschritt').replace('{a}', String(done)).replace('{b}', String(list.length));
@@ -1840,16 +1941,28 @@ function buildResults(lat, lon, forceLv95) {
   });
   var lastGeoKey = '';
   var lastGeoPlace = '';
-  function geoPlaceName(cb) {
+  function fetchPlaceName(lat, lon, cb) {
     try {
-      var p = batchPoints[0];
-      var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=' + encodeURIComponent(curLang) + '&lat=' + encodeURIComponent(p.lat) + '&lon=' + encodeURIComponent(p.lon);
+      var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=' + encodeURIComponent(curLang) + '&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
       fetch(url).then(function (r) { return r.json(); }).then(function (j) {
         var a = (j && j.address) ? j.address : {};
-        var n = a.city || a.town || a.village || a.municipality || a.county || (j && j.display_name ? String(j.display_name).split(',')[0] : '');
+        var n = a.city || a.town || a.village || a.municipality || a.county || a.hamlet || (j && j.display_name ? String(j.display_name).split(',')[0] : '');
         cb(n ? String(n).trim() : '');
       })['catch'](function () { cb(''); });
     } catch (e) { cb(''); }
+  }
+  function fetchElevation(lat, lon, cb) {
+    try {
+      var url = 'https://api.open-meteo.com/v1/elevation?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon);
+      fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+        var e = (j && j.elevation) ? j.elevation[0] : null;
+        cb(isFinite(e) ? e : null);
+      })['catch'](function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+  function geoPlaceName(cb) {
+    if (!batchPoints.length) { cb(''); return; }
+    fetchPlaceName(batchPoints[0].lat, batchPoints[0].lon, cb);
   }
   function sortPointsNear(pts) {
     if (pts.length < 3) { return pts.slice(); }
@@ -1881,7 +1994,8 @@ function buildResults(lat, lon, forceLv95) {
     var usePts = (gpxSortEl && gpxSortEl.checked) ? sortPointsNear(batchPoints) : batchPoints;
     var pts = '';
     for (var i = 0; i < usePts.length; i++) {
-      pts += '<trkpt lat="' + formatNum(usePts[i].lat, 6) + '" lon="' + formatNum(usePts[i].lon, 6) + '"></trkpt>';
+      var eleAttr = (usePts[i].ele != null && isFinite(usePts[i].ele)) ? '><ele>' + formatNum(usePts[i].ele, 1) + '</ele></trkpt>' : '></trkpt>';
+      pts += '<trkpt lat="' + formatNum(usePts[i].lat, 6) + '" lon="' + formatNum(usePts[i].lon, 6) + '"' + eleAttr;
     }
     var gpxType = gpxTypeEl ? gpxTypeEl.value : '';
     var gpx = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Koordinaten-Konverter" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + esc(name) + '</name>' + (gpxType ? '<type>' + esc(gpxType) + '</type>' : '') + '<trkseg>' + pts + '</trkseg></trk>\n</gpx>\n';

@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" sizes="180x180" href="../img/apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nominatim.openstreetmap.org; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nominatim.openstreetmap.org https://api.open-meteo.com; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="../js/framebust.js"></script>
@@ -245,8 +245,28 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 <div class="links">
 <button type="button" id="copyAll" data-i18n="copyAll">Alle kopieren</button>
 <button type="button" id="copyLink" data-i18n="copyLink">Link kopieren</button>
+<button type="button" id="qrBtn" data-i18n="qrBtn">QR-Code</button>
+</div>
+<div id="qrBox" class="hidden" style="margin-top:12px;text-align:center">
+<canvas id="qrCanvas" style="display:inline-block;border:1px solid var(--line);border-radius:8px"></canvas>
+<p class="batchhint" data-i18n="qrHint">Link als QR-Code – scannen zum Öffnen auf einem anderen Gerät</p>
 </div>
 </div>
+</div>
+
+<div class="card">
+<h2 data-i18n="distH2">Distanz &amp; Peilung</h2>
+<div class="row">
+<div class="field"><label for="distA" data-i18n="lblDistA">Von (Koordinate)</label>
+<input type="text" id="distA" placeholder="z. B. 48.8566, 2.3522" autocomplete="off" spellcheck="false" data-i18n-ph="phDist"></div>
+<div class="field"><label for="distB" data-i18n="lblDistB">Nach (Koordinate)</label>
+<input type="text" id="distB" placeholder="z. B. 2624043, 1096620" autocomplete="off" spellcheck="false" data-i18n-ph="phDist"></div>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="go" type="button" id="distGo" style="flex:0 0 auto" data-i18n="btnDist">Berechnen</button>
+<button class="copy" type="button" id="distPos" style="flex:0 0 auto;padding:12px 18px;font-size:1rem" data-i18n="btnDistPos">📍 Mein Standort als „Von“</button>
+</div>
+<p id="distOut" class="note hidden" style="margin-top:10px;margin-bottom:0;font-weight:600"></p>
 </div>
 
 <div class="card">
@@ -341,6 +361,7 @@ Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die 
 </footer>
 </div>
 
+<script src="../js/qr.js" defer></script>
 <script src="../js/koordinaten.js" defer></script>
 <script src="../js/meer.js" defer></script>
 

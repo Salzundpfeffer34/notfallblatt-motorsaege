@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
  *   -> 200 JSON {"name":"Zuerich","lat":47.377,"lon":8.542,"cc":"CH","distKm":0.16,"dem":457}
- *      (dem = Meereshoehe in m; null wenn unbekannt / alte ort-db.sql ohne dem-Spalte)
+ *      (dem = Meereshoehe in m; null wenn unbekannt / ältere Schemas ohne dem-Spalte)
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
  *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt = Alternativnamen)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
@@ -150,7 +150,7 @@ if (isset($_GET['count'])) {
     }
 }
 
-// dem-Spalte optional: ort-db-10.sql hat sie, die alte ort-db.sql nicht
+// dem-Spalte optional: ort-db-10.sql hat sie, ältere Schemas ohne dem-Spalte nicht
 $hasDem = false;
 try {
     $hasDem = ((int) $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte' AND COLUMN_NAME = 'dem'")->fetchColumn()) > 0;

@@ -33,6 +33,46 @@ def norm(s: str) -> str:
     return re.sub(r'[^a-z0-9]+', '', s.lower())
 
 
+_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'
+
+
+def geohash(lat, lon, prec=9):
+    li, lo = [-90.0, 90.0], [-180.0, 180.0]
+    h, bits, bit, even = [], 0, 0, True
+    while len(h) < prec:
+        if even:
+            mid = (lo[0] + lo[1]) / 2
+            if lon >= mid:
+                bits = (bits << 1) | 1
+                lo[0] = mid
+            else:
+                bits <<= 1
+                lo[1] = mid
+        else:
+            mid = (li[0] + li[1]) / 2
+            if lat >= mid:
+                bits = (bits << 1) | 1
+                li[0] = mid
+            else:
+                bits <<= 1
+                li[1] = mid
+        even = not even
+        if bit == 4:
+            h.append(_BASE32[bits])
+            bits = 0
+            bit = 0
+        else:
+            bit += 1
+    return ''.join(h)
+
+
+def norm_sql(s: str) -> str:
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r'[^a-z0-9 ]+', ' ', s.lower())
+    return re.sub(r'\s+', ' ', s).strip()[:140]
+
+
 def parse_sql_entries(path):
     """Liest ('name',lat,lon,'CC',dem)-Tupel aus einer ort-db-*.sql-Datei."""
     rx = re.compile(
@@ -91,7 +131,8 @@ def load_geonames(path, features, min_pop):
             alt = ','.join(a[:40] for a in alts)
             rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper(),
                    'pop': pop, 'tz': p[17].strip() if len(p) > 17 else '', 'admin1': p[10].strip(),
-                   'geonameid': p[0], 'admin2': p[11].strip() if len(p) > 11 else '', 'alt': alt}
+                   'geonameid': p[0], 'admin2': p[11].strip() if len(p) > 11 else '', 'alt': alt,
+                   'lastmod': p[18].strip() if len(p) > 18 else ''}
             cc = p[8].upper()
             for k in {norm(p[1]), norm(p[2])} - {''}:
                 by_name.setdefault((cc, k), []).append(rec)
@@ -146,6 +187,7 @@ def main():
             e['feat'] = best.get('feat', '')
             e['admin2'] = best.get('admin2', '')
             e['alt'] = best.get('alt', '')
+            e['lastmod'] = best.get('lastmod', '')
             if abs(best['lat'] - old_lat) > 5e-7 or abs(best['lon'] - old_lon) > 5e-7:
                 upgraded += 1
         out_entries.append(e)
@@ -171,7 +213,8 @@ def main():
             entries.append({'name': g['name'], 'lat': round(g['lat'], 6), 'lon': round(g['lon'], 6),
                             'cc': cc, 'dem': g['dem'], 'pop': g.get('pop'), 'tz': g.get('tz', ''),
                             'admin1': g.get('admin1', ''), 'geonameid': g.get('geonameid', ''),
-                            'feat': g.get('feat', ''), 'admin2': g.get('admin2', ''), 'alt': g.get('alt', '')})
+                            'feat': g.get('feat', ''), 'admin2': g.get('admin2', ''), 'alt': g.get('alt', ''),
+                            'lastmod': g.get('lastmod', '')})
             added += 1
             added_feat[g['feat']] = added_feat.get(g['feat'], 0) + 1
     print(f'neu angehängt: {added} {added_feat} | gesamt: {len(entries)}')
@@ -211,16 +254,18 @@ def main():
         f.write('CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write('USE notfallblatt;\nDROP TABLE IF EXISTS orte;\n')
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'
+                '  norm VARCHAR(140) NULL,\n'
                 '  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL,\n'
                 '  dem SMALLINT NULL,\n  pop INT UNSIGNED NULL,\n  tz VARCHAR(64) NULL,\n  admin1 VARCHAR(20) NULL,\n'
                 '  geonameid INT UNSIGNED NULL,\n  feat VARCHAR(6) NULL,\n  admin2 VARCHAR(20) NULL,\n  alt VARCHAR(255) NULL,\n'
-                '  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
+                '  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n'
+                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(out_entries)} Datensaetze:\n')
         B = 500
         for i in range(0, len(out_entries), B):
             vals = ','.join(
-                "('" + esc(e['name']) + f"',{e['lat']:.6f},{e['lon']:.6f},'{e['cc']}',"
+                "('" + esc(e['name']) + "','" + esc(norm_sql(e['name'])) + f"',{e['lat']:.6f},{e['lon']:.6f},'{e['cc']}',"
                 + (str(e['dem']) if e['dem'] is not None else 'NULL') + ','
                 + (str(e['pop']) if e.get('pop') is not None else 'NULL') + ","
                 + "'" + esc(str(e.get('tz', ''))) + "',"
@@ -228,9 +273,11 @@ def main():
                 + (str(e['geonameid']) if str(e.get('geonameid', '')).isdigit() else 'NULL') + ","
                 + "'" + esc(str(e.get('feat', ''))) + "',"
                 + "'" + esc(str(e.get('admin2', ''))) + "',"
-                + "'" + esc(str(e.get('alt', ''))) + "')"
+                + "'" + esc(str(e.get('alt', ''))) + "',"
+                + "'" + esc(geohash(e['lat'], e['lon'])) + "',"
+                + (f"'{esc(str(e.get('lastmod', '')))}'" if str(e.get('lastmod', '')).strip() else 'NULL') + ')'
                 for e in out_entries[i:i + B])
-            f.write(f'INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt) VALUES\n{vals};\n')
+            f.write(f'INSERT INTO orte (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, gh, lastmod) VALUES\n{vals};\n')
     print(f'geschrieben: {args.out_js}, {args.out_sql}')
 
 

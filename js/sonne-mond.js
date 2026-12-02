@@ -422,6 +422,43 @@ function ortDbLookup(db, lat, lon, maxKm) {
   }
   return best;
 }
+var _ortDbSearchCache = { db: null, items: null };
+function ortDbSearch(db, q, limit) {
+  if (!db) { return []; }
+  if (_ortDbSearchCache.db !== db || !_ortDbSearchCache.items) {
+    var list = ortDbParse(db);
+    var items = [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var hay = normalizeQuery(e.name);
+      if (e.alt) {
+        var parts = String(e.alt).split(',');
+        for (var k = 0; k < parts.length; k++) { hay += ' ' + normalizeQuery(parts[k]); }
+      }
+      items.push({ e: e, hay: hay });
+    }
+    _ortDbSearchCache = { db: db, items: items };
+  }
+  var nq = normalizeQuery(q);
+  if (!nq) { return []; }
+  var terms = nq.split(' ').filter(Boolean);
+  var out = [];
+  var items2 = _ortDbSearchCache.items;
+  for (var j = 0; j < items2.length; j++) {
+    var it = items2[j], score = 0;
+    var nameN = normalizeQuery(it.e.name);
+    var exact = it.hay.split(' ');
+    for (var t = 0; t < terms.length; t++) {
+      var term = terms[t];
+      if (!term) { continue; }
+      if (nameN === term || exact.indexOf(term) !== -1) { score += 100; }
+      else if (it.hay.indexOf(term) !== -1) { score += (nameN.indexOf(term) === 0 ? 50 : 10); }
+    }
+    if (score > 0) { out.push({ name: it.e.name, lat: it.e.lat, lon: it.e.lon, cc: it.e.cc, dem: it.e.dem, pop: it.e.pop, tz: it.e.tz, admin1: it.e.admin1, alt: it.e.alt, score: score }); }
+  }
+  out.sort(function (a, b) { return b.score - a.score; });
+  return out.slice(0, limit || 8);
+}
 function nominatimSub(f) {
   var a = (f && f.address) || {};
   return [a.state || a.region || '', a.country || ''].filter(function (s) { return s !== ''; }).join(', ');
@@ -1955,11 +1992,7 @@ if (typeof document !== 'undefined') {
           });
           box.appendChild(b0);
         }
-        if (!out.length) {
-          box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Keine Treffer – Tipp: Ort + Region/Land angeben (z. B. «San Andrés Teneriffa») oder «📍 Meine Position» zuerst setzen. Offline: keine Suche möglich.</div>';
-          return;
-        }
-        out.forEach(function (it) {
+        var renderItem = function (it) {
           var b = document.createElement('button');
           b.type = 'button';
           b.innerHTML = '<b></b><br><span style="color:var(--muted);font-size:.8rem"></span>';
@@ -1971,7 +2004,40 @@ if (typeof document !== 'undefined') {
             $('ort').value = '';
           });
           box.appendChild(b);
-        });
+        };
+        var loc = ortDbLoaded() ? ortDbSearch(ORT_DB, q, 8) : null;
+        if (loc && out.length < 5) {
+          var seen = {};
+          out.forEach(function (it) { seen[normalizeQuery(it.name)] = 1; });
+          loc.forEach(function (l) {
+            if (seen[normalizeQuery(l.name)]) { return; }
+            seen[normalizeQuery(l.name)] = 1;
+            out.push({ name: l.name, lat: l.lat, lon: l.lon,
+              label: l.lat.toFixed(4) + ', ' + l.lon.toFixed(4) + (l.cc ? ' · ' + l.cc : '') + (l.admin1 ? ' · ' + l.admin1 : '') + (l.alt ? ' (' + l.alt + ')' : ''),
+              sub: 'Ort-DB' });
+          });
+        }
+        if (!out.length) {
+          if (loc === null) {
+            loadOrtDb(function (ok) {
+              var l2 = ok ? ortDbSearch(ORT_DB, q, 8) : [];
+              if (l2.length) {
+                box.innerHTML = '';
+                l2.forEach(function (l) {
+                  renderItem({ name: l.name, lat: l.lat, lon: l.lon,
+                    label: l.lat.toFixed(4) + ', ' + l.lon.toFixed(4) + (l.cc ? ' · ' + l.cc : '') + (l.alt ? ' (' + l.alt + ')' : ''),
+                    sub: 'Ort-DB' });
+                });
+              } else {
+                box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Keine Treffer – Tipp: Ort + Region/Land angeben (z. B. «San Andrés Teneriffa») oder «📍 Meine Position» zuerst setzen. Offline ohne Ort-DB: keine Suche möglich.</div>';
+              }
+            });
+            return;
+          }
+          box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Keine Treffer – Tipp: Ort + Region/Land angeben (z. B. «San Andrés Teneriffa») oder «📍 Meine Position» zuerst setzen.</div>';
+          return;
+        }
+        out.forEach(renderItem);
       });
     };
     if ($('biasGeo').checked && navigator.geolocation) {

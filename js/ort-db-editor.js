@@ -101,7 +101,8 @@ function findOrtEntries(entries, q, norms) {
   var out = [];
   for (var i = 0; i < list.length; i++) {
     var n = norms ? norms[i] : ortNorm(list[i].name);
-    if (n.indexOf(nq) >= 0 || String(list[i].cc || '').toLowerCase() === nq.toLowerCase()) { out.push(list[i]); }
+    var altN = list[i].alt ? ortNorm(String(list[i].alt).split(',').join(' ')) : '';
+    if (n.indexOf(nq) >= 0 || altN.indexOf(nq) >= 0 || String(list[i].cc || '').toLowerCase() === nq.toLowerCase()) { out.push(list[i]); }
   }
   return out;
 }

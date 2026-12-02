@@ -32,7 +32,9 @@ function parseOrtDb(str) {
     var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
     var pop = (p.length > 5 && p[5] !== '' && isFinite(parseInt(p[5], 10))) ? parseInt(p[5], 10) : null;
     out.push({ name: p[0], lat: la, lon: lo, cc: String(p[3]).toUpperCase().slice(0, 2), dem: dem,
-               pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '' });
+               pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '',
+               geonameid: p.length > 8 ? p[8] : '', feat: p.length > 9 ? p[9] : '',
+               admin2: p.length > 10 ? p[10] : '', alt: p.length > 11 ? p[11] : '' });
   });
   return out;
 }
@@ -47,9 +49,14 @@ function serializeOrtDb(entries) {
     seen[key] = 1;
     var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? '|' + Math.round(e.dem) : '|';
     var pop = (typeof e.pop === 'number' && isFinite(e.pop)) ? '|' + Math.round(e.pop) : '|';
-    var tz = '|' + String(e.tz || '').replace(/[|\r\n\t]+/g, ' ');
-    var admin1 = '|' + String(e.admin1 || '').replace(/[|\r\n\t]+/g, ' ');
-    lines.push(name + '|' + (Math.round(e.lat * 1000000) / 1000000) + '|' + (Math.round(e.lon * 1000000) / 1000000) + '|' + cc + dem + pop + tz + admin1);
+    var cl = function (v) { return String(v || '').replace(/[|\r\n\t]+/g, ' '); };
+    var tz = '|' + cl(e.tz);
+    var admin1 = '|' + cl(e.admin1);
+    var geonameid = '|' + cl(e.geonameid);
+    var feat = '|' + cl(e.feat);
+    var admin2 = '|' + cl(e.admin2);
+    var alt = '|' + cl(e.alt);
+    lines.push(name + '|' + (Math.round(e.lat * 1000000) / 1000000) + '|' + (Math.round(e.lon * 1000000) / 1000000) + '|' + cc + dem + pop + tz + admin1 + geonameid + feat + admin2 + alt);
   });
   lines.sort();
   return lines.join('\n');
@@ -102,7 +109,7 @@ function ortDbFileContent(entries) {
   var n = (entries || []).length;
   var db = serializeOrtDb(entries);
   return '/* Offline-Ortsdatenbank fuer Reverse-Geocoding ohne Netz (loadOrtDb in js/sonne-mond.js).\n' +
-    '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1 (ISO2; lat/lon 6 Dezimalstellen; dem/pop/tz/admin1 optional). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
+    '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1|geonameid|feat|admin2|alt (ISO2; lat/lon 6 Dezimalstellen; alle Felder nach CC optional). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
     '   Quellen: GeoNames (CC BY 4.0), Natural Earth (public domain) + kuratierte/bearbeitete Orte. ' + n + ' Eintraege. */\n' +
     'var ORT_DB = ' + JSON.stringify(db) + ';\n';
 }
@@ -116,7 +123,7 @@ function ortDbSqlContent(entries) {
     'CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
     'USE notfallblatt;',
     'DROP TABLE IF EXISTS orte;',
-    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL, pop INT UNSIGNED NULL, tz VARCHAR(64) NULL, admin1 VARCHAR(20) NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
+    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL, pop INT UNSIGNED NULL, tz VARCHAR(64) NULL, admin1 VARCHAR(20) NULL, geonameid INT UNSIGNED NULL, feat VARCHAR(6) NULL, admin2 VARCHAR(20) NULL, alt VARCHAR(255) NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
     '-- ' + n + ' Datensaetze:'
   ];
   var B = 500;
@@ -126,14 +133,18 @@ function ortDbSqlContent(entries) {
       var pop = (typeof e.pop === 'number' && isFinite(e.pop)) ? ',' + Math.round(e.pop) : ',NULL';
       var tz = ",'" + esc(String(e.tz || '')) + "'";
       var admin1 = ",'" + esc(String(e.admin1 || '')) + "'";
-      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "'" + dem + pop + tz + admin1 + ')';
+      var gid = (String(e.geonameid || '').match(/^\d+$/)) ? ',' + e.geonameid : ',NULL';
+      var feat = ",'" + esc(String(e.feat || '')) + "'";
+      var admin2 = ",'" + esc(String(e.admin2 || '')) + "'";
+      var alt = ",'" + esc(String(e.alt || '')) + "'";
+      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "'" + dem + pop + tz + admin1 + gid + feat + admin2 + alt + ')';
     });
-    out.push('INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1) VALUES\n' + vals.join(',') + ';');
+    out.push('INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt) VALUES\n' + vals.join(',') + ';');
   }
   return out.join('\n') + '\n';
 }
 function ortDbCsvContent(entries) {
-  return 'name|lat|lon|cc|dem|pop|tz|admin1\n' + serializeOrtDb(entries) + '\n';
+  return 'name|lat|lon|cc|dem|pop|tz|admin1|geonameid|feat|admin2|alt\n' + serializeOrtDb(entries) + '\n';
 }
 function parseOrtDbImport(text) {
   /* akzeptiert: js/ort-db.js (var ORT_DB = "..."), ort-db.sql (INSERT ... VALUES (...)), CSV/TSV (Name|lat|lon|CC) */
@@ -143,7 +154,7 @@ function parseOrtDbImport(text) {
     try { return parseOrtDb(JSON.parse(m[1])); } catch (e) { /* weiter mit Zeilen */ }
   }
   var out = [];
-  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?(?:,\s*(-?\d+))?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*'((?:[^'\\]|\\.)*)')?\)/g;
+  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?(?:,\s*(-?\d+))?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*(-?\d+))?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*'((?:[^'\\]|\\.)*)')?\)/g;
   s.split('\n').forEach(function (line) {
     var mm, found = false;
     tupleRe.lastIndex = 0;
@@ -152,7 +163,7 @@ function parseOrtDbImport(text) {
       var dem = (mm[5] !== undefined && isFinite(parseInt(mm[5], 10))) ? parseInt(mm[5], 10) : null;
       var pop = (mm[6] !== undefined && isFinite(parseInt(mm[6], 10))) ? parseInt(mm[6], 10) : null;
       var unq = function (s) { return String(s === undefined ? '' : s).replace(/\\'/g, "'").replace(/\\\\/g, '\\'); };
-      out.push({ name: unq(mm[1]), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase(), dem: dem, pop: pop, tz: unq(mm[7]), admin1: unq(mm[8]) });
+      out.push({ name: unq(mm[1]), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase(), dem: dem, pop: pop, tz: unq(mm[7]), admin1: unq(mm[8]), geonameid: (mm[9] !== undefined ? mm[9] : ''), feat: unq(mm[10]), admin2: unq(mm[11]), alt: unq(mm[12]) });
     }
     if (found) { return; }
     var p = line.split('|');

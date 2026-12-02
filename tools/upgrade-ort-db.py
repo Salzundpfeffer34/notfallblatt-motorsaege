@@ -87,8 +87,11 @@ def load_geonames(path, features, min_pop):
                     pop = int(p[14])
                 except ValueError:
                     pass
+            alts = [a.strip() for a in p[3].split(',') if a.strip()][:3]
+            alt = ','.join(a[:40] for a in alts)
             rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper(),
-                   'pop': pop, 'tz': p[17].strip() if len(p) > 17 else '', 'admin1': p[10].strip()}
+                   'pop': pop, 'tz': p[17].strip() if len(p) > 17 else '', 'admin1': p[10].strip(),
+                   'geonameid': p[0], 'admin2': p[11].strip() if len(p) > 11 else '', 'alt': alt}
             cc = p[8].upper()
             for k in {norm(p[1]), norm(p[2])} - {''}:
                 by_name.setdefault((cc, k), []).append(rec)
@@ -139,6 +142,10 @@ def main():
             e['pop'] = best.get('pop')
             e['tz'] = best.get('tz', '')
             e['admin1'] = best.get('admin1', '')
+            e['geonameid'] = best.get('geonameid', '')
+            e['feat'] = best.get('feat', '')
+            e['admin2'] = best.get('admin2', '')
+            e['alt'] = best.get('alt', '')
             if abs(best['lat'] - old_lat) > 5e-7 or abs(best['lon'] - old_lon) > 5e-7:
                 upgraded += 1
         out_entries.append(e)
@@ -163,25 +170,34 @@ def main():
             existing_pts.append((cc, g['lat'], g['lon']))
             entries.append({'name': g['name'], 'lat': round(g['lat'], 6), 'lon': round(g['lon'], 6),
                             'cc': cc, 'dem': g['dem'], 'pop': g.get('pop'), 'tz': g.get('tz', ''),
-                            'admin1': g.get('admin1', '')})
+                            'admin1': g.get('admin1', ''), 'geonameid': g.get('geonameid', ''),
+                            'feat': g.get('feat', ''), 'admin2': g.get('admin2', ''), 'alt': g.get('alt', '')})
             added += 1
             added_feat[g['feat']] = added_feat.get(g['feat'], 0) + 1
     print(f'neu angehängt: {added} {added_feat} | gesamt: {len(entries)}')
     out_entries = entries
 
+    def clean(s):
+        return str(s if s is not None else '').replace('|', ' ').replace('\n', ' ').replace('\r', ' ')
     def extra(e):
         pop = str(e['pop']) if e.get('pop') is not None else ''
-        tz = str(e.get('tz', '')).replace('|', ' ')
-        admin1 = str(e.get('admin1', '')).replace('|', ' ')
-        return pop + '|' + tz + '|' + admin1
+        tz = clean(e.get('tz', ''))
+        admin1 = clean(e.get('admin1', ''))
+        geonameid = clean(e.get('geonameid', ''))
+        feat = clean(e.get('feat', ''))
+        admin2 = clean(e.get('admin2', ''))
+        alt = clean(e.get('alt', ''))
+        return '|'.join([pop, tz, admin1, geonameid, feat, admin2, alt])
     lines = ['|'.join([e['name'],
                        f"{e['lat']:.6f}", f"{e['lon']:.6f}",
                        e['cc'], str(e['dem']) if e['dem'] is not None else '', extra(e)])
              for e in out_entries]
     header = (
         '/* Offline-Ortsdatenbank fuer Reverse-Geocoding ohne Netz (loadOrtDb in js/sonne-mond.js).\n'
-        '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1 (ISO2; lat/lon 6 Dezimalstellen, dem = Meereshoehe in m,\n'
-        '   pop = Einwohner, tz = Zeitzone, admin1 = Kanton/Bundesland; Felder leer, wenn unbekannt).\n'
+        '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1|geonameid|feat|admin2|alt (ISO2; lat/lon 6 Dezimalstellen,\n'
+        '   dem = Meereshoehe in m, pop = Einwohner, tz = Zeitzone, admin1/admin2 = Verwaltungseinheiten,\n'
+        '   geonameid = stabiler GeoNames-Schluessel, feat = Feature-Code (PPL/FRST/PEAK ...), alt = Alternativnamen;\n'
+        '   Felder leer, wenn unbekannt).\n'
         '   Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n'
         f'   Generiert aus {args.sql} + GeoNames allCountries.txt (CC BY 4.0).\n'
         f'   {len(out_entries)} Eintraege. */\n')
@@ -197,6 +213,7 @@ def main():
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'
                 '  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL,\n'
                 '  dem SMALLINT NULL,\n  pop INT UNSIGNED NULL,\n  tz VARCHAR(64) NULL,\n  admin1 VARCHAR(20) NULL,\n'
+                '  geonameid INT UNSIGNED NULL,\n  feat VARCHAR(6) NULL,\n  admin2 VARCHAR(20) NULL,\n  alt VARCHAR(255) NULL,\n'
                 '  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(out_entries)} Datensaetze:\n')
@@ -207,9 +224,13 @@ def main():
                 + (str(e['dem']) if e['dem'] is not None else 'NULL') + ','
                 + (str(e['pop']) if e.get('pop') is not None else 'NULL') + ","
                 + "'" + esc(str(e.get('tz', ''))) + "',"
-                + "'" + esc(str(e.get('admin1', ''))) + "')"
+                + "'" + esc(str(e.get('admin1', ''))) + "',"
+                + (str(e['geonameid']) if str(e.get('geonameid', '')).isdigit() else 'NULL') + ","
+                + "'" + esc(str(e.get('feat', ''))) + "',"
+                + "'" + esc(str(e.get('admin2', ''))) + "',"
+                + "'" + esc(str(e.get('alt', ''))) + "')"
                 for e in out_entries[i:i + B])
-            f.write(f'INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1) VALUES\n{vals};\n')
+            f.write(f'INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt) VALUES\n{vals};\n')
     print(f'geschrieben: {args.out_js}, {args.out_sql}')
 
 

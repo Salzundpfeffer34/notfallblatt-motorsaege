@@ -1948,7 +1948,9 @@ function buildResults(lat, lon, forceLv95) {
       var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
       var pop = (p.length > 5 && p[5] !== '' && isFinite(parseInt(p[5], 10))) ? parseInt(p[5], 10) : null;
       list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem,
-                  pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '' });
+                  pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '',
+                  geonameid: p.length > 8 ? p[8] : '', feat: p.length > 9 ? p[9] : '',
+                  admin2: p.length > 10 ? p[10] : '', alt: p.length > 11 ? p[11] : '' });
     });
     ortDbLocalList = list;
     return list;
@@ -1980,7 +1982,7 @@ function buildResults(lat, lon, forceLv95) {
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       var d = distM(lat, lon, e.lat, e.lon);
-      if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d / 1000, cc: e.cc, dem: e.dem, pop: e.pop, tz: e.tz || '', admin1: e.admin1 || '' }; }
+      if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d / 1000, cc: e.cc, dem: e.dem, pop: e.pop, tz: e.tz || '', admin1: e.admin1 || '', geonameid: e.geonameid || '', feat: e.feat || '', admin2: e.admin2 || '', alt: e.alt || '' }; }
     }
     return best;
   }

@@ -45,15 +45,69 @@ function effBlurMm(uMm, sMm, f, n) { var b = blurMm(uMm, sMm, f, n); var d = air
 if (typeof document !== 'undefined' && document.getElementById('chips')) {
   document.addEventListener('spracheGeaendert', function () { try { buildControls(); render(); } catch (e) {} });
   var $ = function (id) { return document.getElementById(id); };
-  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.4, s: 3, photo: 0 };
+  var SHUTTERS = [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000]; // Nenner 1/x s
+  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.4, s: 3, photo: 0, shIdx: 4,
+    fx: { verb: false, fokus: false, airy: false, zwei: false, bew: false, katze: false },
+    mark: null };
 
   function rStops() { return stopsFor(st.lens).filter(function (x) { return x <= R_MAX_AP; }); }
   function aovDeg() { return 2 * Math.atan(st.sensor.w / (2 * st.lens.f)) * 180 / Math.PI; }
   // 20 mm = volle Bildbreite (Referenz); laengere Brennweite croppt proportional: scale = f/20
   function zoomF() { return st.lens.f / 20; }
   // Unschärfekreis-Durchmesser (Fotopixel) für eine Ebene in Abstand d*s; CSS-Blur-Radius = Hälfte
-  function layerBlurPhotoPx(L) {
-    return Math.min(60, effBlurMm(L.d * st.s * 1000, st.s * 1000, st.lens.f, st.n) * (R_PHOTO_W / st.sensor.w) / 2);
+  function layerBlurPhotoPx(L, nOverride, motion) {
+    var n = (nOverride || st.n);
+    var b = effBlurMm(L.d * st.s * 1000, st.s * 1000, st.lens.f, n) * (R_PHOTO_W / st.sensor.w) / 2;
+    if (motion && st.fx.bew && L.d > 1) {
+      b += Math.min(24, (1 / SHUTTERS[st.shIdx]) * 900 * (L.d - 1) * 0.5);
+    }
+    return Math.min(60, b);
+  }
+  function photoHtmlAt(idx) {
+    var src = R_PHOTOS[idx].full;
+    return '<div class="photo" data-p="' + idx + '">'
+      + '<img class="ph l-far" src="' + src + '" alt="" aria-hidden="true">'
+      + '<img class="ph l-mid" src="' + src + '" alt="" aria-hidden="true">'
+      + '<img class="ph l-fg" src="' + src + '" alt="' + tx('rpjAlt') + '">'
+      + '</div>';
+  }
+  function cmpHtml() {
+    var inner = photoHtmlAt(st.photo).replace('class="photo"', 'class="photo cmp-base"');
+    var top = photoHtmlAt(st.photo).replace('class="photo"', 'class="photo cmp-top"');
+    return '<div class="cmp" id="cmpBox" style="--cmp:50%">'
+      + inner + top
+      + '<div class="cmpdiv" aria-hidden="true"><div class="cmphandle">&#x2194;</div></div>'
+      + '<span class="cmplab l">' + escHtml(tx('rpjCmpA', { n: st.n })) + '</span>'
+      + '<span class="cmplab r">' + escHtml(tx('rpjCmpB')) + '</span>'
+      + '</div>';
+  }
+  function duoHtml() {
+    var j = (st.photo + 1) % R_PHOTOS.length;
+    return '<div class="duo">'
+      + '<div class="duoitem">' + photoHtmlAt(st.photo) + '<span class="duolab">' + escHtml(tx(R_PHOTOS[st.photo].labelKey)) + '</span></div>'
+      + '<div class="duoitem">' + photoHtmlAt(j) + '<span class="duolab">' + escHtml(tx(R_PHOTOS[j].labelKey)) + '</span></div>'
+      + '</div>';
+  }
+  function sceneHtml() {
+    if (st.fx.zwei) { return duoHtml(); }
+    if (st.fx.verb) { return cmpHtml(); }
+    return photoHtmlAt(st.photo);
+  }
+  function applyPhotoFx(root, nOverride) {
+    var ph = (root.classList && root.classList.contains('photo')) ? root : root.querySelector('.photo');
+    if (!ph) { return; }
+    ph.style.transform = 'scale(' + zoomF().toFixed(3) + ')';
+    var k = (ph.clientWidth || 800) / R_PHOTO_W;
+    R_LAYERS.forEach(function (L) {
+      var el = ph.querySelector('.' + L.cls);
+      if (el) { el.style.filter = 'blur(' + (layerBlurPhotoPx(L, nOverride, true) * k).toFixed(2) + 'px)'; }
+    });
+    if (st.mark && !nOverride && ph === $('scene').querySelector('.photo')) {
+      var m = document.createElement('div');
+      m.className = 'fokusmark';
+      m.style.left = st.mark.x + '%'; m.style.top = st.mark.y + '%';
+      ph.appendChild(m);
+    }
   }
 
   function photoHtml() {
@@ -99,19 +153,50 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
   function render() {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
+    $('dist').value = String(Math.round(1000 * Math.log(st.s / 0.3) / Math.log(100 / 0.3)));
+    $('shutterOut').textContent = '1/' + SHUTTERS[st.shIdx] + ' s';
     $('lensInfo').textContent = (st.lens.note ? st.lens.note + ' · ' : '') + st.lens.f + ' mm ' + tx('rpjLight') + st.lens.n + tx('rpjAov') + aovDeg().toFixed(0) + '°';
-    $('scene').innerHTML = photoHtml();
-    var ph = $('scene').querySelector('.photo');
-    if (ph) {
-      ph.style.transform = 'scale(' + zoomF().toFixed(3) + ')';
-      var k = (ph.clientWidth || 800) / R_PHOTO_W; // Fotopixel -> CSS-px der aktuellen Darstellung
-      R_LAYERS.forEach(function (L) {
-        var el = ph.querySelector('.' + L.cls);
-        if (el) { el.style.filter = 'blur(' + (layerBlurPhotoPx(L) * k).toFixed(2) + 'px)'; }
-      });
+    var scene = $('scene');
+    scene.innerHTML = sceneHtml();
+    scene.classList.toggle('katze', st.fx.katze);
+    if (st.fx.zwei) {
+      Array.prototype.forEach.call(scene.querySelectorAll('.photo'), function (ph) { applyPhotoFx(ph); });
+    } else if (st.fx.verb) {
+      var box = scene.querySelector('#cmpBox');
+      applyPhotoFx(box.querySelector('.cmp-base'), st.n);
+      applyPhotoFx(box.querySelector('.cmp-top'), 16);
+      box.style.transform = 'scale(' + zoomF().toFixed(3) + ')';
+      wireCmpDrag(box);
+    } else {
+      applyPhotoFx(scene.querySelector('.photo'));
     }
+    var warn = $('airyWarn');
+    if (st.fx.airy) {
+      var airyPx = airyMm(st.n) * (R_PHOTO_W / st.sensor.w) / 2;
+      var cocPx = st.sensor.coc * (R_PHOTO_W / st.sensor.w);
+      if (airyPx > cocPx * 0.6) {
+        warn.hidden = false;
+        warn.textContent = tx('rpjAiryWarn', { n: st.n, px: airyPx.toFixed(1).replace('.', ',') });
+      } else { warn.hidden = true; }
+    } else { warn.hidden = true; }
     $('dofbar').innerHTML = dofBarHtml();
     $('dofOut').textContent = outText();
+  }
+
+  function wireCmpDrag(box) {
+    if (box.dataset.wired) { return; }
+    box.dataset.wired = '1';
+    function set(clientX) {
+      var r = box.getBoundingClientRect();
+      var pct = Math.max(2, Math.min(98, (clientX - r.left) / r.width * 100));
+      box.style.setProperty('--cmp', pct + '%');
+      var top = box.querySelector('.cmp-top');
+      var div = box.querySelector('.cmpdiv');
+      if (top) { top.style.clipPath = 'inset(0 calc(100% - ' + pct + '%) 0 0)'; }
+      if (div) { div.style.left = pct + '%'; }
+    }
+    box.addEventListener('pointerdown', function (e) { set(e.clientX); try { box.setPointerCapture(e.pointerId); } catch (err) {} });
+    box.addEventListener('pointermove', function (e) { if (e.buttons) { set(e.clientX); } });
   }
 
   function buildApSlider() {
@@ -178,6 +263,28 @@ if (typeof document !== 'undefined' && document.getElementById('chips')) {
       render();
     });
     $('dist').value = String(Math.round(1000 * Math.log(st.s / 0.3) / Math.log(100 / 0.3)));
+    var map = { fxVerb: 'verb', fxFokus: 'fokus', fxAiry: 'airy', fxZwei: 'zwei', fxBew: 'bew', fxKatze: 'katze' };
+    Object.keys(map).forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        st.fx[map[id]] = $(id).checked;
+        if (id === 'fxBew') { $('bewRow').hidden = !$(id).checked; }
+        if (id === 'fxFokus' && !$(id).checked) { st.mark = null; }
+        render();
+      });
+    });
+    $('shutter').addEventListener('input', function () { st.shIdx = +$('shutter').value; render(); });
+    $('scene').addEventListener('click', function (e) {
+      if (!st.fx.fokus) { return; }
+      var ph = $('scene').querySelector('.photo');
+      if (!ph || !ph.contains(e.target)) { return; }
+      var r = ph.getBoundingClientRect();
+      var rx = (e.clientX - r.left) / r.width * 100;
+      var ry = (e.clientY - r.top) / r.height * 100;
+      st.mark = { x: Math.max(0, Math.min(100, rx)), y: Math.max(0, Math.min(100, ry)) };
+      st.s = 30 * Math.pow(0.01, st.mark.y / 100);
+      if (st.s < 0.3) { st.s = 0.3; }
+      render();
+    });
     buildApSlider();
     render();
   }

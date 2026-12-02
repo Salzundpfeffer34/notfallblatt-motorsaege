@@ -27,3 +27,25 @@
   .pchip[aria-pressed="true"] { border-color:var(--accent); }
   .pchip img { width:110px; height:auto; display:block; border-radius:6px; }
   @media (prefers-color-scheme: dark) { .pchip { background:#262a33; } }
+
+  .fxbox { border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; margin:0; }
+  .fxbox label { display:flex; align-items:center; gap:8px; font:inherit; cursor:pointer; }
+  .fxbox input[type="checkbox"] { width:18px; height:18px; accent-color:var(--accent); }
+  .fxbox .ctl { margin:2px 0 0 26px; }
+  .warn { margin:8px 0 0; padding:8px 10px; border-radius:8px; background:#fdecea; color:#8a1c1c; border:1px solid #f5c6c0; font-size:.85rem; }
+  @media (prefers-color-scheme: dark) { .warn { background:#3a2224; color:#f2b8b5; border-color:#5a3236; } }
+  .duo { display:flex; gap:10px; }
+  .duoitem { position:relative; flex:1; min-width:0; }
+  .duolab { position:absolute; left:8px; bottom:8px; background:rgba(0,0,0,.55); color:#fff; font-size:.7rem; padding:2px 8px; border-radius:999px; pointer-events:none; }
+  .cmp { position:relative; transform-origin:36% 44%; transition:transform .25s ease; touch-action:none; cursor:ew-resize; }
+  .cmp .cmp-top { position:absolute; inset:0; clip-path:inset(0 50% 0 0); }
+  .cmp .cmp-top .ph { border:none; }
+  .cmpdiv { position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--accent); }
+  .cmphandle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--accent); color:#fff; border-radius:999px; padding:4px 8px; font-size:.8rem; }
+  .cmplab { position:absolute; top:8px; font-size:.7rem; background:rgba(0,0,0,.55); color:#fff; padding:2px 8px; border-radius:999px; pointer-events:none; }
+  .cmplab.l { left:8px; } .cmplab.r { right:8px; }
+  .fokusmark { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border:2px solid var(--accent); border-radius:50%; background:rgba(255,255,255,.25); pointer-events:none; }
+  #scene.katze .l-far, #scene.katze .l-mid {
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 52%, #000 66%, #000 78%, transparent 92%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 52%, #000 66%, #000 78%, transparent 92%); }
+  @media (max-width:720px) { .duo { flex-direction:column; } }

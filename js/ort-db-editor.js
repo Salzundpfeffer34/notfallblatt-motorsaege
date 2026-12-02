@@ -29,7 +29,8 @@ function parseOrtDb(str) {
     if (p.length < 4) { return; }
     var la = parseFloat(p[1]), lo = parseFloat(p[2]);
     if (!p[0] || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) { return; }
-    out.push({ name: p[0], lat: la, lon: lo, cc: String(p[3]).toUpperCase().slice(0, 2) });
+    var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
+    out.push({ name: p[0], lat: la, lon: lo, cc: String(p[3]).toUpperCase().slice(0, 2), dem: dem });
   });
   return out;
 }
@@ -42,7 +43,8 @@ function serializeOrtDb(entries) {
     var key = ortNorm(name).slice(0, 28) + '|' + cc;
     if (seen[key]) { return; }
     seen[key] = 1;
-    lines.push(name + '|' + (Math.round(e.lat * 1000) / 1000) + '|' + (Math.round(e.lon * 1000) / 1000) + '|' + cc);
+    var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? '|' + Math.round(e.dem) : '';
+    lines.push(name + '|' + (Math.round(e.lat * 1000) / 1000) + '|' + (Math.round(e.lon * 1000) / 1000) + '|' + cc + dem);
   });
   lines.sort();
   return lines.join('\n');
@@ -95,7 +97,7 @@ function ortDbFileContent(entries) {
   var n = (entries || []).length;
   var db = serializeOrtDb(entries);
   return '/* Offline-Ortsdatenbank fuer Reverse-Geocoding ohne Netz (loadOrtDb in js/sonne-mond.js).\n' +
-    '   Format pro Zeile: Name|lat|lon|CC (ISO2). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
+    '   Format pro Zeile: Name|lat|lon|CC|dem (ISO2; dem = Meereshoehe in m, optional). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
     '   Quellen: GeoNames (CC BY 4.0), Natural Earth (public domain) + kuratierte/bearbeitete Orte. ' + n + ' Eintraege. */\n' +
     'var ORT_DB = ' + JSON.stringify(db) + ';\n';
 }
@@ -109,20 +111,21 @@ function ortDbSqlContent(entries) {
     'CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
     'USE notfallblatt;',
     'DROP TABLE IF EXISTS orte;',
-    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(8,5) NOT NULL,\n  lon DECIMAL(9,5) NOT NULL,\n  cc CHAR(2) NOT NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
+    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(8,5) NOT NULL,\n  lon DECIMAL(9,5) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
     '-- ' + n + ' Datensaetze:'
   ];
   var B = 500;
   for (var i = 0; i < n; i += B) {
     var vals = list.slice(i, i + B).map(function (e) {
-      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "')";
+      var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? ',' + Math.round(e.dem) : ',NULL';
+      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "'" + dem + ')';
     });
-    out.push('INSERT INTO orte (name, lat, lon, cc) VALUES\n' + vals.join(',') + ';');
+    out.push('INSERT INTO orte (name, lat, lon, cc, dem) VALUES\n' + vals.join(',') + ';');
   }
   return out.join('\n') + '\n';
 }
 function ortDbCsvContent(entries) {
-  return 'name|lat|lon|cc\n' + serializeOrtDb(entries) + '\n';
+  return 'name|lat|lon|cc|dem\n' + serializeOrtDb(entries) + '\n';
 }
 function parseOrtDbImport(text) {
   /* akzeptiert: js/ort-db.js (var ORT_DB = "..."), ort-db.sql (INSERT ... VALUES (...)), CSV/TSV (Name|lat|lon|CC) */
@@ -132,13 +135,14 @@ function parseOrtDbImport(text) {
     try { return parseOrtDb(JSON.parse(m[1])); } catch (e) { /* weiter mit Zeilen */ }
   }
   var out = [];
-  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'\)/g;
+  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?\)/g;
   s.split('\n').forEach(function (line) {
     var mm, found = false;
     tupleRe.lastIndex = 0;
     while ((mm = tupleRe.exec(line)) !== null) {
       found = true;
-      out.push({ name: mm[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase() });
+      var dem = (mm[5] !== undefined && isFinite(parseInt(mm[5], 10))) ? parseInt(mm[5], 10) : null;
+      out.push({ name: mm[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase(), dem: dem });
     }
     if (found) { return; }
     var p = line.split('|');

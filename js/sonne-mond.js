@@ -400,7 +400,8 @@ function ortDbParse(db) {
     if (p.length < 3) { return; }
     var la = parseFloat(p[1]), lo = parseFloat(p[2]);
     if (!p[0] || !isFinite(la) || !isFinite(lo)) { return; }
-    list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '' });
+    var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
+    list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem });
   });
   _ortDbCache = { db: db, list: list };
   return list;
@@ -413,7 +414,7 @@ function ortDbLookup(db, lat, lon, maxKm) {
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     var d = haversineKm(lat, lon, e.lat, e.lon);
-    if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d, cc: e.cc }; }
+    if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d, cc: e.cc, dem: (typeof e.dem === 'number' ? e.dem : null) }; }
   }
   return best;
 }

@@ -152,6 +152,8 @@ var TEXTE = {
     distKm: '{a} km · Peilung {b}° ({c})',
     distM: '{a} m · Peilung {b}° ({c})',
     batchRoute: 'Route: {a} Punkte · Gesamtlänge {b} km',
+    lblMetaLokal: 'Ort & Höhe lokal aus Ort-DB (lädt js/ort-db.js einmalig, ca. 15 MB – dann offline & ohne Datenübertragung)',
+    metaLokalLaden: 'Ort-DB wird geladen …',
     wind: ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
   }
 };
@@ -1623,16 +1625,7 @@ function buildResults(lat, lon, forceLv95) {
     resrows.innerHTML = html;
     var metaKey = lat.toFixed(6) + ',' + lon.toFixed(6);
     lastMetaKey = metaKey;
-    fetchPlaceName(lat, lon, function (name) {
-      if (metaKey !== lastMetaKey) { return; }
-      var pe = document.getElementById('resPlace');
-      if (pe) { pe.textContent = name || t('altUnknown'); }
-    });
-    fetchElevation(lat, lon, function (ele) {
-      if (metaKey !== lastMetaKey) { return; }
-      var ae = document.getElementById('resAlt');
-      if (ae) { ae.textContent = (ele !== null && isFinite(ele)) ? formatNum(ele, 0) + ' m' : t('altUnknown'); }
-    });
+    updateMeta(lat, lon, metaKey);
     var lv95 = latlonToLv95(lat, lon);
     maplinks.innerHTML =
       '<a href="https://www.google.com/maps/search/?api=1&amp;query=' + latS + ',' + lonS + '" target="_blank" rel="noopener">Google Maps</a>' +
@@ -1941,6 +1934,85 @@ function buildResults(lat, lon, forceLv95) {
   });
   var lastGeoKey = '';
   var lastGeoPlace = '';
+  var metaLokalEl = document.getElementById('metaLokal');
+  var ortDbLocalList = null, ortDbLocalLoading = null;
+  function ortDbLocalParse() {
+    if (ortDbLocalList) { return ortDbLocalList; }
+    if (typeof ORT_DB === 'undefined' || !ORT_DB) { return null; }
+    var list = [];
+    String(ORT_DB).split('\n').forEach(function (line) {
+      var p = line.split('|');
+      if (p.length < 3) { return; }
+      var la = parseFloat(p[1]), lo = parseFloat(p[2]);
+      if (!p[0] || !isFinite(la) || !isFinite(lo)) { return; }
+      var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
+      list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem });
+    });
+    ortDbLocalList = list;
+    return list;
+  }
+  function ensureOrtDbLocal(cb) {
+    if (ortDbLocalParse()) { cb(true); return; }
+    if (ortDbLocalLoading) { ortDbLocalLoading.push(cb); return; }
+    ortDbLocalLoading = [cb];
+    try {
+      var sc = document.createElement('script');
+      sc.src = '../js/ort-db.js';
+      sc.onload = function () {
+        var cbs = ortDbLocalLoading || []; ortDbLocalLoading = null;
+        var ok = !!ortDbLocalParse();
+        for (var i = 0; i < cbs.length; i++) { cbs[i](ok); }
+      };
+      sc.onerror = function () {
+        var cbs2 = ortDbLocalLoading || []; ortDbLocalLoading = null;
+        for (var i = 0; i < cbs2.length; i++) { cbs2[i](false); }
+      };
+      document.head.appendChild(sc);
+    } catch (e) { ortDbLocalLoading = null; cb(false); }
+  }
+  function ortDbLocalLookup(lat, lon, maxKm) {
+    var list = ortDbLocalParse();
+    if (!list) { return null; }
+    if (!isFinite(maxKm) || maxKm <= 0) { maxKm = 10; }
+    var best = null, bd = maxKm * 1000;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var d = distM(lat, lon, e.lat, e.lon);
+      if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d / 1000, cc: e.cc, dem: e.dem }; }
+    }
+    return best;
+  }
+  function updateMeta(lat, lon, metaKey) {
+    function setPlace(name) {
+      if (metaKey !== lastMetaKey) { return; }
+      var pe = document.getElementById('resPlace');
+      if (pe) { pe.textContent = name || t('altUnknown'); }
+    }
+    function setAlt(ele) {
+      if (metaKey !== lastMetaKey) { return; }
+      var ae = document.getElementById('resAlt');
+      if (ae) { ae.textContent = (ele !== null && isFinite(ele)) ? formatNum(ele, 0) + ' m' : t('altUnknown'); }
+    }
+    if (metaLokalEl && metaLokalEl.checked) {
+      var pe0 = document.getElementById('resPlace');
+      var ae0 = document.getElementById('resAlt');
+      if (pe0) { pe0.textContent = t('metaLokalLaden'); }
+      if (ae0) { ae0.textContent = t('metaLokalLaden'); }
+      ensureOrtDbLocal(function (ok) {
+        if (!ok) {
+          fetchPlaceName(lat, lon, setPlace);
+          fetchElevation(lat, lon, setAlt);
+          return;
+        }
+        var hit = ortDbLocalLookup(lat, lon, 10);
+        setPlace(hit ? hit.name : '');
+        if (hit && typeof hit.dem === 'number') { setAlt(hit.dem); } else { fetchElevation(lat, lon, setAlt); }
+      });
+      return;
+    }
+    fetchPlaceName(lat, lon, setPlace);
+    fetchElevation(lat, lon, setAlt);
+  }
   function fetchPlaceName(lat, lon, cb) {
     try {
       var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=' + encodeURIComponent(curLang) + '&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);

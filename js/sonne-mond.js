@@ -401,7 +401,9 @@ function ortDbParse(db) {
     var la = parseFloat(p[1]), lo = parseFloat(p[2]);
     if (!p[0] || !isFinite(la) || !isFinite(lo)) { return; }
     var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
-    list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem });
+    var pop = (p.length > 5 && p[5] !== '' && isFinite(parseInt(p[5], 10))) ? parseInt(p[5], 10) : null;
+    list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem,
+                pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '' });
   });
   _ortDbCache = { db: db, list: list };
   return list;
@@ -414,7 +416,7 @@ function ortDbLookup(db, lat, lon, maxKm) {
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     var d = haversineKm(lat, lon, e.lat, e.lon);
-    if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d, cc: e.cc, dem: (typeof e.dem === 'number' ? e.dem : null) }; }
+    if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, distKm: d, cc: e.cc, dem: (typeof e.dem === 'number' ? e.dem : null), pop: (typeof e.pop === 'number' ? e.pop : null), tz: e.tz || '', admin1: e.admin1 || '' }; }
   }
   return best;
 }

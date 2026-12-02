@@ -30,7 +30,9 @@ function parseOrtDb(str) {
     var la = parseFloat(p[1]), lo = parseFloat(p[2]);
     if (!p[0] || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) { return; }
     var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
-    out.push({ name: p[0], lat: la, lon: lo, cc: String(p[3]).toUpperCase().slice(0, 2), dem: dem });
+    var pop = (p.length > 5 && p[5] !== '' && isFinite(parseInt(p[5], 10))) ? parseInt(p[5], 10) : null;
+    out.push({ name: p[0], lat: la, lon: lo, cc: String(p[3]).toUpperCase().slice(0, 2), dem: dem,
+               pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '' });
   });
   return out;
 }
@@ -43,8 +45,11 @@ function serializeOrtDb(entries) {
     var key = ortNorm(name).slice(0, 28) + '|' + cc;
     if (seen[key]) { return; }
     seen[key] = 1;
-    var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? '|' + Math.round(e.dem) : '';
-    lines.push(name + '|' + (Math.round(e.lat * 1000000) / 1000000) + '|' + (Math.round(e.lon * 1000000) / 1000000) + '|' + cc + dem);
+    var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? '|' + Math.round(e.dem) : '|';
+    var pop = (typeof e.pop === 'number' && isFinite(e.pop)) ? '|' + Math.round(e.pop) : '|';
+    var tz = '|' + String(e.tz || '').replace(/[|\r\n\t]+/g, ' ');
+    var admin1 = '|' + String(e.admin1 || '').replace(/[|\r\n\t]+/g, ' ');
+    lines.push(name + '|' + (Math.round(e.lat * 1000000) / 1000000) + '|' + (Math.round(e.lon * 1000000) / 1000000) + '|' + cc + dem + pop + tz + admin1);
   });
   lines.sort();
   return lines.join('\n');
@@ -97,7 +102,7 @@ function ortDbFileContent(entries) {
   var n = (entries || []).length;
   var db = serializeOrtDb(entries);
   return '/* Offline-Ortsdatenbank fuer Reverse-Geocoding ohne Netz (loadOrtDb in js/sonne-mond.js).\n' +
-    '   Format pro Zeile: Name|lat|lon|CC|dem (ISO2; dem = Meereshoehe in m, optional). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
+    '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1 (ISO2; lat/lon 6 Dezimalstellen; dem/pop/tz/admin1 optional). Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n' +
     '   Quellen: GeoNames (CC BY 4.0), Natural Earth (public domain) + kuratierte/bearbeitete Orte. ' + n + ' Eintraege. */\n' +
     'var ORT_DB = ' + JSON.stringify(db) + ';\n';
 }
@@ -111,21 +116,24 @@ function ortDbSqlContent(entries) {
     'CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
     'USE notfallblatt;',
     'DROP TABLE IF EXISTS orte;',
-    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
+    'CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL, dem SMALLINT NULL, pop INT UNSIGNED NULL, tz VARCHAR(64) NULL, admin1 VARCHAR(20) NULL,\n  KEY idx_cc (cc),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;',
     '-- ' + n + ' Datensaetze:'
   ];
   var B = 500;
   for (var i = 0; i < n; i += B) {
     var vals = list.slice(i, i + B).map(function (e) {
       var dem = (typeof e.dem === 'number' && isFinite(e.dem)) ? ',' + Math.round(e.dem) : ',NULL';
-      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "'" + dem + ')';
+      var pop = (typeof e.pop === 'number' && isFinite(e.pop)) ? ',' + Math.round(e.pop) : ',NULL';
+      var tz = ",'" + esc(String(e.tz || '')) + "'";
+      var admin1 = ",'" + esc(String(e.admin1 || '')) + "'";
+      return "('" + esc(e.name) + "'," + e.lat + ',' + e.lon + ",'" + esc(e.cc) + "'" + dem + pop + tz + admin1 + ')';
     });
-    out.push('INSERT INTO orte (name, lat, lon, cc, dem) VALUES\n' + vals.join(',') + ';');
+    out.push('INSERT INTO orte (name, lat, lon, cc, dem, pop, tz, admin1) VALUES\n' + vals.join(',') + ';');
   }
   return out.join('\n') + '\n';
 }
 function ortDbCsvContent(entries) {
-  return 'name|lat|lon|cc|dem\n' + serializeOrtDb(entries) + '\n';
+  return 'name|lat|lon|cc|dem|pop|tz|admin1\n' + serializeOrtDb(entries) + '\n';
 }
 function parseOrtDbImport(text) {
   /* akzeptiert: js/ort-db.js (var ORT_DB = "..."), ort-db.sql (INSERT ... VALUES (...)), CSV/TSV (Name|lat|lon|CC) */
@@ -135,14 +143,16 @@ function parseOrtDbImport(text) {
     try { return parseOrtDb(JSON.parse(m[1])); } catch (e) { /* weiter mit Zeilen */ }
   }
   var out = [];
-  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?\)/g;
+  var tupleRe = /\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?(?:,\s*(-?\d+))?(?:,\s*'((?:[^'\\]|\\.)*)')?(?:,\s*'((?:[^'\\]|\\.)*)')?\)/g;
   s.split('\n').forEach(function (line) {
     var mm, found = false;
     tupleRe.lastIndex = 0;
     while ((mm = tupleRe.exec(line)) !== null) {
       found = true;
       var dem = (mm[5] !== undefined && isFinite(parseInt(mm[5], 10))) ? parseInt(mm[5], 10) : null;
-      out.push({ name: mm[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase(), dem: dem });
+      var pop = (mm[6] !== undefined && isFinite(parseInt(mm[6], 10))) ? parseInt(mm[6], 10) : null;
+      var unq = function (s) { return String(s === undefined ? '' : s).replace(/\\'/g, "'").replace(/\\\\/g, '\\'); };
+      out.push({ name: unq(mm[1]), lat: parseFloat(mm[2]), lon: parseFloat(mm[3]), cc: mm[4].toUpperCase(), dem: dem, pop: pop, tz: unq(mm[7]), admin1: unq(mm[8]) });
     }
     if (found) { return; }
     var p = line.split('|');

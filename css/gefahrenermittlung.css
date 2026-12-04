@@ -1,0 +1,55 @@
+/* gefahrenermittlung.html – Check vor Arbeitsbeginn (Motorsäge) */
+.ge-wrap { max-width: 820px; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; }
+.ge-card { background: var(--card, #fff); border: 1px solid var(--linie); border-radius: 16px; padding: 20px; }
+.ge-sec { background: var(--grau); }
+.ge-card h1 { font-size: 1.35rem; margin: 0 0 4px; }
+.ge-card h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.ge-sub { color: var(--grau-dunkel); font-size: .85rem; }
+.ge-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ge-head-aktionen { display: flex; gap: 8px; }
+.ge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width:600px){ .ge-grid{grid-template-columns:1fr;} }
+label.ge-fl { display: block; font-size: .82rem; margin-bottom: 4px; }
+.ge-card input[type=text], .ge-card input[type=date], .ge-card textarea {
+  width: 100%; border: 1px solid var(--linie); border-radius: 10px;
+  padding: 8px 10px; font-size: .9rem; background: var(--card, #fff); color: var(--text);
+}
+.ge-card input:focus, .ge-card textarea:focus { outline: 2px solid var(--rot); outline-offset: 0; border-color: var(--rot); }
+.ge-row { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--card, #fff); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.ge-row.ge-crit-nein { border-color: var(--rot); background: #fef2f2; }
+.ge-row .ge-lbl { font-size: .88rem; }
+.ge-crit-tag { font-size: .65rem; font-weight: 700; color: var(--rot-dunkel); text-transform: uppercase; margin-left: 6px; }
+.ge-togg { display: flex; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.ge-togg button { border: 0; padding: 7px 16px; font-size: .85rem; font-weight: 600; background: var(--card, #fff); color: var(--grau-dunkel); cursor: pointer; }
+.ge-togg button.ge-on-ja { background: #059669; color: #fff; }
+.ge-togg button.ge-on-nein { background: var(--rot); color: #fff; }
+.ge-opts { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 8px; }
+@media (max-width:600px){ .ge-opts{grid-template-columns:1fr;} }
+.ge-opts button { text-align: left; border: 1px solid var(--linie); background: var(--card, #fff); border-radius: 12px;
+  padding: 10px; font-size: .85rem; color: var(--text); cursor: pointer; }
+.ge-opts button.ge-sel { border-color: #10b981; background: #ecfdf5; color: #065f46; font-weight: 600; }
+.ge-opts button.ge-sel-warn { border-color: var(--rot); background: #fef2f2; color: #991b1b; }
+.ge-bar { background: var(--grau); border-radius: 99px; height: 8px; overflow: hidden; margin-top: 8px; }
+.ge-bar > div { background: #059669; height: 100%; width: 0; transition: width .3s; }
+.ge-msg { border-radius: 12px; padding: 10px 14px; font-size: .85rem; display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; }
+.ge-msg.ge-stop { border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; }
+.ge-msg.ge-hint { border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; }
+.ge-msg b { text-transform: uppercase; font-size: .68rem; padding: 2px 8px; border-radius: 99px; color: #fff; flex-shrink: 0; }
+.ge-msg.ge-stop b { background: var(--rot); }
+.ge-msg.ge-hint b { background: #f59e0b; }
+.ge-note { border: 1px solid var(--linie); background: var(--card, #fff); border-radius: 12px; padding: 10px 12px; font-size: .85rem; margin-top: 10px; }
+.ge-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+@media (prefers-color-scheme: dark) {
+  .ge-row.ge-crit-nein, .ge-opts button.ge-sel-warn { background: #4a1d1d; }
+  .ge-opts button.ge-sel { background: #14532d; color: #a7f3d0; }
+  .ge-msg.ge-stop { background: #4a1d1d; color: #fca5a5; }
+  .ge-msg.ge-hint { background: #4a3a14; color: #fcd34d; }
+}
+
+@media print {
+  .ge-wrap { padding: 0; }
+  .noprint { display: none !important; }
+  .ge-card, .ge-row, .ge-note { border-color: var(--linie); }
+}

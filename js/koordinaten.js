@@ -138,6 +138,9 @@ var TEXTE = {
     errUtm: 'Bitte Zone (optional), Ost und Nord angeben, z. B. 30U 699316 5710164',
     rowPlace: 'Ort (OpenStreetMap)',
     rowAlt: 'Höhe (m ü. M., Open-Meteo)',
+    rowDecl: 'Magnetische Deklination (WMM2025)',
+    declOst: 'Ost',
+    declWest: 'West',
     altLoading: 'lädt …',
     altUnknown: '– (offline?)',
     qrBtn: 'QR-Code',
@@ -1616,7 +1619,8 @@ function buildResults(lat, lon, forceLv95) {
     resultsTitle.textContent = t('resultFor').replace('{a}', latS).replace('{b}', lonS);
     var rows = buildResults(lat, lon, lv95ForceEl && lv95ForceEl.checked);
     var html = '<div class="resrow"><div class="lbl">' + esc(t('rowPlace')) + '</div><div class="val" id="resPlace">…</div></div>' +
-      '<div class="resrow"><div class="lbl">' + esc(t('rowAlt')) + '</div><div class="val" id="resAlt">' + esc(t('altLoading')) + '</div></div>';
+      '<div class="resrow"><div class="lbl">' + esc(t('rowAlt')) + '</div><div class="val" id="resAlt">' + esc(t('altLoading')) + '</div></div>' +
+      '<div class="resrow"><div class="lbl">' + esc(t('rowDecl')) + '</div><div class="val" id="resDecl">…</div></div>';
     for (var i = 0; i < rows.length; i++) {
       html += '<div class="resrow"><div class="lbl">' + esc(rows[i][0]) + '</div>' +
         '<div class="val">' + esc(rows[i][1]) + '</div>' +
@@ -1997,6 +2001,17 @@ function buildResults(lat, lon, forceLv95) {
       var ae = document.getElementById('resAlt');
       if (ae) { ae.textContent = (ele !== null && isFinite(ele)) ? formatNum(ele, 0) + ' m' : t('altUnknown'); }
     }
+    function setDecl() {
+      if (metaKey !== lastMetaKey) { return; }
+      var de = document.getElementById('resDecl');
+      if (!de) { return; }
+      if (!window.WMM2025 || !window.WMM2025.field) { de.textContent = t('altUnknown'); return; }
+      var yr = new Date().getFullYear();
+      var f = window.WMM2025.field(lat, lon, yr);
+      var ad = Math.abs(f.dec);
+      de.textContent = formatNum(ad, 2) + '° ' + (f.dec >= 0 ? t('declOst') : t('declWest')) + ' (' + yr + ')';
+    }
+    setDecl();
     if (metaLokalEl && metaLokalEl.checked) {
       var pe0 = document.getElementById('resPlace');
       var ae0 = document.getElementById('resAlt');

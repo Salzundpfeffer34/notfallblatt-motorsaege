@@ -966,6 +966,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const klHtml = rd('koordinaten-lernen.html');
   const klJs = rd('js/koordinaten-lernen.js');
+  const wmmJs = rd('js/wmm.js');
   ok('koordinaten-lernen.html: CSP script-src self + connect-src self + framebust + counter.js + navi + fuss + externe Skripte (texte-de/i18n/navi/koordinaten-lernen.js) + CSS + Favicon, kein Inline-Script/on*-Handler', klHtml.indexOf("script-src 'self'") >= 0 && klHtml.indexOf('connect-src') >= 0 && klHtml.indexOf('js/framebust.js') >= 0 && klHtml.indexOf('js/counter.js') >= 0 && klHtml.indexOf('<navi navi>') >= 0 && klHtml.indexOf('<fuss fuss>') >= 0 && klHtml.indexOf('src="js/koordinaten-lernen.js"') >= 0 && klHtml.indexOf('href="css/koordinaten-lernen.css"') >= 0 && klHtml.indexOf('href="img/koordinaten-lernen.svg"') >= 0 && klHtml.indexOf('data-i18n-title="klTitel"') >= 0 && klHtml.indexOf('<script>') < 0 && !/\son[a-z]{2,15}=/i.test(klHtml));
   ok('Navi: koordinaten-lernen.html in Gruppe Einsatz auf allen Seiten mit <navi>, aktiv nur auf koordinaten-lernen.html', (function () {
     const naviPages = ['index.html', 'notfallblatt.html', 'sonne-mond.html', 'gpx-reduce.html', 'bokeh.html', 'reitplatz.html', 'ort-db-editor.html', 'foto-konv.html', 'koordinaten-lernen.html', 'foto-theorie.html', 't-stop.html', 'weissabgleich.html', 'belichtungsmessung.html', 'fokus.html', 'blitz-verschluss.html', 'komposition.html', 'raw-jpeg.html', 'koordinaten/index.html', 'koordinaten/datenschutz.html'];
@@ -985,7 +986,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('js/koordinaten-lernen.js (window.KoLernen): WMM2025 gegen NCEI-Testwerte, Parser (Dez/DMS/LV95), Plausi (LV95/CH/Meer/tauschen/range), Deklination Zuerich, sprachText 5 Sprachen, SpeechSynthesis', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();
-    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    m._compile(stub + wmmJs + klJs + '; module.exports = window.KoLernen;', 'kl.js');
     const K = m.exports;
     if (!K || !K.wmmField) return false;
     if (Math.abs(K.wmmField(80, 0, 2025.0).dec - 1.28) > 0.05) return false;
@@ -1004,12 +1005,24 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     if (K.sprachText('47.5', 'de').indexOf('vier') !== 0) return false;
     if (K.sprachText('47.5', 'fr').indexOf('quatre') !== 0) return false;
     if (K.mProGradLat(0) < 110000) return false;
-    return klJs.indexOf('speechSynthesis') >= 0 && klJs.indexOf('WMM_EPOCH = 2025.0') >= 0;
+    return klJs.indexOf('speechSynthesis') >= 0 && wmmJs.indexOf('WMM_EPOCH = 2025.0') >= 0;
+  })());
+  ok('js/wmm.js (window.WMM2025) wird von koordinaten-lernen.html + koordinaten/index.html vor dem jeweiligen Haupt-JS geladen und ist im sw.js-Precache', (function () {
+    const sw = rd('sw.js');
+    return wmmJs.indexOf('window.WMM2025') >= 0
+      && klHtml.indexOf('src="js/wmm.js"') >= 0 && klHtml.indexOf('src="js/wmm.js"') < klHtml.indexOf('src="js/koordinaten-lernen.js"')
+      && rd('koordinaten/index.html').indexOf('src="../js/wmm.js"') >= 0 && rd('koordinaten/index.html').indexOf('src="../js/wmm.js"') < rd('koordinaten/index.html').indexOf('src="../js/koordinaten.js"')
+      && sw.indexOf("'js/wmm.js'") >= 0;
+  })());
+  ok('koordinaten/index.html: Deklinations-Feld #resDecl in der Ergebnis-Zeile (Ort/Höhe) + updateMeta rechnet WMM2025 lokal + i18n rowDecl/declOst/declWest in TEXTE.de', (function () {
+    const kj = rd('js/koordinaten.js');
+    return kj.indexOf('id="resDecl"') >= 0 && kj.indexOf('rowDecl:') >= 0 && kj.indexOf('declOst:') >= 0 && kj.indexOf('declWest:') >= 0
+      && kj.indexOf('window.WMM2025.field(lat, lon, yr)') >= 0 && kj.indexOf('setDecl();') >= 0;
   })());
   ok('koordinaten-lernen Sektion 1: Koord-Eingabe #klG1coord + Loesch-Knopf #klG1clear (nur bei Zahl sichtbar), Auto-Update on input, decPlaces unit-test', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();
-    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    m._compile(stub + wmmJs + klJs + '; module.exports = window.KoLernen;', 'kl.js');
     const K = m.exports;
     const r1 = K.decPlaces('47.37790, 8.54030');
     const r2 = K.decPlaces('47,3779');
@@ -1028,7 +1041,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('koordinaten-lernen Sektion 1: SVG-Labels (Marker + Achse) bleiben bei Schieber ganz links/rechts (d=0..8) innerhalb des viewBox lesbar', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();
-    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    m._compile(stub + wmmJs + klJs + '; module.exports = window.KoLernen;', 'kl.js');
     const K = m.exports;
     if (!K || !K.genauSvg) return false;
     for (const d of [0, 1, 8]) {
@@ -1051,7 +1064,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('koordinaten-lernen Sektion 2: Rechenweg-Button #klT2weg + Box #klT2wegOut + statisches Beispiel klT2bsp; umrechnungsSchritte rechnet beide Richtungen korrekt (DMS\u2192Dez & Dez\u2192DMS), Auto-Anzeige bei falscher Antwort', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();
-    m._compile(stub + klJs + '; module.exports = window.KoLernen;', 'kl.js');
+    m._compile(stub + wmmJs + klJs + '; module.exports = window.KoLernen;', 'kl.js');
     const K = m.exports;
     if (!K || !K.umrechnungsSchritte) return false;
     const lat = 47 + 22 / 60 + 41 / 3600, lon = 8 + 32 / 60 + 28 / 3600;
@@ -1075,10 +1088,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 
   // --- Offline++: SW-Deckung alle Seiten + Counter-Outbox (Background Sync) ---
-  ok('sw.js: CACHE v8, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
+  ok('sw.js: CACHE v9, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v8';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v9';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'img/eule.svg'") >= 0
       && sw.indexOf("'img/reiterin.svg'") >= 0
@@ -1205,12 +1218,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
       && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
   })());
-  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v8 + icon-192/512/maskable im Precache', (function () {
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v9 + icon-192/512/maskable im Precache', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v8';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v9';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 

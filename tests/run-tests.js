@@ -1263,6 +1263,70 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }) && rd('js/texte-de.js').indexOf('skipLink:') >= 0;
   })());
 
+  // --- dem=-9999 per ETOPO1 fuellen (tools/fill-dem-etopo1.js) ---
+  ok('tools/fill-dem-etopo1.js: nutzt js/etopo1.js (1:1-Gitter-Mathematik), parst INSERT-Spaltenliste, emittiert UPDATE ... CASE geonameid ... / Fallback norm+lat+lon, --sea-null, --out-sql, ETOPO1/NOAA-Header im Patch', (function () {
+    const tool = path.join(__dirname, '..', 'tools', 'fill-dem-etopo1.js');
+    if (!fs.existsSync(tool)) return false;
+    const src = fs.readFileSync(tool, 'utf8');
+    return src.indexOf("path.join(__dirname, '..', 'js', 'etopo1.js')") >= 0
+      && src.indexOf('E.etopo1Elev(lat, lon, grid)') >= 0
+      && src.indexOf('INSERT\\s+INTO\\s+`?orte`?') >= 0
+      && src.indexOf('CASE geonameid') >= 0
+      && src.indexOf("WHERE norm = '") >= 0
+      && src.indexOf('--sea-null') >= 0
+      && src.indexOf('--out-sql') >= 0
+      && src.indexOf('NOAA') >= 0
+      && src.indexOf("'-9999'") >= 0;
+  })());
+  ok('tools/fill-dem-etopo1.js funktional: synthetisches Sparse-Gitter (int16 LE an etopo1ByteOffset) + Mini-SQL – dem=-9999 wird gefuellt, NODATA uebersprungen, dem=500 unveraendert, --sea-null mappt negative auf NULL, 8-Spalten-Schema ohne geonameid per norm+lat+lon, --out-sql ersetzt dem in der SQL-Datei', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tool = path.join(__dirname, '..', 'tools', 'fill-dem-etopo1.js');
+    if (!fs.existsSync(tool)) return false;
+    const et = new Function(fs.readFileSync(path.join(__dirname, '..', 'js', 'etopo1.js'), 'utf8') + '\nreturn { etopo1ByteOffset: etopo1ByteOffset, ETOPO1_NCOL: ETOPO1_NCOL, ETOPO1_NROW: ETOPO1_NROW, ETOPO1_NODATA: ETOPO1_NODATA };')();
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'etopo1-fill-'));
+    try {
+      const gridPath = path.join(tmp, 'grid.bin');
+      const fd = fs.openSync(gridPath, 'w');
+      fs.ftruncateSync(fd, et.ETOPO1_NCOL * et.ETOPO1_NROW * 2);
+      const pts = [{ lat: 47.3769, lon: 8.5417, v: 408 }, { lat: 36.0, lon: -15.0, v: -3800 }, { lat: -33.0, lon: 18.0, v: et.ETOPO1_NODATA }];
+      for (const p of pts) {
+        const b = Buffer.alloc(2); b.writeInt16LE(p.v);
+        fs.writeSync(fd, b, 0, 2, et.etopo1ByteOffset(p.lat, p.lon));
+      }
+      fs.closeSync(fd);
+      const row = (name, norm, lat, lon, dem, gid) => "('" + name + "','" + norm + "'," + lat + ',' + lon + ",'CH'," + dem + ",100,'Europe/Zurich','ZH'," + gid + ",'PPL','','',NULL,'sp000000','2026-01-01')";
+      const sql16 = path.join(tmp, 'mini16.sql');
+      fs.writeFileSync(sql16, 'CREATE TABLE orte (id INT);\nINSERT INTO orte (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod) VALUES\n'
+        + row('Zuerich', 'zuerich', '47.3769', '8.5417', -9999, 2657946) + ',\n'
+        + row('Seepunkt', 'seepunkt', '36.0', '-15.0', -9999, 111) + ',\n'
+        + row('Nodata', 'nodata', '-33.0', '18.0', -9999, 222) + ',\n'
+        + row('Bekannt', 'bekannt', '47.0', '8.0', 500, 333) + ';\n');
+      const out1 = path.join(tmp, 'patch.sql');
+      cp.execFileSync(process.execPath, [tool, '--sql', sql16, '--grid', gridPath, '--out', out1], { stdio: 'pipe' });
+      const p1 = fs.readFileSync(out1, 'utf8');
+      const r1 = p1.indexOf('WHEN 2657946 THEN 408') >= 0 && p1.indexOf('WHEN 111 THEN -3800') >= 0
+        && p1.indexOf('222') < 0 && p1.indexOf('333') < 0 && p1.indexOf('NOAA') >= 0;
+      const out2 = path.join(tmp, 'patch-sea.sql');
+      cp.execFileSync(process.execPath, [tool, '--sql', sql16, '--grid', gridPath, '--out', out2, '--sea-null'], { stdio: 'pipe' });
+      const p2 = fs.readFileSync(out2, 'utf8');
+      const r2 = p2.indexOf('WHEN 111 THEN NULL') >= 0 && p2.indexOf('WHEN 2657946 THEN 408') >= 0;
+      const outSql = path.join(tmp, 'mini16-dem.sql');
+      cp.execFileSync(process.execPath, [tool, '--sql', sql16, '--grid', gridPath, '--out-sql', outSql], { stdio: 'pipe' });
+      const s2 = fs.readFileSync(outSql, 'utf8');
+      const r3 = s2.indexOf("'CH',408,100") >= 0 && s2.indexOf("'CH',-3800,100") >= 0 && s2.indexOf("'CH',-9999,100,'Europe/Zurich','ZH',222") >= 0 && s2.indexOf("'CH',500,100") >= 0;
+      const sql8 = path.join(tmp, 'mini8.sql');
+      fs.writeFileSync(sql8, "INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod) VALUES\n('Zuerich','zuerich',47.3769,8.5417,'CH',-9999,'sp000000','2026-01-01');\n");
+      const out3 = path.join(tmp, 'patch8.sql');
+      cp.execFileSync(process.execPath, [tool, '--sql', sql8, '--grid', gridPath, '--out', out3], { stdio: 'pipe' });
+      const p3 = fs.readFileSync(out3, 'utf8');
+      const r4 = p3.indexOf("SET dem = 408 WHERE norm = 'zuerich' AND lat = 47.3769 AND lon = 8.5417") >= 0;
+      return r1 && r2 && r3 && r4;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

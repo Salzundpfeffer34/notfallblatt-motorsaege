@@ -10,7 +10,7 @@
 -- Spalten: dem = Meereshoehe in m (NULL = unbekannt), norm = Name kleingeschrieben/akzentfrei (idx_norm),
 --   gh = Geohash(9) der Koordinate (idx_gh), lastmod = Aenderungsdatum (NULL bis Volldump-Abgleich),
 --   iata = IATA-Flughafencode (CHAR(3), z. B. ZRH; NULL wenn kein Flughafen bzw. unbekannt; idx_iata).
--- Lizenz: GeoNames CC BY 4.0, Natural Earth public domain.
+-- Lizenz: GeoNames - Namensnennung: (c) GeoNames, https://www.geonames.org - Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); Natural Earth public domain.
 CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE notfallblatt;
 DROP TABLE IF EXISTS orte;

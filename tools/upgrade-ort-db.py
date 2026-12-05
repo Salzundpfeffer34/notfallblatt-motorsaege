@@ -18,7 +18,7 @@ Aufruf (auf einem Rechner mit Netz):
     python3 tools/upgrade-ort-db.py --sql ort-db.sql --geonames allCountries.txt \
         --features P,FRST,PEAK,PASS --out-js js/ort-db.js --out-sql ort-db.sql
 
-Lizenz: GeoNames CC BY 4.0 (Namensnennung beim Verteilen der Daten beachten).
+Lizenz: GeoNames - Namensnennung: (c) GeoNames, https://www.geonames.org - Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 """
 import argparse
 import json

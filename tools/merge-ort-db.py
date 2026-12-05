@@ -164,7 +164,7 @@ def main():
         f.write('-- Spalten: dem = Meereshoehe in m (NULL = unbekannt), norm = Name kleingeschrieben/akzentfrei (idx_norm),\n')
         f.write('--   gh = Geohash(9) der Koordinate (idx_gh), lastmod = Aenderungsdatum (NULL bis Volldump-Abgleich),\n')
         f.write('--   iata = IATA-Flughafencode (CHAR(3), z. B. ZRH; NULL wenn kein Flughafen/unbekannt; idx_iata).\n')
-        f.write('-- Lizenz: GeoNames CC BY 4.0, Natural Earth public domain.\n')
+        f.write('-- Lizenz: GeoNames - Namensnennung: (c) GeoNames, https://www.geonames.org - Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); Natural Earth public domain.\n')
         f.write('CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write('USE notfallblatt;\nDROP TABLE IF EXISTS orte;\n')
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'

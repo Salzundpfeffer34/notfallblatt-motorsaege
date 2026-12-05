@@ -119,6 +119,24 @@
 </div>
 
 <div class="card">
+  <h2 data-i18n="rpjFxH">Modi &amp; Effekte</h2>
+  <fieldset class="fxbox">
+    <label><input type="checkbox" id="fxVerb"> <span data-i18n="rpjFxVerb">Vorher/Nachher-Slider (aktuell | f/16)</span></label>
+    <label><input type="checkbox" id="fxFokus"> <span data-i18n="rpjFxFokus">Fokus per Klick ins Bild setzen</span></label>
+    <label><input type="checkbox" id="fxAiry"> <span data-i18n="rpjFxAiry">Beugungs-Warnung (Airy-Limit)</span></label>
+    <label><input type="checkbox" id="fxZwei"> <span data-i18n="rpjFxZwei">Zwei Fotos nebeneinander vergleichen</span></label>
+    <label><input type="checkbox" id="fxBew"> <span data-i18n="rpjFxBew">Bewegungsunsch&auml;rfe (Verschlusszeit)</span></label>
+    <div class="ctl" id="bewRow" hidden>
+      <label for="shutter" data-i18n="lblShutter">Verschlusszeit</label>
+      <input type="range" id="shutter" min="0" max="8" step="1" value="4" aria-label="Verschlusszeit" data-i18n-aria="lblShutter">
+      <output id="shutterOut">1/500 s</output>
+    </div>
+    <label><input type="checkbox" id="fxKatze"> <span data-i18n="rpjFxKatze">Katzenaugen-Bokeh (Blendenform)</span></label>
+  </fieldset>
+  <p id="airyWarn" class="warn" hidden></p>
+</div>
+
+<div class="card">
   <h2 data-i18n="rpH2c">Foto: Dressurplatz</h2>
   <div class="pchips" id="pchips" role="group" aria-label="Foto wählen" data-i18n-aria="rpAriaFoto"></div>
   <div id="scene"></div>

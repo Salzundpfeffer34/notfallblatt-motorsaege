@@ -224,7 +224,7 @@ if (isset($_GET['q'])) {
             'lat' => (float) $r['lat'],
             'lon' => (float) $r['lon'],
             'cc' => (string) $r['cc'],
-            'dem' => $r['dem'] === null ? null : (int) $r['dem'],
+            'dem' => ($r['dem'] === null || (int) $r['dem'] <= -9999) ? null : (int) $r['dem'],
             'alt' => (string) ($r['alt'] ?? ''),
             'iata' => $r['iata'] === null ? null : (string) $r['iata'],
         ];
@@ -321,7 +321,7 @@ ortDbOut(200, [
     'lon' => (float) $row['lon'],
     'cc' => (string) $row['cc'],
     'distKm' => round((float) $row['distKm'], 2),
-    'dem' => $row['dem'] === null ? null : (int) $row['dem'],
+    'dem' => ($row['dem'] === null || (int) $row['dem'] <= -9999) ? null : (int) $row['dem'],
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
     'iata' => $row['iata'] === null ? null : (string) $row['iata'],
 ]);

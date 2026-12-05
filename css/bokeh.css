@@ -5,6 +5,7 @@
   .ctl .chk { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--muted); font-weight:600; white-space:nowrap; }
   .ctl .chk input { width:auto; accent-color:var(--accent); }
   #bgOut { flex:1 1 220px; text-align:left; }
+  #bgBall { flex:0 0 72px; width:72px; height:72px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
   .ctl { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
   .ctl label { font-size:.8rem; color:var(--muted); font-weight:600; white-space:nowrap; }
   .ctl input[type=range] { flex:1 1 220px; accent-color:var(--accent); }

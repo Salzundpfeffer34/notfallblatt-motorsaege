@@ -257,9 +257,9 @@ def main():
                 '  norm VARCHAR(140) NULL,\n'
                 '  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL,\n'
                 '  dem SMALLINT NULL,\n  pop INT UNSIGNED NULL,\n  tz VARCHAR(64) NULL,\n  admin1 VARCHAR(20) NULL,\n'
-                '  geonameid INT UNSIGNED NULL,\n  feat VARCHAR(6) NULL,\n  admin2 VARCHAR(20) NULL,\n  alt VARCHAR(255) NULL,\n'
+                '  geonameid INT UNSIGNED NULL,\\n  feat VARCHAR(6) NULL,\\n  admin2 VARCHAR(20) NULL,\\n  alt VARCHAR(255) NULL,\\n  iata CHAR(3) NULL,\\n'
                 '  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n'
-                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
+                '  KEY idx_cc (cc),\\n  KEY idx_norm (norm),\\n  KEY idx_gh (gh),\\n  KEY idx_lat (lat),\\n  KEY idx_lon (lon),\\n  KEY idx_iata (iata)\\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(out_entries)} Datensaetze:\n')
         B = 500
@@ -274,10 +274,11 @@ def main():
                 + "'" + esc(str(e.get('feat', ''))) + "',"
                 + "'" + esc(str(e.get('admin2', ''))) + "',"
                 + "'" + esc(str(e.get('alt', ''))) + "',"
+                + (("'" + esc(str(e['iata'])) + "'") if e.get('iata') else 'NULL') + ","
                 + "'" + esc(geohash(e['lat'], e['lon'])) + "',"
                 + (f"'{esc(str(e.get('lastmod', '')))}'" if str(e.get('lastmod', '')).strip() else 'NULL') + ')'
                 for e in out_entries[i:i + B])
-            f.write(f'INSERT INTO orte (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, gh, lastmod) VALUES\n{vals};\n')
+            f.write(f'INSERT INTO orte (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod) VALUES\\n{vals};\\n')
     print(f'geschrieben: {args.out_js}, {args.out_sql}')
 
 

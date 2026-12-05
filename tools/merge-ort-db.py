@@ -162,15 +162,16 @@ def main():
         f.write('--   die Basis-Namen erhalten, lat/lon werden auf 6 Dezimalstellen gehoben, dem/gh/lastmod uebernommen.\n')
         f.write('--   GeoNames allCountries (Feature-Klasse P) + kuratierte Orte; lat/lon DECIMAL(9,6)/(10,6) mit 6 Dezimalstellen.\n')
         f.write('-- Spalten: dem = Meereshoehe in m (NULL = unbekannt), norm = Name kleingeschrieben/akzentfrei (idx_norm),\n')
-        f.write('--   gh = Geohash(9) der Koordinate (idx_gh), lastmod = Aenderungsdatum (NULL bis Volldump-Abgleich).\n')
+        f.write('--   gh = Geohash(9) der Koordinate (idx_gh), lastmod = Aenderungsdatum (NULL bis Volldump-Abgleich),\n')
+        f.write('--   iata = IATA-Flughafencode (CHAR(3), z. B. ZRH; NULL wenn kein Flughafen/unbekannt; idx_iata).\n')
         f.write('-- Lizenz: GeoNames CC BY 4.0, Natural Earth public domain.\n')
         f.write('CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write('USE notfallblatt;\nDROP TABLE IF EXISTS orte;\n')
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'
                 '  norm VARCHAR(140) NULL,\n'
                 '  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL,\n'
-                '  dem SMALLINT NULL,\n  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n'
-                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
+                '  dem SMALLINT NULL,\n  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n  iata CHAR(3) NULL,\n'
+                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon),\n  KEY idx_iata (iata)\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(base)} Datensaetze:\n')
         B = 500
@@ -180,9 +181,10 @@ def main():
                 f"',{e['lat']:.6f},{e['lon']:.6f},'{e['cc']}',"
                 + (str(e['dem']) if e.get('dem') is not None else 'NULL') + ','
                 + "'" + esc(e.get('gh') or geohash(e['lat'], e['lon'])) + "',"
-                + (("'" + esc(e['lastmod']) + "'") if e.get('lastmod') else 'NULL') + ')'
+                + (("'" + esc(e['lastmod']) + "'") if e.get('lastmod') else 'NULL') + ','
+                + (("'" + esc(e['iata']) + "'") if e.get('iata') else 'NULL') + ')'
                 for e in base[i:i + B])
-            f.write(f'INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod) VALUES\n{vals};\n')
+            f.write(f'INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod, iata) VALUES\n{vals};\n')
     os.replace(tmp, args.out)
     print(f'basis={base_count} extra={len(extra)} merged={len(base)} '
           f'(davon {upgraded} Dubletten aktualisiert, {added} neu) -> {args.out}')

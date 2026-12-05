@@ -180,29 +180,33 @@ if (isset($_GET['q'])) {
     $hasNorm = isset($cols['norm']);
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
+    $hasIata = isset($cols['iata']);
+    $iataSel = $hasIata ? 'iata' : "CAST(NULL AS CHAR(3))";
     $esc = function (string $s): string { return str_replace(['%', '_'], ['\%', '\_'], $s); };
     if ($hasNorm) {
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iataSel . ' AS iata
                 FROM orte
-                WHERE norm LIKE ? ESCAPE \'\\\'' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'\\\'' : '') . '
+                WHERE norm LIKE ? ESCAPE \'\\\'' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'\\\'' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; }
+        if ($hasIata) { $params[] = strtoupper($q); }
         $params[] = $nq;
         $params[] = $q;
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iataSel . ' AS iata
                 FROM orte
-                WHERE name LIKE ? ESCAPE \'\\\'' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'\\\'' : '') . '
+                WHERE name LIKE ? ESCAPE \'\\\'' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'\\\'' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like];
         if ($hasAlt) { $params[] = $like; }
+        if ($hasIata) { $params[] = strtoupper($q); }
         $params[] = $q;
         $params[] = $q . '%';
     }
@@ -222,6 +226,7 @@ if (isset($_GET['q'])) {
             'cc' => (string) $r['cc'],
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
             'alt' => (string) ($r['alt'] ?? ''),
+            'iata' => $r['iata'] === null ? null : (string) $r['iata'],
         ];
     }
     ortDbOut(200, $out);
@@ -268,6 +273,7 @@ try {
 } catch (Throwable $e) {}
 $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
 $lastmodSel = isset($cols['lastmod']) ? 'lastmod' : 'CAST(NULL AS DATE)';
+$iataSel = isset($cols['iata']) ? 'iata' : 'CAST(NULL AS CHAR(3))';
 
 $haversine = '6371.0 * ACOS(LEAST(1.0,
             COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
@@ -278,7 +284,7 @@ if ($hasGh) {
     // Zellgroessen: gh4 ~ 39 km, gh3 ~ 156 km – passend zu maxkm waehlen.
     $prec = $maxkm <= 40 ? 5 : ($maxkm <= 150 ? 4 : 3);
     $prefix = geohashOf($lat, $lon, $prec);
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
+    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod, ' . $iataSel . ' AS iata,
           ' . $haversine . '
         FROM orte
         WHERE gh LIKE ? ESCAPE \'\\\'
@@ -289,7 +295,7 @@ if ($hasGh) {
     // Bounding-Box als Vorfilter (Index auf lat/lon), dann Haversine (6371 km Erdradius)
     $dLat = $maxkm / 111.0;
     $dLon = $maxkm / (111.0 * max(0.01, cos(deg2rad($lat))));
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
+    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod, ' . $iataSel . ' AS iata,
           ' . $haversine . '
         FROM orte
         WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
@@ -317,4 +323,5 @@ ortDbOut(200, [
     'distKm' => round((float) $row['distKm'], 2),
     'dem' => $row['dem'] === null ? null : (int) $row['dem'],
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
+    'iata' => $row['iata'] === null ? null : (string) $row['iata'],
 ]);

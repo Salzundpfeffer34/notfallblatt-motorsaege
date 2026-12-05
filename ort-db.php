@@ -205,8 +205,12 @@ if (isset($_GET['count'])) {
 }
 
 $cols = ortDbColumns($pdo);
-$hasDem = isset($cols['dem']);
 $hasGh = isset($cols['gh']);
+// dem-Spalte optional: aeltere Schemas ohne dem-Spalte nicht
+$hasDem = false;
+try {
+    $hasDem = ((int) $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte' AND COLUMN_NAME = 'dem'")->fetchColumn()) > 0;
+} catch (Throwable $e) {}
 $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
 $lastmodSel = isset($cols['lastmod']) ? 'lastmod' : 'CAST(NULL AS DATE)';
 

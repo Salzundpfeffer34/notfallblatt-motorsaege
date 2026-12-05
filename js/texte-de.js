@@ -252,6 +252,7 @@ window.NOTFALL_TEXTE.de = {
   bkjSharp: " \u00b7 scharf {a} \u2013 {b}",
   bkjLens: "{f} mm \u00b7 Lichtst\u00e4rke bis f/{n}",
   bkjSceneAria: "Szene mit Sch\u00e4rfentiefe und Bokeh",
+  bkjCamera: "Fotograf / Kamera",
   bkH2b: "Bokeh-Rechner: Abstand eingeben",
   bkBgDist: "Objekt-Abstand (m)",
   bkBgDistAria: "Abstand des Objekts in Metern",

@@ -72,6 +72,10 @@ if (typeof document !== 'undefined') {
     body += '<rect x="0" y="0" width="' + W + '" height="' + HOR + '" fill="url(#skyG)"/>';
     body += '<rect x="0" y="' + HOR + '" width="' + W + '" height="' + (H - HOR) + '" fill="#a9bd93"/>';
     body += '<line x1="0" y1="' + HOR + '" x2="' + W + '" y2="' + HOR + '" stroke="#8aa377" stroke-width="2"/>';
+    var camX = 46, camY = GY, lensX = camX + 15, lensY = camY - 6;
+    body += '<polygon points="' + lensX + ',' + lensY + ' ' + W + ',' + (HOR - 30) + ' ' + W + ',' + (H - 6) + '" fill="rgba(47,109,179,0.07)"/>';
+    body += '<line x1="' + lensX + '" y1="' + lensY + '" x2="' + W + '" y2="' + (HOR - 30) + '" stroke="rgba(47,109,179,0.30)" stroke-width="1" stroke-dasharray="4 4"/>';
+    body += '<line x1="' + lensX + '" y1="' + lensY + '" x2="' + W + '" y2="' + (H - 6) + '" stroke="rgba(47,109,179,0.30)" stroke-width="1" stroke-dasharray="4 4"/>';
     var uL = 2.2 * s;
     var rL = Math.max(1.5, Math.min(24, objBlurPx(uL) / 2));
     for (var i = 0; i < 7; i++) {
@@ -91,6 +95,8 @@ if (typeof document !== 'undefined') {
       body += '<g transform="translate(' + o.x + ',' + GY + ') scale(' + sc.toFixed(3) + ')' + '"' + filt + '>' + KINDS[o.kind]() + '</g>';
       body += '<text x="' + o.x + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="' + (sharp ? '#2c7a4b' : '#b0432f') + '" font-weight="600">' + escHtml(fmtM(o.d * 1000)) + (sharp ? tx('bkjSharpS') : tx('bkjBlurS')) + '</text>';
     });
+    body += '<g transform="translate(' + camX + ',' + camY + ')"><rect x="-15" y="-16" width="30" height="20" rx="4" fill="#26262b"/><rect x="-6" y="-21" width="12" height="6" rx="2" fill="#26262b"/><circle cx="0" cy="-6" r="7" fill="#3a3a42" stroke="#9a9aa5" stroke-width="2"/><circle cx="11" cy="-13" r="1.6" fill="#e74c3c"/></g>';
+    body += '<text x="' + camX + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="var(--muted)" font-weight="600">' + escHtml(tx('bkjCamera')) + '</text>';
     body += '<text x="14" y="20" font-size="12" fill="var(--muted)" font-weight="600">Szene – Motiv in ' + escHtml(fmtM(s * 1000)) + ', Lichter bei ' + escHtml(fmtM(uL * 1000)) + ' (Bokeh Ø ' + (rL * 2).toFixed(0) + ' px)</text>';
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tx('bkjSceneAria') + '">' + defs + body + '</svg>';
   }

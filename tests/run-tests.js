@@ -1270,13 +1270,15 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const src = fs.readFileSync(tool, 'utf8');
     return src.indexOf("path.join(__dirname, '..', 'js', 'etopo1.js')") >= 0
       && src.indexOf('E.etopo1Elev(lat, lon, grid)') >= 0
-      && src.indexOf('INSERT\\s+INTO\\s+`?orte`?') >= 0
+      && src.indexOf("'insert into'") >= 0
+      && src.indexOf('readFileSync(o.sql)') >= 0
+      && src.indexOf('demIsTodo') >= 0
       && src.indexOf('CASE geonameid') >= 0
       && src.indexOf("WHERE norm = '") >= 0
       && src.indexOf('--sea-null') >= 0
       && src.indexOf('--out-sql') >= 0
       && src.indexOf('NOAA') >= 0
-      && src.indexOf("'-9999'") >= 0;
+      && src.indexOf('0x2D') >= 0 && src.indexOf('-9999') >= 0;
   })());
   ok('tools/fill-dem-etopo1.js funktional: synthetisches Sparse-Gitter (int16 LE an etopo1ByteOffset) + Mini-SQL – dem=-9999 wird gefuellt, NODATA uebersprungen, dem=500 unveraendert, --sea-null mappt negative auf NULL, 8-Spalten-Schema ohne geonameid per norm+lat+lon, --out-sql ersetzt dem in der SQL-Datei', (function () {
     const os = require('os');

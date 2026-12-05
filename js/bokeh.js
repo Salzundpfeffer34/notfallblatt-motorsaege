@@ -126,9 +126,19 @@ if (typeof document !== 'undefined') {
     var c = cocMm(st.sensor);
     var u = st.bg * 1000;
     var bmm = blurMm(u, st.s * 1000, st.lens.f, st.n);
-    var bpx = Math.max(1, Math.round(blurPx(u, st.s * 1000, st.lens.f, st.n, st.sensor, W)));
-    $('bgOut').textContent = tx('bkBgOut', { d: fmtM(u), mm: fmtMm(bmm), px: bpx });
-    $('bgInfo').textContent = bmm <= c ? tx('bkBgSharp', { c: fmtMm(c) }) : tx('bkBgBlur', { c: fmtMm(c) });
+    var bpx = blurPx(u, st.s * 1000, st.lens.f, st.n, st.sensor, W);
+    var sharp = bmm <= c;
+    $('bgOut').textContent = tx('bkBgOut', { d: fmtM(u), mm: fmtMm(bmm), px: Math.max(1, Math.round(bpx)) });
+    $('bgInfo').textContent = sharp ? tx('bkBgSharp', { c: fmtMm(c) }) : tx('bkBgBlur', { c: fmtMm(c) });
+    var ball = $('bgBall');
+    if (ball) {
+      var r = sharp ? 7 : 7 + Math.min(31, bpx * 1.2);
+      var sd = sharp ? 0 : Math.min(8, Math.max(0.8, bpx / 3));
+      ball.innerHTML = '<defs><radialGradient id="bgBallG" cx="42%" cy="38%" r="70%"><stop offset="0%" stop-color="#fff6d8"/><stop offset="70%" stop-color="#ffd76e"/><stop offset="100%" stop-color="#f0a92e"/></radialGradient>'
+        + (sd > 0 ? '<filter id="bgBallF" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="' + sd.toFixed(1) + '"/></filter>' : '')
+        + '</defs><circle cx="48" cy="48" r="' + r.toFixed(1) + '" fill="url(#bgBallG)"'
+        + (sd > 0 ? ' filter="url(#bgBallF)"' : ' stroke="#2c7a4b" stroke-width="2"') + '/>';
+    }
   }
 
   function render() {

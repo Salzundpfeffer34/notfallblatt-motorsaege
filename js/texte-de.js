@@ -258,6 +258,7 @@ window.NOTFALL_TEXTE.de = {
   bkBgOut: "Objekt in {d}: Unsch\u00e4rfekreis \u00d8 {mm} am Sensor \u2248 {px} px",
   bkBgSharp: "scharf \u2013 der Kreis bleibt kleiner als der Zerstreuungskreis ({c})",
   bkBgBlur: "Bokeh \u2013 weicher Kreis, deutlich gr\u00f6\u00dfer als der Zerstreuungskreis ({c})",
+  bkBgBallAria: "Bokeh-Kreis: Größe und Weichheit je nach Unschärfe",
   gxjOsm: "\u00a9 OpenStreetMap-Mitwirkende",
   gxjClear: "Datei verworfen \u2013 nichts bleibt im Speicher (nie localStorage/Cookies).",
   gxjDl: "GPX heruntergeladen \u2013 die Datei wurde aus dem Arbeitsspeicher entfernt (Datenschutz). F\u00fcr eine andere Punktzahl bitte Datei erneut laden.",

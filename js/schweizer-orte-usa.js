@@ -38,7 +38,11 @@
     { name: "Gratiot's Grove (bei Galena)", staat: "Illinois", bezug: "1825 von Schweizern aus der Red-River-Kolonie besiedelt", lat: 42.4300, lng: -90.4300 },
     { name: "Munster", staat: "Indiana", bezug: "Benannt nach Moutier (dt. „Münster“)", lat: 41.5603, lng: -87.5247 },
     { name: "Berne", staat: "New York", bezug: "Benannt nach Bern (Albany County)", lat: 42.6145, lng: -74.2082 },
-    { name: "Bluffton", staat: "Ohio", bezug: "1831 von Schweizer Mennoniten mitgegründet", lat: 40.8906, lng: -83.8860 }
+    { name: "Bluffton", staat: "Ohio", bezug: "1831 von Schweizer Mennoniten mitgegründet", lat: 40.8906, lng: -83.8860 },
+    { name: "Ouray", staat: "Colorado", bezug: "„Switzerland of America“ in den Rocky Mountains", lat: 38.0231, lng: -107.6709 },
+    { name: "Central City", staat: "Colorado", bezug: "Von Schweizer Einwanderern (mit)besiedelt", lat: 39.8025, lng: -105.5139 },
+    { name: "Denver", staat: "Colorado", bezug: "Stark von Schweizer Einwanderern mitgeprägt", lat: 39.7392, lng: -104.9903 },
+    { name: "Telluride", staat: "Colorado", bezug: "Name vom Tellurium-Erz, oft mit Wilhelm Tell assoziiert", lat: 37.9375, lng: -107.8123 }
   ];
 
   var map = L.map("sou-map").setView([39.5, -95.0], 4);

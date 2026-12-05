@@ -33,6 +33,11 @@ function fmtM(mm) {
   if (m >= 100) { v = m.toFixed(0); } else if (m >= 10) { v = m.toFixed(1); } else if (m >= 1) { v = m.toFixed(2); } else { return Math.round(m * 100) + ' cm'; }
   return v.replace('.', ',') + ' m';
 }
+// Unschärfekreis-Durchmesser in mm -> Text (de, Komma)
+function fmtMm(mm) {
+  var v = mm >= 10 ? mm.toFixed(1) : (mm >= 1 ? mm.toFixed(2) : mm.toFixed(3));
+  return v.replace('.', ',') + ' mm';
+}
 function stopsFor(lens) { return BOKEH_STOPS.filter(function (x) { return x >= lens.n - 1e-9; }); }
 function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -40,7 +45,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('spracheGeaendert', function () { try { render(); } catch (e) {} });
   var $ = function (id) { return document.getElementById(id); };
   if (document.getElementById('lens')) {
-  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.8, s: 2 };
+  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.8, s: 2, bg: 4.4 };
   var W = 800, H = 320, HOR = 225, GY = 268;
 
   function objBlurPx(dM) { return Math.min(26, blurPx(dM * 1000, st.s * 1000, st.lens.f, st.n, st.sensor, W)); }
@@ -117,9 +122,19 @@ if (typeof document !== 'undefined') {
       + ' · Bokeh Ø ca. ' + Math.max(1, Math.round(bg * 2)) + ' px';
   }
 
+  function bgOutText() {
+    var c = cocMm(st.sensor);
+    var u = st.bg * 1000;
+    var bmm = blurMm(u, st.s * 1000, st.lens.f, st.n);
+    var bpx = Math.max(1, Math.round(blurPx(u, st.s * 1000, st.lens.f, st.n, st.sensor, W)));
+    $('bgOut').textContent = tx('bkBgOut', { d: fmtM(u), mm: fmtMm(bmm), px: bpx });
+    $('bgInfo').textContent = bmm <= c ? tx('bkBgSharp', { c: fmtMm(c) }) : tx('bkBgBlur', { c: fmtMm(c) });
+  }
+
   function render() {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
+    bgOutText();
     $('lensInfo').textContent = st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n });
     $('scene').innerHTML = sceneSvg();
     $('dofbar').innerHTML = dofBarHtml();
@@ -167,6 +182,11 @@ if (typeof document !== 'undefined') {
     });
     $('dist').addEventListener('input', function () {
       st.s = 0.3 * Math.pow(100 / 0.3, $('dist').value / 1000);
+      render();
+    });
+    $('bgDist').addEventListener('input', function () {
+      var v = parseFloat($('bgDist').value);
+      if (isFinite(v) && v > 0) { st.bg = v; }
       render();
     });
     $('dist').value = String(Math.round(1000 * Math.log(st.s / 0.3) / Math.log(100 / 0.3)));

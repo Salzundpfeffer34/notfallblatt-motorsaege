@@ -365,6 +365,7 @@ window.NOTFALL_TEXTE.de = {
   lblSensor: "Sensor / Format",
   lblAp: "Blende",
   lblApSel: "Blende (Auswahl der Blendenreihe)",
+  lblApIndep: "unabhängig vom Slider",
   lblDist: "Motiv-Abstand",
   lblApDist: "Blende & Abstand",
   lblName: "Name",

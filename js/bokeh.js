@@ -183,12 +183,12 @@ if (typeof document !== 'undefined') {
     $('ap').addEventListener('input', function () {
       var stops = stopsFor(st.lens);
       st.n = stops[+$('ap').value] || st.lens.n;
-      $('apSel').value = $('ap').value;
+      if (!$('apIndep').checked) { $('apSel').value = $('ap').value; }
       render();
     });
     $('apSel').addEventListener('change', function () {
       var stops = stopsFor(st.lens);
-      $('ap').value = $('apSel').value;
+      if (!$('apIndep').checked) { $('ap').value = $('apSel').value; }
       st.n = stops[+$('apSel').value] || st.lens.n;
       render();
     });

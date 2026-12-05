@@ -151,7 +151,9 @@ if (typeof document !== 'undefined') {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
     bgOutText();
-    $('lensInfo').textContent = st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n });
+    var fmtName = '';
+    if (st.lens.fmt) { for (var fi = 0; fi < BOKEH_SENSORS.length; fi++) { if (BOKEH_SENSORS[fi].id === st.lens.fmt) { fmtName = BOKEH_SENSORS[fi].name; break; } } }
+    $('lensInfo').textContent = (st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n })) + (fmtName ? ' \u00b7 ' + fmtName : '');
     $('scene').innerHTML = sceneSvg();
     $('dofbar').innerHTML = dofBarHtml();
     $('dofOut').textContent = outText();
@@ -192,6 +194,11 @@ if (typeof document !== 'undefined') {
     $('sensor').value = '0';
     $('lens').addEventListener('change', function () {
       BOKEH_LINSEN.forEach(function (l) { if (l.id === $('lens').value) { st.lens = l; } });
+      if (st.lens.fmt) {
+        for (var si = 0; si < BOKEH_SENSORS.length; si++) {
+          if (BOKEH_SENSORS[si].id === st.lens.fmt) { st.sensor = BOKEH_SENSORS[si]; $('sensor').value = String(si); break; }
+        }
+      }
       buildApSlider();
       render();
     });

@@ -56,6 +56,42 @@ function ortDbOut(int $code, array $payload): void
     exit;
 }
 
+/* Rate-Limit: > 10 Anfragen/Sekunde pro Client-IP -> 429. Schiebefenster ueber
+ * Lockfile in sys_get_temp_dir (kein APCu/Redis noetig); ohne Schreibzugriff
+ * fail-open (Limit greift dann nicht). Hinter einem Proxy steht in REMOTE_ADDR
+ * die Proxy-IP – X-Forwarded-For nur werten, wenn der Proxy vertraut ist. */
+function ortDbRateLimit(int $maxPerSec = 10): void
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $path = sys_get_temp_dir() . '/ortdb_rl_' . md5('ortdb|' . $ip) . '.json';
+    $f = @fopen($path, 'c+');
+    if (!$f) { return; }
+    if (!flock($f, LOCK_EX)) { fclose($f); return; }
+    $now = microtime(true);
+    $state = json_decode((string) stream_get_contents($f), true);
+    if (!is_array($state) || !isset($state['t'], $state['n']) || ($now - (float) $state['t']) >= 1.0) {
+        $state = ['t' => $now, 'n' => 0];
+    }
+    $state['n'] = (int) $state['n'] + 1;
+    if ($state['n'] > $maxPerSec) {
+        flock($f, LOCK_UN);
+        fclose($f);
+        header('Retry-After: 1');
+        ortDbFail(429, 'Zu viele Anfragen – bitte spaeter erneut versuchen.');
+    }
+    rewind($f);
+    ftruncate($f, 0);
+    fwrite($f, json_encode($state));
+    fflush($f);
+    flock($f, LOCK_UN);
+    fclose($f);
+    if (mt_rand(1, 100) === 1) {
+        foreach (glob(sys_get_temp_dir() . '/ortdb_rl_*.json') ?: [] as $old) {
+            if (is_file($old) && (time() - filemtime($old)) > 60) { @unlink($old); }
+        }
+    }
+}
+
 function ortDbFail(int $code, string $msg): void
 {
     ortDbOut($code, ['error' => $msg]);
@@ -124,6 +160,7 @@ if ($method !== 'GET' && $method !== 'HEAD') {
     header('Allow: GET, HEAD');
     ortDbFail(405, 'Nur GET/HEAD erlaubt.');
 }
+ortDbRateLimit(10);
 
 // Namenssuche: ort-db.php?q=begriff (sucht in name und – falls vorhanden – alt)
 if (isset($_GET['q'])) {

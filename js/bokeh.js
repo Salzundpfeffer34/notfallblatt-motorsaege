@@ -146,6 +146,11 @@ if (typeof document !== 'undefined') {
     var el = $('ap');
     el.min = 0; el.max = stops.length - 1; el.step = 1; el.value = 0;
     st.n = stops[0];
+    var sel = $('apSel');
+    var h = '';
+    stops.forEach(function (x, i) { h += '<option value="' + i + '">f/' + x + '</option>'; });
+    sel.innerHTML = h;
+    sel.value = '0';
   }
 
   function buildControls() {
@@ -178,6 +183,13 @@ if (typeof document !== 'undefined') {
     $('ap').addEventListener('input', function () {
       var stops = stopsFor(st.lens);
       st.n = stops[+$('ap').value] || st.lens.n;
+      if (!$('apIndep').checked) { $('apSel').value = $('ap').value; }
+      render();
+    });
+    $('apSel').addEventListener('change', function () {
+      var stops = stopsFor(st.lens);
+      if (!$('apIndep').checked) { $('ap').value = $('apSel').value; }
+      st.n = stops[+$('apSel').value] || st.lens.n;
       render();
     });
     $('dist').addEventListener('input', function () {

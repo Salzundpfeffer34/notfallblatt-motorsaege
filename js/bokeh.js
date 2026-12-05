@@ -33,6 +33,11 @@ function fmtM(mm) {
   if (m >= 100) { v = m.toFixed(0); } else if (m >= 10) { v = m.toFixed(1); } else if (m >= 1) { v = m.toFixed(2); } else { return Math.round(m * 100) + ' cm'; }
   return v.replace('.', ',') + ' m';
 }
+// Unschärfekreis-Durchmesser in mm -> Text (de, Komma)
+function fmtMm(mm) {
+  var v = mm >= 10 ? mm.toFixed(1) : (mm >= 1 ? mm.toFixed(2) : mm.toFixed(3));
+  return v.replace('.', ',') + ' mm';
+}
 function stopsFor(lens) { return BOKEH_STOPS.filter(function (x) { return x >= lens.n - 1e-9; }); }
 function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -40,7 +45,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('spracheGeaendert', function () { try { render(); } catch (e) {} });
   var $ = function (id) { return document.getElementById(id); };
   if (document.getElementById('lens')) {
-  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.8, s: 2 };
+  var st = { lens: null, sensor: BOKEH_SENSORS[0], n: 1.8, s: 2, bg: 4.4 };
   var W = 800, H = 320, HOR = 225, GY = 268;
 
   function objBlurPx(dM) { return Math.min(26, blurPx(dM * 1000, st.s * 1000, st.lens.f, st.n, st.sensor, W)); }
@@ -67,6 +72,10 @@ if (typeof document !== 'undefined') {
     body += '<rect x="0" y="0" width="' + W + '" height="' + HOR + '" fill="url(#skyG)"/>';
     body += '<rect x="0" y="' + HOR + '" width="' + W + '" height="' + (H - HOR) + '" fill="#a9bd93"/>';
     body += '<line x1="0" y1="' + HOR + '" x2="' + W + '" y2="' + HOR + '" stroke="#8aa377" stroke-width="2"/>';
+    var camX = 46, camY = GY, lensX = camX + 15, lensY = camY - 6;
+    body += '<polygon points="' + lensX + ',' + lensY + ' ' + W + ',' + (HOR - 30) + ' ' + W + ',' + (H - 6) + '" fill="rgba(47,109,179,0.07)"/>';
+    body += '<line x1="' + lensX + '" y1="' + lensY + '" x2="' + W + '" y2="' + (HOR - 30) + '" stroke="rgba(47,109,179,0.30)" stroke-width="1" stroke-dasharray="4 4"/>';
+    body += '<line x1="' + lensX + '" y1="' + lensY + '" x2="' + W + '" y2="' + (H - 6) + '" stroke="rgba(47,109,179,0.30)" stroke-width="1" stroke-dasharray="4 4"/>';
     var uL = 2.2 * s;
     var rL = Math.max(1.5, Math.min(24, objBlurPx(uL) / 2));
     for (var i = 0; i < 7; i++) {
@@ -86,6 +95,8 @@ if (typeof document !== 'undefined') {
       body += '<g transform="translate(' + o.x + ',' + GY + ') scale(' + sc.toFixed(3) + ')' + '"' + filt + '>' + KINDS[o.kind]() + '</g>';
       body += '<text x="' + o.x + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="' + (sharp ? '#2c7a4b' : '#b0432f') + '" font-weight="600">' + escHtml(fmtM(o.d * 1000)) + (sharp ? tx('bkjSharpS') : tx('bkjBlurS')) + '</text>';
     });
+    body += '<g transform="translate(' + camX + ',' + camY + ')"><rect x="-15" y="-16" width="30" height="20" rx="4" fill="#26262b"/><rect x="-6" y="-21" width="12" height="6" rx="2" fill="#26262b"/><circle cx="0" cy="-6" r="7" fill="#3a3a42" stroke="#9a9aa5" stroke-width="2"/><circle cx="11" cy="-13" r="1.6" fill="#e74c3c"/></g>';
+    body += '<text x="' + camX + '" y="' + (GY + 16) + '" text-anchor="middle" font-size="11" fill="var(--muted)" font-weight="600">' + escHtml(tx('bkjCamera')) + '</text>';
     body += '<text x="14" y="20" font-size="12" fill="var(--muted)" font-weight="600">Szene – Motiv in ' + escHtml(fmtM(s * 1000)) + ', Lichter bei ' + escHtml(fmtM(uL * 1000)) + ' (Bokeh Ø ' + (rL * 2).toFixed(0) + ' px)</text>';
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tx('bkjSceneAria') + '">' + defs + body + '</svg>';
   }
@@ -117,10 +128,32 @@ if (typeof document !== 'undefined') {
       + ' · Bokeh Ø ca. ' + Math.max(1, Math.round(bg * 2)) + ' px';
   }
 
+  function bgOutText() {
+    var c = cocMm(st.sensor);
+    var u = st.bg * 1000;
+    var bmm = blurMm(u, st.s * 1000, st.lens.f, st.n);
+    var bpx = blurPx(u, st.s * 1000, st.lens.f, st.n, st.sensor, W);
+    var sharp = bmm <= c;
+    $('bgOut').textContent = tx('bkBgOut', { d: fmtM(u), mm: fmtMm(bmm), px: Math.max(1, Math.round(bpx)) });
+    $('bgInfo').textContent = sharp ? tx('bkBgSharp', { c: fmtMm(c) }) : tx('bkBgBlur', { c: fmtMm(c) });
+    var ball = $('bgBall');
+    if (ball) {
+      var r = sharp ? 7 : 7 + Math.min(31, bpx * 1.2);
+      var sd = sharp ? 0 : Math.min(8, Math.max(0.8, bpx / 3));
+      ball.innerHTML = '<defs><radialGradient id="bgBallG" cx="42%" cy="38%" r="70%"><stop offset="0%" stop-color="#fff6d8"/><stop offset="70%" stop-color="#ffd76e"/><stop offset="100%" stop-color="#f0a92e"/></radialGradient>'
+        + (sd > 0 ? '<filter id="bgBallF" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="' + sd.toFixed(1) + '"/></filter>' : '')
+        + '</defs><circle cx="48" cy="48" r="' + r.toFixed(1) + '" fill="url(#bgBallG)"'
+        + (sd > 0 ? ' filter="url(#bgBallF)"' : ' stroke="#2c7a4b" stroke-width="2"') + '/>';
+    }
+  }
+
   function render() {
     $('apOut').textContent = 'f/' + st.n;
     $('distOut').textContent = fmtM(st.s * 1000);
-    $('lensInfo').textContent = st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n });
+    bgOutText();
+    var fmtName = '';
+    if (st.lens.fmt) { for (var fi = 0; fi < BOKEH_SENSORS.length; fi++) { if (BOKEH_SENSORS[fi].id === st.lens.fmt) { fmtName = BOKEH_SENSORS[fi].name; break; } } }
+    $('lensInfo').textContent = (st.lens.note ? st.lens.note : tx('bkjLens', { f: st.lens.f, n: st.lens.n })) + (fmtName ? ' \u00b7 ' + fmtName : '');
     $('scene').innerHTML = sceneSvg();
     $('dofbar').innerHTML = dofBarHtml();
     $('dofOut').textContent = outText();
@@ -131,6 +164,11 @@ if (typeof document !== 'undefined') {
     var el = $('ap');
     el.min = 0; el.max = stops.length - 1; el.step = 1; el.value = 0;
     st.n = stops[0];
+    var sel = $('apSel');
+    var h = '';
+    stops.forEach(function (x, i) { h += '<option value="' + i + '">f/' + x + '</option>'; });
+    sel.innerHTML = h;
+    sel.value = '0';
   }
 
   function buildControls() {
@@ -156,6 +194,11 @@ if (typeof document !== 'undefined') {
     $('sensor').value = '0';
     $('lens').addEventListener('change', function () {
       BOKEH_LINSEN.forEach(function (l) { if (l.id === $('lens').value) { st.lens = l; } });
+      if (st.lens.fmt) {
+        for (var si = 0; si < BOKEH_SENSORS.length; si++) {
+          if (BOKEH_SENSORS[si].id === st.lens.fmt) { st.sensor = BOKEH_SENSORS[si]; $('sensor').value = String(si); break; }
+        }
+      }
       buildApSlider();
       render();
     });
@@ -163,10 +206,22 @@ if (typeof document !== 'undefined') {
     $('ap').addEventListener('input', function () {
       var stops = stopsFor(st.lens);
       st.n = stops[+$('ap').value] || st.lens.n;
+      if (!$('apIndep').checked) { $('apSel').value = $('ap').value; }
+      render();
+    });
+    $('apSel').addEventListener('change', function () {
+      var stops = stopsFor(st.lens);
+      if (!$('apIndep').checked) { $('ap').value = $('apSel').value; }
+      st.n = stops[+$('apSel').value] || st.lens.n;
       render();
     });
     $('dist').addEventListener('input', function () {
       st.s = 0.3 * Math.pow(100 / 0.3, $('dist').value / 1000);
+      render();
+    });
+    $('bgDist').addEventListener('input', function () {
+      var v = parseFloat($('bgDist').value);
+      if (isFinite(v) && v > 0) { st.bg = v; }
       render();
     });
     $('dist').value = String(Math.round(1000 * Math.log(st.s / 0.3) / Math.log(100 / 0.3)));

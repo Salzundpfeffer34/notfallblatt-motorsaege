@@ -38,6 +38,7 @@
           <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
           <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
           <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+          <li><a href="gefahrenermittlung.html"><span class="navi-ic">⚠️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGefahr">Gefahrenermittlung</span><span class="navi-d" data-navi="naviGefahrD">Check vor Arbeitsbeginn – kritische Punkte müssen erfüllt sein</span></span></a></li>
         </ul>
       </details></li>
       <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto" class="aktiv">Planung &amp; Fotografie</summary>
@@ -105,6 +106,8 @@
   <div class="ctl">
     <label for="ap" data-i18n="lblAp">Blende</label>
     <input type="range" id="ap" min="0" max="13" step="1" value="0" aria-label="Blende" data-i18n-aria="lblAp">
+    <select id="apSel" aria-label="Blende (Auswahl)" data-i18n-aria="lblApSel"></select>
+    <label class="chk"><input type="checkbox" id="apIndep"> <span data-i18n="lblApIndep">unabhängig vom Slider</span></label>
     <output id="apOut">f/1.8</output>
   </div>
   <div class="ctl">
@@ -113,6 +116,17 @@
     <output id="distOut">2 m</output>
   </div>
   <p class="hint" data-i18n="bkHint">Kleine Blendenzahl (große Öffnung, z. B. f/1.8) = wenig Schärfentiefe, große weiche Bokeh-Kreise. Enger Abstand = weniger Schärfentiefe. Langes Tele = größere Bokeh-Kreise. Größerer Sensor = bei gleicher Blende etwas mehr Schärfentiefe (kleinerer Zerstreuungskreis relativ zum Bild).</p>
+</div>
+
+<div class="card">
+  <h2 data-i18n="bkH2b">Bokeh-Rechner: Abstand eingeben</h2>
+  <div class="ctl">
+    <label for="bgDist" data-i18n="bkBgDist">Objekt-Abstand (m)</label>
+    <input type="number" id="bgDist" min="0.1" max="1000" step="0.1" value="4.4" aria-label="Abstand des Objekts in Metern" data-i18n-aria="bkBgDistAria">
+    <output id="bgOut"></output>
+    <svg id="bgBall" viewBox="0 0 96 96" width="72" height="72" role="img" aria-label="Bokeh-Kreis: Größe und Weichheit je nach Unschärfe" data-i18n-aria="bkBgBallAria"></svg>
+  </div>
+  <p id="bgInfo" class="hint"></p>
 </div>
 
 <div class="card">

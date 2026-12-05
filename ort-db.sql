@@ -2,6 +2,8 @@
 -- Import:  mysql -u USER -p DATENBANK < ort-db.sql   (phpMyAdmin; evtl. max_allowed_packet erhoehen)
 -- Gleiche Daten wie js/ort-db.js: GeoNames allCountries, alle Siedlungen (Feature-Klasse P) >= 50 Einw.
 --   plus kuratierte Orte; lat/lon als DECIMAL(9,6)/(10,6).
+--   Optionale Spalten norm (Name kleingeschrieben/akzentfrei), gh (Geohash 9) und lastmod (Aenderungsdatum)
+--   sind fuer indexierte Suche vorgesehen (idx_norm/idx_gh); bleiben hier NULL, ort-db.php faellt darauf zurueck.
 -- Lizenz: GeoNames CC BY 4.0.
 CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE notfallblatt;
@@ -12,7 +14,12 @@ CREATE TABLE orte (
   lat DECIMAL(9,6) NOT NULL,
   lon DECIMAL(10,6) NOT NULL,
   cc CHAR(2) NOT NULL,
+  norm VARCHAR(140) NULL,
+  gh CHAR(9) NULL,
+  lastmod DATE NULL,
   KEY idx_cc (cc),
+  KEY idx_norm (norm),
+  KEY idx_gh (gh),
   KEY idx_lat (lat),
   KEY idx_lon (lon)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

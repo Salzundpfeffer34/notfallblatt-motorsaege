@@ -15,7 +15,23 @@
     { name: "Geneva", staat: "New York", bezug: "Benannt nach Genf", lat: 42.8673, lng: -76.9783 },
     { name: "Winterthur", staat: "Delaware", bezug: "Landsitz benannt nach Winterthur ZH", lat: 39.8037, lng: -75.5277 },
     { name: "Swissvale (Pittsburgh)", staat: "Pennsylvania", bezug: "Stadtteil, benannt nach Schweizer Einwanderern", lat: 40.4645, lng: -79.9214 },
-    { name: "Lucerne Valley", staat: "Kalifornien", bezug: "Benannt nach Luzern", lat: 34.4257, lng: -116.9378 }
+    { name: "Lucerne Valley", staat: "Kalifornien", bezug: "Benannt nach Luzern", lat: 34.4257, lng: -116.9378 },
+    { name: "Bern", staat: "Idaho", bezug: "Schweizer Siedler, benannt nach Bern", lat: 43.6355, lng: -116.2370 },
+    { name: "Bernville", staat: "Pennsylvania", bezug: "Schweizer Mennoniten", lat: 40.3920, lng: -76.1989 },
+    { name: "Neuchâtel", staat: "Kansas", bezug: "Benannt nach Neuenburg", lat: 39.0397, lng: -96.8125 },
+    { name: "Zurich", staat: "Montana", bezug: "Benannt nach Zürich", lat: 48.5872, lng: -108.5461 },
+    { name: "Bernstadt", staat: "Kentucky", bezug: "Schweizer Kolonie 1881", lat: 38.0498, lng: -84.8544 },
+    { name: "New Switzerland", staat: "Georgia", bezug: "Schweizer Kolonie 1879", lat: 33.7900, lng: -84.8700 },
+    { name: "Alma", staat: "Wisconsin", bezug: "1848 von Berner Schweizern gegründet", lat: 44.0192, lng: -91.9126 },
+    { name: "Mt. Angel", staat: "Oregon", bezug: "„Engelberg“, Schweizer Benediktiner", lat: 45.0734, lng: -122.8059 },
+    { name: "Sugarcreek", staat: "Ohio", bezug: "Schweizer Siedler in Ohio", lat: 40.6948, lng: -81.6398 },
+    { name: "Steinauer", staat: "Nebraska", bezug: "Kolonie „Rütli“ 1880", lat: 40.1989, lng: -95.8005 },
+    { name: "Hohenwald", staat: "Tennessee", bezug: "Schweizer Siedler", lat: 35.5456, lng: -87.0445 },
+    { name: "Santa Clara", staat: "Utah", bezug: "Schweizer Siedler, Schweizer Flagge am Rathaus", lat: 37.1269, lng: -113.6547 },
+    { name: "Sacramento", staat: "Kalifornien", bezug: "Gegründet als „New Helvetia“ von Johann Sutter", lat: 38.5816, lng: -121.4944 },
+    { name: "Lake Geneva", staat: "Wisconsin", bezug: "Benannt nach Genf", lat: 42.5917, lng: -88.4337 },
+    { name: "Geneva", staat: "Illinois", bezug: "Genf-Bezug (über Genf, NY)", lat: 41.8369, lng: -88.3131 },
+    { name: "Newbern", staat: "Virginia", bezug: "Nach New Bern, NC benannt", lat: 37.1649, lng: -76.4869 }
   ];
 
   var map = L.map("sou-map").setView([39.5, -95.0], 4);

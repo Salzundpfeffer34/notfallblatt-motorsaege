@@ -1,5 +1,11 @@
 /* bokeh.css – nur die seiten-spezifischen Regeln; Basis (body, .card, .row, .field, button) kommt aus css/sonne-mond.css */
-  select, input[type=text], input[type=date] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); width:100%; }
+  select, input[type=text], input[type=date], input[type=number] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); width:100%; }
+  .ctl input[type=number] { flex:0 1 110px; width:110px; }
+  .ctl select { flex:0 1 110px; width:auto; }
+  .ctl .chk { display:flex; align-items:center; gap:6px; font-size:.8rem; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .ctl .chk input { width:auto; accent-color:var(--accent); }
+  #bgOut { flex:1 1 220px; text-align:left; }
+  #bgBall { flex:0 0 72px; width:72px; height:72px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
   .ctl { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
   .ctl label { font-size:.8rem; color:var(--muted); font-weight:600; white-space:nowrap; }
   .ctl input[type=range] { flex:1 1 220px; accent-color:var(--accent); }
@@ -18,5 +24,5 @@
   @media (prefers-color-scheme: dark) {
     .dofbar .zone { background:rgba(111,206,143,.20); border-color:#6fce8f; }
     .dofbar .zone span { color:#6fce8f; }
-    select, input[type=text], input[type=date] { background:#262a33; color:var(--ink); border-color:var(--line); }
+    select, input[type=text], input[type=date], input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
   }

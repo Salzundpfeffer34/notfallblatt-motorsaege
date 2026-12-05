@@ -1019,6 +1019,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return kj.indexOf('id="resDecl"') >= 0 && kj.indexOf('rowDecl:') >= 0 && kj.indexOf('declOst:') >= 0 && kj.indexOf('declWest:') >= 0
       && kj.indexOf('window.WMM2025.field(lat, lon, yr)') >= 0 && kj.indexOf('setDecl();') >= 0;
   })());
+  ok('koordinaten/index.html: Ort-DB lokal – Suche zuerst js/ort-db.js, dann SQL-DB (fetchOrtDbSql: ../ort-db.php?lat&lon&maxkm=60, AbortController 4 s, dem aus JSON), dann Nominatim/Open-Meteo', (function () {
+    const kj = rd('js/koordinaten.js');
+    return kj.indexOf('function fetchOrtDbSql(lat, lon, cb)') >= 0 && kj.indexOf("'../ort-db.php?lat='") >= 0 && kj.indexOf('maxkm=60') >= 0
+      && kj.indexOf('ctl.abort(); }, 4000') >= 0 && kj.indexOf('ortDbLocalLookup(lat, lon, 10)') >= 0
+      && kj.indexOf('fetchOrtDbSql(lat, lon, function (sqlHit)') >= 0;
+  })());
   ok('koordinaten-lernen Sektion 1: Koord-Eingabe #klG1coord + Loesch-Knopf #klG1clear (nur bei Zahl sichtbar), Auto-Update on input, decPlaces unit-test', (function () {
     const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
     const m = new module.constructor();

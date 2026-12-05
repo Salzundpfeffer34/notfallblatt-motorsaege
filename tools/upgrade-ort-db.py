@@ -288,10 +288,10 @@ def main():
         admin2 = clean(e.get('admin2', ''))
         alt = clean(e.get('alt', ''))
         return '|'.join([pop, tz, admin1, geonameid, feat, admin2, alt])
-    lines = ['|'.join([e['name'],
+    lines = [] if args.out_js == '-' else ['|'.join([e['name'],
                        f"{e['lat']:.6f}", f"{e['lon']:.6f}",
                        e['cc'], str(e['dem']) if e['dem'] is not None else '', extra(e)])
-             for e in out_entries]
+             for e in out_entries] if args.out_js != '-' else []
     header = (
         '/* Offline-Ortsdatenbank fuer Reverse-Geocoding ohne Netz (loadOrtDb in js/sonne-mond.js).\n'
         '   Format pro Zeile: Name|lat|lon|CC|dem|pop|tz|admin1|geonameid|feat|admin2|alt (ISO2; lat/lon 6 Dezimalstellen,\n'
@@ -301,8 +301,9 @@ def main():
         '   Wird NUR bei Bedarf geladen (offline / Nominatim nicht erreichbar).\n'
         f'   Generiert aus {args.sql} + GeoNames allCountries.txt (CC BY 4.0).\n'
         f'   {len(out_entries)} Eintraege. */\n')
-    with open(args.out_js, 'w', encoding='utf-8') as f:
-        f.write(header + 'var ORT_DB = ' + json.dumps('\n'.join(lines), ensure_ascii=False) + ';\n')
+    if args.out_js != '-':
+        with open(args.out_js, 'w', encoding='utf-8') as f:
+            f.write(header + 'var ORT_DB = ' + json.dumps('\n'.join(lines), ensure_ascii=False) + ';\n')
 
     def esc(s):
         return s.replace('\\', '\\\\').replace("'", "\\'")

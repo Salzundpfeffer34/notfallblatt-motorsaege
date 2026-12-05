@@ -75,8 +75,14 @@ def norm_sql(s: str) -> str:
 
 def parse_sql_entries(path):
     """Liest Eintraege aus ort-db.sql – aktuelles 9-Felder-Format
-    ('name','norm',lat,lon,'cc',dem,'gh',lastmod,iata) und aelteres
-    ('name',lat,lon,'CC'[,dem]). iata/gh bleiben erhalten."""
+    aktuelles 16-Felder-Format (name,norm,lat,lon,cc,dem,pop,tz,admin1,geonameid,
+    feat,admin2,alt,iata,gh,lastmod), 9-Felder-Format (...,gh,lastmod,iata) und
+    aeltestes ('name',lat,lon,'CC'[,dem]). iata bleibt erhalten."""
+    rx16 = re.compile(
+        r"\('((?:[^'\\]|\\.)*)','(?:[^'\\]|\\.)*',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),"
+        r"\s*'([A-Za-z]{2})',\s*(NULL|-?\d+),(?:\s*(?:NULL|\d+))?,\s*'(?:[^'\\]|\\.)*',\s*'(?:[^'\\]|\\.)*',"
+        r"\s*(?:NULL|\d+)?,\s*'(?:[^'\\]|\\.)*',\s*'(?:[^'\\]|\\.)*',\s*'(?:[^'\\]|\\.)*',"
+        r"\s*(NULL|[A-Z]{3}),\s*'[^']*',\s*(NULL|'[^']*')\)")
     rx9 = re.compile(
         r"\('((?:[^'\\]|\\.)*)','(?:[^'\\]|\\.)*',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),"
         r"\s*'([A-Za-z]{2})',\s*(NULL|-?\d+),\s*'[^']*',\s*(NULL|'[^']*'),\s*(NULL|[A-Z]{3})\)")
@@ -86,6 +92,18 @@ def parse_sql_entries(path):
     out = []
     with open(path, encoding='utf-8') as f:
         for line in f:
+            m16s = list(rx16.finditer(line))
+            if m16s:
+                for m in m16s:
+                    out.append({
+                        'name': m.group(1).replace("\\'", "'").replace('\\\\', '\\'),
+                        'lat': float(m.group(2)),
+                        'lon': float(m.group(3)),
+                        'cc': m.group(4).upper(),
+                        'dem': int(m.group(5)) if m.group(5) != 'NULL' else None,
+                        'iata': m.group(6) if m.group(6) != 'NULL' else None,
+                    })
+                continue
             m9s = list(rx9.finditer(line))
             if m9s:
                 for m in m9s:
@@ -146,7 +164,16 @@ def load_geonames(path, features, min_pop):
                     pass
             alts = [a.strip() for a in p[3].split(',') if a.strip()][:3]
             alt = ','.join(a[:40] for a in alts)
-            rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper(),
+            # IATA-Code (3 Grossbuchstaben) aus ALLEN Alternativnamen von AIRP-Eintraegen
+            iata = None
+            if p[7].upper() == 'AIRP':
+                for a in p[3].split(','):
+                    a = a.strip()
+                    if len(a) == 3 and a.isalpha() and a.isupper():
+                        iata = a
+                        break
+
+            rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper(), 'iata': iata,
                    'pop': pop, 'tz': p[17].strip() if len(p) > 17 else '', 'admin1': p[10].strip(),
                    'geonameid': p[0], 'admin2': p[11].strip() if len(p) > 11 else '', 'alt': alt,
                    'lastmod': p[18].strip() if len(p) > 18 else ''}
@@ -216,6 +243,8 @@ def main():
             e['admin2'] = best.get('admin2', '')
             e['alt'] = best.get('alt', '')
             e['lastmod'] = best.get('lastmod', '')
+            if not e.get('iata') and best.get('iata'):
+                e['iata'] = best['iata']
             if abs(best['lat'] - old_lat) > 5e-7 or abs(best['lon'] - old_lon) > 5e-7:
                 upgraded += 1
         out_entries.append(e)
@@ -242,7 +271,7 @@ def main():
                             'cc': cc, 'dem': g['dem'], 'pop': g.get('pop'), 'tz': g.get('tz', ''),
                             'admin1': g.get('admin1', ''), 'geonameid': g.get('geonameid', ''),
                             'feat': g.get('feat', ''), 'admin2': g.get('admin2', ''), 'alt': g.get('alt', ''),
-                            'lastmod': g.get('lastmod', '')})
+                            'lastmod': g.get('lastmod', ''), 'iata': g.get('iata')})
             added += 1
             added_feat[g['feat']] = added_feat.get(g['feat'], 0) + 1
     print(f'neu angehängt: {added} {added_feat} | gesamt: {len(entries)}')

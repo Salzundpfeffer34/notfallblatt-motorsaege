@@ -74,22 +74,39 @@ def norm_sql(s: str) -> str:
 
 
 def parse_sql_entries(path):
-    """Liest ('name',lat,lon,'CC',dem)-Tupel aus einer ort-db-*.sql-Datei."""
-    rx = re.compile(
+    """Liest Eintraege aus ort-db.sql – aktuelles 9-Felder-Format
+    ('name','norm',lat,lon,'cc',dem,'gh',lastmod,iata) und aelteres
+    ('name',lat,lon,'CC'[,dem]). iata/gh bleiben erhalten."""
+    rx9 = re.compile(
+        r"\('((?:[^'\\]|\\.)*)','(?:[^'\\]|\\.)*',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),"
+        r"\s*'([A-Za-z]{2})',\s*(NULL|-?\d+),\s*'[^']*',\s*(NULL|'[^']*'),\s*(NULL|[A-Z]{3})\)")
+    rx4 = re.compile(
         r"\('((?:[^'\\]|\\.)*)',\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),"
         r"\s*'([A-Za-z]{2})'(?:,\s*(-?\d+))?\)")
     out = []
     with open(path, encoding='utf-8') as f:
         for line in f:
-            for m in rx.finditer(line):
-                name = m.group(1).replace("\\'", "'").replace('\\\\', '\\')
-                out.append({
-                    'name': name,
-                    'lat': float(m.group(2)),
-                    'lon': float(m.group(3)),
-                    'cc': m.group(4).upper(),
-                    'dem': int(m.group(5)) if m.group(5) is not None else None,
-                })
+            m9s = list(rx9.finditer(line))
+            if m9s:
+                for m in m9s:
+                    out.append({
+                        'name': m.group(1).replace("\\'", "'").replace('\\\\', '\\'),
+                        'lat': float(m.group(2)),
+                        'lon': float(m.group(3)),
+                        'cc': m.group(4).upper(),
+                        'dem': int(m.group(5)) if m.group(5) != 'NULL' else None,
+                        'iata': m.group(7) if m.group(7) != 'NULL' else None,
+                    })
+            else:
+                for m in rx4.finditer(line):
+                    out.append({
+                        'name': m.group(1).replace("\\'", "'").replace('\\\\', '\\'),
+                        'lat': float(m.group(2)),
+                        'lon': float(m.group(3)),
+                        'cc': m.group(4).upper(),
+                        'dem': int(m.group(5)) if m.group(5) is not None else None,
+                        'iata': None,
+                    })
     return out
 
 
@@ -161,15 +178,26 @@ def main():
     by_name, by_cc, per_feat = load_geonames(args.geonames, args.features, args.min_pop)
     print(f'DB-Einträge: {len(entries)} | GeoNames-Treffer pro Feature: {per_feat}')
 
+    # Gitter-Index (cc, lat/lon gerundet auf 3 Dez.) fuer den Koordinaten-Fallback (O(1) statt linear)
+    by_grid = {}
+    for cc, recs in by_cc.items():
+        for g in recs:
+            by_grid.setdefault((cc, round(g['lat'], 3), round(g['lon'], 3)), []).append(g)
+
+    def near_cands(cc, lat, lon):
+        out = []
+        for dlat in (-0.003, 0.0, 0.003):
+            for dlon in (-0.003, 0.0, 0.003):
+                out.extend(by_grid.get((cc, round(lat + dlat, 3), round(lon + dlon, 3)), []))
+        return [g for g in out if abs(g['lat'] - lat) <= 0.002 and abs(g['lon'] - lon) <= 0.002]
+
     matched = upgraded = dem_filled = 0
     out_entries = []
     for e in entries:
         best = None
         cands = by_name.get((e['cc'], norm(e['name'])), [])
         if not cands:
-            for g in by_cc.get(e['cc'], []):
-                if abs(g['lat'] - e['lat']) <= 0.002 and abs(g['lon'] - e['lon']) <= 0.002:
-                    cands.append(g)
+            cands = near_cands(e['cc'], e['lat'], e['lon'])
         if cands:
             best = min(cands, key=lambda g: dist_deg(e['lat'], e['lon'], g['lat'], g['lon']))
         if best is not None:
@@ -197,19 +225,19 @@ def main():
 
     # neue GeoNames-Einträge anhängen, die in der DB noch fehlen
     existing_keys = {(e['cc'], norm(e['name'])) for e in entries}
-    existing_pts = [(e['cc'], e['lat'], e['lon']) for e in entries]
+    existing_grid = {(e['cc'], round(e['lat'], 3), round(e['lon'], 3)) for e in entries}
     added = 0
     added_feat = {}
     for cc, recs in by_cc.items():
         for g in recs:
             if (cc, norm(g['name'])) in existing_keys:
                 continue
-            near = any(c == cc and abs(la - g['lat']) <= 0.002 and abs(lo - g['lon']) <= 0.002
-                       for c, la, lo in existing_pts)
+            near = any((cc, round(g['lat'] + dlat, 3), round(g['lon'] + dlon, 3)) in existing_grid
+                       for dlat in (-0.003, 0.0, 0.003) for dlon in (-0.003, 0.0, 0.003))
             if near:
                 continue
             existing_keys.add((cc, norm(g['name'])))
-            existing_pts.append((cc, g['lat'], g['lon']))
+            existing_grid.add((cc, round(g['lat'], 3), round(g['lon'], 3)))
             entries.append({'name': g['name'], 'lat': round(g['lat'], 6), 'lon': round(g['lon'], 6),
                             'cc': cc, 'dem': g['dem'], 'pop': g.get('pop'), 'tz': g.get('tz', ''),
                             'admin1': g.get('admin1', ''), 'geonameid': g.get('geonameid', ''),
@@ -250,7 +278,13 @@ def main():
     def esc(s):
         return s.replace('\\', '\\\\').replace("'", "\\'")
     with open(args.out_sql, 'w', encoding='utf-8') as f:
-        f.write('-- ort-db.sql – wie bisher, aber lat/lon mit 6 Dezimalstellen (GeoNames allCountries, CC BY 4.0)\n')
+        f.write('-- ort-db.sql – Schema + Daten fuer die MySQL-Ortsdatenbank (Endpunkt ort-db.php).\\n')
+        f.write('-- Import:  mysql -u USER -p DATENBANK < ort-db.sql   (phpMyAdmin; evtl. max_allowed_packet erhoehen)\\n')
+        f.write('-- DB-User nur mit SELECT-Recht auf diese Tabelle anlegen (Least Privilege):\\n')
+        f.write("--   CREATE USER 'notfallblatt'@'localhost' IDENTIFIED BY '<passwort>';\\n")
+        f.write("--   GRANT SELECT ON notfallblatt.orte TO 'notfallblatt'@'localhost';\\n")
+        f.write('-- Koordinaten abgeglichen mit GeoNames allCountries.txt und auf 6 Dezimalstellen gerundet;\\n')
+        f.write('-- Lizenz: GeoNames - Namensnennung: (c) GeoNames, https://www.geonames.org - Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); Natural Earth public domain.\\n')
         f.write('CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write('USE notfallblatt;\nDROP TABLE IF EXISTS orte;\n')
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'

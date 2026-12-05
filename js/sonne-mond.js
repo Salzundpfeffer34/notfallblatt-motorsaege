@@ -1784,10 +1784,11 @@ if (typeof document !== 'undefined') {
     });
   }
   function ortDbLocal() {
-    if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { ortDbLocal(); } }); return; }
-    ortDbApply(ortDbLookup(ORT_DB, state.lat, state.lon, 60));
+    if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { ortDbLocal(); } else { ortDbSql(); } }); return; }
+    var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);
+    if (hit) { ortDbApply(hit); } else { ortDbSql(); }
   }
-  function ortDbFallback() {
+  function ortDbSql() {
     if (!state.locKnown) { return; }
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       try {
@@ -1798,13 +1799,11 @@ if (typeof document !== 'undefined') {
           return r.ok ? r.json() : null;
         }).then(function (j) {
           if (j && j.name && isFinite(j.distKm)) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null) }); }
-          else { ortDbLocal(); }
-        })['catch'](function () { if (t) { clearTimeout(t); } ortDbLocal(); });
-        return;
-      } catch (e) { /* lokal weiter */ }
+        })['catch'](function () { if (t) { clearTimeout(t); } });
+      } catch (e) { /* ohne Netz: nichts weiter */ }
     }
-    ortDbLocal();
   }
+  function ortDbFallback() { ortDbLocal(); }
   function reverseGeocode(force) {
     if (!state.locKnown) { return; }
     if (state.name && !force) { return; }

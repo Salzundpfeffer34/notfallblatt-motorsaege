@@ -197,7 +197,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 </div>
 <div class="check">
 <input type="checkbox" id="metaLokal">
-<label for="metaLokal" style="margin:0;font-weight:400" data-i18n="lblMetaLokal">Ort &amp; H&ouml;he lokal aus Ort-DB (l&auml;dt js/ort-db.js einmalig, ca. 15 MB &ndash; dann offline &amp; ohne Daten&uuml;bertragung)</label>
+<label for="metaLokal" style="margin:0;font-weight:400" data-i18n="lblMetaLokal">Ort &amp; H&ouml;he lokal aus Ort-DB (js/ort-db.js, einmalig ca. 15 MB; ohne Treffer Fallback auf SQL-DB via ../ort-db.php, sonst offline &amp; ohne Daten&uuml;bertragung)</label>
 </div>
 <div class="beispiele">
 <p class="beispiele-titel" data-i18n="beispieleTitel">Beispiele – zum Ausprobieren anklicken:</p>
@@ -367,6 +367,7 @@ Genauigkeit: UTM/Mercator/MGRS rechnerisch auf Zentimeter genau; LV95 über die 
 </div>
 
 <script src="../js/qr.js" defer></script>
+<script src="../js/wmm.js" defer></script>
 <script src="../js/koordinaten.js" defer></script>
 <script src="../js/meer.js" defer></script>
 

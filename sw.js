@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v8';
+var CACHE = 'notfallblatt-v9';
 var ROOT = new URL('./', self.location.href);
 var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',
@@ -13,7 +13,7 @@ var CORE = [
   'css/style.css', 'css/hub.css', 'css/sonne-mond.css', 'css/bokeh.css', 'css/ort-db-editor.css',
   'js/framebust.js', 'js/sw-register.js', 'js/print-css.js', 'css/print.css', 'js/coords.js', 'js/i18n.js', 'js/texte-de.js',
   'js/app.js', 'js/hub.js', 'js/counter.js', 'js/sonne-mond.js', 'js/gpx-reduce.js',
-  'js/bokeh.js', 'js/bokeh-linsen.js', 'js/ort-db-editor.js', 'js/koordinaten.js', 
+  'js/bokeh.js', 'js/bokeh-linsen.js', 'js/ort-db-editor.js', 'js/koordinaten.js', 'js/wmm.js',
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js',
   'js/texte-en.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
   'js/tz-cities.js', 'js/ort-suche-data.js',

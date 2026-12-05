@@ -2,7 +2,7 @@
 # run-upgrade.sh – Ort-DB per GeoNames-Volldump aktualisieren (braucht Internet).
 #
 # Schritte: allCountries.zip laden -> entpacken -> tools/upgrade-ort-db.py laufen lassen
-#           -> js/ort-db.js + ort-db-11.sql neu generieren -> Beispielzeilen ausgeben.
+#           -> js/ort-db.js + ort-db.sql neu generieren (eine einzige SQL-DB) -> Beispielzeilen ausgeben.
 #
 # Aufruf:   sh tools/run-upgrade.sh [--features P,FRST,PEAK,PASS] [--min-pop 10] [--keep]
 # Optionen:
@@ -40,16 +40,16 @@ unzip -o allCountries.zip >/dev/null
 echo "== 3/3  upgrade (features=$FEATURES min-pop=$MINPOP) ..."
 cd "$ROOT"
 python3 tools/upgrade-ort-db.py \
-  --sql ort-db-10.sql \
+  --sql ort-db.sql \
   --geonames "$WORK/allCountries.txt" \
   --features "$FEATURES" \
   --min-pop "$MINPOP" \
   --out-js js/ort-db.js \
-  --out-sql ort-db-11.sql
+  --out-sql ort-db.sql
 
 echo
 echo "== Ergebnis (erste Zeilen) =="
 head -3 js/ort-db.js | cut -c1-140
 echo
-echo "weiter: git add js/ort-db.js ort-db-11.sql && git commit ..."
+echo "weiter: git add js/ort-db.js ort-db.sql && git commit ..."
 [ "$KEEP" -eq 1 ] && echo "Dump behalten in: $WORK"

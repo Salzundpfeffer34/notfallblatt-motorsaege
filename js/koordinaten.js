@@ -138,6 +138,9 @@ var TEXTE = {
     errUtm: 'Bitte Zone (optional), Ost und Nord angeben, z. B. 30U 699316 5710164',
     rowPlace: 'Ort (OpenStreetMap)',
     rowAlt: 'Höhe (m ü. M., Open-Meteo)',
+    rowDecl: 'Magnetische Deklination (WMM2025)',
+    declOst: 'Ost',
+    declWest: 'West',
     altLoading: 'lädt …',
     altUnknown: '– (offline?)',
     qrBtn: 'QR-Code',
@@ -152,7 +155,7 @@ var TEXTE = {
     distKm: '{a} km · Peilung {b}° ({c})',
     distM: '{a} m · Peilung {b}° ({c})',
     batchRoute: 'Route: {a} Punkte · Gesamtlänge {b} km',
-    lblMetaLokal: 'Ort & Höhe lokal aus Ort-DB (lädt js/ort-db.js einmalig, ca. 15 MB – dann offline & ohne Datenübertragung)',
+    lblMetaLokal: 'Ort & Höhe lokal aus Ort-DB (js/ort-db.js, einmalig ca. 15 MB; ohne Treffer Fallback auf SQL-DB via ../ort-db.php, sonst offline & ohne Datenübertragung)',
     metaLokalLaden: 'Ort-DB wird geladen …',
     wind: ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
   }
@@ -1616,7 +1619,8 @@ function buildResults(lat, lon, forceLv95) {
     resultsTitle.textContent = t('resultFor').replace('{a}', latS).replace('{b}', lonS);
     var rows = buildResults(lat, lon, lv95ForceEl && lv95ForceEl.checked);
     var html = '<div class="resrow"><div class="lbl">' + esc(t('rowPlace')) + '</div><div class="val" id="resPlace">…</div></div>' +
-      '<div class="resrow"><div class="lbl">' + esc(t('rowAlt')) + '</div><div class="val" id="resAlt">' + esc(t('altLoading')) + '</div></div>';
+      '<div class="resrow"><div class="lbl">' + esc(t('rowAlt')) + '</div><div class="val" id="resAlt">' + esc(t('altLoading')) + '</div></div>' +
+      '<div class="resrow"><div class="lbl">' + esc(t('rowDecl')) + '</div><div class="val" id="resDecl">…</div></div>';
     for (var i = 0; i < rows.length; i++) {
       html += '<div class="resrow"><div class="lbl">' + esc(rows[i][0]) + '</div>' +
         '<div class="val">' + esc(rows[i][1]) + '</div>' +
@@ -1997,20 +2001,38 @@ function buildResults(lat, lon, forceLv95) {
       var ae = document.getElementById('resAlt');
       if (ae) { ae.textContent = (ele !== null && isFinite(ele)) ? formatNum(ele, 0) + ' m' : t('altUnknown'); }
     }
+    function setDecl() {
+      if (metaKey !== lastMetaKey) { return; }
+      var de = document.getElementById('resDecl');
+      if (!de) { return; }
+      if (!window.WMM2025 || !window.WMM2025.field) { de.textContent = t('altUnknown'); return; }
+      var yr = new Date().getFullYear();
+      var f = window.WMM2025.field(lat, lon, yr);
+      var ad = Math.abs(f.dec);
+      de.textContent = formatNum(ad, 2) + '° ' + (f.dec >= 0 ? t('declOst') : t('declWest')) + ' (' + yr + ')';
+    }
+    setDecl();
     if (metaLokalEl && metaLokalEl.checked) {
       var pe0 = document.getElementById('resPlace');
       var ae0 = document.getElementById('resAlt');
       if (pe0) { pe0.textContent = t('metaLokalLaden'); }
       if (ae0) { ae0.textContent = t('metaLokalLaden'); }
       ensureOrtDbLocal(function (ok) {
-        if (!ok) {
-          fetchPlaceName(lat, lon, setPlace);
-          fetchElevation(lat, lon, setAlt);
+        var hit = ok ? ortDbLocalLookup(lat, lon, 10) : null;
+        if (hit) {
+          setPlace(hit.name);
+          if (typeof hit.dem === 'number') { setAlt(hit.dem); } else { fetchElevation(lat, lon, setAlt); }
           return;
         }
-        var hit = ortDbLocalLookup(lat, lon, 10);
-        setPlace(hit ? hit.name : '');
-        if (hit && typeof hit.dem === 'number') { setAlt(hit.dem); } else { fetchElevation(lat, lon, setAlt); }
+        fetchOrtDbSql(lat, lon, function (sqlHit) {
+          if (sqlHit) {
+            setPlace(sqlHit.name);
+            if (typeof sqlHit.dem === 'number') { setAlt(sqlHit.dem); } else { fetchElevation(lat, lon, setAlt); }
+            return;
+          }
+          if (!ok) { fetchPlaceName(lat, lon, setPlace); } else { setPlace(''); }
+          fetchElevation(lat, lon, setAlt);
+        });
       });
       return;
     }
@@ -2034,6 +2056,21 @@ function buildResults(lat, lon, forceLv95) {
         var e = (j && j.elevation) ? j.elevation[0] : null;
         cb(isFinite(e) ? e : null);
       })['catch'](function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+  /* SQL-DB (MySQL via ort-db.php, genauer inkl. dem) – nur als Fallback nach der lokalen JS-DB. */
+  function fetchOrtDbSql(lat, lon, cb) {
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { cb(null); return; }
+    try {
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var t = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : null;
+      fetch('../ort-db.php?lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
+        if (t) { clearTimeout(t); }
+        return r.ok ? r.json() : null;
+      }).then(function (j) {
+        if (j && j.name && isFinite(j.distKm)) { cb({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null) }); }
+        else { cb(null); }
+      })['catch'](function () { if (t) { clearTimeout(t); } cb(null); });
     } catch (e) { cb(null); }
   }
   function geoPlaceName(cb) {

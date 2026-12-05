@@ -12,11 +12,11 @@ neue GeoNames-Einträge der gewählten Feature-Klassen werden angehängt.
 Aufruf (auf einem Rechner mit Netz):
     curl -O https://download.geonames.org/export/dump/allCountries.txt
     # nur bisherige Siedlungen (P), Präzision + dem:
-    python3 tools/upgrade-ort-db.py --sql ort-db-10.sql --geonames allCountries.txt \
-        --out-js js/ort-db.js --out-sql ort-db-11.sql
+    python3 tools/upgrade-ort-db.py --sql ort-db.sql --geonames allCountries.txt \
+        --out-js js/ort-db.js --out-sql ort-db.sql
     # erweitert um Wald/Gipfel/Pass:
-    python3 tools/upgrade-ort-db.py --sql ort-db-10.sql --geonames allCountries.txt \
-        --features P,FRST,PEAK,PASS --out-js js/ort-db.js --out-sql ort-db-11.sql
+    python3 tools/upgrade-ort-db.py --sql ort-db.sql --geonames allCountries.txt \
+        --features P,FRST,PEAK,PASS --out-js js/ort-db.js --out-sql ort-db.sql
 
 Lizenz: GeoNames CC BY 4.0 (Namensnennung beim Verteilen der Daten beachten).
 """
@@ -250,7 +250,7 @@ def main():
     def esc(s):
         return s.replace('\\', '\\\\').replace("'", "\\'")
     with open(args.out_sql, 'w', encoding='utf-8') as f:
-        f.write('-- ort-db-11.sql – wie ort-db-10.sql, aber lat/lon mit 6 Dezimalstellen (GeoNames allCountries, CC BY 4.0)\n')
+        f.write('-- ort-db.sql – wie bisher, aber lat/lon mit 6 Dezimalstellen (GeoNames allCountries, CC BY 4.0)\n')
         f.write('CREATE DATABASE IF NOT EXISTS notfallblatt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write('USE notfallblatt;\nDROP TABLE IF EXISTS orte;\n')
         f.write('CREATE TABLE orte (\n  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n'

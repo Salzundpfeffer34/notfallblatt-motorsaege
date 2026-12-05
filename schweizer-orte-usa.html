@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USA – Orte mit Schweizer Bezug</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+  header { padding: 16px 24px; background: #c8102e; color: #fff; }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+  #map { height: 60vh; width: 100%; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 24px 48px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; margin-top: 16px; font-size: 0.9rem; }
+  th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #e9edf1; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .leaflet-tooltip.pin-label {
+    background: #c8102e; color: #fff; border: none; border-radius: 4px;
+    font-weight: 600; font-size: 0.75rem; padding: 2px 6px;
+  }
+  .leaflet-tooltip.pin-label::before { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🇺🇸 USA – Orte mit Schweizer Bezug 🇨🇭</h1>
+  <p>Alle Orte mit Stecknadel, Beschriftung und Koordinaten (mit New Bern, NC)</p>
+  <p><a href="https://salzundpfeffer34.github.io/notfallblatt-motorsaege/koordinaten/" target="_blank" rel="noopener">🔗 Koordinaten-Tool: Notfallblatt Motorsäge</a></p>
+</header>
+<div id="map"></div>
+<main>
+  <table>
+    <thead>
+      <tr>
+        <th>Ort</th><th>Bundesstaat</th><th>Schweizer Bezug</th>
+        <th>Breitengrad</th><th>Längengrad</th>
+      </tr>
+    </thead>
+    <tbody id="orte-tabelle"></tbody>
+  </table>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const orte = [
+  { name: "New Bern", staat: "North Carolina", bezug: "1710 von Berner Siedlern gegründet", lat: 35.1085, lng: -77.0441 },
+  { name: "Berne", staat: "Indiana", bezug: "Benannt nach Bern", lat: 40.6592, lng: -84.9536 },
+  { name: "Bern", staat: "Kansas", bezug: "Benannt nach Bern", lat: 37.9072, lng: -96.0567 },
+  { name: "New Glarus", staat: "Wisconsin", bezug: "Schweizer Kolonie ab 1845", lat: 42.8075, lng: -89.6342 },
+  { name: "Highland", staat: "Illinois", bezug: "Schweizer Siedler ab den 1830ern", lat: 38.4281, lng: -89.6328 },
+  { name: "Helvetia", staat: "West Virginia", bezug: "Schweizer Kolonie ab 1869", lat: 38.9192, lng: -80.5359 },
+  { name: "Gruetli-Laager", staat: "Tennessee", bezug: "Schweizer Kolonie ab 1880", lat: 35.3681, lng: -85.6651 },
+  { name: "Tell City", staat: "Indiana", bezug: "Schweizer Siedlung, benannt nach Wilhelm Tell", lat: 37.9511, lng: -86.7650 },
+  { name: "Vevay (Switzerland County)", staat: "Indiana", bezug: "County benannt nach Schweizer Einwanderern", lat: 38.7459, lng: -85.0672 },
+  { name: "New Switzerland", staat: "Ohio", bezug: "Benannt nach der Schweiz", lat: 39.0645, lng: -84.1460 },
+  { name: "Helvetia", staat: "Oregon", bezug: "Schweizer Siedlergemeinde", lat: 45.6826, lng: -122.8401 },
+  { name: "Monroe", staat: "Wisconsin", bezug: "Zentrum des „Schweizertals“ (Green County)", lat: 42.6092, lng: -89.6436 },
+  { name: "Geneva", staat: "New York", bezug: "Benannt nach Genf", lat: 42.8673, lng: -76.9783 },
+  { name: "Winterthur", staat: "Delaware", bezug: "Landsitz benannt nach Winterthur ZH", lat: 39.8037, lng: -75.5277 },
+  { name: "Swissvale (Pittsburgh)", staat: "Pennsylvania", bezug: "Stadtteil, benannt nach Schweizer Einwanderern", lat: 40.4645, lng: -79.9214 },
+  { name: "Lucerne Valley", staat: "Kalifornien", bezug: "Benannt nach Luzern", lat: 34.4257, lng: -116.9378 }
+];
+
+const map = L.map("map").setView([39.5, -95.0], 4);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 18,
+  attribution: "© OpenStreetMap-Mitwirkende"
+}).addTo(map);
+
+const tbody = document.getElementById("orte-tabelle");
+const bounds = [];
+
+orte.forEach(o => {
+  const marker = L.marker([o.lat, o.lng]).addTo(map);
+  marker.bindTooltip(o.name, { permanent: true, direction: "top", className: "pin-label" });
+  marker.bindPopup(`<strong>${o.name}</strong>, ${o.staat}<br>${o.bezug}<br>${o.lat.toFixed(4)}, ${o.lng.toFixed(4)}`);
+  bounds.push([o.lat, o.lng]);
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${o.name}</td><td>${o.staat}</td><td>${o.bezug}</td><td>${o.lat.toFixed(4)}</td><td>${o.lng.toFixed(4)}</td>`;
+  tbody.appendChild(tr);
+});
+
+map.fitBounds(bounds, { padding: [40, 40] });
+</script>
+</body>
+</html>

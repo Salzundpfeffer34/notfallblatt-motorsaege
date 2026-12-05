@@ -154,6 +154,9 @@ def main():
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write('-- ort-db.sql – Schema + Daten fuer die MySQL-Ortsdatenbank (Endpunkt ort-db.php).\n')
         f.write('-- Import:  mysql -u USER -p DATENBANK < ort-db.sql   (phpMyAdmin; evtl. max_allowed_packet erhoehen)\n')
+        f.write('-- DB-User nur mit SELECT-Recht auf diese Tabelle anlegen (Least Privilege):\n')
+        f.write("--   CREATE USER 'notfallblatt'@'localhost' IDENTIFIED BY '<passwort>';\n")
+        f.write("--   GRANT SELECT ON notfallblatt.orte TO 'notfallblatt'@'localhost';\n")
         f.write('-- Harmonisiert aus ort-db.sql (446583 Eintraege, Basis) + ort-db-10.sql (445123 Eintraege):\n')
         f.write('--   Dubletten-Abgleich ueber cc + norm(name) + lat/lon (3 Dezimalstellen); bei Treffer bleiben\n')
         f.write('--   die Basis-Namen erhalten, lat/lon werden auf 6 Dezimalstellen gehoben, dem/gh/lastmod uebernommen.\n')

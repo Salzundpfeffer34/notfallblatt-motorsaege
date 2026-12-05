@@ -1,5 +1,8 @@
 -- ort-db.sql – Schema + Daten fuer die MySQL-Ortsdatenbank (Endpunkt ort-db.php).
 -- Import:  mysql -u USER -p DATENBANK < ort-db.sql   (phpMyAdmin; evtl. max_allowed_packet erhoehen)
+-- DB-User nur mit SELECT-Recht auf diese Tabelle anlegen (Least Privilege):
+--   CREATE USER 'notfallblatt'@'localhost' IDENTIFIED BY '<passwort>';
+--   GRANT SELECT ON notfallblatt.orte TO 'notfallblatt'@'localhost';
 -- Harmonisiert aus ort-db.sql (446583 Eintraege, Basis) + ort-db-10.sql (445123 Eintraege):
 --   Dubletten-Abgleich ueber cc + norm(name) + lat/lon (3 Dezimalstellen); bei Treffer bleiben
 --   die Basis-Namen erhalten, lat/lon werden auf 6 Dezimalstellen gehoben, dem/gh/lastmod uebernommen.

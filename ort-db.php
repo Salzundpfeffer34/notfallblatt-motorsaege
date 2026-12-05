@@ -20,6 +20,12 @@ declare(strict_types=1);
  * antwortet die Datei nicht – sonne-mond.html faellt dann auf die lokale
  * js/ort-db.js zurueck (Offline-Fallback).
  *
+ * DB-User mit minimalen Rechten anlegen (nur SELECT, kein Schreibzugriff –
+ * selbst bei kompromittiertem Endpunkt bleibt die Ort-DB unveraenderlich):
+ *   CREATE USER 'notfallblatt'@'localhost' IDENTIFIED BY '<starkes-passwort>';
+ *   GRANT SELECT ON notfallblatt.orte TO 'notfallblatt'@'localhost';
+ * Rate-Limiting/Throttling am besten auf Webserver-Ebene (z. B. limit_req).
+ *
  * Haertung: prepared statements (PDO), Parameter-Validierung, nosniff/CSP/no-store,
  * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
  */
@@ -33,9 +39,11 @@ const MAX_MAXKM = 500.0;
 
 function ortDbHeaders(): void
 {
+    header_remove('X-Powered-By');
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     header("Content-Security-Policy: default-src 'none'");
+    header('X-Frame-Options: DENY');
     header('Referrer-Policy: no-referrer');
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex');
@@ -105,7 +113,17 @@ function ortDbConnect(): PDO
     return $pdo;
 }
 
+ini_set('expose_php', '0');
+ini_set('display_errors', '0');
+error_reporting(0);
 ortDbHeaders();
+
+// Nur Lesezugriff: keine POST/PUT/DELETE etc.
+$method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if ($method !== 'GET' && $method !== 'HEAD') {
+    header('Allow: GET, HEAD');
+    ortDbFail(405, 'Nur GET/HEAD erlaubt.');
+}
 
 // Namenssuche: ort-db.php?q=begriff (sucht in name und – falls vorhanden – alt)
 if (isset($_GET['q'])) {
@@ -117,7 +135,7 @@ if (isset($_GET['q'])) {
     try {
         $pdo = ortDbConnect();
     } catch (Throwable $e) {
-        ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+        ortDbFail(500, 'Datenbank nicht erreichbar.');
     }
     $cols = ortDbColumns($pdo);
     $hasDem = isset($cols['dem']);
@@ -191,7 +209,7 @@ if (isset($_GET['maxkm']) && is_numeric($_GET['maxkm'])) {
 try {
     $pdo = ortDbConnect();
 } catch (Throwable $e) {
-    ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+    ortDbFail(500, 'Datenbank nicht erreichbar.');
 }
 
 // Import-Kontrolle: ort-db.php?count=1
@@ -200,7 +218,7 @@ if (isset($_GET['count'])) {
         $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
         ortDbOut(200, ['count' => $c]);
     } catch (Throwable $e) {
-        ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');
+        ortDbFail(500, 'Abfrage fehlgeschlagen.');
     }
 }
 

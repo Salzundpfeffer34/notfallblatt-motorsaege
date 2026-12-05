@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v9';
+var CACHE = 'notfallblatt-v10';
 var ROOT = new URL('./', self.location.href);
 var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',
@@ -23,7 +23,7 @@ var CORE = [
   'gefahrenermittlung.html', 'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',
   '', 'koordinaten/',
   'js/bild-konv.js', 'js/blitz.js', 'js/etopo1.js', 'js/exif-gps.js', 'js/foto-theorie.js', 'js/gefahrenermittlung.js', 'js/koordinaten-lernen.js',
-  'js/navi.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js',
+  'js/navi.js', 'js/navi-suche.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js',
   'css/buttons.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/fuss.css', 'css/gefahrenermittlung.css', 'css/koordinaten-lernen.css', 'css/navi.css', 'css/reitplatz.css',
   'img/foto-konv.svg', 'img/foto-theorie.svg', 'img/koordinaten-lernen.svg', 'img/samtreitkappe.png',
   'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/reiterin-samt-pferd.svg', 'img/demo-3-hund-wiese.jpg', 'img/demo-4-motorrad-wald.jpg'

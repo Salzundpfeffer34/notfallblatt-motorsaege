@@ -364,6 +364,7 @@ window.NOTFALL_TEXTE.de = {
   gxDropT: "GPX-Datei hierher ziehen",
   lblSensor: "Sensor / Format",
   lblAp: "Blende",
+  lblApSel: "Blende (Auswahl der Blendenreihe)",
   lblDist: "Motiv-Abstand",
   lblApDist: "Blende & Abstand",
   lblName: "Name",

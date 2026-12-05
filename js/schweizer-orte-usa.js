@@ -31,7 +31,14 @@
     { name: "Sacramento", staat: "Kalifornien", bezug: "Gegründet als „New Helvetia“ von Johann Sutter", lat: 38.5816, lng: -121.4944 },
     { name: "Lake Geneva", staat: "Wisconsin", bezug: "Benannt nach Genf", lat: 42.5917, lng: -88.4337 },
     { name: "Geneva", staat: "Illinois", bezug: "Genf-Bezug (über Genf, NY)", lat: 41.8369, lng: -88.3131 },
-    { name: "Newbern", staat: "Virginia", bezug: "Nach New Bern, NC benannt", lat: 37.1649, lng: -76.4869 }
+    { name: "Newbern", staat: "Virginia", bezug: "Nach New Bern, NC benannt", lat: 37.1649, lng: -76.4869 },
+    { name: "Pequea", staat: "Pennsylvania", bezug: "Eine der ersten Schweizer Kolonien Amerikas (1710)", lat: 39.9745, lng: -76.4147 },
+    { name: "Purrysburg", staat: "South Carolina", bezug: "Schweizer Kolonie 1732 (heute verlassen)", lat: 32.8807, lng: -81.4473 },
+    { name: "New Schwanden", staat: "Minnesota", bezug: "Ehemalige Schweizer Kolonie (Hennepin County)", lat: 44.9800, lng: -93.3500 },
+    { name: "Gratiot's Grove (bei Galena)", staat: "Illinois", bezug: "1825 von Schweizern aus der Red-River-Kolonie besiedelt", lat: 42.4300, lng: -90.4300 },
+    { name: "Munster", staat: "Indiana", bezug: "Benannt nach Moutier (dt. „Münster“)", lat: 41.5603, lng: -87.5247 },
+    { name: "Berne", staat: "New York", bezug: "Benannt nach Bern (Albany County)", lat: 42.6145, lng: -74.2082 },
+    { name: "Bluffton", staat: "Ohio", bezug: "1831 von Schweizer Mennoniten mitgegründet", lat: 40.8906, lng: -83.8860 }
   ];
 
   var map = L.map("sou-map").setView([39.5, -95.0], 4);

@@ -1,0 +1,14 @@
+.sou-wrap { max-width: 1100px; margin: 0 auto; padding: 16px 16px 32px; }
+.sou-wrap h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+.sou-sub { margin: 0 0 12px; color: #444; font-size: 0.95rem; }
+.sou-link { display: inline-block; margin-bottom: 12px; }
+#sou-map { height: 60vh; width: 100%; border-radius: 8px; }
+.sou-tabelle { border-collapse: collapse; width: 100%; background: #fff; margin-top: 16px; font-size: 0.9rem; }
+.sou-tabelle th, .sou-tabelle td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: top; }
+.sou-tabelle th { background: #e9edf1; }
+.sou-tabelle tr:nth-child(even) td { background: #fafbfc; }
+.leaflet-tooltip.sou-label {
+  background: #c8102e; color: #fff; border: none; border-radius: 4px;
+  font-weight: 600; font-size: 0.75rem; padding: 2px 6px;
+}
+.leaflet-tooltip.sou-label::before { display: none; }

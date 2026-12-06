@@ -1327,6 +1327,45 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  // --- iata aus alternateNamesV2 + Tagesdelta-Sync (tools/fill-iata-altnames.py, tools/sync-ort-db-daily.py) ---
+  ok('tools/fill-iata-altnames.py + tools/sync-ort-db-daily.py: vorhanden, iata nur aus isolanguage=iata (3 Grossbuchstaben), UPDATE ... CASE geonameid ... AND (iata IS NULL ...); Delta: DELETE nach geonameid + INSERT 16 Spalten, norm/geohash wie upgrade-ort-db.py, CC-BY-Hinweis', (function () {
+    const fi = path.join(__dirname, '..', 'tools', 'fill-iata-altnames.py');
+    const sy = path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py');
+    if (!fs.existsSync(fi) || !fs.existsSync(sy)) return false;
+    const a = fs.readFileSync(fi, 'utf8'), b = fs.readFileSync(sy, 'utf8');
+    return a.indexOf("iso == 'iata'") >= 0 && a.indexOf('CASE geonameid') >= 0 && a.indexOf("iata IS NULL OR iata = ''") >= 0 && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
+      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
+      && b.indexOf("_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && b.indexOf('def norm_sql') >= 0 && b.indexOf('creativecommons.org/licenses/by/4.0') >= 0;
+  })());
+  ok('funktional: fill-iata-altnames.py filtert iata-Codes korrekt (nur isolanguage=iata + ^[A-Z]{3}$) und sync-ort-db-daily.py mappt 19-Felder-Zeile auf 16-Spalten-INSERT + DELETEs', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortdb-sync-'));
+    try {
+      const an = path.join(tmp, 'alternateNamesV2.txt');
+      fs.writeFileSync(an, '1\t2657884\tiata\tZRH\t1\t0\t\t\t\n2\t111\tiata\tAB\t0\t0\t\t\t\n3\t222\ticao\tZZZZ\t0\t0\t\t\t\n4\t333\tiata\tGVA\t1\t0\t\t\t\n');
+      const outIata = path.join(tmp, 'iata.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'fill-iata-altnames.py'), '--altnames', an, '--out', outIata], { stdio: 'pipe' });
+      const pi = fs.readFileSync(outIata, 'utf8');
+      const r1 = pi.indexOf("WHEN 2657884 THEN 'ZRH'") >= 0 && pi.indexOf("WHEN 333 THEN 'GVA'") >= 0
+        && pi.indexOf('WHEN 111 ') < 0 && pi.indexOf('ZZZZ') < 0 && pi.indexOf('CC BY 4.0') >= 0;
+      const mod = path.join(tmp, 'modifications-2026-12-05.txt');
+      fs.writeFileSync(mod, '9999999\tTestort\tTestort\tTest Ort,Testdörfli\t47.5\t8.5\tP\tPPL\tCH\t\tZH\t\t\t\t123\t500\t512\tEurope/Zurich\t2026-12-05\n');
+      const del = path.join(tmp, 'deletes-2026-12-05.txt');
+      fs.writeFileSync(del, '8888888\tAltort\tgelöscht\n');
+      const outSync = path.join(tmp, 'sync.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), '--mod', mod, '--del', del, '--out', outSync], { stdio: 'pipe' });
+      const ps = fs.readFileSync(outSync, 'utf8');
+      const r2 = ps.indexOf('DELETE FROM orte WHERE geonameid IN (8888888);') >= 0
+        && ps.indexOf('DELETE FROM orte WHERE geonameid = 9999999;') >= 0
+        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Test Ort,Testdörfli',NULL,'") >= 0
+        && /'[0-9bcdefghjkmnpqrstuvwxyz]{9}','2026-12-05'\)/.test(ps);
+      return r1 && r2;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

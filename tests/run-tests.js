@@ -1327,6 +1327,18 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  // --- tools/import-geonames.php: CLI-only, streamt allCountries.txt direkt in die MySQL-DB auf dem Server ---
+  ok('tools/import-geonames.php: CLI-only (Web-Aufruf -> 404), liest ort-db.local.php, erkennt Spalten via INFORMATION_SCHEMA, prepared INSERT + Transaktionen, geohash/norm wie upgrade-ort-db.py, CC-BY, dry-run', (function () {
+    const t = path.join(__dirname, '..', 'tools', 'import-geonames.php');
+    if (!fs.existsSync(t)) return false;
+    const s = fs.readFileSync(t, 'utf8');
+    return s.indexOf("php_sapi_name() !== 'cli'") >= 0 && s.indexOf('http_response_code(404)') >= 0
+      && s.indexOf("ort-db.local.php") >= 0 && s.indexOf('INFORMATION_SCHEMA.COLUMNS') >= 0
+      && s.indexOf('prepare(') >= 0 && s.indexOf('beginTransaction') >= 0 && s.indexOf('--dry-run') >= 0
+      && s.indexOf("'0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && s.indexOf('function norm_sql') >= 0
+      && s.indexOf('creativecommons.org/licenses/by/4.0') >= 0 && s.indexOf('fgets($fh)') >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

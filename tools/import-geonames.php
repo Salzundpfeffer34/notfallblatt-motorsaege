@@ -1,0 +1,126 @@
+#!/usr/bin/env php
+<?php
+/*
+ * import-geonames.php – NUR Kommandozeile (CLI): liest GeoNames allCountries.txt und
+ * füllt die MySQL-Tabelle `orte` direkt auf dem Server (z. B. Hosttech/Plesk).
+ * Spart den 863-MB-SQL-Transfer: die Datei wird gestreamt, pro Batch per prepared
+ * statement eingefügt. Schema-unabhängig: vorhandene Spalten werden per
+ * INFORMATION_SCHEMA erkannt (8- wie 16-Spalten-Schema).
+ *
+ * Aufruf (SSH):        php tools/import-geonames.php --geonames /tmp/allCountries.txt
+ * Aufruf (Plesk-Cron): php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /tmp/allCountries.txt
+ * Optionen: --features P,S,H,PASS,PK   --min-pop 1   --batch 500   --dry-run
+ *
+ * DB-Zugangsdaten: aus ort-db.local.php (empfohlen, in .gitignore), sonst Defaults.
+ * allCountries.txt holen: https://download.geonames.org/export/dump/allCountries.zip
+ *   oder Release-Asset: gh release download geonames-allcountries --pattern allCountries.txt
+ * Lizenz: (c) GeoNames, https://www.geonames.org – CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+ *
+ * SICHERHEIT: Web-Aufruf wird verweigert (php_sapi_name != cli -> 404). Nie als
+ * öffentlich erreichbares Skript betreiben; nach dem Lauf kann die Datei entfernt
+ * oder zu .txt umbenannt werden.
+ */
+if (php_sapi_name() !== 'cli') { http_response_code(404); exit; }
+
+if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
+if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
+if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
+if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
+
+$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'help']);
+if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
+    echo "Aufruf: php tools/import-geonames.php --geonames allCountries.txt [--features P,S,H,PASS,PK] [--min-pop 1] [--batch 500] [--dry-run]\n";
+    exit(isset($opts['geonames']) ? 0 : 2);
+}
+$geonames = $opts['geonames'];
+$features = array_filter(array_map('trim', explode(',', strtoupper($opts['features'] ?? 'P,S,H,PASS,PK'))));
+$minPop = (int) ($opts['min-pop'] ?? 1);
+$batchSize = max(1, (int) ($opts['batch'] ?? 500));
+$dryRun = isset($opts['dry-run']);
+
+function gh_encode(float $lat, float $lon, int $prec = 9): string
+{
+    $b = '0123456789bcdefghjkmnpqrstuvwxyz';
+    $li = [-90.0, 90.0]; $lo = [-180.0, 180.0];
+    $h = ''; $bits = 0; $bit = 0; $even = true;
+    while (strlen($h) < $prec) {
+        if ($even) {
+            $mid = ($lo[0] + $lo[1]) / 2;
+            if ($lon >= $mid) { $bits = ($bits << 1) | 1; $lo[0] = $mid; } else { $bits <<= 1; $lo[1] = $mid; }
+        } else {
+            $mid = ($li[0] + $li[1]) / 2;
+            if ($lat >= $mid) { $bits = ($bits << 1) | 1; $li[0] = $mid; } else { $bits <<= 1; $li[1] = $mid; }
+        }
+        $even = !$even;
+        if ($bit === 4) { $h .= $b[$bits]; $bits = 0; $bit = 0; } else { $bit++; }
+    }
+    return $h;
+}
+
+function norm_sql(string $s): string
+{
+    if (class_exists('Normalizer')) {
+        $n = Normalizer::normalize($s, Normalizer::FORM_D);
+        if ($n !== false) { $s = preg_replace('/\p{Mn}/u', '', $n); }
+    } else {
+        $t = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+        if ($t !== false) { $s = $t; }
+    }
+    $s = preg_replace('/[^a-z0-9 ]+/', ' ', strtolower($s));
+    return substr(trim(preg_replace('/\s+/', ' ', $s)), 0, 140);
+}
+
+$pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+$pdo->exec('SET SESSION group_concat_max_len = 4096');
+
+$cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
+$have = array_flip(array_map('strtolower', $cols));
+$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
+$insertCols = array_values(array_intersect($wanted, array_keys($have)));
+echo 'Spalten in orte: ' . implode(',', $insertCols) . "\n";
+
+$existing = [];
+foreach ($pdo->query('SELECT geonameid FROM orte WHERE geonameid IS NOT NULL') as $r) { $existing[(string) $r[0]] = true; }
+echo 'bereits vorhandene geonameids: ' . count($existing) . "\n";
+
+$ph = implode(',', array_fill(0, count($insertCols), '?'));
+$stmt = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
+
+$fh = fopen($geonames, 'r');
+if (!$fh) { fwrite(STDERR, "kann $geonames nicht öffnen\n"); exit(1); }
+
+$lineNo = 0; $ins = 0; $skip = 0; $buf = [];
+$pdo->beginTransaction();
+while (($line = fgets($fh)) !== false) {
+    $lineNo++;
+    $p = explode("\t", rtrim($line, "\n"));
+    if (count($p) < 19 || !ctype_digit($p[0])) { $skip++; continue; }
+    $cls = strtoupper($p[6]); $code = strtoupper($p[7]);
+    if (!in_array($cls, $features, true) && !in_array($code, $features, true)) { $skip++; continue; }
+    if ($cls === 'P' && (int) $p[14] < $minPop) { $skip++; continue; }
+    if (isset($existing[$p[0]])) { $skip++; continue; }
+    $lat = (float) $p[4]; $lon = (float) $p[5];
+    $map = [
+        'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
+        'dem' => ($p[16] !== '' ? (int) $p[16] : null), 'pop' => ($p[14] !== '' ? (int) $p[14] : null),
+        'tz' => $p[17], 'admin1' => $p[10], 'geonameid' => (int) $p[0], 'feat' => $code,
+        'admin2' => $p[11], 'alt' => $p[3], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
+    ];
+    $row = [];
+    foreach ($insertCols as $c) { $row[] = $map[$c]; }
+    $buf[] = $row;
+    if (count($buf) >= $batchSize) {
+        if (!$dryRun) { foreach ($buf as $r) { $stmt->execute($r); } $pdo->commit(); $pdo->beginTransaction(); }
+        $ins += count($buf); $buf = [];
+        if ($lineNo % 500000 === 0) { echo "… $lineNo Zeilen gelesen, $ins eingefügt\n"; }
+    }
+}
+if ($buf) {
+    if (!$dryRun) { foreach ($buf as $r) { $stmt->execute($r); } $pdo->commit(); }
+    $ins += count($buf);
+}
+fclose($fh);
+echo "FERTIG: $ins neue Einträge eingefügt, $skip übersprungen, $lineNo Zeilen gelesen" . ($dryRun ? ' (dry-run, nichts geschrieben)' : '') . "\n";

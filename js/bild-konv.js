@@ -525,7 +525,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
         dl.href = outUrl;
         dl.download = fname;
         imgOut.src = outUrl;
-        outMeta.textContent = tx('fkjOut', { fname: fname, w: t.w, h: t.h, size: fmtBytes(blob.size), osize: fmtBytes(cur.size) });
+        outMeta.textContent = tx('fkjOut', { fname: fname, w: p.t.w, h: p.t.h, size: fmtBytes(blob.size), osize: fmtBytes(cur.size) });
         outEl.classList.remove('hidden');
       }
       if (estCache && estCache.key === p.key && estCache.blob) { finish(estCache.blob); return; }

@@ -15,19 +15,28 @@ declare(strict_types=1);
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
- * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann unten
- * DB_HOST/DB_NAME/DB_USER/DB_PASS anpassen. Ohne PHP/MySQL (z. B. GitHub Pages)
- * antwortet die Datei nicht – sonne-mond.html faellt dann auf die lokale
- * js/ort-db.js zurueck (Offline-Fallback).
+ * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
+ * eintragen – empfohlen via ort-db.local.php AUF DEM SERVER (Plesk-Dateimanager/FTP/SSH;
+ * liegt in .gitignore und wird bei Git-Deploys weder überschrieben noch committet):
+ *   <?php
+ *   define('DB_HOST', 'localhost');
+ *   define('DB_NAME', 'fmueller_notfallblatt');
+ *   define('DB_USER', 'fmueller_notfallblatt');
+ *   define('DB_PASS', 'passwort');
+ * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
+ * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *
  * Haertung: prepared statements (PDO), Parameter-Validierung, nosniff/CSP/no-store,
  * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
  */
 
-const DB_HOST = 'localhost';
-const DB_NAME = 'notfallblatt';
-const DB_USER = 'CHANGEME';
-const DB_PASS = 'CHANGEME';
+if (is_file(__DIR__ . '/ort-db.local.php')) {
+    require __DIR__ . '/ort-db.local.php';
+}
+if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
+if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
+if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
+if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 

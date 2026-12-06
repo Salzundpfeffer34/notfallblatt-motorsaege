@@ -42,7 +42,12 @@
     { name: "Ouray", staat: "Colorado", bezug: "„Switzerland of America“ in den Rocky Mountains", lat: 38.0231, lng: -107.6709 },
     { name: "Central City", staat: "Colorado", bezug: "Von Schweizer Einwanderern (mit)besiedelt", lat: 39.8025, lng: -105.5139 },
     { name: "Denver", staat: "Colorado", bezug: "Stark von Schweizer Einwanderern mitgeprägt", lat: 39.7392, lng: -104.9903 },
-    { name: "Telluride", staat: "Colorado", bezug: "Name vom Tellurium-Erz, oft mit Wilhelm Tell assoziiert", lat: 37.9375, lng: -107.8123 }
+    { name: "Telluride", staat: "Colorado", bezug: "Name vom Tellurium-Erz, oft mit Wilhelm Tell assoziiert", lat: 37.9375, lng: -107.8123 },
+    { name: "Berne", staat: "Minnesota", bezug: "Schweizer Kolonie 1856; 7259 km von Bern (CH), Tafel 1981", lat: 44.2700, lng: -93.6500 },
+    { name: "New Bern", staat: "Illinois", bezug: "Nach Bern benannt; 7488 km von Bern (CH), Tafel 1981", lat: 40.7161, lng: -88.9864 },
+    { name: "New Bern", staat: "Alabama", bezug: "Nach Bern benannt; 7789 km von Bern (CH), Tafel 1981", lat: 34.1500, lng: -86.5500 },
+    { name: "New Bern", staat: "Tennessee", bezug: "Nach Bern benannt; 7637 km von Bern (CH), Tafel 1981", lat: 35.1000, lng: -86.8500 },
+    { name: "Carlisle/Berne", staat: "Ohio", bezug: "Schweizer Siedlung; 6849 km von Bern (CH), Tafel 1981", lat: 40.5500, lng: -81.1500 }
   ];
 
   var map = L.map("sou-map").setView([39.5, -95.0], 4);

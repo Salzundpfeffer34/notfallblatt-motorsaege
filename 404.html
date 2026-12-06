@@ -21,11 +21,21 @@
 <body>
 <a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 <main style="max-width:560px;margin:12vh auto;padding:0 16px;text-align:center" id="main">
-  <p style="margin:0"><img src="img/pepe.svg" alt="Pepe, der Frosch" width="96" height="96" style="animation:pepe404 2.6s ease-in-out infinite;transform-origin:50% 90%"></p>
+  <p style="margin:0">
+    <img src="img/pepe.svg" alt="Pepe, der Frosch" width="96" height="96" class="m404 pepe">
+    <img src="img/reiterin.svg" alt="Reiterin mit Kamera" width="96" height="96" class="m404 reiterin">
+  </p>
   <h1>&#9888;&#65039; 404 &ndash; Seite nicht gefunden</h1>
   <p>Diese Adresse gibt es nicht (mehr). Hast du dich verwirrt? Folge dem Kompass zur&uuml;ck.</p>
   <p><a class="btn" href="index.html">&#129517; Zur &Uuml;bersicht</a></p>
-  <style>@keyframes pepe404 { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-5px); } } @media (prefers-reduced-motion: reduce) { img[src$="pepe.svg"] { animation: none; } }</style>
+  <style>
+@keyframes pepe404 { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-5px); } }
+@keyframes reiterin404 { 0%,100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-9px) rotate(-2deg); } }
+.m404 { display:inline-block; transform-origin:50% 90%; }
+.m404.pepe { animation: pepe404 2.6s ease-in-out infinite; }
+.m404.reiterin { animation: reiterin404 2.6s ease-in-out -1.3s infinite; } /* abwechselnd versetzt */
+@media (prefers-reduced-motion: reduce) { .m404 { animation: none; } }
+</style>
 </main>
 <script src="js/counter.js" defer></script>
 <script src="js/sw-register.js" defer></script>

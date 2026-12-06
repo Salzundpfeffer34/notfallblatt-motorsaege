@@ -207,6 +207,28 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       });
     }
 
+    function tiffBitmap(file, buf) {
+      if (typeof decodeTiffUncompressed !== 'function') { return Promise.resolve(null); }
+      var d = null;
+      try { d = decodeTiffUncompressed(buf); } catch (e) { d = null; }
+      if (!d) { return Promise.resolve(null); }
+      return new Promise(function (resolve) {
+        var canvas = document.createElement('canvas');
+        canvas.width = d.width;
+        canvas.height = d.height;
+        var ctx = canvas.getContext('2d');
+        var img = ctx.createImageData(d.width, d.height);
+        img.data.set(d.data);
+        ctx.putImageData(img, 0, 0);
+        canvas.toBlob(function (blob) {
+          if (!blob) { resolve(null); return; }
+          createImageBitmap(blob).then(function (bm) {
+            resolve({ bitmap: bm, previewUrl: URL.createObjectURL(blob), srcLabel: tx('fkjTiffSrc') });
+          })['catch'](function () { resolve(null); });
+        }, 'image/png');
+      });
+    }
+
     function loadBitmap(file, buf) {
       return createImageBitmap(file).then(function (bm) {
         return { bitmap: bm, previewUrl: URL.createObjectURL(file), srcLabel: '' };
@@ -237,7 +259,10 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
           })['catch'](function () { return tryNext(i + 1); });
         }
         return tryNext(0).then(function (best) {
-          return best || makePlaceholder(file, buf);
+          if (best) { return best; }
+          return tiffBitmap(file, buf).then(function (r) {
+            return r || makePlaceholder(file, buf);
+          });
         });
       });
     }
@@ -361,7 +386,7 @@ if (typeof document !== 'undefined' && document.getElementById('bkDrop')) {
       metaEl.appendChild(d1);
       if (cur.srcLabel) {
         var d0 = document.createElement('div');
-        d0.textContent = tx('fkjSrc', { s: cur.srcLabel }) + (cur.placeholder ? '' : tx('fkjRawHint'));
+        d0.textContent = tx('fkjSrc', { s: cur.srcLabel }) + (cur.placeholder || cur.srcLabel !== tx('fkjRawSrc') ? '' : tx('fkjRawHint'));
         metaEl.appendChild(d0);
       }
       goBtn.disabled = !!cur.placeholder;

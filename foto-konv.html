@@ -164,6 +164,7 @@
   <h2 style="font-size:1rem;margin:0 0 6px;color:var(--ink)" data-i18n="fkH2Help">Hinweise</h2>
   <ul>
     <li><strong><span data-i18n="fkStrongRaw">RAW-Dateien</span></strong><span data-i18n="fkLi1"> (ARW, CR2, CR3, NEF, RW2, RAF …) kann der Browser meist nicht direkt dekodieren – dann wird automatisch das</span> <strong><span data-i18n="fkLi2">grösste eingebettete JPEG-Vorschau-Bild</span></strong><span data-i18n="fkLi3"> aus der Datei verwendet (TIFF-Tags JpgFromRaw/Strips + SOI-Scan). Ist keines eingebettet, wird eine</span> <strong><span data-i18n="fkStrongPh">Platzhalter-Vorschau lokal erzeugt</span></strong><span data-i18n="fkLi4"> (Konvertieren dann nicht möglich, GPS/EXIF schon).</span></li>
+    <li><strong><span data-i18n="fkStrongTiff">TIFF-Dateien</span></strong><span data-i18n="fkLiTiff"> ohne Browser-TIFF-Decoder (z. B. Chrome/Firefox) werden unkomprimierte TIFFs (8/16 bit, Grau/RGB, Streifen) lokal dekodiert; JPEG-komprimierte TIFFs laufen \u00fcber das eingebettete JPEG.</span></li>
     <li><strong><span data-i18n="fkStrongGps">GPS &amp; Aufnahmezeit</span></strong><span data-i18n="fkLi5"> kommen aus den EXIF-/XMP-Metadaten (erste 256 KB der Datei), wie beim</span> <a href="koordinaten/index.html" data-i18n="fkLinkK">Koordinaten-Konverter</a>.</li>
     <li><strong><span data-i18n="fkStrongDs">Datenschutz:</span></strong><span data-i18n="fkLi6"> Konvertierung und Grössenänderung laufen komplett lokal im Browser – die Fotodatei wird nirgends hochgeladen.</span><span data-i18n="fkLi7"> Es gibt keinen Server-Aufruf auf dieser Seite.</span></li>
   </ul>
@@ -177,6 +178,7 @@
 </div>
 
 <script src="js/exif-gps.js" defer></script>
+<script src="js/tiff-decode.js" defer></script>
 <script src="js/bild-konv.js" defer></script>
 </body>
 </html>

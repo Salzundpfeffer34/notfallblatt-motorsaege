@@ -136,6 +136,18 @@
     } catch (e) { /* Fallback: Deutsch */ }
   }
 
+  /* Globale Navi-Suche (js/navi-suche.js) lazy nachladen – ein Script-Tag, auf allen Seiten gleich */
+  function sucheLaden() {
+    if (window.NaviSuche || document.querySelector('script[data-navi-suche]')) { return; }
+    try {
+      var sc = document.createElement('script');
+      sc.src = new URL('js/navi-suche.js', basisUrl()).href;
+      sc.setAttribute('data-navi-suche', '');
+      sc.defer = true;
+      document.head.appendChild(sc);
+    } catch (e) { /* Suche ist optional */ }
+  }
+
   /* Live-Sync zwischen offenen Tabs: Sprache in einem Tab geaendert -> hier neu rendern */
   window.addEventListener('storage', function (e) {
     if (e.key === SPRACHE_KEY) texteLadenUndRendern();
@@ -436,11 +448,12 @@
   applyFont();
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { eventsInitten(); texteLadenUndRendern(); alleRendern(); });
+    document.addEventListener('DOMContentLoaded', function () { eventsInitten(); texteLadenUndRendern(); alleRendern(); sucheLaden(); });
   } else {
     eventsInitten();
     texteLadenUndRendern();
     alleRendern();
+    sucheLaden();
   }
 
   document.addEventListener('spracheGeaendert', function () { texteLadenUndRendern(); });

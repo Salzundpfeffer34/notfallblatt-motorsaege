@@ -173,6 +173,77 @@ body.hat-navi .app-header { top: var(--navi-hoehe, 46px); }
   font-family: inherit;
 }
 
+/* Globale Suche (js/navi-suche.js): Lupe rechts in der Navi-Leiste + Dropdown-Panel */
+.navi-suche {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.navi-suche + .navi-schrift { margin-left: 0; }
+.navi-suche-btn {
+  font-size: 1em;
+  line-height: 1.2;
+  padding: 4px 10px;
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+  border-radius: 7px;
+  background: var(--card, #fff);
+  color: var(--ink, var(--text, #1c1c1c));
+  cursor: pointer;
+}
+.navi-suche-btn:hover,
+.navi-suche-btn.aktiv {
+  border-color: var(--accent, var(--rot, #d52b1e));
+  color: var(--accent, var(--rot, #d52b1e));
+}
+.navi-suche-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(26rem, calc(100vw - 32px));
+  box-sizing: border-box;
+  background: var(--card, #fff);
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18);
+  padding: 10px;
+  z-index: 1300;
+}
+.navi-suche-panel[hidden] { display: none; }
+.navi-suche-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 0.9em;
+  padding: 8px 10px;
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+  border-radius: 8px;
+  background: var(--bg, #fff);
+  color: var(--ink, var(--text, #1c1c1c));
+  font-family: inherit;
+}
+.navi-suche-ergebnisse {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 22rem;
+  overflow: auto;
+}
+.navi-suche-ergebnisse a {
+  display: block;
+  padding: 7px 9px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--ink, var(--text, #1c1c1c));
+}
+.navi-suche-ergebnisse a:hover,
+.navi-suche-ergebnisse a.aktiv { background: var(--bg, var(--grau, #f4f4f2)); }
+.navi-suche-ergebnisse .ns-t { display: block; font-weight: 600; font-size: 0.875em; }
+.navi-suche-ergebnisse .ns-d { display: block; font-size: 0.75em; line-height: 1.35; color: var(--muted, var(--grau-dunkel, #6b6b6b)); }
+.navi-suche-ergebnisse mark { background: #ffe58a; color: inherit; border-radius: 2px; padding: 0 1px; }
+.navi-suche-leer { margin: 8px 2px 2px; font-size: 0.8125em; color: var(--muted, var(--grau-dunkel, #6b6b6b)); }
+.navi-suche-leer[hidden] { display: none; }
+
 /* iOS safe-area (Notch / Home-Indicator) – auf Desktop ist env() = 0, schadet nicht */
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 navi { padding-top: env(safe-area-inset-top); }

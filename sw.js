@@ -23,7 +23,7 @@ var CORE = [
   'gefahrenermittlung.html', 'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',
   '', 'koordinaten/',
   'js/bild-konv.js', 'js/blitz.js', 'js/etopo1.js', 'js/exif-gps.js', 'js/foto-theorie.js', 'js/gefahrenermittlung.js', 'js/koordinaten-lernen.js',
-  'js/navi.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js', 'js/tiff-decode.js',
+  'js/navi.js', 'js/navi-suche.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js', 'js/tiff-decode.js',
   'css/buttons.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/fuss.css', 'css/gefahrenermittlung.css', 'css/koordinaten-lernen.css', 'css/navi.css', 'css/reitplatz.css',
   'img/foto-konv.svg', 'img/foto-theorie.svg', 'img/koordinaten-lernen.svg', 'img/samtreitkappe.png',
   'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/reiterin-samt-pferd.svg', 'img/demo-3-hund-wiese.jpg', 'img/demo-4-motorrad-wald.jpg'

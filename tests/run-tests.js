@@ -1270,13 +1270,15 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const src = fs.readFileSync(tool, 'utf8');
     return src.indexOf("path.join(__dirname, '..', 'js', 'etopo1.js')") >= 0
       && src.indexOf('E.etopo1Elev(lat, lon, grid)') >= 0
-      && src.indexOf('INSERT\\s+INTO\\s+`?orte`?') >= 0
+      && src.indexOf("'insert into'") >= 0
+      && src.indexOf('readFileSync(o.sql)') >= 0
+      && src.indexOf('demIsTodo') >= 0
       && src.indexOf('CASE geonameid') >= 0
       && src.indexOf("WHERE norm = '") >= 0
       && src.indexOf('--sea-null') >= 0
       && src.indexOf('--out-sql') >= 0
       && src.indexOf('NOAA') >= 0
-      && src.indexOf("'-9999'") >= 0;
+      && src.indexOf('0x2D') >= 0 && src.indexOf('-9999') >= 0;
   })());
   ok('tools/fill-dem-etopo1.js funktional: synthetisches Sparse-Gitter (int16 LE an etopo1ByteOffset) + Mini-SQL – dem=-9999 wird gefuellt, NODATA uebersprungen, dem=500 unveraendert, --sea-null mappt negative auf NULL, 8-Spalten-Schema ohne geonameid per norm+lat+lon, --out-sql ersetzt dem in der SQL-Datei', (function () {
     const os = require('os');
@@ -1322,6 +1324,90 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const p3 = fs.readFileSync(out3, 'utf8');
       const r4 = p3.indexOf("SET dem = 408 WHERE norm = 'zuerich' AND lat = 47.3769 AND lon = 8.5417") >= 0;
       return r1 && r2 && r3 && r4;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
+  // --- iata aus alternateNamesV2 + Tagesdelta-Sync (tools/fill-iata-altnames.py, tools/sync-ort-db-daily.py) ---
+  ok('tools/fill-iata-altnames.py + tools/sync-ort-db-daily.py: vorhanden, iata nur aus isolanguage=iata (3 Grossbuchstaben), UPDATE ... CASE geonameid ... AND (iata IS NULL ...); Delta: DELETE nach geonameid + INSERT 16 Spalten, norm/geohash wie upgrade-ort-db.py, CC-BY-Hinweis', (function () {
+    const fi = path.join(__dirname, '..', 'tools', 'fill-iata-altnames.py');
+    const sy = path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py');
+    if (!fs.existsSync(fi) || !fs.existsSync(sy)) return false;
+    const a = fs.readFileSync(fi, 'utf8'), b = fs.readFileSync(sy, 'utf8');
+    return a.indexOf("iso == 'iata'") >= 0 && a.indexOf('CASE geonameid') >= 0 && a.indexOf("iata IS NULL OR iata = ''") >= 0 && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
+      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
+      && b.indexOf("_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && b.indexOf('def norm_sql') >= 0 && b.indexOf('creativecommons.org/licenses/by/4.0') >= 0;
+  })());
+  ok('funktional: fill-iata-altnames.py filtert iata-Codes korrekt (nur isolanguage=iata + ^[A-Z]{3}$) und sync-ort-db-daily.py mappt 19-Felder-Zeile auf 16-Spalten-INSERT + DELETEs', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortdb-sync-'));
+    try {
+      const an = path.join(tmp, 'alternateNamesV2.txt');
+      fs.writeFileSync(an, '1\t2657884\tiata\tZRH\t1\t0\t\t\t\n2\t111\tiata\tAB\t0\t0\t\t\t\n3\t222\ticao\tZZZZ\t0\t0\t\t\t\n4\t333\tiata\tGVA\t1\t0\t\t\t\n');
+      const outIata = path.join(tmp, 'iata.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'fill-iata-altnames.py'), '--altnames', an, '--out', outIata], { stdio: 'pipe' });
+      const pi = fs.readFileSync(outIata, 'utf8');
+      const r1 = pi.indexOf("WHEN 2657884 THEN 'ZRH'") >= 0 && pi.indexOf("WHEN 333 THEN 'GVA'") >= 0
+        && pi.indexOf('WHEN 111 ') < 0 && pi.indexOf('ZZZZ') < 0 && pi.indexOf('CC BY 4.0') >= 0;
+      const mod = path.join(tmp, 'modifications-2026-12-05.txt');
+      fs.writeFileSync(mod, '9999999\tTestort\tTestort\tTest Ort,Testdörfli\t47.5\t8.5\tP\tPPL\tCH\t\tZH\t\t\t\t123\t500\t512\tEurope/Zurich\t2026-12-05\n');
+      const del = path.join(tmp, 'deletes-2026-12-05.txt');
+      fs.writeFileSync(del, '8888888\tAltort\tgelöscht\n');
+      const outSync = path.join(tmp, 'sync.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), '--mod', mod, '--del', del, '--out', outSync], { stdio: 'pipe' });
+      const ps = fs.readFileSync(outSync, 'utf8');
+      const r2 = ps.indexOf('DELETE FROM orte WHERE geonameid IN (8888888);') >= 0
+        && ps.indexOf('DELETE FROM orte WHERE geonameid = 9999999;') >= 0
+        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Test Ort,Testdörfli',NULL,'") >= 0
+        && /'[0-9bcdefghjkmnpqrstuvwxyz]{9}','2026-12-05'\)/.test(ps);
+      return r1 && r2;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
+  // --- alt-Spalte per orte_alt + Alternativnamen-Deltas (build-orte-alt.py, sync --altmod/--altdel) ---
+  ok('build-orte-alt.py: CREATE TABLE orte_alt (id, geonameid, name) + idx_oa_gid, link/post ausgeschlossen, CC-BY + GRANT-Hinweis; sync-ort-db-daily.py: --altmod/--altdel -> DELETE FROM orte_alt + INSERT + UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT ... orte_alt.geonameid = orte.geonameid) ...)', (function () {
+    const ba = path.join(__dirname, '..', 'tools', 'build-orte-alt.py');
+    const sy = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
+    if (!fs.existsSync(ba)) return false;
+    const a = fs.readFileSync(ba, 'utf8');
+    return a.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0 && a.indexOf('KEY idx_oa_gid (geonameid)') >= 0
+      && a.indexOf("SKIP_ISO = ('link', 'post')") >= 0 && a.indexOf('GRANT SELECT ON notfallblatt.orte_alt') >= 0
+      && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
+      && sy.indexOf('--altmod') >= 0 && sy.indexOf('--altdel') >= 0
+      && sy.indexOf('DELETE FROM orte_alt WHERE id IN (') >= 0
+      && sy.indexOf('INSERT INTO orte_alt (id, geonameid, name) VALUES') >= 0
+      && sy.indexOf('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR') >= 0
+      && sy.indexOf('orte_alt.geonameid = orte.geonameid') >= 0;
+  })());
+  ok('funktional: build-orte-alt.py ignoriert link/post; sync --altmod/--altdel erzeugt orte_alt-Patch + alt-Rebuild für betroffene geonameids', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortaltsync-'));
+    try {
+      const an = path.join(tmp, 'alternateNamesV2.txt');
+      fs.writeFileSync(an, '1\t2657884\tde\tZuerich\t1\t0\t0\t0\t\t\n2\t2657884\tlink\thttps://example.org\t0\t0\t0\t0\t\t\n3\t2657884\tpost\t8000\t0\t0\t0\t0\t\t\n');
+      const outAlt = path.join(tmp, 'orte-alt.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'build-orte-alt.py'), '--altnames', an, '--out', outAlt], { stdio: 'pipe' });
+      const pa = fs.readFileSync(outAlt, 'utf8');
+      const r1 = pa.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0 && pa.indexOf("(1,2657884,'Zuerich')") >= 0
+        && pa.indexOf('example.org') < 0 && pa.indexOf("'8000'") < 0;
+      const altmod = path.join(tmp, 'alternateNamesModifications-2026-12-05.txt');
+      fs.writeFileSync(altmod, '55\t9999999\tde\tNeuer Name\t1\t0\t0\t0\t\t\n');
+      const altdel = path.join(tmp, 'alternateNamesDeletes-2026-12-05.txt');
+      fs.writeFileSync(altdel, '66\t8888888\tAlt Name\tkommentar\n');
+      const outSync = path.join(tmp, 'altsync.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), '--altmod', altmod, '--altdel', altdel, '--out', outSync], { stdio: 'pipe' });
+      const ps = fs.readFileSync(outSync, 'utf8');
+      const r2 = ps.indexOf('DELETE FROM orte_alt WHERE id IN (66,55);') >= 0
+        && ps.indexOf("INSERT INTO orte_alt (id, geonameid, name) VALUES\n(55,9999999,'Neuer Name');") >= 0
+        && ps.indexOf('SET SESSION group_concat_max_len = 4096;') >= 0
+        && ps.indexOf('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR') >= 0
+        && ps.indexOf('WHERE geonameid IN (8888888,9999999);') >= 0;
+      return r1 && r2;
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

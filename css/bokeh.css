@@ -26,3 +26,9 @@
     .dofbar .zone span { color:#6fce8f; }
     select, input[type=text], input[type=date], input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
+
+.bk-demo { margin:10px 0 0; max-width:340px; }
+.bk-demo a { position:relative; display:block; border-radius:10px; overflow:hidden; }
+.bk-demo img { width:100%; height:auto; display:block; }
+.bk-demo .bk-demo-blur { position:absolute; inset:0; filter:blur(7px); -webkit-mask-image:linear-gradient(to bottom, transparent 30%, #000 55%); mask-image:linear-gradient(to bottom, transparent 30%, #000 55%); }
+.bk-demo figcaption { font-size:.8rem; color:var(--muted); margin-top:4px; }

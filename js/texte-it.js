@@ -221,6 +221,8 @@ window.NOTFALL_TEXTE.it = {
   smjCross1: "Crepuscolo nautico (sole \u221212\u00b0)",
   smjCross0: "Crepuscolo astronomico (sole \u221218\u00b0)",
   fkjRawSrc: "anteprima JPEG incorporata dal file",
+  fkjCap: "ridotto automaticamente a {w} \u00d7 {h} px (limite canvas {max} MP)",
+  fkjCapWarn: "Immagine sorgente {mp} MP \u2013 oltre il limite canvas ({max} MP); la dimensione di destinazione viene limitata automaticamente.",
   fkjTiffSrc: "TIFF non compresso decodificato localmente",
   fkjPhSrc: "anteprima segnaposto generata localmente (nessun JPEG incorporato nel file)",
   fkjOut: "{fname} \u00b7 {w} \u00d7 {h} px \u00b7 {size} (originale: {osize})",

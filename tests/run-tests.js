@@ -871,7 +871,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && G.parseExifTimeStr('2026:11:20 14:03:05') === Date.UTC(2026, 10, 20, 14, 3, 5)
       && G.parseExifTimeStr('kaputt') === null;
   })());
-  ok('js/bild-konv.js: DOM-Guard, Drop/Dragover/Change, exifGps erste 256 KB, createImageBitmap + eingebettetes JPEG (SOI/EOI), canvas.toBlob Format+Qualitaet, prop/free, Download, GPS-Link sonne-mond.html?lat&lon&datum, Reset (#bkReset: resetAll, revoke, hidden, Default-Werte)', ["getElementById('bkDrop')", "exifGps(buf.slice(0, 262144))", 'function findEmbeddedJpegs(', 'createImageBitmap', 'canvas.toBlob', 'function targetDims(', "'prop'", "'free'", 'URL.createObjectURL', 'URL.revokeObjectURL', "'sonne-mond.html?lat='", 'gpsBtn.href', 'function dateStrLocal(', 'function resetAll(', "$('bkReset')", "resetBtn.addEventListener('click', resetAll)", "addEventListener('drop'", "addEventListener('dragover'", 'function bereinigeName(', 'bereinigeName(cur.name', 'function tiffJpegSegments(', 'tiffJpegSegments(buf).concat(findEmbeddedJpegs(buf))', 'cands.slice(0, 60)', 'function exifDims(', 'function makePlaceholder(', 'placeholder: true', 'goBtn.disabled = !!cur.placeholder', 'best || makePlaceholder(file, buf)', "$('bkGpsVal')", 'gpsValEl.value = g.lat.toFixed(6)', "gpsRow.classList.remove('hidden')", 'function curParams(', 'function renderToBlob(', 'function refreshHint(', 'function scheduleEstimate(', 'estCache', "ca. ' + fmtBytes(estCache.blob.size)", 'wird berechnet', 'finish(estCache.blob)'].every(x => bkSrc.indexOf(x) >= 0));
+  ok('js/bild-konv.js: DOM-Guard, Drop/Dragover/Change, exifGps erste 256 KB, createImageBitmap + eingebettetes JPEG (SOI/EOI), canvas.toBlob Format+Qualitaet, prop/free, Download, GPS-Link sonne-mond.html?lat&lon&datum, Reset (#bkReset: resetAll, revoke, hidden, Default-Werte)', ["getElementById('bkDrop')", "exifGps(buf.slice(0, 262144))", 'function findEmbeddedJpegs(', 'createImageBitmap', 'canvas.toBlob', 'function targetDims(', "'prop'", "'free'", 'URL.createObjectURL', 'URL.revokeObjectURL', "'sonne-mond.html?lat='", 'gpsBtn.href', 'function dateStrLocal(', 'function resetAll(', "$('bkReset')", "resetBtn.addEventListener('click', resetAll)", "addEventListener('drop'", "addEventListener('dragover'", 'function bereinigeName(', 'bereinigeName(cur.name', 'function tiffJpegSegments(', 'tiffJpegSegments(buf).concat(findEmbeddedJpegs(buf))', 'cands.slice(0, 60)', 'function exifDims(', 'function makePlaceholder(', 'placeholder: true', 'goBtn.disabled = !!cur.placeholder', 'tiffBitmap(file, buf).then', 'r || makePlaceholder(file, buf)', "$('bkGpsVal')", 'gpsValEl.value = g.lat.toFixed(6)', "gpsRow.classList.remove('hidden')", 'function curParams(', 'function renderToBlob(', 'function refreshHint(', 'function scheduleEstimate(', 'estCache', "ca. ' + fmtBytes(estCache.blob.size)", 'wird berechnet', 'finish(estCache.blob)'].every(x => bkSrc.indexOf(x) >= 0));
   ok('foto-konv.html: Live-Dateigroesse – Qualitaets-Label nennt live-Hinweis, #bkSizeHint vorhanden', fkHtml.indexOf('Dateigrösse live im Hinweis') >= 0 && fkHtml.indexOf('id="bkSizeHint"') >= 0);
   ok('foto-konv.html: Footer (fuss fuss) mit GitHub-Link im fuss-links wie auf den anderen Seiten', fkHtml.indexOf('<fuss fuss>') >= 0 && fkHtml.indexOf('<span><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></span>') >= 0);
   ok('foto-konv.html: Drag&Drop-Label gekuerzt auf "Foto hierher ziehen oder klicken" (HTML + fkDrop in de/fr/it/es/pt, RAW-Langtext raus)', fkHtml.indexOf('Foto hierher ziehen oder klicken</span>') >= 0 && fkHtml.indexOf('Sony ARW') < 0 && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => { const m = rd(f).match(/fkDrop: "([^"]*)"/); return !!m && m[1].length < 60 && m[1].indexOf('ARW') < 0; }));
@@ -934,6 +934,57 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return segs.length === 1 && segs[0][0] === 64 && segs[0][1] === jpg.length
       && dv.getUint16(64) === 0xFFD8
       && scan.some(s => s[0] === 64 && s[1] === 64 + jpg.length);
+  })());
+  ok('js/tiff-decode.js + Wiring: Datei vorhanden, foto-konv.html laedt js/tiff-decode.js vor js/bild-konv.js, sw.js-Precache enthaelt es, bild-konv.js nutzt decodeTiffUncompressed in tiffBitmap() vor makePlaceholder, i18n fkjTiffSrc/fkStrongTiff/fkLiTiff in allen 5 Sprachen + Hint im Markup', (function () {
+    const td = rd('js/tiff-decode.js');
+    const i1 = fkHtml.indexOf('src="js/tiff-decode.js"'), i2 = fkHtml.indexOf('src="js/bild-konv.js"');
+    return td.indexOf('function decodeTiffUncompressed(buf)') >= 0
+      && i1 >= 0 && i2 > i1
+      && rd('sw.js').indexOf("'js/tiff-decode.js'") >= 0
+      && bkSrc.indexOf('function tiffBitmap(') >= 0
+      && bkSrc.indexOf('decodeTiffUncompressed(buf)') >= 0
+      && bkSrc.indexOf('tiffBitmap(file, buf).then') >= 0 && bkSrc.indexOf('return r || makePlaceholder(file, buf);') >= 0
+      && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => { const s = rd(f); return s.indexOf('fkjTiffSrc:') >= 0 && s.indexOf('fkStrongTiff:') >= 0 && s.indexOf('fkLiTiff:') >= 0; })
+      && fkHtml.indexOf('data-i18n="fkStrongTiff"') >= 0 && fkHtml.indexOf('data-i18n="fkLiTiff"') >= 0;
+  })());
+  ok('js/tiff-decode.js funktional: unkomprimiertes 8-bit-RGB-TIFF 2x2 (Pixel exakt), Graustufen + Weiss=0-Invertierung, 16-bit (High-Byte), 2 Streifen; Compression=5 / kaputt -> null', (function () {
+    const dec = new Function(rd('js/tiff-decode.js') + '\nreturn decodeTiffUncompressed;')();
+    function buildTiff(w, h, spp, photo, bits, comp, rowsPerStrip, stripLens, pix) {
+      const n = 10, ifdOff = 8, dataOff = ifdOff + 2 + n * 12 + 4;
+      const pixOff = dataOff, arrOff = pixOff + pix.length, k = stripLens.length;
+      const b = Buffer.alloc(arrOff + k * 4);
+      b.write('II', 0, 'ascii'); b.writeUInt16LE(42, 2); b.writeUInt32LE(ifdOff, 4);
+      b.writeUInt16LE(n, ifdOff);
+      let e = ifdOff + 2;
+      function entry(tag, typ, cnt, val) { b.writeUInt16LE(tag, e); b.writeUInt16LE(typ, e + 2); b.writeUInt32LE(cnt, e + 4); b.writeUInt32LE(val, e + 8); e += 12; }
+      entry(0x0100, 4, 1, w); entry(0x0101, 4, 1, h); entry(0x0102, 3, 1, bits);
+      entry(0x0103, 3, 1, comp); entry(0x0106, 3, 1, photo);
+      entry(0x0111, 4, k, k > 1 ? arrOff : pixOff);
+      entry(0x0115, 3, 1, spp); entry(0x0116, 4, 1, rowsPerStrip);
+      entry(0x0117, 4, 1, 0); entry(0x011C, 3, 1, 1);
+      b.writeUInt32LE(0, e);
+      pix.copy(b, pixOff);
+      if (k > 1) { let o = pixOff; for (let i = 0; i < k; i++) { b.writeUInt32LE(o, arrOff + i * 4); o += stripLens[i]; } }
+      return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+    }
+    const rgb = buildTiff(2, 2, 3, 2, 8, 1, 2, [12], Buffer.from([255,0,0, 0,255,0, 0,0,255, 255,255,255]));
+    const d1 = dec(rgb);
+    const d2 = dec(buildTiff(2, 1, 1, 1, 8, 1, 1, [2], Buffer.from([10, 200])));
+    const d3 = dec(buildTiff(1, 1, 1, 0, 8, 1, 1, [1], Buffer.from([10])));
+    const d4 = dec(buildTiff(1, 1, 3, 2, 16, 1, 1, [6], Buffer.from([0x00,0xFF, 0x00,0x80, 0x00,0x40])));
+    const d5 = dec(buildTiff(1, 4, 1, 1, 8, 1, 2, [2, 2], Buffer.from([1, 2, 3, 4])));
+    const comp5 = buildTiff(1, 1, 1, 1, 8, 5, 1, [1], Buffer.from([7]));
+    return !!d1 && d1.width === 2 && d1.height === 2
+      && d1.data[0] === 255 && d1.data[1] === 0 && d1.data[2] === 0 && d1.data[3] === 255
+      && d1.data[4] === 0 && d1.data[5] === 255 && d1.data[6] === 0
+      && d1.data[8] === 0 && d1.data[9] === 0 && d1.data[10] === 255
+      && d1.data[12] === 255 && d1.data[13] === 255 && d1.data[14] === 255
+      && !!d2 && d2.data[0] === 10 && d2.data[4] === 200 && d2.data[3] === 255
+      && !!d3 && d3.data[0] === 245
+      && !!d4 && d4.data[0] === 255 && d4.data[1] === 128 && d4.data[2] === 64
+      && !!d5 && d5.height === 4 && d5.data[0] === 1 && d5.data[4] === 2 && d5.data[8] === 3 && d5.data[12] === 4
+      && dec(comp5) === null
+      && dec(new ArrayBuffer(4)) === null;
   })());
   ok('js/bild-konv.js: bereinigeName entfernt UUID/Hash-Suffixe (auch 8_be0a8c7d-…), kollabiert --- zu -, behaelt normale Namen', (function () {
     const m = bkSrc.match(/function bereinigeName[\s\S]*?\n    \}/);
@@ -1094,11 +1145,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 
   // --- Offline++: SW-Deckung alle Seiten + Counter-Outbox (Background Sync) ---
-  ok('sw.js: CACHE v9, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
+  ok('sw.js: CACHE v10, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v9';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v10';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
+      && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
       && sw.indexOf("'img/reiterin.svg'") >= 0
       && sw.indexOf("'img/pepe.svg'") >= 0
@@ -1224,12 +1276,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
       && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
   })());
-  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v9 + icon-192/512/maskable im Precache', (function () {
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v10 + icon-192/512/maskable im Precache', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v9';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v10';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 

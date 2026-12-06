@@ -1366,6 +1366,51 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  // --- alt-Spalte per orte_alt + Alternativnamen-Deltas (build-orte-alt.py, sync --altmod/--altdel) ---
+  ok('build-orte-alt.py: CREATE TABLE orte_alt (id, geonameid, name) + idx_oa_gid, link/post ausgeschlossen, CC-BY + GRANT-Hinweis; sync-ort-db-daily.py: --altmod/--altdel -> DELETE FROM orte_alt + INSERT + UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT ... orte_alt.geonameid = orte.geonameid) ...)', (function () {
+    const ba = path.join(__dirname, '..', 'tools', 'build-orte-alt.py');
+    const sy = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
+    if (!fs.existsSync(ba)) return false;
+    const a = fs.readFileSync(ba, 'utf8');
+    return a.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0 && a.indexOf('KEY idx_oa_gid (geonameid)') >= 0
+      && a.indexOf("SKIP_ISO = ('link', 'post')") >= 0 && a.indexOf('GRANT SELECT ON notfallblatt.orte_alt') >= 0
+      && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
+      && sy.indexOf('--altmod') >= 0 && sy.indexOf('--altdel') >= 0
+      && sy.indexOf('DELETE FROM orte_alt WHERE id IN (') >= 0
+      && sy.indexOf('INSERT INTO orte_alt (id, geonameid, name) VALUES') >= 0
+      && sy.indexOf('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR') >= 0
+      && sy.indexOf('orte_alt.geonameid = orte.geonameid') >= 0;
+  })());
+  ok('funktional: build-orte-alt.py ignoriert link/post; sync --altmod/--altdel erzeugt orte_alt-Patch + alt-Rebuild für betroffene geonameids', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortaltsync-'));
+    try {
+      const an = path.join(tmp, 'alternateNamesV2.txt');
+      fs.writeFileSync(an, '1\t2657884\tde\tZuerich\t1\t0\t0\t0\t\t\n2\t2657884\tlink\thttps://example.org\t0\t0\t0\t0\t\t\n3\t2657884\tpost\t8000\t0\t0\t0\t0\t\t\n');
+      const outAlt = path.join(tmp, 'orte-alt.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'build-orte-alt.py'), '--altnames', an, '--out', outAlt], { stdio: 'pipe' });
+      const pa = fs.readFileSync(outAlt, 'utf8');
+      const r1 = pa.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0 && pa.indexOf("(1,2657884,'Zuerich')") >= 0
+        && pa.indexOf('example.org') < 0 && pa.indexOf("'8000'") < 0;
+      const altmod = path.join(tmp, 'alternateNamesModifications-2026-12-05.txt');
+      fs.writeFileSync(altmod, '55\t9999999\tde\tNeuer Name\t1\t0\t0\t0\t\t\n');
+      const altdel = path.join(tmp, 'alternateNamesDeletes-2026-12-05.txt');
+      fs.writeFileSync(altdel, '66\t8888888\tAlt Name\tkommentar\n');
+      const outSync = path.join(tmp, 'altsync.patch.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), '--altmod', altmod, '--altdel', altdel, '--out', outSync], { stdio: 'pipe' });
+      const ps = fs.readFileSync(outSync, 'utf8');
+      const r2 = ps.indexOf('DELETE FROM orte_alt WHERE id IN (66,55);') >= 0
+        && ps.indexOf("INSERT INTO orte_alt (id, geonameid, name) VALUES\n(55,9999999,'Neuer Name');") >= 0
+        && ps.indexOf('SET SESSION group_concat_max_len = 4096;') >= 0
+        && ps.indexOf('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR') >= 0
+        && ps.indexOf('WHERE geonameid IN (8888888,9999999);') >= 0;
+      return r1 && r2;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

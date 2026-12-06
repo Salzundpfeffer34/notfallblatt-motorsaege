@@ -9,10 +9,13 @@ Lizenz: (c) GeoNames, https://www.geonames.org – CC BY 4.0 (https://creativeco
 
 Aufruf:
   python3 tools/sync-ort-db-daily.py --mod modifications-2026-12-05.txt --del deletes-2026-12-05.txt --out sync-2026-12-05.patch.sql
+  python3 tools/sync-ort-db-daily.py --altmod alternateNamesModifications-2026-12-05.txt --altdel alternateNamesDeletes-2026-12-05.txt --out altsync-2026-12-05.patch.sql
 
 Patch einspielen:  mysql -u USER -p notfallblatt < sync-2026-12-05.patch.sql
   (Löschungen: DELETE nach geonameid; Änderungen: DELETE + INSERT mit allen 16 Spalten.
-   norm/geohash werden wie in tools/upgrade-ort-db.py berechnet.)
+   norm/geohash werden wie in tools/upgrade-ort-db.py berechnet.
+   --altmod/--altdel pflegen zusätzlich die Tabelle orte_alt (einmalig mit tools/build-orte-alt.py
+   aus alternateNamesV2 befüllt) und bauen die alt-Spalte der betroffenen Orte neu auf.)
 """
 import argparse
 import re
@@ -93,11 +96,13 @@ def main():
     ap = argparse.ArgumentParser(description='Tagesdelta-Patch (GeoNames modifications/deletes) erzeugen')
     ap.add_argument('--mod', help='modifications-<date>.txt')
     ap.add_argument('--del', dest='delfile', help='deletes-<date>.txt')
+    ap.add_argument('--altmod', help='alternateNamesModifications-<date>.txt')
+    ap.add_argument('--altdel', dest='altdelfile', help='alternateNamesDeletes-<date>.txt')
     ap.add_argument('--out', required=True)
     ap.add_argument('--batch', type=int, default=500)
     args = ap.parse_args()
-    if not args.mod and not args.delfile:
-        ap.error('mindestens --mod oder --del angeben')
+    if not args.mod and not args.delfile and not args.altmod and not args.altdelfile:
+        ap.error('mindestens --mod/--del/--altmod/--altdel angeben')
 
     dels = []
     if args.delfile:
@@ -115,6 +120,31 @@ def main():
                 if len(p) >= 19 and p[0].strip().isdigit():
                     mods.append(p)
 
+    # Alternativnamen-Deltas -> Tabelle orte_alt (id, geonameid, name); link/post wie im
+    # convenience-Feld 'alternatenames' der geoname-Tabelle ausgeschlossen
+    SKIP_ISO = ('link', 'post')
+    altdels = []          # alternateNameIds zum Löschen
+    altmods = []          # (id, gid, name) zum Neu-Einfügen
+    alt_gids = set()      # betroffene geonameids für den alt-Rebuild
+    if args.altdelfile:
+        with open(args.altdelfile, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                p = line.rstrip('\n').split('\t')
+                if len(p) >= 2 and p[0].strip().isdigit() and p[1].strip().isdigit():
+                    altdels.append(p[0].strip())
+                    alt_gids.add(p[1].strip())
+    if args.altmod:
+        with open(args.altmod, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                p = line.rstrip('\n').split('\t')
+                if len(p) >= 4 and p[0].strip().isdigit() and p[1].strip().isdigit():
+                    altdels.append(p[0].strip())  # alte Version der ID entfernen
+                    alt_gids.add(p[1].strip())
+                    iso = p[2].strip().lower()
+                    name = p[3].strip()
+                    if iso not in SKIP_ISO and name:
+                        altmods.append((p[0].strip(), p[1].strip(), name))
+
     with open(args.out, 'w', encoding='utf-8') as f:
         f.write('-- ort-db-Tagesdelta (GeoNames modifications/deletes)\n'
                 '-- Lizenz: (c) GeoNames, https://www.geonames.org – CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)\n'
@@ -127,8 +157,19 @@ def main():
         for i in range(0, len(mods), args.batch):
             vals = ','.join(geoname_row(p) for p in mods[i:i + args.batch])
             f.write(f'INSERT INTO orte ({COLS}) VALUES\n{vals};\n')
+        if altdels or altmods:
+            f.write('SET SESSION group_concat_max_len = 4096;\n')
+            for i in range(0, len(altdels), 1000):
+                f.write('DELETE FROM orte_alt WHERE id IN (' + ','.join(altdels[i:i + 1000]) + ');\n')
+            for i in range(0, len(altmods), args.batch):
+                vals = ','.join('(' + aid + ',' + gid + ",'" + esc(nm) + "')" for aid, gid, nm in altmods[i:i + args.batch])
+                f.write('INSERT INTO orte_alt (id, geonameid, name) VALUES\n' + vals + ';\n')
+            gids = sorted(alt_gids, key=int)
+            for i in range(0, len(gids), 1000):
+                f.write('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR \',\') FROM orte_alt WHERE orte_alt.geonameid = orte.geonameid), \'\') WHERE geonameid IN ('
+                        + ','.join(gids[i:i + 1000]) + ');\n')
 
-    print(f'Delta: {len(dels)} Löschungen, {len(mods)} Änderungen/Neu → {args.out}')
+    print(f'Delta: {len(dels)} Löschungen, {len(mods)} Änderungen/Neu, {len(altdels)} Alt-Namen gelöscht, {len(altmods)} Alt-Namen neu, {len(alt_gids)} Orte mit alt-Rebuild → {args.out}')
     return 0
 
 

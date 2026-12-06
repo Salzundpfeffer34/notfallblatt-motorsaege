@@ -221,6 +221,8 @@ window.NOTFALL_TEXTE.fr = {
   smjCross1: "Cr\u00e9puscule nautique (soleil \u221212\u00b0)",
   smjCross0: "Cr\u00e9puscule astronomique (soleil \u221218\u00b0)",
   fkjRawSrc: "image d\u2019aper\u00e7u JPEG int\u00e9gr\u00e9e du fichier",
+  fkjCap: "r\u00e9duit automatiquement \u00e0 {w} \u00d7 {h} px (limite canvas {max} MP)",
+  fkjCapWarn: "Image source {mp} MP \u2013 au-dessus de la limite canvas ({max} MP) ; la taille cible est automatiquement limit\u00e9e.",
   fkjTiffSrc: "TIFF non compress\\u00e9 d\\u00e9cod\\u00e9 localement",
   fkjPhSrc: "aper\u00e7u placeholder g\u00e9n\u00e9r\u00e9 localement (aucun JPEG int\u00e9gr\u00e9 dans le fichier)",
   fkjOut: "{fname} \u00b7 {w} \u00d7 {h} px \u00b7 {size} (original : {osize})",

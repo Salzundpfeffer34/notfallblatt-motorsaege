@@ -221,6 +221,8 @@ window.NOTFALL_TEXTE.de = {
   smjCross1: "Nautische D\u00e4mmerung (Sonne \u221212\u00b0)",
   smjCross0: "Astronomische D\u00e4mmerung (Sonne \u221218\u00b0)",
   fkjRawSrc: "eingebettetes JPEG-Vorschau-Bild aus der Datei",
+  fkjCap: "automatisch verkleinert auf {w} \u00d7 {h} px (Canvas-Limit {max} MP)",
+  fkjCapWarn: "Quellbild {mp} MP \u2013 \u00fcber dem Canvas-Limit ({max} MP); Zielgr\u00f6sse wird automatisch begrenzt.",
   fkjTiffSrc: "unkomprimiertes TIFF lokal dekodiert",
   fkjPhSrc: "selbst erzeugte Platzhalter-Vorschau (kein eingebettetes JPEG in der Datei)",
   fkjOut: "{fname} \u00b7 {w} \u00d7 {h} px \u00b7 {size} (Original: {osize})",

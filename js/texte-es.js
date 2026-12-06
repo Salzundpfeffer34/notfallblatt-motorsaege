@@ -221,6 +221,8 @@ window.NOTFALL_TEXTE.es = {
   smjCross1: "Crep\u00fasculo n\u00e1utico (sol \u221212\u00b0)",
   smjCross0: "Crep\u00fasculo astron\u00f3mico (sol \u221218\u00b0)",
   fkjRawSrc: "imagen de vista previa JPEG incrustada del archivo",
+  fkjCap: "reducido autom\u00e1ticamente a {w} \u00d7 {h} px (l\u00edmite de lienzo {max} MP)",
+  fkjCapWarn: "Imagen de origen {mp} MP \u2013 por encima del l\u00edmite del lienzo ({max} MP); el tama\u00f1o de destino se limita autom\u00e1ticamente.",
   fkjTiffSrc: "TIFF sin comprimir decodificado localmente",
   fkjPhSrc: "vista previa de marcador generada localmente (sin JPEG incrustado en el archivo)",
   fkjOut: "{fname} \u00b7 {w} \u00d7 {h} px \u00b7 {size} (original: {osize})",

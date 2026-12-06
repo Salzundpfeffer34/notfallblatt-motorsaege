@@ -986,6 +986,23 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && dec(comp5) === null
       && dec(new ArrayBuffer(4)) === null;
   })());
+  ok('js/bild-konv.js: Canvas-Limit – maxCanvasArea() (iOS>=18: 8192², iOS<18: 4096², Firefox: 22528x20992, sonst 16384²; deviceMemory<=2 halbiert), targetDims deckelt w*h auf Limit (capped), Hint fkjCap + Warnung fkjCapWarn, i18n in 5 Sprachen', (function () {
+    const m = bkSrc.match(/function maxCanvasArea[\s\S]*?\n    \}/);
+    if (!m) { return false; }
+    const mk = function (nav) { return new Function('navigator', m[0] + '\nreturn maxCanvasArea;')(nav)(); };
+    const iphone27 = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', maxTouchPoints: 5, deviceMemory: 8 };
+    const iphone17 = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', maxTouchPoints: 5 };
+    const firefox = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0' };
+    const chromeLow = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36', deviceMemory: 2 };
+    return bkSrc.indexOf('capped = true;') >= 0
+      && bkSrc.indexOf("tx('fkjCap', { w: t.w, h: t.h") >= 0
+      && bkSrc.indexOf("tx('fkjCapWarn', { mp:") >= 0
+      && mk(iphone27) === 8192 * 8192
+      && mk(iphone17) === 4096 * 4096
+      && mk(firefox) === 22528 * 20992
+      && mk(chromeLow) === Math.floor(16384 * 16384 / 2)
+      && ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => { const s = rd(f); return s.indexOf('fkjCap:') >= 0 && s.indexOf('fkjCapWarn:') >= 0; });
+  })());
   ok('js/bild-konv.js: bereinigeName entfernt UUID/Hash-Suffixe (auch 8_be0a8c7d-…), kollabiert --- zu -, behaelt normale Namen', (function () {
     const m = bkSrc.match(/function bereinigeName[\s\S]*?\n    \}/);
     if (!m) { return false; }

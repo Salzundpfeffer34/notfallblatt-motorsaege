@@ -97,6 +97,7 @@
 
 <div class="card">
   <h2 data-i18n="smH2Ort">Ort &amp; Tag</h2>
+  <p class="coordinfo" id="coordInfo"></p>
   <form id="coordForm">
   <div class="row">
     <div class="field" style="flex:2 1 300px"><label for="q" data-i18n="smLblCoord">Koordinaten (WGS84 Dezimal, Grad/Min/Sek oder LV95)</label>
@@ -139,7 +140,6 @@
     <button type="button" id="heuteBtn" class="secondary" data-i18n="smHeute">Heute</button>
     <button type="button" id="copyLink" class="secondary" data-i18n="smCopy">🔗 Link kopieren</button>
   </div>
-  <p class="coordinfo" id="coordInfo"></p>
   <div id="tzManWrap" class="hint" style="display:none;margin-top:4px">
     <label for="tzMan" data-i18n="smLblTz">Zeitzone manuell setzen (nur nötig ohne automatische Ermittlung, z. B. offline) – UTC±x oder Stadt:</label>
     <input type="text" id="tzMan" list="tzCityList" placeholder="z. B. UTC+2, Paris, New York, Tenerife …" data-i18n-ph="smTzPh" autocomplete="off">

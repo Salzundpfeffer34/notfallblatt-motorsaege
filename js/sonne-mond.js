@@ -1643,6 +1643,8 @@ if (typeof document !== 'undefined') {
     var hzHtml = '';
     if (_horizon) { hzHtml = ' &nbsp;·&nbsp; ' + tx('smjHorizon', { a: Math.round(_horizon.maxAngle * 10) / 10, dir: _horizon.maxDir, free: _horizon.freeDirs, total: _horizon.total }); }
     $('coordInfo').innerHTML = tx('smjOrt') + '<b>' + (state.name ? escHtml(state.name) : '–') + '</b> &nbsp;·&nbsp; <b>' + fmtCoord(state.lat, state.lon) + '</b> &nbsp;·&nbsp;' + tx('smjTag') + '<b>' + fmtDateDE(state.datum) + '</b>' + tzHtml + hzHtml;
+    var bo = $('bahnOrt');
+    if (bo) { bo.textContent = state.name ? ' – ' + state.name : ''; }
     var tw = $('tzManWrap');
     if (tw) {
       var showTz = !state.tzAuto;

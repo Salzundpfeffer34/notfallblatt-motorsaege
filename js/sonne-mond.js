@@ -1972,6 +1972,10 @@ if (typeof document !== 'undefined') {
         if (hasBias) { urls = urls.concat(buildSearchUrls(v, NaN, NaN)); }
         urls.forEach(function (u) { if (allUrls.indexOf(u) < 0) { allUrls.push(u); } });
       });
+      var pending = 0;
+      var appendRunning = function () {
+        if (pending > 0) { box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Suche läuft …</div>'; }
+      };
       var renderResults = function () {
         if (gen !== _ortSearchGen) { return; }
         var out = rankOrtResults(all, q);
@@ -2015,6 +2019,7 @@ if (typeof document !== 'undefined') {
           });
         }
         if (!out.length) {
+          if (pending > 0) { appendRunning(); return; }
           if (loc === null) {
             loadOrtDb(function (ok) {
               var l2 = ok ? ortDbSearch(ORT_DB, q, 8) : [];
@@ -2035,6 +2040,7 @@ if (typeof document !== 'undefined') {
           return;
         }
         out.forEach(renderItem);
+        appendRunning();
       };
       var cached = _ortSearchCache[cacheKey];
       if (cached) {
@@ -2060,8 +2066,10 @@ if (typeof document !== 'undefined') {
           });
         }).catch(function () { return []; });
       });
+      pending = jobs.length;
       jobs.forEach(function (job) {
         job.then(function (list) {
+          pending--;
           if (gen !== _ortSearchGen) { return; }
           list.forEach(function (it) { all.push(it); });
           all = dedupeOrtResults(all);

@@ -376,6 +376,19 @@ function buildSearchUrls(q, lat, lon) {
     'https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(q) + (has ? '&lat=' + lat + '&lon=' + lon : '')
   ];
 }
+function fetchOrtJson(u, ms, ctl) {
+  if (!ctl || typeof AbortController === 'undefined') { return fetch(u).then(function (r) { return r.json(); }); }
+  var t = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 6000);
+  return fetch(u, { signal: ctl.signal }).then(function (r) {
+    clearTimeout(t);
+    return r.json();
+  }, function (e) {
+    clearTimeout(t);
+    throw e;
+  });
+}
+var _ortSearchGen = 0;
+var _ortSearchCache = {};
 function dedupeOrtResults(list) {
   var seen = {}, out = [];
   (list || []).forEach(function (it) {
@@ -1946,36 +1959,19 @@ if (typeof document !== 'undefined') {
     var box = $('ortResults');
     box.innerHTML = '<div style="color:var(--muted);font-size:.85rem">Suche …</div>';
     var run = function (lat, lon, devPos) {
+      var gen = ++_ortSearchGen;
+      var hasBias = isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+      var cacheKey = normalizeQuery(q) + '|' + (hasBias ? lat.toFixed(3) + ',' + lon.toFixed(3) : '-');
       var variants = queryVariants(q);
       var all = [];
-      var vi = 0;
-      var hasBias = isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
-      var step = function () {
-        if (vi >= variants.length || all.length >= 5) { return Promise.resolve(); }
-        var v = variants[vi++];
+      var allUrls = [];
+      variants.forEach(function (v) {
         var urls = buildSearchUrls(v, lat, lon);
         if (hasBias) { urls = urls.concat(buildSearchUrls(v, NaN, NaN)); }
-        var jobs = urls.map(function (u, i) {
-          var src = i % 2;
-          return fetch(u).then(function (r) { return r.json(); }).then(function (j) {
-            if (src === 0) {
-              return (j || []).map(function (f) {
-                return { lat: parseFloat(f.lat), lon: parseFloat(f.lon), name: String(f.display_name).split(',')[0], label: f.display_name, sub: nominatimSub(f) };
-              });
-            }
-            return ((j && j.features) || []).map(function (f) {
-              var c = f.geometry.coordinates;
-              return { lat: parseFloat(c[1]), lon: parseFloat(c[0]), name: f.properties.name, label: photonLabel(f.properties), sub: (f.properties.state ? f.properties.state + ', ' : '') + (f.properties.country || '') };
-            });
-          }).catch(function () { return []; });
-        });
-        return Promise.all(jobs).then(function (lists) {
-          lists.forEach(function (l) { l.forEach(function (it) { all.push(it); }); });
-          all = dedupeOrtResults(all);
-          return step();
-        });
-      };
-      step().then(function () {
+        urls.forEach(function (u) { if (allUrls.indexOf(u) < 0) { allUrls.push(u); } });
+      });
+      var renderResults = function () {
+        if (gen !== _ortSearchGen) { return; }
         var out = rankOrtResults(all, q);
         box.innerHTML = '';
         if (devPos) {
@@ -2037,6 +2033,48 @@ if (typeof document !== 'undefined') {
           return;
         }
         out.forEach(renderItem);
+      };
+      var cached = _ortSearchCache[cacheKey];
+      if (cached) {
+        cached.forEach(function (it) { all.push(it); });
+        all = dedupeOrtResults(all);
+        renderResults();
+        return;
+      }
+      var ctls = [];
+      var jobs = allUrls.map(function (u, i) {
+        var src = i % 2;
+        var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        if (ctl) { ctls.push(ctl); }
+        return fetchOrtJson(u, 6000, ctl).then(function (j) {
+          if (src === 0) {
+            return (j || []).map(function (f) {
+              return { lat: parseFloat(f.lat), lon: parseFloat(f.lon), name: String(f.display_name).split(',')[0], label: f.display_name, sub: nominatimSub(f) };
+            });
+          }
+          return ((j && j.features) || []).map(function (f) {
+            var c = f.geometry.coordinates;
+            return { lat: parseFloat(c[1]), lon: parseFloat(c[0]), name: f.properties.name, label: photonLabel(f.properties), sub: (f.properties.state ? f.properties.state + ', ' : '') + (f.properties.country || '') };
+          });
+        }).catch(function () { return []; });
+      });
+      jobs.forEach(function (job) {
+        job.then(function (list) {
+          if (gen !== _ortSearchGen) { return; }
+          list.forEach(function (it) { all.push(it); });
+          all = dedupeOrtResults(all);
+          if (all.length >= 5) {
+            ctls.forEach(function (c) { try { c.abort(); } catch (e) {} });
+          }
+          renderResults();
+        });
+      });
+      Promise.all(jobs).then(function () {
+        if (gen !== _ortSearchGen) { return; }
+        renderResults();
+        var keys = Object.keys(_ortSearchCache);
+        if (keys.length >= 20) { delete _ortSearchCache[keys[0]]; }
+        _ortSearchCache[cacheKey] = all.slice();
       });
     };
     if ($('biasGeo').checked && navigator.geolocation) {

@@ -1960,6 +1960,8 @@ if (typeof document !== 'undefined') {
     q = String(q || '').trim();
     var box = $('ortResults');
     box.innerHTML = '<div style="color:var(--muted);font-size:.85rem">Suche …</div>';
+    var ortBtn = $('ortBtn');
+    if (ortBtn) { ortBtn.style.visibility = 'hidden'; }
     var run = function (lat, lon, devPos) {
       var gen = ++_ortSearchGen;
       var hasBias = isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -2047,6 +2049,7 @@ if (typeof document !== 'undefined') {
         cached.forEach(function (it) { all.push(it); });
         all = dedupeOrtResults(all);
         renderResults();
+        if (ortBtn) { ortBtn.style.visibility = ''; }
         return;
       }
       var ctls = [];
@@ -2082,6 +2085,7 @@ if (typeof document !== 'undefined') {
       Promise.all(jobs).then(function () {
         if (gen !== _ortSearchGen) { return; }
         renderResults();
+        if (ortBtn) { ortBtn.style.visibility = ''; }
         var keys = Object.keys(_ortSearchCache);
         if (keys.length >= 20) { delete _ortSearchCache[keys[0]]; }
         _ortSearchCache[cacheKey] = all.slice();

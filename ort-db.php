@@ -181,6 +181,22 @@ if (isset($_GET['q'])) {
     ortDbOut(200, $out);
 }
 
+try {
+    $pdo = ortDbConnect();
+} catch (Throwable $e) {
+    ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+}
+
+// Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)
+if (isset($_GET['count'])) {
+    try {
+        $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
+        ortDbOut(200, ['count' => $c]);
+    } catch (Throwable $e) {
+        ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');
+    }
+}
+
 // Parameter validieren
 $rawLat = $_GET['lat'] ?? null;
 $rawLon = $_GET['lon'] ?? null;
@@ -194,22 +210,6 @@ if (isset($_GET['maxkm']) && is_numeric($_GET['maxkm'])) {
     $maxkm = (float) $_GET['maxkm'];
     if ($maxkm < 1.0 || $maxkm > MAX_MAXKM) {
         ortDbFail(400, 'maxkm muss zwischen 1 und ' . MAX_MAXKM . ' liegen.');
-    }
-}
-
-try {
-    $pdo = ortDbConnect();
-} catch (Throwable $e) {
-    ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
-}
-
-// Import-Kontrolle: ort-db.php?count=1
-if (isset($_GET['count'])) {
-    try {
-        $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
-        ortDbOut(200, ['count' => $c]);
-    } catch (Throwable $e) {
-        ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');
     }
 }
 

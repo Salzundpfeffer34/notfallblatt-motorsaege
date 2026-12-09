@@ -1494,6 +1494,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('ort-db.php: ?count=1 wird VOR der lat/lon-Validierung behandelt (count=1 ohne Koordinaten -> 200 {"count":...})', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    const iCount = f.indexOf("if (isset($_GET['count']))");
+    const iVal = f.indexOf('// Parameter validieren');
+    return iCount > 0 && iVal > iCount;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

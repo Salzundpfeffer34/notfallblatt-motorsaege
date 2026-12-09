@@ -1501,6 +1501,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return iCount > 0 && iVal > iCount;
   })());
 
+  ok('ort-db.php: LIKE-ESCAPE nutzt "!" statt kaputtem Backslash (ESCAPE \'\\\\\' -> ESCAPE \'!\'), esc() maskiert !/%/_ mit !', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    return f.indexOf("ESCAPE '!'") >= 0 && f.indexOf("ESCAPE \\'") < 0 && f.indexOf("['!!', '!%', '!_']") >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

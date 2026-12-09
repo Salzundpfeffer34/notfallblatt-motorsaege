@@ -1960,6 +1960,8 @@ if (typeof document !== 'undefined') {
     q = String(q || '').trim();
     var box = $('ortResults');
     box.innerHTML = '<div style="color:var(--muted);font-size:.85rem">Suche …</div>';
+    var ortBtn = $('ortBtn');
+    if (ortBtn) { ortBtn.style.visibility = 'hidden'; }
     var run = function (lat, lon, devPos) {
       var gen = ++_ortSearchGen;
       var hasBias = isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -1972,6 +1974,10 @@ if (typeof document !== 'undefined') {
         if (hasBias) { urls = urls.concat(buildSearchUrls(v, NaN, NaN)); }
         urls.forEach(function (u) { if (allUrls.indexOf(u) < 0) { allUrls.push(u); } });
       });
+      var pending = 0;
+      var appendRunning = function () {
+        if (pending > 0) { box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Suche läuft …</div>'; }
+      };
       var renderResults = function () {
         if (gen !== _ortSearchGen) { return; }
         var out = rankOrtResults(all, q);
@@ -2015,6 +2021,7 @@ if (typeof document !== 'undefined') {
           });
         }
         if (!out.length) {
+          if (pending > 0) { appendRunning(); return; }
           if (loc === null) {
             loadOrtDb(function (ok) {
               var l2 = ok ? ortDbSearch(ORT_DB, q, 8) : [];
@@ -2035,12 +2042,14 @@ if (typeof document !== 'undefined') {
           return;
         }
         out.forEach(renderItem);
+        appendRunning();
       };
       var cached = _ortSearchCache[cacheKey];
       if (cached) {
         cached.forEach(function (it) { all.push(it); });
         all = dedupeOrtResults(all);
         renderResults();
+        if (ortBtn) { ortBtn.style.visibility = ''; }
         return;
       }
       var ctls = [];
@@ -2060,8 +2069,10 @@ if (typeof document !== 'undefined') {
           });
         }).catch(function () { return []; });
       });
+      pending = jobs.length;
       jobs.forEach(function (job) {
         job.then(function (list) {
+          pending--;
           if (gen !== _ortSearchGen) { return; }
           list.forEach(function (it) { all.push(it); });
           all = dedupeOrtResults(all);
@@ -2074,6 +2085,7 @@ if (typeof document !== 'undefined') {
       Promise.all(jobs).then(function () {
         if (gen !== _ortSearchGen) { return; }
         renderResults();
+        if (ortBtn) { ortBtn.style.visibility = ''; }
         var keys = Object.keys(_ortSearchCache);
         if (keys.length >= 20) { delete _ortSearchCache[keys[0]]; }
         _ortSearchCache[cacheKey] = all.slice();

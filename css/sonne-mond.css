@@ -154,3 +154,7 @@
     .bg-sun { opacity:.3; }
     .bg-moon { opacity:.24; }
   }
+
+.spin { display:inline-block; width:.85em; height:.85em; margin-right:6px; vertical-align:-.1em; border:2px solid var(--muted); border-top-color:var(--accent); border-radius:50%; animation:ortSpin .8s linear infinite; }
+@keyframes ortSpin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation:none; } }

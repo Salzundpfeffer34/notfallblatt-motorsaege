@@ -1959,7 +1959,7 @@ if (typeof document !== 'undefined') {
     if (!ortDataLoaded()) { loadOrtData(function () { searchOrt(q); }); return; }
     q = String(q || '').trim();
     var box = $('ortResults');
-    box.innerHTML = '<div style="color:var(--muted);font-size:.85rem">Suche …</div>';
+    box.innerHTML = '<div style="color:var(--muted);font-size:.85rem"><span class="spin" aria-hidden="true"></span>Suche …</div>';
     var ortBtn = $('ortBtn');
     if (ortBtn) { ortBtn.style.visibility = 'hidden'; }
     var run = function (lat, lon, devPos) {
@@ -1978,7 +1978,7 @@ if (typeof document !== 'undefined') {
       });
       var pending = 0;
       var appendRunning = function () {
-        if (pending > 0) { box.innerHTML += '<div style="color:var(--muted);font-size:.85rem">Suche läuft …</div>'; }
+        if (pending > 0) { box.innerHTML += '<div style="color:var(--muted);font-size:.85rem"><span class="spin" aria-hidden="true"></span>Suche läuft …</div>'; }
       };
       var renderResults = function () {
         if (gen !== _ortSearchGen) { return; }

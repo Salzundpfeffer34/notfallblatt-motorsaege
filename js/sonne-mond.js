@@ -1968,11 +1968,13 @@ if (typeof document !== 'undefined') {
       var cacheKey = normalizeQuery(q) + '|' + (hasBias ? lat.toFixed(3) + ',' + lon.toFixed(3) : '-');
       var variants = queryVariants(q);
       var all = [];
-      var allUrls = [];
+      var groups = [];
       variants.forEach(function (v) {
         var urls = buildSearchUrls(v, lat, lon);
         if (hasBias) { urls = urls.concat(buildSearchUrls(v, NaN, NaN)); }
-        urls.forEach(function (u) { if (allUrls.indexOf(u) < 0) { allUrls.push(u); } });
+        var uniq = [];
+        urls.forEach(function (u) { if (uniq.indexOf(u) < 0) { uniq.push(u); } });
+        if (uniq.length) { groups.push(uniq); }
       });
       var pending = 0;
       var appendRunning = function () {
@@ -2052,37 +2054,51 @@ if (typeof document !== 'undefined') {
         if (ortBtn) { ortBtn.style.visibility = ''; }
         return;
       }
-      var ctls = [];
-      var jobs = allUrls.map(function (u, i) {
-        var src = i % 2;
-        var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        if (ctl) { ctls.push(ctl); }
-        return fetchOrtJson(u, 6000, ctl).then(function (j) {
-          if (src === 0) {
-            return (j || []).map(function (f) {
-              return { lat: parseFloat(f.lat), lon: parseFloat(f.lon), name: String(f.display_name).split(',')[0], label: f.display_name, sub: nominatimSub(f) };
-            });
-          }
-          return ((j && j.features) || []).map(function (f) {
-            var c = f.geometry.coordinates;
-            return { lat: parseFloat(c[1]), lon: parseFloat(c[0]), name: f.properties.name, label: photonLabel(f.properties), sub: (f.properties.state ? f.properties.state + ', ' : '') + (f.properties.country || '') };
-          });
-        }).catch(function () { return []; });
-      });
-      pending = jobs.length;
-      jobs.forEach(function (job) {
-        job.then(function (list) {
-          pending--;
-          if (gen !== _ortSearchGen) { return; }
-          list.forEach(function (it) { all.push(it); });
-          all = dedupeOrtResults(all);
-          if (all.length >= 5) {
-            ctls.forEach(function (c) { try { c.abort(); } catch (e) {} });
-          }
-          renderResults();
+      if (!ortDbLoaded()) {
+        loadOrtDb(function () {
+          if (gen === _ortSearchGen) { renderResults(); }
         });
-      });
-      Promise.all(jobs).then(function () {
+      }
+      var gi = 0;
+      var fireGroup = function () {
+        if (gi >= groups.length || all.length >= 5) { return Promise.resolve(); }
+        var urls = groups[gi++];
+        var ctls = [];
+        var jobs = urls.map(function (u, i) {
+          var src = i % 2;
+          var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          if (ctl) { ctls.push(ctl); }
+          return fetchOrtJson(u, 6000, ctl).then(function (j) {
+            if (src === 0) {
+              return (j || []).map(function (f) {
+                return { lat: parseFloat(f.lat), lon: parseFloat(f.lon), name: String(f.display_name).split(',')[0], label: f.display_name, sub: nominatimSub(f) };
+              });
+            }
+            return ((j && j.features) || []).map(function (f) {
+              var c = f.geometry.coordinates;
+              return { lat: parseFloat(c[1]), lon: parseFloat(c[0]), name: f.properties.name, label: photonLabel(f.properties), sub: (f.properties.state ? f.properties.state + ', ' : '') + (f.properties.country || '') };
+            });
+          }).catch(function () { return []; });
+        });
+        pending += jobs.length;
+        jobs.forEach(function (job) {
+          job.then(function (list) {
+            pending--;
+            if (gen !== _ortSearchGen) { return; }
+            list.forEach(function (it) { all.push(it); });
+            all = dedupeOrtResults(all);
+            if (all.length >= 5) {
+              ctls.forEach(function (c) { try { c.abort(); } catch (e) {} });
+            }
+            renderResults();
+          });
+        });
+        return Promise.all(jobs).then(function () {
+          if (gen !== _ortSearchGen) { return; }
+          return fireGroup();
+        });
+      };
+      fireGroup().then(function () {
         if (gen !== _ortSearchGen) { return; }
         renderResults();
         if (ortBtn) { ortBtn.style.visibility = ''; }
@@ -2092,11 +2108,21 @@ if (typeof document !== 'undefined') {
       });
     };
     if ($('biasGeo').checked && navigator.geolocation) {
+      var geoDone = false;
       navigator.geolocation.getCurrentPosition(function (pos) {
+        if (geoDone) { return; }
+        geoDone = true;
         run(pos.coords.latitude, pos.coords.longitude, { lat: pos.coords.latitude, lon: pos.coords.longitude });
       }, function () {
+        if (geoDone) { return; }
+        geoDone = true;
         run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null);
       }, { timeout: 6000, maximumAge: 600000 });
+      setTimeout(function () {
+        if (geoDone) { return; }
+        geoDone = true;
+        run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null);
+      }, 1500);
     } else {
       run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null);
     }

@@ -141,7 +141,7 @@ if (isset($_GET['q'])) {
         $normLike = $esc($nq) . '%';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
                 FROM orte
-                WHERE norm LIKE ? ESCAPE '!' . ($hasAlt ? ' OR alt LIKE ? ESCAPE '!' : '') . '
+                WHERE norm LIKE ? ESCAPE \'!\' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'!\' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike];
@@ -152,7 +152,7 @@ if (isset($_GET['q'])) {
         $like = '%' . $esc($q) . '%';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
                 FROM orte
-                WHERE name LIKE ? ESCAPE '!' . ($hasAlt ? ' OR alt LIKE ? ESCAPE '!' : '') . '
+                WHERE name LIKE ? ESCAPE \'!\' . ($hasAlt ? ' OR alt LIKE ? ESCAPE \'!\' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like];
@@ -235,7 +235,7 @@ if ($hasGh) {
     $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
           ' . $haversine . '
         FROM orte
-        WHERE gh LIKE ? ESCAPE '!'
+        WHERE gh LIKE ? ESCAPE \'!\'
         ORDER BY distKm
         LIMIT 1';
     $params = [$lat, $lon, $lat, $prefix . '%'];

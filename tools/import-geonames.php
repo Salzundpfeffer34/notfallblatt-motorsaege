@@ -99,6 +99,12 @@ foreach ($addCols as $c => $def) {
     }
 }
 $pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
+$pdo->exec("ALTER TABLE orte MODIFY name VARCHAR(200) NOT NULL");
+$pdo->exec("ALTER TABLE orte MODIFY norm VARCHAR(140) NULL");
+$pdo->exec("ALTER TABLE orte MODIFY cc CHAR(2) NULL");
+$pdo->exec("ALTER TABLE orte MODIFY gh VARCHAR(12) NULL");
+$pdo->exec("ALTER TABLE orte MODIFY lastmod DATE NULL");
+$pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
 $fresh = isset($opts['fresh']);
 if ($fresh && !$dryRun) { $pdo->exec('TRUNCATE TABLE orte'); echo "Tabelle orte geleert (--fresh)\n"; flush(); }
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));

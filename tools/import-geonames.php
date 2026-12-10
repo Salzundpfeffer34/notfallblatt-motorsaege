@@ -20,7 +20,11 @@
  * öffentlich erreichbares Skript betreiben; nach dem Lauf kann die Datei entfernt
  * oder zu .txt umbenannt werden.
  */
-if (php_sapi_name() !== 'cli') { http_response_code(404); exit; }
+if (php_sapi_name() !== 'cli') {
+    // Web nur mit Token (run-import.php definiert IMPORT_WEB_TOKEN + setzt ?token=); sonst 404
+    $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
+    if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
+}
 
 if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }

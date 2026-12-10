@@ -92,6 +92,7 @@ $ph = implode(',', array_fill(0, count($insertCols), '?'));
 $stmt = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
 
 $fh = fopen($geonames, 'r');
+$totalBytes = filesize($geonames);
 if (!$fh) { fwrite(STDERR, "kann $geonames nicht öffnen\n"); exit(1); }
 
 $lineNo = 0; $ins = 0; $skip = 0; $buf = [];
@@ -117,7 +118,7 @@ while (($line = fgets($fh)) !== false) {
     if (count($buf) >= $batchSize) {
         if (!$dryRun) { foreach ($buf as $r) { $stmt->execute($r); } $pdo->commit(); $pdo->beginTransaction(); }
         $ins += count($buf); $buf = [];
-        if ($lineNo % 500000 === 0) { echo "… $lineNo Zeilen gelesen, $ins eingefügt\n"; }
+        if ($lineNo % 500000 === 0) { $pct = $totalBytes > 0 ? min(100, round(ftell($fh) / $totalBytes * 100, 1)) : 0; echo "Fortschritt: $pct %  (~$lineNo Zeilen gelesen, $ins eingefuegt)\n"; flush(); }
     }
 }
 if ($buf) {
@@ -125,4 +126,4 @@ if ($buf) {
     $ins += count($buf);
 }
 fclose($fh);
-echo "FERTIG: $ins neue Einträge eingefügt, $skip übersprungen, $lineNo Zeilen gelesen" . ($dryRun ? ' (dry-run, nichts geschrieben)' : '') . "\n";
+echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen"

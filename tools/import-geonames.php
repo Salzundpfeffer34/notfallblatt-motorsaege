@@ -29,6 +29,8 @@ if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 $opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'help']);
+// Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
+foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
     echo "Aufruf: php tools/import-geonames.php --geonames allCountries.txt [--features P,S,H,PASS,PK] [--min-pop 1] [--batch 500] [--dry-run]\n";
     exit(isset($opts['geonames']) ? 0 : 2);

@@ -32,7 +32,7 @@ if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
-$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'help']);
+$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'offset:', 'maxlines:', 'help']);
 // Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
 foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
@@ -44,6 +44,8 @@ $features = array_filter(array_map('trim', explode(',', strtoupper($opts['featur
 $minPop = (int) ($opts['min-pop'] ?? 1);
 $batchSize = max(1, (int) ($opts['batch'] ?? 500));
 $dryRun = isset($opts['dry-run']);
+$offset = max(0, (int) ($opts['offset'] ?? 0));
+$maxLines = max(0, (int) ($opts['maxlines'] ?? 0));
 
 function gh_encode(float $lat, float $lon, int $prec = 9): string
 {
@@ -118,6 +120,7 @@ $ph = implode(',', array_fill(0, count($insertCols), '?'));
 $stmt = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
 
 $fh = fopen($geonames, 'r');
+for ($i = 0; $i < $offset; $i++) { if (fgets($fh) === false) { break; } }
 $totalBytes = filesize($geonames);
 if (!$fh) { fwrite(STDERR, "kann $geonames nicht öffnen\n"); exit(1); }
 
@@ -125,6 +128,7 @@ $lineNo = 0; $ins = 0; $skip = 0; $buf = [];
 $pdo->beginTransaction();
 while (($line = fgets($fh)) !== false) {
     $lineNo++;
+    if ($maxLines > 0 && $lineNo >= $offset + $maxLines) { break; }
     $p = explode("\t", rtrim($line, "\n"));
     if (count($p) < 19 || !ctype_digit($p[0])) { $skip++; continue; }
     $cls = strtoupper($p[6]); $code = strtoupper($p[7]);
@@ -157,5 +161,5 @@ foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx)
         try { $pdo->exec("ALTER TABLE orte ADD INDEX `$idx` (`$col`)"); echo "Index $idx angelegt\n"; } catch (Throwable $e) {}
     }
 }
-echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen";
+if ($maxLines > 0 && !feof($fh)) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
 ?>

@@ -155,11 +155,12 @@ if ($buf) {
     if (!$dryRun) { foreach ($buf as $r) { $stmt->execute($r); } $pdo->commit(); }
     $ins += count($buf);
 }
+$eof = feof($fh);
 fclose($fh);
 foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx) {
     if (isset($have[$col])) {
         try { $pdo->exec("ALTER TABLE orte ADD INDEX `$idx` (`$col`)"); echo "Index $idx angelegt\n"; } catch (Throwable $e) {}
     }
 }
-if ($maxLines > 0 && !feof($fh)) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
+if ($maxLines > 0 && !$eof) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
 ?>

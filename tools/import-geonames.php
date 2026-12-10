@@ -130,4 +130,5 @@ if ($buf) {
     $ins += count($buf);
 }
 fclose($fh);
-echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen"
+echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen";
+?>

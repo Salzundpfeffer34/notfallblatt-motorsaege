@@ -131,10 +131,10 @@ while (($line = fgets($fh)) !== false) {
     if (!in_array($cls, $features, true) && !in_array($code, $features, true)) { $skip++; continue; }
     if ($cls === 'P' && (int) $p[14] < $minPop) { $skip++; continue; }
     if (isset($existing[$p[0]])) { $skip++; continue; }
-    $lat = (float) $p[4]; $lon = (float) $p[5];
+    $lat = max(-90.0, min(90.0, (float) $p[4])); $lon = max(-180.0, min(180.0, (float) $p[5]));
     $map = [
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
-        'dem' => ($p[16] !== '' ? (int) $p[16] : null), 'pop' => ($p[14] !== '' ? (int) $p[14] : null),
+        'dem' => ($p[16] !== '' ? max(-11000, min(9000, (int) $p[16])) : null), 'pop' => ($p[14] !== '' ? max(0, min(2147483647, (int) $p[14])) : null),
         'tz' => $p[17], 'admin1' => $p[10], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
         'admin2' => $p[11], 'alt' => $p[3], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
     ];

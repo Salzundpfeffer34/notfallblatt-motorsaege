@@ -1506,6 +1506,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return f.indexOf("ESCAPE ?") >= 0 && f.indexOf("ESCAPE \\") < 0 && f.indexOf("'" + "!" + "'") >= 0 && f.indexOf("['!!', '!%', '!_']") >= 0;
   })());
 
+  ok('tools/import-geonames.php: Optionen auch per $_GET (Web-Import ohne CLI)', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    return f.indexOf('foreach ($_GET as $k => $v)') >= 0;
+  })());
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

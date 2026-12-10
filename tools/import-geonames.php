@@ -20,7 +20,11 @@
  * öffentlich erreichbares Skript betreiben; nach dem Lauf kann die Datei entfernt
  * oder zu .txt umbenannt werden.
  */
-if (php_sapi_name() !== 'cli') { http_response_code(404); exit; }
+if (php_sapi_name() !== 'cli') {
+    // Web nur mit Token (run-import.php definiert IMPORT_WEB_TOKEN + setzt ?token=); sonst 404
+    $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
+    if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
+}
 
 if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
@@ -29,6 +33,8 @@ if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 $opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'help']);
+// Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
+foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
     echo "Aufruf: php tools/import-geonames.php --geonames allCountries.txt [--features P,S,H,PASS,PK] [--min-pop 1] [--batch 500] [--dry-run]\n";
     exit(isset($opts['geonames']) ? 0 : 2);
@@ -90,6 +96,7 @@ $ph = implode(',', array_fill(0, count($insertCols), '?'));
 $stmt = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
 
 $fh = fopen($geonames, 'r');
+$totalBytes = filesize($geonames);
 if (!$fh) { fwrite(STDERR, "kann $geonames nicht öffnen\n"); exit(1); }
 
 $lineNo = 0; $ins = 0; $skip = 0; $buf = [];
@@ -115,7 +122,7 @@ while (($line = fgets($fh)) !== false) {
     if (count($buf) >= $batchSize) {
         if (!$dryRun) { foreach ($buf as $r) { $stmt->execute($r); } $pdo->commit(); $pdo->beginTransaction(); }
         $ins += count($buf); $buf = [];
-        if ($lineNo % 500000 === 0) { echo "… $lineNo Zeilen gelesen, $ins eingefügt\n"; }
+        if ($lineNo % 500000 === 0) { $pct = $totalBytes > 0 ? min(100, round(ftell($fh) / $totalBytes * 100, 1)) : 0; echo "Fortschritt: $pct %  (~$lineNo Zeilen gelesen, $ins eingefuegt)\n"; flush(); }
     }
 }
 if ($buf) {
@@ -123,4 +130,4 @@ if ($buf) {
     $ins += count($buf);
 }
 fclose($fh);
-echo "FERTIG: $ins neue Einträge eingefügt, $skip übersprungen, $lineNo Zeilen gelesen" . ($dryRun ? ' (dry-run, nichts geschrieben)' : '') . "\n";
+echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen"

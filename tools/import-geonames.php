@@ -32,7 +32,7 @@ if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
-$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'help']);
+$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'help']);
 // Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
 foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
@@ -83,8 +83,23 @@ $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb
 $pdo->exec('SET SESSION group_concat_max_len = 4096');
 
 $cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
+if (!is_array($cols)) { $cols = []; }
 $have = array_flip(array_map('strtolower', $cols));
 $wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
+$addCols = [
+    'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL',
+    'geonameid' => 'INT NULL', 'feat' => 'CHAR(1) NULL', 'admin2' => 'VARCHAR(80) NULL',
+    'alt' => 'TEXT NULL', 'iata' => 'CHAR(3) NULL',
+];
+foreach ($addCols as $c => $def) {
+    if (!isset($have[$c])) {
+        $pdo->exec("ALTER TABLE orte ADD COLUMN `$c` $def");
+        echo "Spalte `$c` hinzugefuegt\n"; flush();
+        $have[$c] = true;
+    }
+}
+$fresh = isset($opts['fresh']);
+if ($fresh && !$dryRun) { $pdo->exec('TRUNCATE TABLE orte'); echo "Tabelle orte geleert (--fresh)\n"; flush(); }
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));
 echo 'Spalten in orte: ' . implode(',', $insertCols) . "\n";
 
@@ -130,5 +145,10 @@ if ($buf) {
     $ins += count($buf);
 }
 fclose($fh);
+foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx) {
+    if (isset($have[$col])) {
+        try { $pdo->exec("ALTER TABLE orte ADD INDEX `$idx` (`$col`)"); echo "Index $idx angelegt\n"; } catch (Throwable $e) {}
+    }
+}
 echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen";
 ?>

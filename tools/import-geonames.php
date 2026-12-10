@@ -88,7 +88,7 @@ $have = array_flip(array_map('strtolower', $cols));
 $wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
 $addCols = [
     'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL',
-    'geonameid' => 'INT NULL', 'feat' => 'CHAR(1) NULL', 'admin2' => 'VARCHAR(80) NULL',
+    'geonameid' => 'INT NULL', 'feat' => 'VARCHAR(7) NULL', 'admin2' => 'VARCHAR(80) NULL',
     'alt' => 'TEXT NULL', 'iata' => 'CHAR(3) NULL',
 ];
 foreach ($addCols as $c => $def) {
@@ -98,6 +98,7 @@ foreach ($addCols as $c => $def) {
         $have[$c] = true;
     }
 }
+$pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
 $fresh = isset($opts['fresh']);
 if ($fresh && !$dryRun) { $pdo->exec('TRUNCATE TABLE orte'); echo "Tabelle orte geleert (--fresh)\n"; flush(); }
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));
@@ -128,7 +129,7 @@ while (($line = fgets($fh)) !== false) {
     $map = [
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
         'dem' => ($p[16] !== '' ? (int) $p[16] : null), 'pop' => ($p[14] !== '' ? (int) $p[14] : null),
-        'tz' => $p[17], 'admin1' => $p[10], 'geonameid' => (int) $p[0], 'feat' => $code,
+        'tz' => $p[17], 'admin1' => $p[10], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
         'admin2' => $p[11], 'alt' => $p[3], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
     ];
     $row = [];

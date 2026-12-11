@@ -2,7 +2,7 @@
    Das Demo-Foto (1184x896) liegt auf 128 % der Rahmenbreite (Rahmen 3:2) unter einem
    Raster und laesst sich mit zwei Reglern verschieben. Der gelbe Kreis markiert das
    Auge des Hundes bei 55 % / 60 % im Bild – verschiebt man das Bild, wandert der Kreis
-   relativ zum festen Raster. So wird sichtbar, was <<Motiv auf den Drittel-Punkt>> heisst.
+   relativ zum festen Raster. So wird sichtbar, was "Motiv auf dem Schnittpunkt" heisst.
    Extern wegen CSP (script-src 'self'). */
 function kcT(key, vars) {
   var w = (typeof window !== 'undefined') ? window : {};

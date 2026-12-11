@@ -14,8 +14,8 @@
 <script src="js/framebust.js"></script>
 <script src="js/counter.js" defer></script>
 <script src="js/sw-register.js" defer></script>
-<title>Komposition &amp; Kadrage · Notfallblatt &amp; Werkzeuge</title>
-<meta name="description" content="Bildaufbau: Drittel-Regel mit Demo-Bild und Raster, Goldener Schnitt, Führungslinien, Symmetrie, Negativraum, Vor-/Hintergrund.">
+<title>Komposition &amp; Bildausschnitt · Notfallblatt &amp; Werkzeuge</title>
+<meta name="description" content="Bildaufbau interaktiv: Bildausschnitt verschieben, Drittel- und Goldener-Schnitt-Raster einblenden, dazu Führungslinien, Symmetrie, Negativraum.">
 <link rel="icon" type="image/svg+xml" href="img/foto-theorie.svg">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/foto-theorie.css">
@@ -89,8 +89,8 @@
 
 <main class="ft-wrap" id="main">
   <header class="ft-hero">
-    <h1 data-i18n="koc01">🖼️ Komposition &amp; Kadrage</h1>
-    <p class="ft-sub" data-i18n="koc02">Drittel-Regel, Goldener Schnitt, Führungslinien, Negativraum – mit Demo-Bild und eingeblendetem Raster. Lokal, offline.</p>
+    <h1 data-i18n="koc01">🖼️ Komposition &amp; Bildausschnitt</h1>
+    <p class="ft-sub" data-i18n="koc02">Drittel-Regel, Goldener Schnitt, Führungslinien, Negativraum (Leerraum) – mit verschiebbarem Demo-Bild und Raster. Kadrage heisst Bildbegrenzung, also die Wahl des Ausschnitts. Lokal, offline.</p>
   </header>
 
   <section class="ft-card kc-demo">
@@ -113,7 +113,7 @@
       <div class="kc-punkte kc-punkte-drittel" aria-hidden="true"></div>
       <div class="kc-punkte kc-punkte-gold" aria-hidden="true"></div>
     </div>
-    <p class="kc-hilfe" data-i18n="kcHilfe">So geht’s: Regler «Waagerecht» und «Senkrecht» schieben – der gelbe Kreis markiert das Auge des Hundes, die Anzeige darunter sagt, wo es im Bild landet. Ziel: den Kreis auf einen roten Rasterpunkt bringen.</p>
+    <p class="kc-hilfe" data-i18n="kcHilfe">So geht’s: Regler «Waagerecht» und «Senkrecht» schieben – der gelbe Kreis markiert das Auge des Hundes, die Anzeige darunter sagt, wo es im Bild landet. Ziel: den Kreis auf einen roten Schnittpunkt bringen.</p>
     <div class="kc-ctl">
       <label for="kcPanX" data-i18n="kcWaag">Waagerecht</label>
       <input type="range" id="kcPanX" min="0" max="100" step="1" value="73" aria-label="Ausschnitt waagerecht verschieben" data-i18n-aria="kcAriaWaag">
@@ -122,10 +122,10 @@
     </div>
     <div class="kc-set">
       <button type="button" class="btn secondary" id="kcMitte" data-i18n="kcBtnMitte">Mitte</button>
-      <button type="button" class="btn secondary" id="kcDrittel" data-i18n="kcBtnDrittel">Drittel-Punkt</button>
+      <button type="button" class="btn secondary" id="kcDrittel" data-i18n="kcBtnDrittel">Schnittpunkt</button>
     </div>
     <p class="kc-status" id="kcStatus" aria-live="polite"></p>
-    <p class="ft-rez-cap" data-i18n-html="koc04"><span class="ft-mono">Drittel-Raster (3×3)</span><span>Schnittpunkte = starke Bildpunkte – z. B. das Auge des Hunds</span></p>
+    <p class="ft-rez-cap" data-i18n-html="koc04"><span class="ft-mono">Drittel-Raster (3×3)</span><span>Schnittpunkte sind die stärksten Stellen im Bild – z. B. das Auge des Hundes</span></p>
     <p data-i18n-html="koc05">Bild gedanklich in 3×3 Felder teilen; wichtige Elemente auf Linien oder Schnittpunkte legen – vor allem das <strong>Auge</strong> bei Tier/Mensch.
        Ausnahmen sind erlaubt, wenn sie bewusst wirken (zentriert, Symmetrie).</p>
   </section>
@@ -135,7 +135,7 @@
     <ul class="ft-liste">
       <li><span data-i18n-html="koc07"><strong>Führungslinien:</strong> Weg, Fluss, Zaun, Dachkante – führen den Blick zum Motiv.</span>
         <details class="ft-det"><summary data-i18n="kocMore">Mehr dazu …</summary><div class="ft-det-body" data-i18n-html="koc07d">Wege, Flüsse, Zäune, Dachkanten, Geländer oder Baumreihen wirken wie eine Strasse, die das Auge zum Motiv führt. Diagonalen sind dynamischer als waagerechte oder senkrechte Linien. Vorgehen: erst das Motiv festlegen, dann nach führenden Linien im Umfeld suchen und die Kamera so ausrichten, dass die Linie ins Bild hineinführt und am Motiv endet. Auch Licht- und Schattenkanten können Führungslinien sein.</div></details></li>
-      <li><span data-i18n-html="koc08"><strong>Goldener Schnitt:</strong> feinere Variante der Drittel-Regel (Teilungsverhältnis φ ≈ 1,618).</span>
+      <li><span data-i18n-html="koc08"><strong>Goldener Schnitt:</strong> eigenes Teilungsverhältnis (1 : 1,618) – die Linien liegen bei 38 % und 62 %, also nahe den Dritteln, aber nicht identisch.</span>
         <details class="ft-det"><summary data-i18n="kocMore">Mehr dazu …</summary><div class="ft-det-body" data-i18n-html="koc08d">φ = (1 + √5) / 2 ≈ 1,618. Das Bild nicht in drei gleiche Teile, sondern im Verhältnis 1 : 1,618 teilen (ca. 61,8 % zu 38,2 %); das Motiv an einen der vier Schnittpunkte des φ-Rasters legen. In der Praxis oft kaum von der Drittel-Regel unterscheidbar – entscheidend ist, dass das Motiv nicht in der Mitte «klebt». Viele Kamera-Apps blenden ein φ-Raster ein.</div></details></li>
       <li><span data-i18n-html="koc09"><strong>Symmetrie:</strong> Spiegelungen (See, Glas), frontale Architektur – ruhig und stark.</span>
         <details class="ft-det"><summary data-i18n="kocMore">Mehr dazu …</summary><div class="ft-det-body" data-i18n-html="koc09d">Spiegelungen in Seen, Pfützen oder Glasfassaden und frontale Architektur (Kirchen, Brücken, Türme) wirken ruhig, stark und fast grafisch. Exakt mittig ausrichten (Horizont in der Bildmitte) – schon kleine Abweichungen fallen auf, deshalb Kamera-Gitter oder Stativ nutzen. Auch Gesichter frontal und symmetrisch wirken intensiv.</div></details></li>

@@ -804,19 +804,17 @@ function sortDayRows(rows, key, dir) {
   return s;
 }
 function dayLengthExtremes(lat, lon, year, todayStr) {
-  function scan(mo0, d0, mo1, d1, pickMax) {
-    var best = null;
-    for (var mo = mo0; mo <= mo1; mo++) {
-      for (var d = d0; d <= d1; d++) {
-        var ds = Date.UTC(year, mo, d, 12, 0, 0);
-        var ev = sunEventsForDay(lat, lon, ds);
-        if (ev.dayLength == null) { continue; }
-        if (!best || (pickMax ? ev.dayLength > best.len : ev.dayLength < best.len)) { best = { dayStart: ds, len: ev.dayLength }; }
-      }
-    }
-    return best;
+  var longest = null, shortest = null;
+  var jan1 = Date.UTC(year, 0, 1, 12, 0, 0);
+  for (var i = 0; i < 366; i++) {
+    var ds = jan1 + i * DAY_MS;
+    if (new Date(ds).getUTCFullYear() !== year) { break; }
+    var ev = sunEventsForDay(lat, lon, ds);
+    if (ev.dayLength == null) { continue; }
+    if (!longest || ev.dayLength > longest.len) { longest = { dayStart: ds, len: ev.dayLength }; }
+    if (!shortest || ev.dayLength < shortest.len) { shortest = { dayStart: ds, len: ev.dayLength }; }
   }
-  var out = { longest: scan(5, 18, 5, 24, true), shortest: scan(11, 19, 11, 24, false), today: null };
+  var out = { longest: longest, shortest: shortest, today: null };
   if (todayStr) {
     var tds = localDayStart(todayStr);
     var tev = sunEventsForDay(lat, lon, tds);

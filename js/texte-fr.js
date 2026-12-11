@@ -495,7 +495,7 @@ window.NOTFALL_TEXTE.fr = {
   smLegTip: "Astuce : cliquer sur la trajectoire passe \u00e0 l\u2019heure adapt\u00e9e",
   smH2_24: "Vue 24 heures",
   smDayLen: "Dur\u00e9es du jour",
-  smDayLenBody: "Jour le plus long \u2248 solstice d\u2019\u00e9t\u00e9 (env. 21.06.), plus court \u2248 solstice d\u2019hiver (env. 21.12.) ; dur\u00e9e du jour = lever jusqu\u2019au coucher du soleil au lieu choisi. Valable pour l\u2019ann\u00e9e de la date choisie.",
+  smDayLenBody: "Le jour le plus long et le plus court sont calcul\u00e9s \u00e0 partir des dur\u00e9es du jour r\u00e9elles de l\u2019ann\u00e9e choisie \u2013 autour du 21.06. et du 21.12. dans l\u2019h\u00e9misph\u00e8re nord, invers\u00e9 dans l\u2019h\u00e9misph\u00e8re sud ; dur\u00e9e du jour = lever jusqu\u2019au coucher du soleil au lieu choisi.",
   smRangeSum: "Dur\u00e9es du jour sur une p\u00e9riode",
   smRangeSumB: "\u2013 graphique lin\u00e9aire + tableau (d\u00e9plier)",
   smLblFrom: "Du (calendrier)",

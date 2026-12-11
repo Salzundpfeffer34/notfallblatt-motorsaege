@@ -67,6 +67,7 @@
   #ortResults button:hover { border-color:var(--accent); color:var(--accent); background:#fff; }
   .coordinfo { margin-top:12px; font-size:.9rem; color:var(--muted); }
   .coordinfo b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .coordinfo .hoehe-laedt { color:var(--muted); font-style:italic; opacity:.85; }
   .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:10px 14px; margin-top:10px; font-size:.92rem; }
   .stats { display:flex; gap:12px; flex-wrap:wrap; }
   .stat { flex:1; min-width:150px; background:#f6f6f2; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }

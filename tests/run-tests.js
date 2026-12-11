@@ -507,7 +507,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   const etopoSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'etopo1.js'), 'utf8');
   const smJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonne-mond.js'), 'utf8') + '\n/*DE*/\n' + deRaw;
   ok('sonne-mond.html: CSS+JS extern (css/sonne-mond.css, js/sonne-mond.js), nur Framebusting inline', sm.indexOf('href="css/sonne-mond.css"') >= 0 && sm.indexOf('src="js/sonne-mond.js"') >= 0 && sm.indexOf('<script>\n') < 0 && sm.indexOf('src="js/framebust.js"') >= 0);
-  const S = new Function('var window = {};\n' + fs.readFileSync(path.join(__dirname, '..', 'js', 'texte-de.js'), 'utf8') + '\n' + coordsSrc + '\n' + tzSrc + '\n' + ortSrc + '\n' + ortDbSrc + '\n' + edSrc + '\n' + etopoSrc + '\n' + smJs + '\nreturn { toJD, sunParams, RAD, DEG, parseCoordInput, sunEventsForDay, sunPosition, shadowWindows, shadowRatio, dayLengthExtremes, dayLengthSeries, dayLengthChartSvg, yearLenChartSvg, fmtDurHM, visibleDays, dayLenCsv, dayRowsWithDelta, sortDayRows, fmtDayDelta, fmtDeltaCsv, dayLenChartSvgFile, moonPosition, moonIllumination, moonPhaseInfo, moonEvents, astroAltAz, milkyWayInfo, GAL_CENTER, cloudIcon, cloudLabel, moonPhaseEmoji, MOON_PHASE_EMOJI, MOON_PHASE_NAMES, moonEcliptic, MOON_TERMS_LR, MOON_TERMS_B, fullMoonsInMonth, eclipseAt, specialMoonInfo, specMoonClass, specMoonB, SPEC_MOON_COLORS, SPEC_MOON_EMOJI, nextEclipse, nextTotalEclipse, nextFullMoonWhere, nextSuperMoon, nextMicroMoon, nextMilkyWayNight, icsStamp, icsEsc, collectCalendarEvents, buildEventsIcs, nextBlueMoon, phaseInfo, hexA, fmtHM, fmtDateDE, dateStrOf, shiftDateStr, calendarGrid, monthLabel, buildSearchUrls, dedupeOrtResults, nominatimSub, photonLabel, normalizeQuery, stripLeadingWs, queryVariants, levenshtein, similarity, rankOrtResults, isStrongOrtMatch, haversineKm, ortDbLookup, ortDbParse, ORT_DB, parseOrtDb, ortNorm, serializeOrtDb, ortDbValidate, addOrtEntry, applyOrtDbEdits, findOrtEntries, ortDbFileContent, ortDbSqlContent, ortDbCsvContent, parseOrtDbImport, usStateToken, detectCountryToken, EU_COUNTRIES, COUNTRY_ALIASES, CH_CANTONS, tzName, TIME_SOURCES, compass, localDayStart, escHtml, tzOffsetMs, dayStartUtc, fmtUtcOffset, viewTz, viewOffsetMs, dayStartView, TZ_CITY_LIST, TZ_CITY_MAP, TZ_CITY_ALIASES, parseTzInput, normalizeTzKey, tzZoneList, calIconSvg, ETOPO1_NCOL, ETOPO1_NROW, ETOPO1_NODATA, etopo1RowCol, etopo1ByteOffset, etopo1Elev };')();  const pc = [
+  const S = new Function('var window = {};\n' + fs.readFileSync(path.join(__dirname, '..', 'js', 'texte-de.js'), 'utf8') + '\n' + coordsSrc + '\n' + tzSrc + '\n' + ortSrc + '\n' + ortDbSrc + '\n' + edSrc + '\n' + etopoSrc + '\n' + smJs + '\nreturn { toJD, sunParams, RAD, DEG, parseCoordInput, sunEventsForDay, sunPosition, shadowWindows, shadowRatio, dayLengthExtremes, dayLengthSeries, dayLengthChartSvg, yearLenChartSvg, fmtDurHM, visibleDays, dayLenCsv, dayRowsWithDelta, sortDayRows, fmtDayDelta, fmtDeltaCsv, dayLenChartSvgFile, moonPosition, moonIllumination, moonPhaseInfo, moonEvents, astroAltAz, milkyWayInfo, GAL_CENTER, cloudIcon, cloudLabel, moonPhaseEmoji, MOON_PHASE_EMOJI, MOON_PHASE_NAMES, moonEcliptic, MOON_TERMS_LR, MOON_TERMS_B, fullMoonsInMonth, eclipseAt, specialMoonInfo, specMoonClass, specMoonB, SPEC_MOON_COLORS, SPEC_MOON_EMOJI, nextEclipse, nextTotalEclipse, nextFullMoonWhere, nextSuperMoon, nextMicroMoon, nextMilkyWayNight, icsStamp, icsEsc, collectCalendarEvents, buildEventsIcs, nextBlueMoon, phaseInfo, hexA, fmtHM, fmtDateDE, dateStrOf, shiftDateStr, calendarGrid, monthLabel, buildSearchUrls, dedupeOrtResults, nominatimSub, photonLabel, normalizeQuery, stripLeadingWs, queryVariants, levenshtein, similarity, rankOrtResults, isStrongOrtMatch, haversineKm, ortDbLookup, ortDbParse, ORT_DB, parseOrtDb, ortNorm, serializeOrtDb, ortDbValidate, addOrtEntry, applyOrtDbEdits, findOrtEntries, ortDbFileContent, ortDbSqlContent, ortDbCsvContent, parseOrtDbImport, usStateToken, detectCountryToken, EU_COUNTRIES, COUNTRY_ALIASES, CH_CANTONS, tzName, TIME_SOURCES, compass, localDayStart, escHtml, tzOffsetMs, dayStartUtc, fmtUtcOffset, viewTz, viewOffsetMs, dayStartView, TZ_CITY_LIST, TZ_CITY_MAP, TZ_CITY_ALIASES, parseTzInput, normalizeTzKey, tzZoneList, calIconSvg, hatHoehe, demWert, ETOPO1_NCOL, ETOPO1_NROW, ETOPO1_NODATA, etopo1RowCol, etopo1ByteOffset, etopo1Elev };')();  const pc = [
     ['46.5225, 6.6325', 46.5225, 6.6325],
     ['46.5225 6.6325', 46.5225, 6.6325],
     ['-33.8688, 151.2093', -33.8688, 151.2093],
@@ -741,6 +741,58 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
   ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf("dem: (typeof j.dem === 'number' ? j.dem : null)") >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
   ok('sonne-mond.js: ETOPO1 lazy (js/etopo1.js + bin-Gitter erst bei Bedarf via loadEtopo1, Hoehenanzeige in ortDbApply/applyElevation; graceful bei fehlendem bin)', sm.indexOf('function loadEtopo1(cb)') >= 0 && sm.indexOf('function etopo1Loaded()') >= 0 && sm.indexOf("sc.src = 'js/etopo1.js'") >= 0 && sm.indexOf("etopo1Load('etopo1_ice_g_i2.bin'") >= 0 && sm.indexOf('function applyElevation()') >= 0 && sm.indexOf('applyElevation();') >= 0);
+  ok('Hoehe im Ort & Tag: hatHoehe erkennt die angehaengte Hoehe, demWert verwirft -9999/leer/Unsinn, ortDbParse liest dem aus dem 5. Feld', (function () {
+    const db = 'A|47.0|8.0|CH|457\nB|47.1|8.1|CH|-9999\nC|47.2|8.2|CH\nD|47.3|8.3|CH|';
+    const l = S.ortDbParse(db);
+    return S.hatHoehe('\u2248 Sopela \u00b7 40 m \u00fc. M.') === true
+      && S.hatHoehe('Zuerich \u00b7 -5 m \u00fc. M.') === true
+      && S.hatHoehe('Xabier') === false
+      && S.hatHoehe('Xabier \u00b7 40 m') === false
+      && S.hatHoehe('') === false && S.hatHoehe(null) === false
+      && S.demWert(457) === 457 && S.demWert(0) === 0 && S.demWert(-430) === -430
+      && S.demWert('457') === 457
+      && S.demWert(-9999) === null && S.demWert(null) === null && S.demWert('') === null
+      && S.demWert('abc') === null && S.demWert(20000) === null && S.demWert(-8000) === null
+      && l.length === 4 && l[0].dem === 457 && l[1].dem === null && l[2].dem === null && l[3].dem === null;
+  })());
+  ok('sonne-mond.js: Hoehe kommt aus der Ort-DB auf dem Host - applyElevation -> hoeheAusDb (zuerst ort-db.php, dann js/ort-db.js), erst zuletzt ETOPO1; nach erfolgreicher Nominatim-Antwort wird die Hoehe nachgeladen; applyDem haengt sie nur einmal an; kein Open-Meteo-Hoehenendpunkt', (function () {
+    const iAe = sm.indexOf('function applyElevation()');
+    const iDb = sm.indexOf('function hoeheAusDb(cb)');
+    const iHz = sm.indexOf('function horizonProfile()');
+    const iNom = sm.indexOf('if (j && j.display_name) {');
+    const ae = sm.slice(iAe, iDb);
+    const db = sm.slice(iDb, iHz);
+    const nom = sm.slice(iNom, sm.indexOf('} else { ortDbFallback(); }', iNom));
+    return iAe >= 0 && iDb > iAe && iHz > iDb && iNom > iHz
+      && ae.indexOf('hatHoehe(state.name)') >= 0
+      && ae.indexOf('hoeheAusDb(function (gefunden)') >= 0
+      && ae.indexOf('loadEtopo1(') > ae.indexOf('hoeheAusDb(')
+      && db.indexOf("fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60', ctl ? { signal: ctl.signal } : {})") >= 0
+      && db.indexOf('loadOrtDb(function (ok)') >= 0
+      && db.indexOf('ortDbLookup(ORT_DB, la, lo, 60)') >= 0
+      && db.indexOf('}).then(weiter)') >= 0
+      && db.indexOf("['catch'](function () { weiter(null); })") >= 0
+      && db.indexOf('lokal();', db.indexOf('var weiter')) >= 0
+      && (db.match(/demWert\(/g) || []).length >= 2
+      && db.indexOf("ct.indexOf('json') < 0") >= 0
+      && nom.indexOf('applyElevation();') >= 0
+      && sm.indexOf('if (state.name) { applyElevation(); }') >= 0
+      && sm.indexOf('var ORT_DB_TIMEOUT_MS = 10000;') >= 0
+      && db.indexOf('}, ORT_DB_TIMEOUT_MS);') >= 0
+      && db.indexOf('new AbortController()') >= 0
+      && db.indexOf("ctl ? { signal: ctl.signal } : {}") >= 0
+      && db.indexOf('erledigt = true;') >= 0
+      && sm.indexOf('api.open-meteo.com/v1/elevation') < 0
+      && (sm.match(/function applyDem\(m\)/g) || []).length === 1
+      && sm.indexOf('function setHoeheLaedt(an)') >= 0
+      && sm.indexOf('setHoeheLaedt(true);') >= 0
+      && sm.indexOf('_hoeheLaedt = false;') >= 0
+      && sm.indexOf('class="hoehe-laedt"') >= 0
+      && sm.indexOf("tx('smjHoeheLaedt')") >= 0
+      && smCss.indexOf('.coordinfo .hoehe-laedt { color:var(--muted); font-style:italic;') >= 0
+      && ['de', 'fr', 'it', 'es', 'pt'].every(l => fs.readFileSync(path.join(__dirname, '..', 'js', 'texte-' + l + '.js'), 'utf8').indexOf('smjHoeheLaedt:') >= 0);
+  })());
+  ok('sw.js: Antworten mit Cache-Control no-store (z. B. ort-db.php, haengt an lat/lon) werden NICHT gecacht - sonst liefert caches.match(..., {ignoreSearch:true}) die erste Antwort auch fuer andere Koordinaten', swjs.indexOf("res.headers.get('cache-control')") >= 0 && swjs.indexOf("cc.indexOf('no-store') < 0") >= 0 && swjs.indexOf("caches.match(req, { ignoreSearch: true })") >= 0);
   ok('sonne-mond.js: Ort-Kette Nominatim -> SQL (ort-db.php, gross + dem) -> lokale JS-DB: ortDbFallback ruft ortDbSql, Nicht-JSON/Fehler/kein Treffer fallen auf ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {
     const need = [
       'function ortDbFallback() { ortDbSql(); }',
@@ -754,7 +806,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       'state.lat === la && state.lon === lo',
       "fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60'",
       'AbortController',
-      'setTimeout(function () { ctl.abort(); }, 4000)',
+      'setTimeout(function () { ctl.abort(); }, ORT_DB_TIMEOUT_MS)',
       'function ortDbApply(hit)',
       "'\u2248 ' + hit.name"
     ];
@@ -1368,7 +1420,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v17';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v18';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1546,7 +1598,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v17';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v18';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1772,7 +1824,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     let loadedFlag = false;
     const state = { lat: 43.46189, lon: -3.81003, locKnown: true, name: '' };
     const api = new Function(
-      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup', 'setTimeout', 'clearTimeout',
+      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup', 'setTimeout', 'clearTimeout', 'ORT_DB_TIMEOUT_MS',
       chain + '\nreturn { ortDbLocal, ortDbSql, ortDbFallback };'
     )(
       state,
@@ -1784,7 +1836,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       '',
       () => ({ name: 'LokalOrt', lat: 0, lon: 0, distKm: 1, dem: null }),
       () => undefined,
-      () => {}
+      () => {},
+      10000
     );
     return { state, api, calls };
   }

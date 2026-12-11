@@ -1,7 +1,7 @@
 /* Stylesheet für sonne-mond.html (aus dem HTML ausgelagert, Browser-cachebar). */
   :root { --line:#e3e3dd; --muted:#6b6b64; --accent:#2f6db3; --accent2:#245a96; --bg:#f6f6f2; --card:#fff; --ink:#23231f; --spec-blue:#2f6db3; --spec-red:#c0392b; --spec-shade:#8a6a50; --spec-faint:#6f7d94; --spec-micro:#6b7280; --spec-super:#b45309; }
   * { box-sizing:border-box; }
-  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; padding:0 16px 40px; color:var(--ink); background:var(--bg); }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; padding:0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color:var(--ink); background:var(--bg); }
   .wrap { max-width:920px; margin:0 auto; position:relative; z-index:1; }
   .sky-bg { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
   .dltab { border-collapse:collapse; width:100%; font-size:.88rem; }
@@ -153,4 +153,21 @@
     .cal-day.sel { color:#141519; }
     .bg-sun { opacity:.3; }
     .bg-moon { opacity:.24; }
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.2rem; }
+    .sub { font-size: .88rem; }
+    header.top { padding: 12px 0 4px; }
+    header.top a.back { display: inline-flex; align-items: center; min-height: 44px; }
+    :where(button, .btn) { min-height: 44px; }
+    .chip { min-height: 44px; padding: 9px 13px; }
+    #ortResults button { min-height: 44px; }
+    .sliderrow input[type=range] { height: 44px; margin: 0; }
+    #timeLabel { font-size: 1.15rem; min-width: 62px; }
+    .stat { min-width: 132px; }
+    .card { padding: 14px 14px; }
+    .tabscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .tabscroll > table { min-width: 100%; }
+    .dltab { font-size: .8rem; }
+    .dltab th, .dltab td { padding: 4px 6px; }
   }

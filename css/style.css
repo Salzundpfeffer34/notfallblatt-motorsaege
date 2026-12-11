@@ -237,3 +237,13 @@ html, body {
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 3000; background: var(--rot, #d52b1e); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; border-radius: 0 0 8px 0; }
 .skip-link:focus { left: 0; }
+
+@media (max-width: 640px) {
+  .field input, .field select, .field textarea, .einsatz-picker select { min-height: 44px; font-size: 1em; }
+  input[type=range] { height: 44px; margin: 0; }
+  :where(button, .btn) { min-height: 44px; }
+  .notfall-nummer, .notfallnummern a { min-height: 44px; }
+  .ft-table, .wetter-box table { display: block; overflow-x: auto; }
+  .tabscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabscroll > table { min-width: 100%; }
+}

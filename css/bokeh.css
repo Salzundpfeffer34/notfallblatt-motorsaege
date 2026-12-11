@@ -27,8 +27,6 @@
     select, input[type=text], input[type=date], input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
   @media (max-width: 600px) {
-    .wrap { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-    body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
     .card { padding: 14px; }
     h1 { font-size: 1.25rem; }
     .hint { font-size: .85rem; }

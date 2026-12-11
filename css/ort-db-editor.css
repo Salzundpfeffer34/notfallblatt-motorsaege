@@ -1,7 +1,7 @@
 /* Stylesheet fuer ort-db-editor.html */
   :root { --line:#e3e3dd; --muted:#6b6b64; --accent:#2f6db3; --bg:#f6f6f2; --card:#fff; --ink:#23231f; --red:#c0392b; }
   * { box-sizing:border-box; }
-  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; padding:0 16px 40px; color:var(--ink); background:var(--bg); }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; padding:0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color:var(--ink); background:var(--bg); }
   .wrap { max-width:980px; margin:0 auto; }
   header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:22px 0 6px; }
   h1 { font-size:1.45rem; margin:0; display:flex; align-items:center; gap:10px; }
@@ -44,4 +44,13 @@
     a.back, button.secondary, .importlbl { background:#26282a; }
     input[type=text] { background:#26282a; color:var(--ink); }
     code { background:#33352f; }
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.2rem; }
+    header.top { padding: 12px 0 4px; }
+    a.back { display: inline-flex; align-items: center; min-height: 44px; }
+    :where(button, .btn, .importlbl) { min-height: 44px; }
+    select, input[type=text] { min-height: 44px; font-size: 1em; }
+    .tablewrap { max-height: 60vh; }
+    .dltab { font-size: .8rem; }
   }

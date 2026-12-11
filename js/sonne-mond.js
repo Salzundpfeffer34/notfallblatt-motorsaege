@@ -2208,7 +2208,7 @@ if (typeof document !== 'undefined') {
     function sortTh(key, label) {
       return '<th class="dlsort' + (dlSort.key === key ? ' on' : '') + '" data-key="' + key + '">' + label + '<span class="sarr">' + (dlSort.key === key ? (dlSort.dir === 1 ? '▲' : '▼') : '') + '</span></th>';
     }
-    html += '<div style="max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="dltab"><thead><tr>' + sortTh('datum', tx('smjThDate')) + sortTh('auf', tx('smjThUp')) + sortTh('unter', tx('smjThDn')) + sortTh('laenge', tx('smjThLen')) + sortTh('delta', 'Δ') + '</tr></thead><tbody>';
+    html += '<div style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="dltab"><thead><tr>' + sortTh('datum', tx('smjThDate')) + sortTh('auf', tx('smjThUp')) + sortTh('unter', tx('smjThDn')) + sortTh('laenge', tx('smjThLen')) + sortTh('delta', 'Δ') + '</tr></thead><tbody>';
     var lastMonth = null;
     vis.list.forEach(function (row, pos) {
       var d = row.d;

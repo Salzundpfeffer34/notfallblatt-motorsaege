@@ -15,11 +15,13 @@ RedirectMatch 404 ^/tools(/|$)
     Require all denied
 </FilesMatch>
 
-# Sicherheits-Header (nach Let's Encrypt aktiv)
+# Sicherheits-Header (nur wenn mod_headers geladen, sonst 500)
+<IfModule mod_headers.c>
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
 Header always set Referrer-Policy "no-referrer"
-Header always set Strict-Transport-Security "max-age=31536000"  <- erst nach HTTPS aktivieren
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
 
 # Verzeichnis-Listing verbieten
 Options -Indexes

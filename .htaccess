@@ -1,0 +1,25 @@
+# Notfallblatt Motorsäge – Härtung
+# Schützt Credentials, Import-Tools, Patches und private Daten vor Web-Zugriff.
+
+# Niemals ausliefern: lokale Zugangsdaten, State/Log, SQL-Dumps, Tools
+<FilesMatch "^(ort-db\.local\.php|.*\.local\.php|\.import-.*|.*\.log|.*\.sql|dem-etopo1\.patch\.sql)$">
+    Require all denied
+</FilesMatch>
+
+# Verzeichnisse sperren
+RedirectMatch 404 ^/private(/|$)
+RedirectMatch 404 ^/tools(/|$)
+
+# Rohdaten/Backups sperren
+<FilesMatch "\.(sql|log|bak|old|zip|gz|bin)$">
+    Require all denied
+</FilesMatch>
+
+# Sicherheits-Header (nach Let's Encrypt aktiv)
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "no-referrer"
+# Header always set Strict-Transport-Security "max-age=31536000"  <- erst nach HTTPS aktivieren
+
+# Verzeichnis-Listing verbieten
+Options -Indexes

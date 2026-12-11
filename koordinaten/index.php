@@ -795,7 +795,15 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 .help code { background:#e9e9e5; padding:1px 5px; border-radius:4px; font-size:.85rem; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 
-@media (prefers-color-scheme: dark) { :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } body { background:var(--bg); color:var(--ink); } }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; }
+  body { background:var(--bg); color:var(--ink); }
+  .card.help { background:var(--card); border-color:var(--line); }
+  input[type=text], select, .beispiele, .chip, .copy, .links a, .note { background:#2f3237; }
+  .note { color:var(--ink); }
+  .help code { background:#3a3d42; }
+  .error { background:#3a2224; border-color:#5a3236; color:#f2b8b5; }
+}
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }

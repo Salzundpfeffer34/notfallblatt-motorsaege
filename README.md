@@ -58,3 +58,13 @@ Alle Seiten tragen im Footer den Hinweis **„Alle Angaben ohne Gewähr – Verw
 ## Rechtliches
 
 Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfallorganisation im Forst») und ersetzt dieses nicht. Massgebend sind die Vorgaben der Suva (www.suva.ch/88216.d).
+
+## Server-Setup (Hosttech/Plesk) – Volldump & Backup
+
+- **Live-DB:** `tools/import-geonames.php` per Plesk-Cron (täglich 03:00) aus `private/allCountries.txt` (Release-Asset `geonames-allcountries`).
+- **Backup/Neuinstallation:** Volldump `ort-db.sql` (~863 MB, >100 MB Git-Limit) als Release-Asset im Tag `ort-db-sql`:
+  `sh tools/fetch-ort-db-asset.sh [Zielpfad]` (atomar, mit Retry; ohne Asset fällt der Cron-Import als Quelle ein).
+- **Höhen:** `tools/fill-dem-etopo1.php` erzeugt `dem-etopo1.patch.sql` aus dem ETOPO1-Gitter (`etopo1_ice_g_i2.bin`, Release-Tag `etopo1`).
+- **IATA:** `tools/fill-iata.php` füllt `iata` aus den AIRP-alt-Namen.
+- **Web-Import ohne SSH:** `run-import.php` (Token geschützt, State-Datei, Zeitbudget-Pakete).
+- **Sicherheit:** `.htaccess` sperrt Credentials/Tools/private; `ort-db.php` nutzt eigenen SELECT-only-DB-User (`ort-db.local.php`, in `.gitignore`).

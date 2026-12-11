@@ -89,9 +89,9 @@ $pdo->exec('SET SESSION group_concat_max_len = 4096');
 $cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
 if (!is_array($cols)) { $cols = []; }
 $have = array_flip(array_map('strtolower', $cols));
-$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
+$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
 $addCols = [
-    'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL',
+    'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL', 'admin3' => 'VARCHAR(20) NULL', 'admin4' => 'VARCHAR(20) NULL',
     'geonameid' => 'INT NULL', 'feat' => 'VARCHAR(7) NULL', 'admin2' => 'VARCHAR(80) NULL',
     'alt' => 'TEXT NULL', 'iata' => 'CHAR(3) NULL',
 ];
@@ -141,7 +141,7 @@ while (($line = fgets($fh)) !== false) {
     $map = [
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
         'dem' => ($p[16] !== '' ? max(-11000, min(9000, (int) $p[16])) : null), 'pop' => ($p[14] !== '' ? max(0, min(2147483647, (int) $p[14])) : null),
-        'tz' => $p[17], 'admin1' => $p[10], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
+        'tz' => $p[17], 'admin1' => $p[10], 'admin3' => $p[12], 'admin4' => $p[13], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
         'admin2' => $p[11], 'alt' => $p[3], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
     ];
     $row = [];

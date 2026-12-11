@@ -595,7 +595,7 @@ ok('sonne-mond Ort-Suche: #ortBtn leuchtet (class="glow", secondary raus), Hinwe
   ok('sonne-mond.html: Slider + Sky-SVG + 24h-Balken + Tabelle', ['id="timeSlider"', 'id="sky"', 'id="bar"', 'id="times"'].every(x => sm.indexOf(x) >= 0));
   ok('sonne-mond.html: Zahlen-Spalten (Zeit/Höhe/Azimut) rechts ausgerichtet + tabular-nums in #times (th+td nth-child 2-4)', sm.indexOf('#times th:nth-child(2), #times th:nth-child(3), #times th:nth-child(4), #times td:nth-child(2), #times td:nth-child(3), #times td:nth-child(4) { text-align:right; font-variant-numeric:tabular-nums; }') >= 0);
       ok('shadowRatio: 45° -> 1.0, 30° -> 1.73, 90° -> ~0, unter/am Horizont (<=0.5°) -> null', Math.abs(S.shadowRatio(45) - 1) < 0.01 && Math.abs(S.shadowRatio(30) - 1.732) < 0.01 && S.shadowRatio(90) < 0.001 && S.shadowRatio(-5) === null && S.shadowRatio(0.3) === null);
-  ok('Sky-Grafik mit Schatten-Stab: shadowRatio in drawSky, Stab+Schatten an Horizont (Y(0)), Gegenrichtung, Label "Schatten n×", Legende .ln.sh', ['function shadowRatio(altDeg)', 'var ratio = shadowRatio(altNow);', 'stroke="#8a6f4d"', "tx('smjShadow'", 'var yH = Y(0);', 'sp2.az > 0 && sp2.az < 180', 'var yS = yH + 10;', 'if (shPx >= 5)', 'maxShadow = pw * 0.35', '.legend .ln.sh', 'Schatten-Stab'].every(x => sm.indexOf(x) >= 0));
+  ok('Sky-Grafik mit Schatten-Stab: shadowRatio in drawSky, Stab+Schatten an Horizont (Y(0)), Gegenrichtung, Label "Schatten n×", Legende .ln.sh', ['function shadowRatio(altDeg)', 'var ratio = shadowRatio(altNow);', 'class="sk-shad"', "tx('smjShadow'", 'var yH = Y(0);', 'sp2.az > 0 && sp2.az < 180', 'var yS = yH + 10;', 'if (shPx >= 5)', 'maxShadow = pw * 0.35', '.legend .ln.sh', 'Schatten-Stab'].every(x => sm.indexOf(x) >= 0));
   ok('Kalender-Button: dynamisches Icon #calIcon mit aktuellem Tag (calIconSvg: roter Kalenderkopf + Tageszahl, clamp 1..31), Update in renderClockLine (Orts-Zeitzone via dateStrOf(nowMs()))', (function () { var a = S.calIconSvg(5), b = S.calIconSvg(31), c = S.calIconSvg(99); return a.indexOf('>5</text>') >= 0 && b.indexOf('>31</text>') >= 0 && c.indexOf('>31</text>') >= 0 && a.indexOf('rx="2.5"') >= 0 && ['id="calIcon"', 'function calIconSvg(day)', 'function updateCalIcon()', 'updateCalIcon();', "dateStrOf(nowMs()).slice(8, 10)"].every(x => sm.indexOf(x) >= 0); })());
 ok('dayLengthSeries: Zürich Juni 2026 ~15 h 57 min, Dezember ~8 h 27 min; Fehlerfälle (kaputt, bis<von); Truncation auf 400 Tage', (function () { var rj = S.dayLengthSeries(47.3779, 8.5403, '2026-06-20', '2026-06-22'); var rd = S.dayLengthSeries(47.3779, 8.5403, '2026-12-20', '2026-12-22'); var re1 = S.dayLengthSeries(47.3779, 8.5403, 'kaputt', '2026-01-01'); var re2 = S.dayLengthSeries(47.3779, 8.5403, '2026-06-10', '2026-06-01'); var rt = S.dayLengthSeries(47.3779, 8.5403, '2026-01-01', '2027-06-01'); return rj.days.length === 3 && rj.days[0].date === '2026-06-20' && Math.abs(rj.days[1].len - (15*3600000 + 57*60000)) < 120000 && Math.abs(rd.days[1].len - (8*3600000 + 27*60000)) < 120000 && !!re1.error && !!re2.error && rt.days.length === 400 && rt.truncated === true && rj.days.every(d => typeof d.sunrise === 'number' && typeof d.sunset === 'number'); })());
   ok('sonne-mond: Tageslängen-Menü (details #dayLenRangeDet, date inputs #dayLenFrom/#dayLenTo, #dayLenRange), dayLengthSeries + renderDayLenRange + Liniendiagramm dayLengthChartSvg', ['id="dayLenRangeDet"', 'id="dayLenFrom"', 'id="dayLenTo"', 'type="date"', 'id="dayLenRange"', 'function dayLengthSeries(lat, lon, fromStr, toStr, maxDays)', 'function renderDayLenRange()', 'function dayLengthChartSvg(days)', 'Δ'].every(x => sm.indexOf(x) >= 0) && sm.indexOf('dlbar') < 0 && fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8').indexOf('dlbar') < 0);
@@ -793,6 +793,21 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && ['de', 'fr', 'it', 'es', 'pt'].every(l => fs.readFileSync(path.join(__dirname, '..', 'js', 'texte-' + l + '.js'), 'utf8').indexOf('smjHoeheLaedt:') >= 0);
   })());
   ok('sw.js: Antworten mit Cache-Control no-store (z. B. ort-db.php, haengt an lat/lon) werden NICHT gecacht - sonst liefert caches.match(..., {ignoreSearch:true}) die erste Antwort auch fuer andere Koordinaten', swjs.indexOf("res.headers.get('cache-control')") >= 0 && swjs.indexOf("cc.indexOf('no-store') < 0") >= 0 && swjs.indexOf("caches.match(req, { ignoreSearch: true })") >= 0);
+  ok('Dark Mode Himmelsbahn (#sky): Farben aus CSS-Klassen (sk-plot/sk-below/sk-grid/sk-grid2/sk-hor/sk-stick/sk-shad/sk-lab/sk-night) statt fester fill/stroke-Attribute; heller Satz + Dark-Satz in css/sonne-mond.css, dunkelgraues #6b6b64 (und #fbfbf8/#e9edf4/#ecece6/#9aa0a6/#33362f/#8a6f4d) nicht mehr in drawSky, Legende zieht mit', (function () {
+    const iSky = sm.indexOf('function drawSky()');
+    const iBar = sm.indexOf('function drawBar()');
+    const sky = sm.slice(iSky, iBar);
+    const klassen = ['sk-plot', 'sk-below', 'sk-grid', 'sk-grid2', 'sk-hor', 'sk-stick', 'sk-shad', 'sk-lab'];
+    const iDark = smCss.indexOf('@media (prefers-color-scheme: dark)');
+    const dunkel = smCss.slice(iDark, smCss.indexOf('@media (max-width: 640px)'));
+    return iSky > 0 && iBar > iSky && iDark > 0
+      && klassen.every(c => sky.indexOf(c) >= 0 && smCss.indexOf('svg#sky .' + c) >= 0 && dunkel.indexOf('svg#sky .' + c) >= 0)
+      && sky.indexOf('sk-night') >= 0 && dunkel.indexOf('svg#sky .sk-night { fill:#8aa6cc; }') >= 0
+      && ['#6b6b64', '#fbfbf8', '#e9edf4', '#ecece6', '#9aa0a6', '#33362f', '#8a6f4d'].every(c => sky.indexOf(c) < 0)
+      && smCss.indexOf('svg#sky .sk-lab { fill:#6b6b64; }') >= 0
+      && dunkel.indexOf('svg#sky .sk-lab { fill:#b9bfc9; }') >= 0
+      && dunkel.indexOf('.legend .ln.sh { background:#c9a183; }') >= 0;
+  })());
   ok('sonne-mond.js: Ort-Kette Nominatim -> SQL (ort-db.php, gross + dem) -> lokale JS-DB: ortDbFallback ruft ortDbSql, Nicht-JSON/Fehler/kein Treffer fallen auf ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {
     const need = [
       'function ortDbFallback() { ortDbSql(); }',

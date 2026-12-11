@@ -11,6 +11,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nominatim.openstreetmap.org https://api.open-meteo.com; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
+<script src="../js/theme.js"></script>
 <script src="../js/framebust.js"></script>
 <script src="../js/counter.js" defer></script>
 <title>Koordinaten-Konverter · WGS84, DMS, LV95, NAD83, UTM, MGRS, Mercator</title>
@@ -81,7 +82,7 @@ h3.batchhint { font-size:1.05rem; margin:16px 0 0; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 .hidden { display:none; }
 
-@media (prefers-color-scheme: dark) { :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } body { background:var(--bg); color:var(--ink); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } :root:not([data-theme="light"]) body { background:var(--bg); color:var(--ink); } }
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
@@ -148,6 +149,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
       <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
       <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
     </div>
+    <button type="button" class="navi-thema" data-theme-schalter hidden aria-pressed="true" aria-label="Dark Mode ausschalten" title="Dark Mode ausschalten">&#127769;</button>
   </div>
 </nav>
 </navi>

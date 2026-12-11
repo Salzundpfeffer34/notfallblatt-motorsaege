@@ -9,7 +9,7 @@
   .bkprev { flex:0 0 auto; }
   .bkprev img { max-width:220px; max-height:160px; border:1px solid var(--line); border-radius:8px; display:block; background:#fafaf8; }
   @media (prefers-color-scheme: dark) {
-    select, input[type=number], .bkdrop, .bkprev img { background:#262a33; color:var(--ink); border-color:var(--line); }
+    :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) input[type=number], :root:not([data-theme="light"]) .bkdrop, :root:not([data-theme="light"]) .bkprev img { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
   @media (max-width: 640px) {
     h1 { font-size: 1.2rem; }

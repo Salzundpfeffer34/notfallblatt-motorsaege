@@ -745,6 +745,7 @@ function renderPage(): void
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
+<script src="../js/theme.js"></script>
 <script src="../js/framebust.js"></script>
 <title>Koordinaten-Konverter · WGS84, DMS, LV95, NAD83, UTM, MGRS, Mercator</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%20200'%3E%3Ccircle%20cx='100'%20cy='100'%20r='93'%20fill='none'%20stroke='%234c504c'%20stroke-width='6'/%3E%3Ccircle%20cx='100'%20cy='100'%20r='72'%20fill='none'%20stroke='%236e726e'%20stroke-width='3'/%3E%3Cg%20fill='%234c504c'%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(90%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(180%20100%20100)'%20fill='%23b7bab7'/%3E%3Cpath%20d='M100%2012%20L107%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'/%3E%3Cpath%20d='M100%2012%20L93%20102%20L100%20114%20Z'%20transform='rotate(270%20100%20100)'%20fill='%23b7bab7'/%3E%3C/g%3E%3Cg%20fill='%236e726e'%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(45%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(135%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(225%20100%20100)'%20fill='%23d4d6d4'/%3E%3Cpath%20d='M100%2038%20L106%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'/%3E%3Cpath%20d='M100%2038%20L94%20102%20L100%20114%20Z'%20transform='rotate(315%20100%20100)'%20fill='%23d4d6d4'/%3E%3C/g%3E%3Ccircle%20cx='100'%20cy='100'%20r='7'%20fill='%234c504c'/%3E%3C/svg%3E">
@@ -758,6 +759,9 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans
 .schrift { display:flex; justify-content:flex-end; gap:6px; margin-bottom:2px; }
 .schrift button { font-size:.85rem; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font-family:inherit; }
 .schrift button:hover { border-color:var(--accent); color:var(--accent); }
+.navi-thema { font-size:.85rem; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font-family:inherit; margin-left:6px; }
+.navi-thema:hover { border-color:var(--accent); color:var(--accent); }
+.navi-thema[hidden] { display:none; }
 .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; position: relative; z-index: 1; }
 header h1 { font-size: 1.6rem; margin: 8px 0 4px; }
 header p { color: var(--muted); margin: 0 0 20px; }
@@ -795,7 +799,7 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 .help code { background:#e9e9e5; padding:1px 5px; border-radius:4px; font-size:.85rem; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 
-@media (prefers-color-scheme: dark) { :root { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } body { background:var(--bg); color:var(--ink); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } :root:not([data-theme="light"]) body { background:var(--bg); color:var(--ink); } }
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
@@ -822,6 +826,7 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 <button type="button" id="fontMinus" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
 <button type="button" id="fontReset" aria-label="Normale Schriftgrösse" title="Normale Schriftgrösse">A</button>
 <button type="button" id="fontPlus" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+<button type="button" class="navi-thema" data-theme-schalter hidden aria-pressed="true" aria-label="Dark Mode ausschalten" title="Dark Mode ausschalten">&#127769;</button>
 </div>
 <h1>Koordinaten-Konverter</h1>
 <p>Koordinaten in <em>irgendeinem</em> Format einsetzen – alle anderen Formate werden automatisch berechnet.</p>

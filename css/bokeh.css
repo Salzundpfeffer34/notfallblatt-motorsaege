@@ -22,9 +22,9 @@
   footer { margin-top:22px; padding-top:12px; border-top:1px solid var(--line); font-size:.8rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 16px; }
   footer a { color:var(--accent); text-decoration:none; }
   @media (prefers-color-scheme: dark) {
-    .dofbar .zone { background:rgba(111,206,143,.20); border-color:#6fce8f; }
-    .dofbar .zone span { color:#6fce8f; }
-    select, input[type=text], input[type=date], input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
+    :root:not([data-theme="light"]) .dofbar .zone { background:rgba(111,206,143,.20); border-color:#6fce8f; }
+    :root:not([data-theme="light"]) .dofbar .zone span { color:#6fce8f; }
+    :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) input[type=text], :root:not([data-theme="light"]) input[type=date], :root:not([data-theme="light"]) input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
   @media (max-width: 600px) {
     .card { padding: 14px; }

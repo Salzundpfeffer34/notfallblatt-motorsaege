@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="100" fill="#ffffff"/>
+  <circle cx="100" cy="100" r="93" fill="none" stroke="#4c504c" stroke-width="6"/>
+  <circle cx="100" cy="100" r="72" fill="none" stroke="#6e726e" stroke-width="3"/>
+  <g fill="#4c504c">
+    <path d="M100 12 L107 102 L100 114 Z"/>
+    <path d="M100 12 L107 102 L100 114 Z" transform="rotate(90 100 100)"/>
+    <path d="M100 12 L107 102 L100 114 Z" transform="rotate(180 100 100)"/>
+    <path d="M100 12 L107 102 L100 114 Z" transform="rotate(270 100 100)"/>
+  </g>
+  <g fill="#b7bab7">
+    <path d="M100 12 L93 102 L100 114 Z"/>
+    <path d="M100 12 L93 102 L100 114 Z" transform="rotate(90 100 100)"/>
+    <path d="M100 12 L93 102 L100 114 Z" transform="rotate(180 100 100)"/>
+    <path d="M100 12 L93 102 L100 114 Z" transform="rotate(270 100 100)"/>
+  </g>
+  <g fill="#6e726e">
+    <path d="M100 38 L106 102 L100 114 Z" transform="rotate(45 100 100)"/>
+    <path d="M100 38 L106 102 L100 114 Z" transform="rotate(135 100 100)"/>
+    <path d="M100 38 L106 102 L100 114 Z" transform="rotate(225 100 100)"/>
+    <path d="M100 38 L106 102 L100 114 Z" transform="rotate(315 100 100)"/>
+  </g>
+  <g fill="#d4d6d4">
+    <path d="M100 38 L94 102 L100 114 Z" transform="rotate(45 100 100)"/>
+    <path d="M100 38 L94 102 L100 114 Z" transform="rotate(135 100 100)"/>
+    <path d="M100 38 L94 102 L100 114 Z" transform="rotate(225 100 100)"/>
+    <path d="M100 38 L94 102 L100 114 Z" transform="rotate(315 100 100)"/>
+  </g>
+  <circle cx="100" cy="100" r="7" fill="#4c504c"/>
+</svg>

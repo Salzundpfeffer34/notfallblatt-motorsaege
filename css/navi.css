@@ -154,6 +154,24 @@ body.hat-navi .app-header { top: var(--navi-hoehe, 46px); }
   border-color: var(--accent, var(--rot, #d52b1e));
   color: #fff;
 }
+.navi-thema {
+  font-size: 0.8125em;
+  line-height: 1.2;
+  padding: 4px 9px;
+  margin-left: 6px;
+  border: 1px solid var(--line, var(--linie, #d8d8d4));
+  border-radius: 7px;
+  background: var(--card, #fff);
+  color: var(--ink, var(--text, #1c1c1c));
+  cursor: pointer;
+  font-family: inherit;
+  flex: 0 0 auto;
+}
+.navi-thema:hover {
+  border-color: var(--accent, var(--rot, #d52b1e));
+  color: var(--accent, var(--rot, #d52b1e));
+}
+.navi-thema[hidden] { display: none; }
 .navi-sprache {
   display: flex;
   align-items: center;
@@ -256,6 +274,7 @@ navi { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-
   .navi-gruppe details > summary { min-height: 44px; padding: 10px 12px; font-size: 0.875em; }
   .navi-untermenu a { min-height: 44px; }
   .navi-schrift button { min-width: 44px; min-height: 44px; font-size: 0.9375em; }
+  .navi-thema { min-width: 44px; min-height: 44px; font-size: 0.9375em; }
   .navi-sprache select { min-height: 44px; font-size: 0.9375em; }
   .navi-suche-btn { min-width: 44px; min-height: 44px; }
 }

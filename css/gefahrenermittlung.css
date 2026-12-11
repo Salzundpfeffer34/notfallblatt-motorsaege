@@ -42,10 +42,10 @@ label.ge-fl { display: block; font-size: .82rem; margin-bottom: 4px; }
 .ge-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 
 @media (prefers-color-scheme: dark) {
-  .ge-row.ge-crit-nein, .ge-opts button.ge-sel-warn { background: #4a1d1d; }
-  .ge-opts button.ge-sel { background: #14532d; color: #a7f3d0; }
-  .ge-msg.ge-stop { background: #4a1d1d; color: #fca5a5; }
-  .ge-msg.ge-hint { background: #4a3a14; color: #fcd34d; }
+  :root:not([data-theme="light"]) .ge-row.ge-crit-nein, :root:not([data-theme="light"]) .ge-opts button.ge-sel-warn { background: #4a1d1d; }
+  :root:not([data-theme="light"]) .ge-opts button.ge-sel { background: #14532d; color: #a7f3d0; }
+  :root:not([data-theme="light"]) .ge-msg.ge-stop { background: #4a1d1d; color: #fca5a5; }
+  :root:not([data-theme="light"]) .ge-msg.ge-hint { background: #4a3a14; color: #fcd34d; }
 }
 
 @media print {

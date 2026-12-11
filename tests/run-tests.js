@@ -29,6 +29,12 @@ function ok(name, cond) {
   if (!cond) { failures++; }
 }
 function near(a, b, eps) { return Math.abs(a - b) <= eps; }
+/* Dark-Mode-Regeln sind mit :root:not([data-theme="light"]) eingegrenzt (Schalter
+   «Dark Mode aus»). Fuer die Farb-/Selektor-Pruefungen wird die Eingrenzung entfernt,
+   damit die Zusicherungen unabhaengig von der Schalter-Technik bleiben. */
+function ohneGate(t) {
+  return String(t).replace(/:root:not\(\[data-theme="light"\]\) (.)/g, function (m, ch) { return ch === '{' ? ':root {' : ch; });
+}
 
 // --- 1. Beispiele aus der Hilfeseite müssen parsen -------------------------
 const cases = [
@@ -485,7 +491,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
 // --- 8. sonne-mond.html: Parser, Sonne/Mond-Berechnung, Markup ---
 {
   const sm = fs.readFileSync(path.join(__dirname, '..', 'sonne-mond.html'), 'utf8')
-    + '\n/*CSS*/\n' + fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8')
+    + '\n/*CSS*/\n' + ohneGate(fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'))
     + '\n/*JS*/\n' + fs.readFileSync(path.join(__dirname, '..', 'js', 'sonne-mond.js'), 'utf8')
     + '\n/*DE*/\n' + deRaw;
   const coordsSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'coords.js'), 'utf8');
@@ -499,7 +505,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   const swjs = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const swreg = fs.readFileSync(path.join(__dirname, '..', 'js', 'sw-register.js'), 'utf8');
   const kphp = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'index.php'), 'utf8');
-  const smCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8');
+  const smCss = ohneGate(fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'));
   const styleCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const printCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'print.css'), 'utf8');
   const appJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
@@ -1053,7 +1059,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
 // --- 5b2. css/foto-theorie.css: Dark Mode fuer die 8 Theorie-/Foto-Seiten ---
 {
   const ftCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8');
-  const darkTeil = ftCss.slice(ftCss.indexOf('@media (prefers-color-scheme: dark)'));
+  const darkTeil = ohneGate(ftCss.slice(ftCss.indexOf('@media (prefers-color-scheme: dark)')));
   ok('css/foto-theorie.css: Dark-Block hellt keine Flaechen auf (hero, card, iris, rez, chips, tag, Tooltip, histo-Status)', darkTeil.length > 0
     && ftCss.indexOf('@media (prefers-color-scheme: dark)') >= 0
     && darkTeil.indexOf('.ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }') >= 0
@@ -1098,7 +1104,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     while (true) {
       const p2 = css.indexOf('prefers-color-scheme: dark', pos);
       if (p2 < 0) { break; }
-      regeln(blockBody(css, p2)).forEach(r => r[0].split(',').forEach(x => dark.add(x.trim())));
+      regeln(blockBody(css, p2)).forEach(r => r[0].split(',').forEach(x => dark.add(ohneGate(x).trim())));
       pos = p2 + 10;
     }
     regeln(css).forEach(r => {
@@ -1435,7 +1441,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v18';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v19';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1473,13 +1479,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
 
 
   // --- Ladezeit: defer ueberall + ort-db lazy im Editor + lazy Bilder + webp-Icon ---
-  ok('Ladezeit: in ALLEN HTML-Dateien hat jeder <script src> ausser framebust.js defer/async (First Paint nicht durch Page-JS blockiert)', (function () {
+  ok('Ladezeit: in ALLEN HTML-Dateien hat jeder <script src> ausser framebust.js und theme.js defer/async (First Paint nicht durch Page-JS blockiert; theme.js muss ohne defer laufen, sonst blitzt der Dark Mode vor dem Umschalten auf)', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html')).map(f => 'koordinaten/' + f));
     return files.length >= 20 && files.every(f => {
       const c = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       const tags = c.match(/<script src="[^"]*"[^>]*>/g) || [];
-      return tags.every(t => /defer|async/.test(t) || t.indexOf('framebust.js') >= 0);
+      return tags.every(t => /defer|async/.test(t) || t.indexOf('framebust.js') >= 0 || t.indexOf('theme.js') >= 0);
     });
   })());
   ok('Ladezeit: ort-db-editor.html laedt js/ort-db.js (8,7 MB) NICHT mehr eager; ort-db-editor.js laedt sie dynamisch nach erstem Paint (createElement + onload -> parseOrtDb(ORT_DB) -> boot) mit Status-Text im #stats', (function () {
@@ -1613,7 +1619,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v18';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v19';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1633,8 +1639,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit prefers-color-scheme-dark (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block (inkl. foto-theorie.css)', (function () {
     const dark = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'koordinaten/index.html', 'koordinaten/index.php'];
     return dark.every(f => rd(f).indexOf('prefers-color-scheme') >= 0)
-      && rd('css/style.css').indexOf('--card:#26282a') >= 0
-      && rd('css/style.css').indexOf('.app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }') >= 0;
+      && ohneGate(rd('css/style.css')).indexOf('--card:#26282a') >= 0
+      && ohneGate(rd('css/style.css')).indexOf('.app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }') >= 0;
   })());
   ok('Desktop A11y: alle 22 Seiten + index.php mit Skip-Link href="#main" + id="main" auf <main>/<div class="wrap">; navi.css + style.css + koordinaten-inline mit :focus-visible + .skip-link:focus; texte-de.js skipLink', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
@@ -1826,6 +1832,101 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return f.indexOf('foreach ($_GET as $k => $v)') >= 0;
   })());
 
+}
+
+// --- 5d. Dark-Mode-Schalter: js/theme.js + :root:not([data-theme="light"]) ----
+{
+  const rdT = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const alleSeiten = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+    .concat(fs.readdirSync(path.join(__dirname, '..', 'errors')).filter(f => f.endsWith('.html')).map(f => 'errors/' + f))
+    .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
+
+  ok('Dark-Mode-Schalter: js/theme.js liegt im <head> jeder Seite mit js/framebust.js (ohne defer, damit der Wechsel vor dem ersten Aufbau greift) und im sw.js-Precache; der Knopf [data-theme-schalter] sitzt neben der Schriftgroessen-Gruppe (navi-schrift bzw. .schrift in koordinaten/index.php)', (function () {
+    const mitFramebust = alleSeiten.filter(f => rdT(f).indexOf('framebust.js') >= 0);
+    const mitSchrift = alleSeiten.filter(f => rdT(f).indexOf('class="navi-schrift"') >= 0 || rdT(f).indexOf('class="schrift"') >= 0);
+    return mitFramebust.length >= 22 && mitSchrift.length >= 20
+      && mitFramebust.every(f => {
+        const c = rdT(f);
+        const iT = c.indexOf('js/theme.js');
+        return iT >= 0 && c.indexOf('framebust.js') > iT && !/<script src="[^"]*js\/theme\.js"[^>]*(defer|async)/.test(c);
+      })
+      && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
+      && rdT('sw.js').indexOf("'js/theme.js'") >= 0
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v19';") >= 0;
+  })());
+
+  ok('Dark Mode laesst sich abschalten: alle 15 Dark-Bloecke (10 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {
+    const dateien = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'css/reitplatz.css', 'css/gefahrenermittlung.css', 'koordinaten/index.html', 'koordinaten/index.php'];
+    const GATE = ':root:not([data-theme="light"])';
+    let bloecke = 0;
+    const offen = [];
+    for (const f of dateien) {
+      const css = rdT(f);
+      let pos = 0;
+      while (true) {
+        const p2 = css.indexOf('prefers-color-scheme: dark', pos);
+        if (p2 < 0) { break; }
+        const i = css.indexOf('{', p2);
+        let depth = 0, body = '', j = i;
+        for (; j < css.length; j++) {
+          if (css[j] === '{') { depth++; if (depth === 1) { continue; } }
+          else if (css[j] === '}') { depth--; if (depth === 0) { break; } }
+          if (depth >= 1) { body += css[j]; }
+        }
+        bloecke++;
+        for (const m of body.matchAll(/([^{}]+)\{/g)) {
+          m[1].split(',').map(x => x.trim()).filter(Boolean).forEach(sel => {
+            if (sel.indexOf(GATE) < 0) { offen.push(f + ': ' + sel); }
+          });
+        }
+        pos = j;
+      }
+    }
+    return bloecke >= 15 && offen.length === 0;
+  })());
+
+  ok('js/theme.js: wendet die gespeicherte Wahl sofort an, Schalter toggelt <html data-theme="light"> + localStorage, ist nur sichtbar wenn Dark Mode an ist (System dunkel) oder bereits abgeschaltet, Symbol/Beschriftung/aria-pressed ziehen mit, Klick wird delegiert (gilt auch fuer die per navi.js gebaute Navi)', (function () {
+    const code = rdT('js/theme.js');
+    function mk(store, osDark) {
+      const attrs = {};
+      const root = { getAttribute: k => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: k => { delete attrs[k]; } };
+      const btn = { hidden: false, attrs: { 'data-theme-schalter': '' }, nodeType: 1, parentNode: null, _t: '',
+        setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
+        hasAttribute(k) { return k in this.attrs; }, set textContent(v) { this._t = v; }, get textContent() { return this._t; } };
+      const ls = {};
+      const listeners = {};
+      const doc = { documentElement: root, body: {}, readyState: 'complete',
+        addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+        querySelectorAll: sel => (sel === '[data-theme-schalter]' ? [btn] : []) };
+      const win = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
+        matchMedia: () => ({ matches: osDark, addEventListener() {}, addListener() {} }), addEventListener() {} };
+      new Function('window', 'document', code)(win, doc);
+      return { attrs, btn, store, click: () => (listeners.click || []).forEach(fn => fn({ target: btn, preventDefault() {} })) };
+    }
+    const a = mk({}, true);
+    const startOk = a.btn.hidden === false && a.btn._t === '\uD83C\uDF19' && a.btn.attrs['aria-pressed'] === 'true';
+    a.click();
+    const ausOk = a.attrs['data-theme'] === 'light' && a.store['notfallblatt-theme'] === 'light' && a.btn._t === '\u2600\uFE0F' && a.btn.attrs['aria-pressed'] === 'false' && a.btn.hidden === false;
+    a.click();
+    const wiederOk = !('data-theme' in a.attrs) && !('notfallblatt-theme' in a.store) && a.btn.hidden === false;
+    const b = mk({}, false);
+    const hellVersteckt = b.btn.hidden === true && !('data-theme' in b.attrs);
+    const c = mk({ 'notfallblatt-theme': 'light' }, false);
+    const zurueckSichtbar = c.attrs['data-theme'] === 'light' && c.btn.hidden === false && c.btn._t === '\u2600\uFE0F';
+    return startOk && ausOk && wiederOk && hellVersteckt && zurueckSichtbar;
+  })());
+
+  ok('css/navi.css: .navi-thema wie die Schriftgroessen-Knoepfe (48px-Ziel im 640-px-Block, [hidden] -> display:none, Hover in Akzentfarbe mit var()-Fallbacks); koordinaten/index.php hat eigenes Inline-CSS, weil es navi.css nicht laedt', (function () {
+    const n = rdT('css/navi.css');
+    const k = rdT('koordinaten/index.php');
+    return n.indexOf('.navi-thema {') >= 0 && n.indexOf('margin-left: 6px;') >= 0
+      && n.indexOf('.navi-thema[hidden] { display: none; }') >= 0
+      && n.indexOf('.navi-thema { min-width: 44px; min-height: 44px;') >= 0
+      && n.indexOf('.navi-thema:hover {') >= 0
+      && k.indexOf('.navi-thema { font-size:.85rem;') >= 0 && k.indexOf('.navi-thema[hidden] { display:none; }') >= 0
+      && rdT('js/navi.js').indexOf("thema.className = 'navi-thema'") >= 0
+      && rdT('js/navi.js').indexOf('window.Theme.aktualisieren()') >= 0;
+  })());
 }
 
 // --- Ort-Kette sonne-mond (Nominatim -> ort-db.php -> js/ort-db.js) ----------

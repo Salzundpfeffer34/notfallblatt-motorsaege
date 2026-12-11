@@ -227,10 +227,10 @@ html, body {
 
 /* Dark Mode (prefers-color-scheme: dark) – Basis fuer alle style.css-Seiten (Desktop/macOS) */
 @media (prefers-color-scheme: dark) {
-  :root { --rot:#e06055; --rot-dunkel:#c0392b; --grau:#26282a; --grau-dunkel:#a9adb4; --linie:#3a3d42; --text:#ececec; --card:#26282a; --bg:#1d1f1c; }
-  html, body { background:#141519; color: var(--text); }
-  .app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }
-  #skizze { background:#26282a; }
+  :root:not([data-theme="light"]) { --rot:#e06055; --rot-dunkel:#c0392b; --grau:#26282a; --grau-dunkel:#a9adb4; --linie:#3a3d42; --text:#ececec; --card:#26282a; --bg:#1d1f1c; }
+  :root:not([data-theme="light"]) html, :root:not([data-theme="light"]) body { background:#141519; color: var(--text); }
+  :root:not([data-theme="light"]) .app-header, :root:not([data-theme="light"]) .card, :root:not([data-theme="light"]) .field input, :root:not([data-theme="light"]) .field textarea, :root:not([data-theme="light"]) .suggest li, :root:not([data-theme="light"]) .notfall-nummer { background: var(--card); }
+  :root:not([data-theme="light"]) #skizze { background:#26282a; }
 }
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */

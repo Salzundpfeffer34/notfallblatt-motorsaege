@@ -32,7 +32,7 @@ if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
-$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'offset:', 'maxlines:', 'help']);
+$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'offset:', 'maxlines:', 'maxtime:', 'help']);
 // Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
 foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
@@ -46,6 +46,8 @@ $batchSize = max(1, (int) ($opts['batch'] ?? 500));
 $dryRun = isset($opts['dry-run']);
 $offset = max(0, (int) ($opts['offset'] ?? 0));
 $maxLines = max(0, (int) ($opts['maxlines'] ?? 0));
+$maxTime = max(0, (int) ($opts['maxtime'] ?? 0));
+$t0 = microtime(true);
 
 function gh_encode(float $lat, float $lon, int $prec = 9): string
 {
@@ -128,6 +130,7 @@ $pdo->beginTransaction();
 while (($line = fgets($fh)) !== false) {
     $lineNo++;
     if ($maxLines > 0 && $lineNo >= $offset + $maxLines) { break; }
+    if ($maxTime > 0 && (microtime(true) - $t0) > $maxTime) { break; }
     $p = explode("\t", rtrim($line, "\n"));
     if (count($p) < 19 || !ctype_digit($p[0])) { $skip++; continue; }
     $cls = strtoupper($p[6]); $code = strtoupper($p[7]);
@@ -161,5 +164,5 @@ foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx)
         try { $pdo->exec("ALTER TABLE orte ADD INDEX `$idx` (`$col`)"); echo "Index $idx angelegt\n"; } catch (Throwable $e) {}
     }
 }
-if ($maxLines > 0 && !$eof) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
+if (($maxLines > 0 || $maxTime > 0) && !$eof) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
 ?>

@@ -1438,16 +1438,16 @@ if (typeof document !== 'undefined') {
     function X(az) { return padL + az / 360 * pw; }
     function Y(alt) { return padT + ph - (alt + 20) / 110 * ph; }
     var s = '';
-    s += '<rect x="' + padL + '" y="' + padT + '" width="' + pw + '" height="' + ph + '" fill="#fbfbf8" stroke="#e3e3dd"/>';
-    s += '<rect x="' + padL + '" y="' + Y(0).toFixed(1) + '" width="' + pw + '" height="' + (padT + ph - Y(0)).toFixed(1) + '" fill="#e9edf4"/>';
+    s += '<rect class="sk-plot" x="' + padL + '" y="' + padT + '" width="' + pw + '" height="' + ph + '"/>';
+    s += '<rect class="sk-below" x="' + padL + '" y="' + Y(0).toFixed(1) + '" width="' + pw + '" height="' + (padT + ph - Y(0)).toFixed(1) + '"/>';
     [-18, -12, -6, 0, 30, 60, 90].forEach(function (a) {
-      s += '<line x1="' + padL + '" x2="' + (padL + pw) + '" y1="' + Y(a).toFixed(1) + '" y2="' + Y(a).toFixed(1) + '" stroke="' + (a === 0 ? '#9aa0a6' : '#e3e3dd') + '"' + (a < 0 ? ' stroke-dasharray="4 3"' : '') + '/>';
-      s += '<text x="' + (padL - 6) + '" y="' + (Y(a) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#6b6b64">' + a + '°</text>';
+      s += '<line x1="' + padL + '" x2="' + (padL + pw) + '" y1="' + Y(a).toFixed(1) + '" y2="' + Y(a).toFixed(1) + '" class="' + (a === 0 ? 'sk-hor' : 'sk-grid') + '"' + (a < 0 ? ' stroke-dasharray="4 3"' : '') + '/>';
+      s += '<text x="' + (padL - 6) + '" y="' + (Y(a) + 3).toFixed(1) + '" text-anchor="end" font-size="9" class="sk-lab">' + a + '°</text>';
     });
     var dirs = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
     for (var az = 0; az <= 360; az += 45) {
-      s += '<line x1="' + X(az).toFixed(1) + '" x2="' + X(az).toFixed(1) + '" y1="' + padT + '" y2="' + (padT + ph) + '" stroke="#ecece6"/>';
-      s += '<text x="' + X(az).toFixed(1) + '" y="' + (padT + ph + 15) + '" text-anchor="middle" font-size="10" fill="#6b6b64">' + dirs[(az / 45) % 8] + '</text>';
+      s += '<line x1="' + X(az).toFixed(1) + '" x2="' + X(az).toFixed(1) + '" y1="' + padT + '" y2="' + (padT + ph) + '" class="sk-grid2"/>';
+      s += '<text x="' + X(az).toFixed(1) + '" y="' + (padT + ph + 15) + '" text-anchor="middle" font-size="10" class="sk-lab">' + dirs[(az / 45) % 8] + '</text>';
     }
     var dayStart = state.dayStart;
     var sunPts = [], moonPts = [];
@@ -1466,7 +1466,7 @@ if (typeof document !== 'undefined') {
         if (t == null || t < dayStart || t > dayStart + DAY_MS) { return; }
         var p = sunPosition(state.lat, state.lon, t);
         var col = e2.alt >= 0 ? '#f5a623' : (e2.alt >= -6 ? '#6f8fc0' : '#46608f');
-        s += '<circle cx="' + X(p.az).toFixed(1) + '" cy="' + Y(p.alt).toFixed(1) + '" r="3" fill="' + col + '"><title>' + CROSS_NAMES[String(e2.alt)] + ' · ' + fmtHM(t) + '</title></circle>';
+        s += '<circle cx="' + X(p.az).toFixed(1) + '" cy="' + Y(p.alt).toFixed(1) + '" r="3" fill="' + col + '"' + (e2.alt >= -6 ? '' : ' class="sk-night"') + '><title>' + CROSS_NAMES[String(e2.alt)] + ' · ' + fmtHM(t) + '</title></circle>';
       });
     });
     s += '<circle cx="' + X(state.ev.noonAz).toFixed(1) + '" cy="' + Y(state.ev.noonAlt).toFixed(1) + '" r="4.5" fill="#e8710a"><title>' + tx('smjNoonTitle', { t: fmtHM(state.ev.solarNoon), a: state.ev.noonAlt.toFixed(1), z: state.ev.noonAz.toFixed(0) }) + '</title></circle>';
@@ -1486,14 +1486,14 @@ if (typeof document !== 'undefined') {
       var maxShadow = pw * 0.35;
       var shPx = Math.min(maxShadow, stickPx * ratio);
       /* Stab steht an der Horizontlinie im Sonnen-Azimut … */
-      s += '<line x1="' + x0.toFixed(1) + '" y1="' + yH.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y2="' + (yH - stickPx).toFixed(1) + '" stroke="#33362f" stroke-width="4" stroke-linecap="round"><title>' + tx('smjStick', { az: sp2.az.toFixed(0) }) + '</title></line>';
+      s += '<line x1="' + x0.toFixed(1) + '" y1="' + yH.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y2="' + (yH - stickPx).toFixed(1) + '" class="sk-stick" stroke-width="4" stroke-linecap="round"><title>' + tx('smjStick', { az: sp2.az.toFixed(0) }) + '</title></line>';
       /* … der Schatten liegt im "unterirdischen" Band darunter, gegen das Azimut, gedeckelt */
       if (shPx >= 5) {
         var xe = Math.max(padL + 6, Math.min(padL + pw - 6, x0 + sgn * shPx));
         var yS = yH + 10;
-        s += '<line x1="' + x0.toFixed(1) + '" y1="' + yS.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y2="' + yS.toFixed(1) + '" stroke="#8a6f4d" stroke-width="5" stroke-linecap="round" opacity=".8"><title>' + tx('smjShadowT', { r: ratio.toFixed(1), t: fmtHM(tm), a: altNow.toFixed(1) }) + '</title></line>';
+        s += '<line x1="' + x0.toFixed(1) + '" y1="' + yS.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y2="' + yS.toFixed(1) + '" class="sk-shad" stroke-width="5" stroke-linecap="round" opacity=".8"><title>' + tx('smjShadowT', { r: ratio.toFixed(1), t: fmtHM(tm), a: altNow.toFixed(1) }) + '</title></line>';
         var lx = Math.max(padL + 30, Math.min(padL + pw - 30, (x0 + xe) / 2));
-        s += '<text x="' + lx.toFixed(1) + '" y="' + (yH + 24).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#6b6b64">' + tx('smjShadow', { r: ratio.toFixed(1) }) + '</text>';
+        s += '<text x="' + lx.toFixed(1) + '" y="' + (yH + 24).toFixed(1) + '" text-anchor="middle" font-size="10" class="sk-lab">' + tx('smjShadow', { r: ratio.toFixed(1) }) + '</text>';
       }
     }
     svg.innerHTML = s;

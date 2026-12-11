@@ -110,11 +110,56 @@ function ortDbConnect(): PDO
     $pdo = new PDO($dsn, DB_USER, DB_PASS, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_TIMEOUT => 5,
     ]);
     return $pdo;
 }
 
+// Self-Test (nur mit Token aus ort-db.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
+// ort-db.php?selftest=1&token=... -> JSON mit DB-Ping, Count, Beispiel-Abfragen (mit ms + EXPLAIN-Index-Check)
+function ortDbSelfTest(PDO $pdo): void
+{
+    $tok = defined('ORT_DB_SELFTEST_TOKEN') ? ORT_DB_SELFTEST_TOKEN : '';
+    if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) {
+        ortDbFail(404, 'nicht gefunden');
+    }
+    $out = ['ok' => true, 'tests' => []];
+    $t = function (string $name, callable $fn) use (&$out) {
+        $t0 = microtime(true);
+        try {
+            $r = $fn();
+            $out['tests'][$name] = ['ms' => round((microtime(true) - $t0) * 1000, 1), 'result' => $r];
+        } catch (Throwable $e) {
+            $out['ok'] = false;
+            $out['tests'][$name] = ['ms' => round((microtime(true) - $t0) * 1000, 1), 'error' => $e->getMessage()];
+        }
+    };
+    $t('ping', function () use ($pdo) { return $pdo->query('SELECT 1')->fetchColumn(); });
+    $t('count', function () use ($pdo) { return (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn(); });
+    $t('q_zrh', function () use ($pdo) {
+        $st = $pdo->prepare("SELECT name, iata FROM orte WHERE iata = ? LIMIT 1");
+        $st->execute(['ZRH']);
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    });
+    $t('nearest', function () use ($pdo) {
+        $st = $pdo->prepare('SELECT name, 6371.0 * ACOS(LEAST(1.0, COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon)) + SIN(RADIANS(?)) * SIN(RADIANS(lat)))) AS d FROM orte WHERE gh LIKE ? ORDER BY d LIMIT 1');
+        $st->execute([47.3769, 8.5417, 47.3769, 'u0fj%']);
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    });
+    $t('index_check', function () use ($pdo) {
+        $st = $pdo->prepare('EXPLAIN SELECT name FROM orte WHERE gh LIKE ? LIMIT 1');
+        $st->execute(['u0fj%']);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return ['key' => $row['Key'] ?? null, 'possible_keys' => $row['possible_keys'] ?? null];
+    });
+    ortDbOut(200, $out);
+}
+
 ortDbHeaders();
+
+if (isset($_GET['selftest'])) {
+    try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar.'); }
+}
 
 // Namenssuche: ort-db.php?q=begriff (sucht in name und – falls vorhanden – alt)
 if (isset($_GET['q'])) {

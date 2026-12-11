@@ -872,6 +872,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('bokeh DB: >=40 Optiken in Gruppen, eindeutige ids, f>0, 1<=n<=32, 5 Sensoren; bokeh.js mit DOM-Guard + pure Fns; sonne-mond verlinkt bokeh.html', B.BOKEH_LINSEN.length >= 40 && new Set(B.BOKEH_LINSEN.map(l => l.id)).size === B.BOKEH_LINSEN.length && B.BOKEH_LINSEN.every(l => typeof l.name === 'string' && typeof l.group === 'string' && l.f > 0 && l.n >= 1 && l.n <= 32) && B.BOKEH_SENSORS.length === 5 && B.BOKEH_SENSORS.every(s => s.w > 0 && s.h > 0 && s.id && s.name) && B.BOKEH_LINSEN.some(l => l.id === 'l2014' && l.f === 20 && l.n === 1.4) && B.BOKEH_LINSEN.some(l => l.id === 'l5018' && l.f === 50 && l.n === 1.8) && rdB('js/bokeh.js').indexOf("if (typeof document !== 'undefined')") >= 0 && rdB('sonne-mond.html').indexOf('href="bokeh.html"') >= 0);
 }
 
+// --- 9b. Mobil-Layout reitplatz.html + bokeh.html (Teil A: Touch-Ziele + Sticky-Foto, Teil B: Panel-Tabs) ---
+{
+  const rdm = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const rpH = rdm('reitplatz.html');
+  const bkH = rdm('bokeh.html');
+  const bkC = rdm('css/bokeh.css');
+  const rpC = rdm('css/reitplatz.css');
+  ok('Mobil Teil A: reitplatz.html + bokeh.html mit viewport-fit=cover; Foto-Karte .card.foto steht VOR den Regler-Karten (DOM-Reihenfolge)', [rpH, bkH].every(h => h.indexOf('width=device-width,initial-scale=1,viewport-fit=cover') >= 0 && h.indexOf('<div class="card foto">') >= 0 && h.indexOf('<div class="card foto">') < h.indexOf('<div class="card" data-mpanel=')));
+  ok('Mobil Teil B: Panel-Tabs (0 JS) – 3 Radio-Inputs .mtab vor <header>, .mtabs-Leiste mit label[for], data-mpanel auf jeder Regler-Karte, mtab-lens vorselektiert', [rpH, bkH].every(h => (h.match(/<input class="mtab" type="radio" name="mpanel"/g) || []).length === 3 && h.indexOf('<input class="mtab" type="radio" name="mpanel" id="mtab-lens" checked>') >= 0 && h.indexOf('<div class="mtabs" role="group" aria-label="Bereich" data-i18n-aria="mTabAria">') >= 0 && (h.match(/data-mpanel="/g) || []).length === 3 && h.indexOf('<label for="mtab-blende" data-i18n="mTabBlende">') >= 0) && rpH.indexOf('id="mtab-fx"') >= 0 && rpH.indexOf('data-mpanel="fx"') >= 0 && bkH.indexOf('id="mtab-calc"') >= 0 && bkH.indexOf('data-mpanel="calc"') >= 0);
+  ok('css/bokeh.css: Mobil-Breakpoints 600/480 px – 44-px-Touchziele (range/select/chk/label), Regler volle Breite + order:3, DoF-Balken 60 px + groessere Labels, .card.foto sticky unter der Navi, safe-area-Padding; Tabs per :checked ~ .card[data-mpanel] ein-/ausblenden, >600 px alles sichtbar', ['@media (max-width: 600px)', '@media (max-width: 480px)', '.ctl input[type=range] { height: 44px; margin: 0; }', '.ctl .chk { min-height: 44px;', '.ctl input[type=range] { flex: 1 1 100%; order: 3; }', '.dofbar { height: 60px; }', '.dofbar .mlab { top: 40px; font-size: .75rem; }', '.card.foto { position: sticky; top: calc(var(--navi-hoehe, 46px) + 2px); z-index: 3; }', 'env(safe-area-inset-left)', 'env(safe-area-inset-bottom)', '.card[data-mpanel] { display: none; }', '#mtab-lens:checked ~ .card[data-mpanel="lens"]', '.mtabs label { flex: 1 1 0; min-height: 44px;', '@media (min-width: 601px) {', '.mtab, .mtabs { display: none; }'].every(x => bkC.indexOf(x) >= 0));
+  ok('css/reitplatz.css: Mobil – Brennweiten-Chips als Scroll-Streifen (nowrap + scroll-snap + 44 px), Foto-Auswahl 2 Spalten, Effekt-Kacheln 2 Spalten mit voll breiter Bewegungs-Zeile, 22-px-Checkboxen, Vergleichs-Griff 44 px, Titel-Illustration <=600 px weg; .ticks 0.75rem', ['.ticks { display:flex; justify-content:space-between; margin:3px 2px 0; padding:0 4px; font-size:.75rem;', '.chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity;', '.chip { flex: 0 0 auto; scroll-snap-align: start; min-height: 44px;', '.pchips { display: grid; grid-template-columns: 1fr 1fr;', '.pchip img { width: 100%; }', '.fxbox { display: grid; grid-template-columns: 1fr 1fr;', '.fxbox input[type="checkbox"] { width: 22px; height: 22px;', '.fxbox .ctl { grid-column: 1 / -1;', '.cmphandle { padding: 10px 14px; font-size: .9rem; min-width: 44px; min-height: 44px;', 'header.top .top-illu { display: none; }'].every(x => rpC.indexOf(x) >= 0));
+  ok('i18n Mobil-Tabs: mTabLens/mTabBlende/mTabFx/mTabCalc/mTabAria in allen 5 Sprachdateien', ['js/texte-de.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js'].every(f => ['mTabLens', 'mTabBlende', 'mTabFx', 'mTabCalc', 'mTabAria'].every(k => rdm(f).indexOf(k + ':') >= 0)));
+}
+
 // --- 10. Hub index.html (Uebersicht aller Tools) ---
 {
   const rdH = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -1207,7 +1221,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v13';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v15';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1340,7 +1354,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v13';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v15';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 

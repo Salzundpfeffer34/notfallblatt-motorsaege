@@ -26,3 +26,46 @@
     .dofbar .zone span { color:#6fce8f; }
     select, input[type=text], input[type=date], input[type=number] { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
+  @media (max-width: 600px) {
+    .wrap { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+    .card { padding: 14px; }
+    h1 { font-size: 1.25rem; }
+    .hint { font-size: .85rem; }
+    .ctl { gap: 8px; }
+    .ctl label { font-size: .85rem; }
+    .ctl output { min-width: 70px; font-size: .95rem; }
+    .ctl input[type=range] { height: 44px; margin: 0; }
+    .ctl select, .ctl input[type=number] { min-height: 44px; }
+    .ctl .chk { min-height: 44px; font-size: .9rem; white-space: normal; }
+    .ctl .chk input { width: 22px; height: 22px; }
+    #bgBall { flex: 0 0 64px; width: 64px; height: 64px; }
+    .dofbar { height: 60px; }
+    .dofbar .zone { top: 10px; height: 18px; }
+    .dofbar .zone span { font-size: .75rem; }
+    .dofbar .mark { top: 4px; height: 34px; }
+    .dofbar .mlab { top: 40px; font-size: .75rem; }
+    .card.foto { position: sticky; top: calc(var(--navi-hoehe, 46px) + 2px); z-index: 3; }
+    .mtab { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .mtabs { display: flex; gap: 6px; margin-top: 12px; }
+    .mtabs label { flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 6px 8px; font-size: .85rem; font-weight: 600; text-align: center; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); cursor: pointer; }
+    .card[data-mpanel] { display: none; }
+    #mtab-lens:checked ~ .card[data-mpanel="lens"],
+    #mtab-blende:checked ~ .card[data-mpanel="blende"],
+    #mtab-calc:checked ~ .card[data-mpanel="calc"],
+    #mtab-fx:checked ~ .card[data-mpanel="fx"] { display: block; }
+    #mtab-lens:checked ~ .mtabs label[for="mtab-lens"],
+    #mtab-blende:checked ~ .mtabs label[for="mtab-blende"],
+    #mtab-calc:checked ~ .mtabs label[for="mtab-calc"],
+    #mtab-fx:checked ~ .mtabs label[for="mtab-fx"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  }
+  @media (min-width: 601px) {
+    .mtab, .mtabs { display: none; }
+  }
+  @media (max-width: 480px) {
+    .ctl { flex-wrap: wrap; }
+    .ctl label { flex: 1 1 auto; }
+    .ctl output { flex: 0 0 auto; }
+    .ctl input[type=range] { flex: 1 1 100%; order: 3; }
+    .ctl select, .ctl input[type=number] { flex: 1 1 100%; width: 100%; }
+  }

@@ -3,7 +3,7 @@
   .chip { font:inherit; font-weight:600; padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink); cursor:pointer; }
   .chip:hover { border-color:var(--accent); }
   .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .ticks { display:flex; justify-content:space-between; margin:3px 2px 0; padding:0 4px; font-size:.62rem; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; gap:2px; }
+  .ticks { display:flex; justify-content:space-between; margin:3px 2px 0; padding:0 4px; font-size:.75rem; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; gap:2px; }
   @media (prefers-color-scheme: dark) {
     .chip { background:#262a33; }
     .chip[aria-pressed="true"] { background:var(--accent); color:#fff; }
@@ -49,3 +49,18 @@
     -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 52%, #000 66%, #000 78%, transparent 92%);
     mask-image: radial-gradient(circle at 50% 50%, transparent 52%, #000 66%, #000 78%, transparent 92%); }
   @media (max-width:720px) { .duo { flex-direction:column; } }
+  @media (max-width: 600px) {
+    header.top { padding-top: 12px; }
+    header.top .top-illu { display: none; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+    .chip { flex: 0 0 auto; scroll-snap-align: start; min-height: 44px; padding: 10px 16px; }
+    .pchips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pchip { min-height: 44px; }
+    .pchip img { width: 100%; }
+    .fxbox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+    .fxbox label { min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 8px; }
+    .fxbox input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; }
+    .fxbox .ctl { grid-column: 1 / -1; margin: 2px 0 0; }
+    .cmphandle { padding: 10px 14px; font-size: .9rem; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .fokusmark { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  }

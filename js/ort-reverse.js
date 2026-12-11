@@ -42,10 +42,10 @@
   }
   window.ortReverse = function (lat, lon, maxKm, cb) {
     maxKm = maxKm || 60;
-    loadJsDb(function (ok) {
-      var hit = ok ? lookupJs(lat, lon, maxKm) : null;
+    // Reihenfolge wie sonne-mond: SQL-DB (voll, mit Hoehe) zuerst, JS-DB als Offline-Fallback
+    sqlLookup(lat, lon, maxKm, function (hit) {
       if (hit) { cb(hit); return; }
-      sqlLookup(lat, lon, maxKm, cb);
+      loadJsDb(function (ok) { cb(ok ? lookupJs(lat, lon, maxKm) : null); });
     });
   };
 })();

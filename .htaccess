@@ -16,7 +16,9 @@
   Options -Indexes
 </IfModule>
 
-DirectoryIndex index.html index.php
+# Absichtlich KEIN DirectoryIndex: koordinaten/ hat index.html (statisch, GitHub
+# Pages) UND index.php (PHP-Variante mit UTM/Mercator-Rechnung). Eine Vorgabe hier
+# wuerde die Hoster-Voreinstellung ueberschreiben und die PHP-Variante abschneiden.
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -33,6 +35,10 @@ DirectoryIndex index.html index.php
   # laufen ueber das Dateisystem und sind davon nicht betroffen)
   RewriteRule ^(tools|counter-data)/ - [F,L]
 </IfModule>
+
+# Hinweis: mod_rewrite-Regeln werden NICHT in Unterordner vererbt. Fuer
+# koordinaten/ (eigenes RewriteEngine On) gilt dessen .htaccess; die uebrigen
+# Schutz-Regeln unten (FilesMatch, Header, ErrorDocument) gelten ueberall.
 
 # Interne Dateien: SQL-Dump, Markdown-Notizen, ort-db.local.php (DB-Passwort),
 # Skripte und Editor-Reste
@@ -59,9 +65,14 @@ ErrorDocument 503 /errors/503.html
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), geolocation=(self)"
+  Header always set Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), browsing-topics=(), geolocation=(self)"
+  # Referrer-Policy nur fuer HTML: die PHP-Endpunkte senden bewusst das
+  # strengere "no-referrer" (ort-db.php, counter.php, foto-konv.php) und
+  # wuerden von einem globalen Header ueberschrieben.
+  <FilesMatch "\.html$">
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+  </FilesMatch>
   # Kein includeSubDomains/preload: die Domain kann weitere Projekte hosten.
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always unset X-Powered-By
@@ -72,10 +83,11 @@ ErrorDocument 503 /errors/503.html
   <FilesMatch "\.(html|json|webmanifest)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
-  <FilesMatch "\.(css|js)$">
+  # sw.js ausgenommen: der Service-Worker muss ungecacht bleiben. Negatives
+  # Lookahead statt Reihenfolge, damit die Regel nicht von der Position abhaengt.
+  <FilesMatch "^(?!sw\.js$).*\.(css|js)$">
     Header set Cache-Control "public, max-age=3600"
   </FilesMatch>
-  # sw.js muss ungecacht bleiben, sonst bleibt der Service-Worker haengen
   <FilesMatch "^sw\.js$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
@@ -97,6 +109,8 @@ ErrorDocument 503 /errors/503.html
   AddDefaultCharset UTF-8
   AddCharset UTF-8 .html .css .js .json .svg .webmanifest
   AddType application/manifest+json .webmanifest
+  # Hoehengitter fuer js/etopo1.js (wird per fetch/arrayBuffer gelesen)
+  AddType application/octet-stream .bin
 </IfModule>
 
 # Import nur einmalig: run-import.php nach dem GeoNames-Import loeschen oder

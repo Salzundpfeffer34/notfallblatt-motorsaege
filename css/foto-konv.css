@@ -11,3 +11,12 @@
   @media (prefers-color-scheme: dark) {
     select, input[type=number], .bkdrop, .bkprev img { background:#262a33; color:var(--ink); border-color:var(--line); }
   }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.2rem; }
+    header.top a.back, a.back { display: inline-flex; align-items: center; min-height: 44px; }
+    :where(button, .btn) { min-height: 44px; }
+    select, input[type=text], input[type=number] { min-height: 44px; font-size: 1em; }
+    input[type=range] { height: 44px; margin: 0; }
+    .bkdrop { padding: 22px 14px; }
+    .bkprev img { max-width: 100%; }
+  }

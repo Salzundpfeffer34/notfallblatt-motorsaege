@@ -19,3 +19,12 @@
 .sou-geschichte { margin-top: 20px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; }
 .sou-geschichte summary { cursor: pointer; font-weight: 600; }
 .sou-geschichte p { font-size: 0.92rem; line-height: 1.5; }
+
+@media (max-width: 640px) {
+  .sou-wrap { padding: 12px 12px 28px; }
+  .sou-wrap h1 { font-size: 1.2rem; }
+  #sou-map { height: 50vh; }
+  .sou-tabelle { display: block; overflow-x: auto; }
+  select, input[type=text] { min-height: 44px; font-size: 1em; }
+  :where(button, .btn) { min-height: 44px; }
+}

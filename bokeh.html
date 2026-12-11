@@ -2,7 +2,7 @@
 <html lang="de" data-i18n-title="bkTitel">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f6db3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -83,6 +83,9 @@
 </nav>
 </navi>
 <div class="wrap" id="main">
+<input class="mtab" type="radio" name="mpanel" id="mtab-lens" checked>
+<input class="mtab" type="radio" name="mpanel" id="mtab-blende">
+<input class="mtab" type="radio" name="mpanel" id="mtab-calc">
 <header class="top">
   <div>
     <h1 data-i18n="bkH1">🎯 Schärfentiefe &amp; Bokeh</h1>
@@ -92,7 +95,20 @@
   <a class="back" href="index.html" data-navi="btnUebersicht">⌂ Übersicht</a>
 </header>
 
-<div class="card">
+<div class="card foto">
+  <h2 data-i18n="bkH2c">Grafik</h2>
+  <div id="scene"></div>
+  <div id="dofbar"></div>
+  <p id="dofOut" class="hint"></p>
+</div>
+
+<div class="mtabs" role="group" aria-label="Bereich" data-i18n-aria="mTabAria">
+  <label for="mtab-lens" data-i18n="mTabLens">Objektiv</label>
+  <label for="mtab-blende" data-i18n="mTabBlende">Blende</label>
+  <label for="mtab-calc" data-i18n="mTabCalc">Rechner</label>
+</div>
+
+<div class="card" data-mpanel="lens">
   <h2 data-i18n="bkH2a">Objektiv &amp; Sensor</h2>
   <div class="row">
     <div class="field"><label for="lens" data-i18n="bkLens">Objektiv (aus Datenbank)</label><select id="lens"></select></div>
@@ -101,7 +117,7 @@
   <p id="lensInfo" class="hint"></p>
 </div>
 
-<div class="card">
+<div class="card" data-mpanel="blende">
   <h2 data-i18n="lblApDist">Blende &amp; Abstand</h2>
   <div class="ctl">
     <label for="ap" data-i18n="lblAp">Blende</label>
@@ -118,7 +134,7 @@
   <p class="hint" data-i18n="bkHint">Kleine Blendenzahl (große Öffnung, z. B. f/1.8) = wenig Schärfentiefe, große weiche Bokeh-Kreise. Enger Abstand = weniger Schärfentiefe. Langes Tele = größere Bokeh-Kreise. Größerer Sensor = bei gleicher Blende etwas mehr Schärfentiefe (kleinerer Zerstreuungskreis relativ zum Bild).</p>
 </div>
 
-<div class="card">
+<div class="card" data-mpanel="calc">
   <h2 data-i18n="bkH2b">Bokeh-Rechner: Abstand eingeben</h2>
   <div class="ctl">
     <label for="bgDist" data-i18n="bkBgDist">Objekt-Abstand (m)</label>
@@ -127,13 +143,6 @@
     <svg id="bgBall" viewBox="0 0 96 96" width="72" height="72" role="img" aria-label="Bokeh-Kreis: Größe und Weichheit je nach Unschärfe" data-i18n-aria="bkBgBallAria"></svg>
   </div>
   <p id="bgInfo" class="hint"></p>
-</div>
-
-<div class="card">
-  <h2 data-i18n="bkH2c">Grafik</h2>
-  <div id="scene"></div>
-  <div id="dofbar"></div>
-  <p id="dofOut" class="hint"></p>
 </div>
 
 <fuss fuss>

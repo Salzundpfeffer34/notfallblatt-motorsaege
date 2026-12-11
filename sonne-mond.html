@@ -217,9 +217,11 @@
 
 <div class="card">
   <h2 data-i18n="smH2Times">Alle Zeiten am gewählten Tag</h2>
+  <div class="tabscroll">
   <table id="times">
     <tr><th data-i18n="smThEvent">Ereignis</th><th data-i18n="smThTime">Zeit</th><th data-i18n="smThSunH">Sonne Höhe</th><th data-i18n="smThSunAz">Sonne Azimut</th></tr>
   </table>
+  </div>
 </div>
 
 <div class="card help">
@@ -240,7 +242,7 @@
   </ul>
   <p style="margin:6px 0 0" data-i18n-html="smZqP5"><strong>Datenschutz:</strong> Beim Zeitabgleich geht technisch bedingt eine HTTPS-Anfrage an den jeweiligen Dienst – die <strong>IP-Adresse</strong> sieht der Server wie bei jedem Website-Aufruf (TLS verschlüsselt den Inhalt, nicht die Verbindungspartner); worldtimeapi.org meldet die IP sogar als <code>client_ip</code> in der Antwort. Die automatische Abfrage sendet darüber hinaus <strong>nichts</strong> (parameterfreie URLs). Koordinaten oder ein Suchbegriff werden nur bei der Ortssuche (Nominatim) übertragen. Ohne Internet bzw. mit abgeschaltetem Abgleich: Systemuhr, gar keine Übertragung. Wetterprognose und Zeitzone des Ortes (z. B. Atlantic/Canary) fragen die Koordinate bei api.open-meteo.com ab (nur mit Internet; sonst Geräte-Zeitzone – manuell korrigierbar per UTC±x-Auswahl – und kein Wettersymbol).</p>
   </div></details>
-  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:.9rem;color:var(--muted)"><input type="checkbox" id="zeitSync" checked> <span data-i18n="smZeitSync">Zeitabgleich über Internet aktiv (abschalten = nur Systemuhr, keine externen Anfragen)</label>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:.9rem;color:var(--muted)"><input type="checkbox" id="zeitSync" checked> <span data-i18n="smZeitSync">Zeitabgleich über Internet aktiv (abschalten = nur Systemuhr, keine externen Anfragen)</span></label>
 </div>
 
 <div class="card help">

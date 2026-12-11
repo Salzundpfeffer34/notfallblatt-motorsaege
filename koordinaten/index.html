@@ -87,6 +87,16 @@ footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 3000; background: var(--rot, #d52b1e); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; border-radius: 0 0 8px 0; }
 .skip-link:focus { left: 0; }
+@media (max-width: 640px) {
+  .wrap { padding: 14px 12px 40px; }
+  h1, .titel { font-size: 1.25rem; }
+  :where(button, .btn) { min-height: 44px; }
+  select, input[type=text], input[type=number] { min-height: 44px; font-size: 1em; }
+  .chip { min-height: 44px; padding: 9px 13px; }
+  .schrift button { min-width: 44px; min-height: 44px; }
+  .schrift select { min-height: 44px; }
+  .bilddrop { padding: 18px 12px; }
+}
 </style>
 <link rel="stylesheet" href="../css/buttons.css">
 <link rel="stylesheet" href="../css/navi.css">

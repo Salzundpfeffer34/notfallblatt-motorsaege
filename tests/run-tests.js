@@ -908,6 +908,55 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   }));
 }
 
+
+// --- 5b3. Dark-Mode-Audit: keine harte helle Flaeche ohne Dark-Override ---
+{
+  const LIGHT = /#(fff|ffffff|fafaf8|fbfbf9|f7f7f5|f4f4f2|eef4f9|f2f6fa|e9e9e5|fffdf7|fdecea|e5f4e5|fbe3e0|fef2f2)\b/i;
+  const erlaubt = ['.ft-histo > svg', '.hub-flash'];
+  const dateien = ['foto-theorie.css', 'sonne-mond.css', 'bokeh.css', 'foto-konv.css', 'reitplatz.css', 'gefahrenermittlung.css', 'koordinaten-lernen.css', 'ort-db-editor.css', 'hub.css'];
+  function blockBody(css, start) {
+    const i = css.indexOf('{', start);
+    let depth = 0;
+    for (let j = i; j < css.length; j++) {
+      if (css[j] === '{') { depth++; }
+      else if (css[j] === '}') { depth--; if (depth === 0) { return css.slice(i + 1, j); } }
+    }
+    return '';
+  }
+  function regeln(txt) {
+    const out = [];
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(txt))) { out.push([m[1], m[2]]); }
+    return out;
+  }
+  const offen = [];
+  for (const name of dateien) {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'css', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const dark = new Set();
+    let pos = 0;
+    while (true) {
+      const p2 = css.indexOf('prefers-color-scheme: dark', pos);
+      if (p2 < 0) { break; }
+      regeln(blockBody(css, p2)).forEach(r => r[0].split(',').forEach(x => dark.add(x.trim())));
+      pos = p2 + 10;
+    }
+    regeln(css).forEach(r => {
+      const sel = r[0].trim();
+      if (sel.indexOf('prefers-color-scheme') >= 0 || sel.startsWith('@')) { return; }
+      const hell = r[1].split(';').some(d => {
+        const dekl = d.trim().toLowerCase();
+        return dekl.startsWith('background') && dekl.indexOf('var(') < 0 && LIGHT.test(dekl);
+      });
+      if (!hell) { return; }
+      sel.split(',').map(x => x.trim()).filter(Boolean).forEach(x => {
+        if (!dark.has(x) && erlaubt.indexOf(x) < 0) { offen.push(name + ': ' + x); }
+      });
+    });
+  }
+  ok('Dark-Mode-Audit: jede hart kodierte helle Flaeche in den Seiten-CSS hat einen Dark-Override (Ausnahme: Diagramm-Canvas) -> ' + (offen.length === 0 ? 'ok' : offen.join(' | ')), offen.length === 0);
+}
+
 // --- 11. foto-konv.html: Foto-Konverter (eigene Seite; Drag&Drop, EXIF-GPS, Format + Groesse) ---
 {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

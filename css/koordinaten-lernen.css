@@ -66,4 +66,6 @@
   .kl-out.warn { background: #33291a; }
   .kl-svg { background: #23241f; }
   .kl-row input, .kl-row select { background: #2b2c26; color: var(--ink); }
+  .kl-row input[type=text], .kl-row input[type=number], .kl-row select { background: #2b2c26; color: var(--ink); border-color: var(--linie); }
+  .kl-clear { background: #2b2c26; color: var(--muted, #a9adb4); border-color: var(--linie); }
 }

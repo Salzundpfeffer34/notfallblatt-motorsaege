@@ -13,6 +13,9 @@ function tx(k, vars) {
 
 var DEG = 180 / Math.PI;
 var DAY_MS = 86400000;
+/* Geduld fuer ort-db.php (Ortsdatenbank auf dem Host): erst danach bzw. bei einem
+   Fehler wird die lokale JS-DB (js/ort-db.js) gefragt. */
+var ORT_DB_TIMEOUT_MS = 10000;
 
 function toJD(ms) { return ms / DAY_MS + 2440587.5; }
 function norm360(d) { return ((d % 360) + 360) % 360; }
@@ -1800,19 +1803,37 @@ if (typeof document !== 'undefined') {
       cb(false);
     };
     if (!(location.protocol === 'http:' || location.protocol === 'https:')) { lokal(); return; }
+    var erledigt = false, t = null;
+    /* Einmal-Auswertung: Antwort (Hoehe uebernehmen) oder Abbruch/Fehler (lokale JS-DB).
+       Die Ortsdatenbank auf dem Host hat ORT_DB_TIMEOUT_MS Zeit - erst danach wird die
+       lokale JS-DB gefragt, damit sie nicht aus Ungeduld die Antwort uebernimmt. */
+    var weiter = function (j) {
+      if (erledigt) { return; }
+      erledigt = true;
+      if (t) { clearTimeout(t); t = null; }
+      var dm = j ? demWert(j.dem) : null;
+      if (dm !== null && state.lat === la && state.lon === lo) { applyDem(dm); cb(true); return; }
+      lokal();
+    };
     try {
-      fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60').then(function (r) {
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      if (ctl) {
+        t = setTimeout(function () {
+          t = null;
+          if (erledigt) { return; }
+          erledigt = true;
+          lokal();
+          try { ctl.abort(); } catch (e3) {}
+        }, ORT_DB_TIMEOUT_MS);
+      }
+      fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
         if (!r.ok) { return null; }
         var ct = '';
         try { ct = ((r.headers && r.headers.get('content-type')) || '').toLowerCase(); } catch (e2) { ct = ''; }
         if (ct && ct.indexOf('json') < 0) { return null; }
         return r.json();
-      }).then(function (j) {
-        var dm = j ? demWert(j.dem) : null;
-        if (dm !== null && state.lat === la && state.lon === lo) { applyDem(dm); cb(true); return; }
-        lokal();
-      })['catch'](lokal);
-    } catch (e) { lokal(); }
+      }).then(weiter)['catch'](function () { weiter(null); });
+    } catch (e) { weiter(null); }
   }
   function horizonProfile() {
     if (!state.locKnown || _etopo1Fehlt) { return; }
@@ -1858,7 +1879,7 @@ if (typeof document !== 'undefined') {
     var toLocal = function () { done(); if (state.lat === la && state.lon === lo) { ortDbLocal(); } };
     try {
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      if (ctl) { t = setTimeout(function () { ctl.abort(); }, 4000); }
+      if (ctl) { t = setTimeout(function () { ctl.abort(); }, ORT_DB_TIMEOUT_MS); }
       fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
         if (!r.ok) { return null; }
         var ct = '';

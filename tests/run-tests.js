@@ -767,14 +767,21 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && ae.indexOf('hatHoehe(state.name)') >= 0
       && ae.indexOf('hoeheAusDb(function (gefunden)') >= 0
       && ae.indexOf('loadEtopo1(') > ae.indexOf('hoeheAusDb(')
-      && db.indexOf("fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60')") >= 0
+      && db.indexOf("fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60', ctl ? { signal: ctl.signal } : {})") >= 0
       && db.indexOf('loadOrtDb(function (ok)') >= 0
       && db.indexOf('ortDbLookup(ORT_DB, la, lo, 60)') >= 0
-      && db.indexOf('lokal();', db.indexOf("fetch('ort-db.php?lat='")) >= 0
+      && db.indexOf('}).then(weiter)') >= 0
+      && db.indexOf("['catch'](function () { weiter(null); })") >= 0
+      && db.indexOf('lokal();', db.indexOf('var weiter')) >= 0
       && (db.match(/demWert\(/g) || []).length >= 2
       && db.indexOf("ct.indexOf('json') < 0") >= 0
       && nom.indexOf('applyElevation();') >= 0
       && sm.indexOf('if (state.name) { applyElevation(); }') >= 0
+      && sm.indexOf('var ORT_DB_TIMEOUT_MS = 10000;') >= 0
+      && db.indexOf('}, ORT_DB_TIMEOUT_MS);') >= 0
+      && db.indexOf('new AbortController()') >= 0
+      && db.indexOf("ctl ? { signal: ctl.signal } : {}") >= 0
+      && db.indexOf('erledigt = true;') >= 0
       && sm.indexOf('api.open-meteo.com/v1/elevation') < 0
       && (sm.match(/function applyDem\(m\)/g) || []).length === 1;
   })());
@@ -792,7 +799,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       'state.lat === la && state.lon === lo',
       "fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60'",
       'AbortController',
-      'setTimeout(function () { ctl.abort(); }, 4000)',
+      'setTimeout(function () { ctl.abort(); }, ORT_DB_TIMEOUT_MS)',
       'function ortDbApply(hit)',
       "'\u2248 ' + hit.name"
     ];
@@ -1810,7 +1817,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     let loadedFlag = false;
     const state = { lat: 43.46189, lon: -3.81003, locKnown: true, name: '' };
     const api = new Function(
-      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup', 'setTimeout', 'clearTimeout',
+      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup', 'setTimeout', 'clearTimeout', 'ORT_DB_TIMEOUT_MS',
       chain + '\nreturn { ortDbLocal, ortDbSql, ortDbFallback };'
     )(
       state,
@@ -1822,7 +1829,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       '',
       () => ({ name: 'LokalOrt', lat: 0, lon: 0, distKm: 1, dem: null }),
       () => undefined,
-      () => {}
+      () => {},
+      10000
     );
     return { state, api, calls };
   }

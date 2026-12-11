@@ -1,5 +1,5 @@
 // bokeh-linsen.js – Datenbank: Sensoren + Optiken für bokeh.html (rein lokal, keine Netzwerkzugriffe)
-// f = Brennweite in mm, n = größte Blende (kleinste Zahl), note = optionaler Hinweis (z. B. Zoom-Enden)
+// f = Brennweite in mm, n = grösste Blende (kleinste Zahl), note = optionaler Hinweis (z. B. Zoom-Enden)
 var BOKEH_SENSORS = [
   { id: 'ff',    name: 'Vollformat 36×24 mm',              w: 36,   h: 24   },
   { id: 'apsc',  name: 'APS-C 23,5×15,6 mm',               w: 23.5, h: 15.6 },

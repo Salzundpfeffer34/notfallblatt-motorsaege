@@ -396,7 +396,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   const c1 = fs.readFileSync(path.join(__dirname, '..', 'counter.php'), 'utf8');
   const c2 = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'counter.php'), 'utf8');
   ok('counter.php Kopien identisch', c1 === c2);
-  ok('CSS: .ft-card a:not(.btn) – Link-Farbe greift nicht auf .btn/.btn-primary (weißer Text auf rot lesbar)', fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8').indexOf('.ft-card a:not(.btn) { color: var(--rot-dunkel); }') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8').indexOf('.btn-primary, button.primary {') >= 0);
+  ok('CSS: .ft-card a:not(.btn) – Link-Farbe greift nicht auf .btn/.btn-primary (weisser Text auf rot lesbar)', fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8').indexOf('.ft-card a:not(.btn) { color: var(--rot-dunkel); }') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8').indexOf('.btn-primary, button.primary {') >= 0);
   {
     const btnCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8');
     ok('buttons.css zentral: Basis button/.btn + primary/go/danger/secondary/glow/disabled/hidden + print', ['button, .btn {', '.btn-primary, button.primary {', 'button.go, .btn.go {', '.btn-danger, button.danger {', 'button.secondary, .btn.secondary {', 'button.glow, .btn.glow {', 'button:disabled, .btn:disabled {', '.btn.hidden, button.hidden {', '@media print'].every(x => btnCss.indexOf(x) >= 0));
@@ -604,7 +604,7 @@ ok('dayLengthSeries: Zürich Juni 2026 ~15 h 57 min, Dezember ~8 h 27 min; Fehle
   ok('CSV v2 + SVG-Export: Meta-Kopfzeile (# Ort/Lat/Lon/TZ/Zeitraum/Export), Spalte Tageslaenge_h (dezimal mit Komma), Lat/Lon/TZ-Spalten, dayLenChartSvgFile (xmlns + feste Farben statt var(), leer bei Polarnacht), Button #dlSvg "Diagramm (SVG)" + image/svg+xml + tageslaengen-diagramm_*.svg, dayLenCsv(r.days, { … tz: viewTz() … })', (function () { var r = S.dayLengthSeries(47.3779, 8.5403, '2026-11-20', '2026-12-20'); var f = S.dayLenChartSvgFile(r.days); var rp = S.dayLengthSeries(78, 20, '2026-12-20', '2026-12-21'); return f.indexOf('<svg xmlns="http://www.w3.org/2000/svg"') === 0 && f.indexOf('var(--') < 0 && f.indexOf('#e3e3dd') >= 0 && S.dayLenChartSvgFile(rp.days) === '' && ['function dayLenCsv(days, meta)', 'function dayLenChartSvgFile(days)', 'Tageslaenge_h', 'Ort: ', 'Zeitraum: ', 'Export: ', "toFixed(2).replace(", 'id="dlSvg"', 'Diagramm (SVG)', 'dayLenChartSvgFile(r.days)', 'image/svg+xml;charset=utf-8', 'tageslaengen-diagramm_', 'dayLenCsv(r.days, {', 'tz: viewTz()', 'var slug = String(state.name'].every(x => sm.indexOf(x) >= 0); })());
   ok('sonne-mond: 🗑-Button #dlReset neben Von/Bis – Klick löscht beide Felder (fromEl.value = \'\'; toEl.value = \'\') und renderDayLenRange blendet bei leer aus (if (!from || !to) { el.innerHTML = \'\'; return; }); neue Eingabe rechnet wieder', ['id="dlReset"', '🗑', 'Von/Bis löschen', "$('dlReset')", "resetBtn.addEventListener('click'", "fromEl.value = '';", "toEl.value = '';", "if (!from || !to) { el.innerHTML = ''; return; }"].every(x => sm.indexOf(x) >= 0) && (sm.match(/fromEl\.value = state\.datum/g) || []).length === 1 && (sm.match(/fromEl\.value = '';/g) || []).length === 1 && (sm.match(/toEl\.value = '';/g) || []).length === 1);
   ok('sonne-mond.css: .chip:hover setzt background explizit (#fff) – sonst gewinnt button:hover mit dunkelblauem Hintergrund (accent2) und der Text (accent) ist unleserlich; Dark Mode: .chip:hover background #2d323d', (function () { var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return css.indexOf('.chip:hover { border-color:var(--accent); color:var(--accent); background:#fff; }') >= 0 && /\.chip:hover[^{]*\{[^}]*background:#2d323d/.test(css); })());
-  ok('sonne-mond.html: kompakte Zeitraum-Tabelle – Default 10 Zeilen (visibleDays(r.days, showAll, 10)), Checkbox #dlShowAll "alle Tage anzeigen" mit Re-Render, Button #dlCsv "CSV exportieren" (Blob tageslaengen_<from>_<to>.csv, text/csv;charset=utf-8), Scroll-Wrapper max-height:340px + <thead>, Monats-Gruppen <tr class="dlmonth"> via monthLabel, Hinweis "… von … Tagen angezeigt"; CSS: sticky thead + .dlmonth', ['function visibleDays(days, showAll, limit)', 'function dayLenCsv(days, meta)', 'function fmtDeltaCsv(delta, deltaMs)', 'dayLenCsv(r.days, {', "'tageslaengen_' + (slug ? slug + '_' : '')", 'visibleDays(rows, showAll, 10)', 'id="dlShowAll"', 'alle Tage anzeigen', 'id="dlCsv"', 'CSV exportieren', 'max-height:340px;overflow:auto', '<thead>', 'class="dlmonth" style="--dlmh:', 'var mh = ', 'tageslaengen_', 'text/csv;charset=utf-8', 'Tagen angezeigt', '(Anfang + Ende + gleichmäßig verteilt)'].every(x => sm.indexOf(x) >= 0) && (function () { var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return css.indexOf('.dltab thead th { position:sticky') >= 0 && css.indexOf('.dltab .dlmonth td') >= 0; })());
+  ok('sonne-mond.html: kompakte Zeitraum-Tabelle – Default 10 Zeilen (visibleDays(r.days, showAll, 10)), Checkbox #dlShowAll "alle Tage anzeigen" mit Re-Render, Button #dlCsv "CSV exportieren" (Blob tageslaengen_<from>_<to>.csv, text/csv;charset=utf-8), Scroll-Wrapper max-height:340px + <thead>, Monats-Gruppen <tr class="dlmonth"> via monthLabel, Hinweis "… von … Tagen angezeigt"; CSS: sticky thead + .dlmonth', ['function visibleDays(days, showAll, limit)', 'function dayLenCsv(days, meta)', 'function fmtDeltaCsv(delta, deltaMs)', 'dayLenCsv(r.days, {', "'tageslaengen_' + (slug ? slug + '_' : '')", 'visibleDays(rows, showAll, 10)', 'id="dlShowAll"', 'alle Tage anzeigen', 'id="dlCsv"', 'CSV exportieren', 'max-height:340px;overflow:auto', '<thead>', 'class="dlmonth" style="--dlmh:', 'var mh = ', 'tageslaengen_', 'text/csv;charset=utf-8', 'Tagen angezeigt', '(Anfang + Ende + gleichmässig verteilt)'].every(x => sm.indexOf(x) >= 0) && (function () { var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return css.indexOf('.dltab thead th { position:sticky') >= 0 && css.indexOf('.dltab .dlmonth td') >= 0; })());
   ok('dayRowsWithDelta + sortDayRows: 31 Tage (20.11.-20.12.2026) -> rows[0].i=0 delta=null, rows[1].delta<0; sort laenge dir -1 -> erster 2026-11-20 / letzter 2026-12-20, dir 1 -> erster 2026-12-20; datum dir -1 -> erster 2026-12-20; Polarnacht 78N Dez -> len/delta null, nulls last (stabil)', (function () { var r = S.dayLengthSeries(47.3779, 8.5403, '2026-11-20', '2026-12-20'); var rows = S.dayRowsWithDelta(r.days); var sl = S.sortDayRows(rows, 'laenge', -1); var sa = S.sortDayRows(rows, 'laenge', 1); var sd = S.sortDayRows(rows, 'datum', -1); var rp = S.dayLengthSeries(78, 20, '2026-12-20', '2026-12-21'); var rrows = S.dayRowsWithDelta(rp.days); var sp = S.sortDayRows(rrows, 'laenge', 1); return rows.length === 31 && rows[0].i === 0 && rows[0].delta === null && rows[1].delta < 0 && rows[1].delta >= -3 && typeof rows[1].deltaMs === 'number' && Math.abs(rows[1].deltaMs) >= 60000 && sl[0].d.date === '2026-11-20' && sl[30].d.date === '2026-12-20' && sa[0].d.date === '2026-12-20' && sd[0].d.date === '2026-12-20' && rrows.every(function (x) { return x.d.len === null && x.delta === null; }) && sp[0].i === 0 && sp[1].i === 1 && (function () { var rj = S.dayLengthSeries(47.3779, 8.5403, '2026-06-19', '2026-06-24'); var jr = S.dayRowsWithDelta(rj.days); var sub = jr.filter(function (x) { return x.delta === 0 && x.deltaMs != null && Math.abs(x.deltaMs) < 60000; }); return sub.length >= 3 && S.fmtDayDelta(0, sub[0].deltaMs).indexOf(' s</span>') >= 0 && S.fmtDayDelta(null, null) === '–' && S.fmtDayDelta(0, -45000) === '<span class="ddn">▼ -45 s</span>' && S.fmtDayDelta(0, 30000) === '<span class="dup">▲ +30 s</span>' && S.fmtDayDelta(0, 0) === '<span class="deq">0 s</span>' && S.fmtDayDelta(-1, -61000) === '<span class="ddn">▼ -1 min</span>' && S.fmtDayDelta(2, 125000) === '<span class="dup">▲ +2 min</span>'; })(); })());
   ok('Pep v2: sortierbare Spalten (th.dlsort data-key + sarr + dlSort-Toggle), Δ mit ▲/▼ + Farbklasse dup/ddn/deq, heute-Badge (dltoday + tr.today vs state.datum), Zebra/Hover (dlrow alt/hot), Kopplung Zeile↔Diagramm (data-i auf tr.dlrow + circle.dlpt, mouseover/mouseout, dlHot r 6/3); Chart-Punkte mit class="dlpt" data-i="<idx>" (31 Stueck); CSS-Regeln + Dark-Mode-Override vorhanden', (function () { var r = S.dayLengthSeries(47.3779, 8.5403, '2026-11-20', '2026-12-20'); var svg = S.dayLengthChartSvg(r.days); var css = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return (svg.match(/class="dlpt" data-i="\d+"/g) || []).length === 31 && ["var dlSort = { key: 'datum', dir: 1 };", 'function dayRowsWithDelta(days)', 'function sortDayRows(rows, key, dir)', 'sortDayRows(dayRowsWithDelta(r.days), dlSort.key, dlSort.dir)', 'visibleDays(rows, showAll, 10)', 'th.dlsort', 'data-key="', "sortTh('datum'", "sortTh('laenge'", "sortTh('delta'", 'class="sarr"', 'dlSort.dir = -dlSort.dir', 'class="dlrow', ' today', 'data-i="', "tx('smjTodayTag')", 'function fmtDayDelta(delta, deltaMs)', 'fmtDayDelta(row.delta, row.deltaMs)', " s</span>", "'▲ +'", "'▼ '", 'circle.dlpt[data-i="', 'tr.dlrow[data-i="', 'mouseover', 'mouseout', 'dlHot'].every(x => sm.indexOf(x) >= 0) && ['.dltab th.dlsort', '.dltab tbody tr.dlrow.alt td', 'tr.dlrow:hover td', 'tr.dlrow.hot td', 'tr.today td:first-child', '.dltab .dltoday', '.dltab td .dup', '.dltab td .ddn', '#dayLenRange circle.dlpt.hot', '.dltab td .dup { color:#6fce8f; }', '.dltab .dlmonth td { background:hsl(var(--dlmh,210) 55% 89%); color:hsl(var(--dlmh,210) 60% 28%);', 'text-transform:uppercase', 'border-top:2px solid var(--line)', '.dltab .dlmonth td { background:hsl(var(--dlmh,210) 40% 24%); color:hsl(var(--dlmh,210) 65% 78%); }'].every(x => css.indexOf(x) >= 0); })());
 ok('dayLengthExtremes: Zürich 2026 – längster Tag ~21.06. (15 h 57 min), kürzester ~21.12. (8 h 27 min), heute 21.06. = 15 h 57 min; Menü sitzt in der 24h-Karte (dayLenInfo zw. 24-Stunden-Übersicht und Tabelle, nicht in den Tipps)', (function () { var r = S.dayLengthExtremes(47.3779, 8.5403, 2026, '2026-06-21'); var L = new Date(r.longest.dayStart), K = new Date(r.shortest.dayStart); var i24 = sm.indexOf('24-Stunden-'), iDl = sm.indexOf('id="dayLenInfo"'), iTab = sm.indexOf('Alle Zeiten am gewählten Tag'), iTip = sm.indexOf('Tipps für Fotografen'); return r.today && Math.abs(r.today.len - (15 * 3600000 + 57 * 60000)) < 120000 && L.getUTCMonth() === 5 && L.getUTCDate() >= 20 && L.getUTCDate() <= 22 && K.getUTCMonth() === 11 && K.getUTCDate() >= 20 && K.getUTCDate() <= 23 && r.longest.len > 15.5 * 3600000 && r.shortest.len < 9 * 3600000 && r.longest.len > r.shortest.len && i24 >= 0 && i24 < iDl && iDl < iTab && iDl < iTip && ['function dayLengthExtremes(', 'dlEl.textContent = dlHtml', 'längster Tag ', 'kürzester Tag ', 'Sommersonnenwende'].every(x => sm.indexOf(x) >= 0); })());
@@ -1368,7 +1368,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v15';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v17';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1437,6 +1437,51 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
 
 
 
+  // --- Schweizer Rechtschreibung (kein ß) + Genauigkeits-Leiter koordinaten-lernen ---
+  ok('Schweizer Rechtschreibung: kein ß in js/texte-de.js (auch nicht als \u00df-Escape), in keiner der 31 HTML-Seiten/PHP (auch nicht als &szlig;) und nicht im README; korrigierte Wörter vorhanden (Weissabgleich, Grösse, gleichmässig) – Ausnahmen bleiben nur bei Zeichen-Verarbeitung (navi-suche.js, ort-db-editor.js) und den GeoNames-Namen (ort-db.js, ort-suche-data.js)', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const SZ = String.fromCharCode(0xDF);
+    const de = rdS('js/texte-de.js');
+    const seiten = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
+      .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
+    const schmutzig = seiten.filter(f => { const c = rdS(f); return c.indexOf(SZ) >= 0 || c.indexOf('&szlig;') >= 0; });
+    if (schmutzig.length) { console.log('    Seiten mit ß: ' + schmutzig.join(', ')); }
+    return de.indexOf(SZ) < 0 && de.indexOf('\\u00df') < 0 && de.indexOf('\\xdf') < 0
+      && schmutzig.length === 0
+      && rdS('README.md').indexOf(SZ) < 0
+      && de.indexOf('Weissabgleich') >= 0 && de.indexOf('Gr\\u00f6sse') >= 0 && de.indexOf('gleichm\\u00e4ssig') >= 0
+      && rdS('css/style.css').length > 0;
+  })());
+  ok('koordinaten-lernen: Genauigkeits-Leiter klG1c0..c8 passt zur echten Aufloesung (1 Grad Breite bei 47 Grad = mProGradLat, je Dezimalstelle /10) – 0 Stellen ~111 km, 1 Stelle ~11 km, 2 ~1,1 km, 3 ~111 m, 4 ~11 m, 5 ~1,1 m, 6 ~11 cm, 7 ~1 cm, 8 ~1 mm', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const stub = 'var window={}; var document={readyState:"complete",addEventListener:function(){},getElementById:function(){return null}};';
+    const m = new module.constructor();
+    m._compile(stub + rdS('js/wmm.js') + rdS('js/koordinaten-lernen.js') + '; module.exports = window.KoLernen;', 'kl.js');
+    const K = m.exports;
+    const w = {}; new Function('window', rdS('js/texte-de.js'))(w);
+    const t = w.NOTFALL_TEXTE.de.texte;
+    const lat = 47;
+    const basis = K.mProGradLat(lat);
+    const teile = [];
+    for (let d = 0; d <= 8; d++) {
+      const text = String(t['klG1c' + d]);
+      const treffer = text.match(/(\d[\d'\u2019 .,]*)\s*(km|cm|mm|m)\b/);
+      if (!treffer) { return false; }
+      const zahl = parseFloat(treffer[1].replace(/['\u2019 .]/g, '').replace(',', '.'));
+      const einheit = treffer[2];
+      const meter = einheit === 'km' ? zahl * 1000 : (einheit === 'cm' ? zahl / 100 : (einheit === 'mm' ? zahl / 1000 : zahl));
+      const soll = basis * Math.pow(10, -d);
+      teile.push([d, meter, soll]);
+      if (Math.abs(meter - soll) / soll > 0.2) { console.log('    Stufe ' + d + ': Text ' + text + ' vs. ' + soll.toFixed(3) + ' m'); return false; }
+    }
+    return Math.abs(basis - 111132) < 1500
+      && ['js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js'].every(f => {
+        const wl = {}; new Function('window', rdS(f))(wl);
+        const tl = wl.NOTFALL_TEXTE[f.match(/texte-(\w\w)\.js/)[1]].texte;
+        return tl.klG1c0.indexOf('111') >= 0 && tl.klG1c1.indexOf('11') >= 0;
+      });
+  })());
+
   // --- komposition.html: Regeln des Bildaufbaus mit Ausklapp-Details (beim Laden zu) ---
   ok('komposition.html: 7 Regeln koc07..koc13 – kurzer Text bleibt (span[data-i18n-html=kocXX]) + je <details class="ft-det"> mit <summary data-i18n="kocMore"> + div[data-i18n-html=kocXXd]; KEIN open-Attribut (beim Laden geschlossen)', (function () {
     const c = rd('komposition.html');
@@ -1501,7 +1546,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v15';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v17';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 

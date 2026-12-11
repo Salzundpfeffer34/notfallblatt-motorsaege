@@ -250,13 +250,13 @@
 
 /* Dark Mode (prefers-color-scheme: dark): hart kodierte helle Flaechen folgen dem Abend-Theme */
 @media (prefers-color-scheme: dark) {
-  .ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }
-  .ft-card, .ft-iris, .ft-rez-fig { background: #26282a; }
-  .ft-iris-werte > div, .ft-table tbody tr:hover { background: #2f3237; }
-  .ft-card a:not(.btn) { color: var(--rot, #e06055); }
-  .ft-tag, .ft-chips button.aktiv { background: #b8342a; }
-  .ft-tip-box { background: #ececec; color: #141519; }
-  .ft-tip-box::after { border-top-color: #ececec; }
-  .ft-histo-status.ok { background: #22331f; border-color: #7fbf7f; }
-  .ft-histo-status.warn { background: #3a2224; border-color: var(--rot, #e06055); }
+  :root:not([data-theme="light"]) .ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }
+  :root:not([data-theme="light"]) .ft-card, :root:not([data-theme="light"]) .ft-iris, :root:not([data-theme="light"]) .ft-rez-fig { background: #26282a; }
+  :root:not([data-theme="light"]) .ft-iris-werte > div, :root:not([data-theme="light"]) .ft-table tbody tr:hover { background: #2f3237; }
+  :root:not([data-theme="light"]) .ft-card a:not(.btn) { color: var(--rot, #e06055); }
+  :root:not([data-theme="light"]) .ft-tag, :root:not([data-theme="light"]) .ft-chips button.aktiv { background: #b8342a; }
+  :root:not([data-theme="light"]) .ft-tip-box { background: #ececec; color: #141519; }
+  :root:not([data-theme="light"]) .ft-tip-box::after { border-top-color: #ececec; }
+  :root:not([data-theme="light"]) .ft-histo-status.ok { background: #22331f; border-color: #7fbf7f; }
+  :root:not([data-theme="light"]) .ft-histo-status.warn { background: #3a2224; border-color: var(--rot, #e06055); }
 }

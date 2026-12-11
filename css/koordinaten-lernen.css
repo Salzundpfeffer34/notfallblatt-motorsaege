@@ -59,13 +59,13 @@
 .kl-weg { font-variant-numeric: tabular-nums; }
 
 @media (prefers-color-scheme: dark) {
-  .kl-card, .kl-hero { background: #23241f; }
-  .kl-out { background: #2b2c26; }
-  .kl-out.ok { background: #1e2f22; }
-  .kl-out.err { background: #3a2320; }
-  .kl-out.warn { background: #33291a; }
-  .kl-svg { background: #23241f; }
-  .kl-row input, .kl-row select { background: #2b2c26; color: var(--ink); }
-  .kl-row input[type=text], .kl-row input[type=number], .kl-row select { background: #2b2c26; color: var(--ink); border-color: var(--linie); }
-  .kl-clear { background: #2b2c26; color: var(--muted, #a9adb4); border-color: var(--linie); }
+  :root:not([data-theme="light"]) .kl-card, :root:not([data-theme="light"]) .kl-hero { background: #23241f; }
+  :root:not([data-theme="light"]) .kl-out { background: #2b2c26; }
+  :root:not([data-theme="light"]) .kl-out.ok { background: #1e2f22; }
+  :root:not([data-theme="light"]) .kl-out.err { background: #3a2320; }
+  :root:not([data-theme="light"]) .kl-out.warn { background: #33291a; }
+  :root:not([data-theme="light"]) .kl-svg { background: #23241f; }
+  :root:not([data-theme="light"]) .kl-row input, :root:not([data-theme="light"]) .kl-row select { background: #2b2c26; color: var(--ink); }
+  :root:not([data-theme="light"]) .kl-row input[type=text], :root:not([data-theme="light"]) .kl-row input[type=number], :root:not([data-theme="light"]) .kl-row select { background: #2b2c26; color: var(--ink); border-color: var(--linie); }
+  :root:not([data-theme="light"]) .kl-clear { background: #2b2c26; color: var(--muted, #a9adb4); border-color: var(--linie); }
 }

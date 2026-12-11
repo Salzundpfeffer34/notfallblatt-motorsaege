@@ -300,11 +300,23 @@
       if (fontDefs[f][0] === '0') b.classList.add('aktiv');
       schrift.appendChild(b);
     }
+    var thema = document.createElement('button');
+    thema.type = 'button';
+    thema.className = 'navi-thema';
+    thema.setAttribute('data-theme-schalter', '');
+    thema.setAttribute('aria-pressed', 'true');
+    thema.setAttribute('aria-label', 'Dark Mode ausschalten');
+    thema.setAttribute('title', 'Dark Mode ausschalten');
+    thema.hidden = true;
+    thema.textContent = '\uD83C\uDF19';
     inner.appendChild(brand);
     inner.appendChild(ul);
     inner.appendChild(schrift);
+    inner.appendChild(thema);
     nav.appendChild(inner);
     el.appendChild(nav);
+    /* theme.js setzt Sichtbarkeit/Symbol/Beschriftung des Schalters */
+    if (window.Theme && window.Theme.aktualisieren) { window.Theme.aktualisieren(); }
   }
 
   function render(el) {

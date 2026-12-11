@@ -40,10 +40,10 @@
   .foot { color:var(--muted); font-size:.8rem; margin-top:14px; }
   code { background:#f0f0ea; padding:1px 5px; border-radius:5px; font-size:.85em; }
   @media (prefers-color-scheme: dark) {
-    :root { --line:#3a3d38; --muted:#a8a89e; --accent:#7aa7dd; --bg:#1d1f1c; --card:#26282a; --ink:#e8e8e2; --red:#e07a6a; }
-    a.back, button.secondary, .importlbl { background:#26282a; }
-    input[type=text] { background:#26282a; color:var(--ink); }
-    code { background:#33352f; }
+    :root:not([data-theme="light"]) { --line:#3a3d38; --muted:#a8a89e; --accent:#7aa7dd; --bg:#1d1f1c; --card:#26282a; --ink:#e8e8e2; --red:#e07a6a; }
+    :root:not([data-theme="light"]) a.back, :root:not([data-theme="light"]) button.secondary, :root:not([data-theme="light"]) .importlbl { background:#26282a; }
+    :root:not([data-theme="light"]) input[type=text] { background:#26282a; color:var(--ink); }
+    :root:not([data-theme="light"]) code { background:#33352f; }
   }
   @media (max-width: 640px) {
     h1 { font-size: 1.2rem; }

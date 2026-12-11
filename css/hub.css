@@ -46,8 +46,8 @@
 .hub-chip:hover { border-color: var(--rot); }
 
 @media (prefers-color-scheme: dark) {
-  .hub-suche input, .hub-card, .hub-chip { background: #26282a; color: #ececec; border-color: #3a3d42; }
-  .hub-cd { color: #a9adb4; }
+  :root:not([data-theme="light"]) .hub-suche input, :root:not([data-theme="light"]) .hub-card, :root:not([data-theme="light"]) .hub-chip { background: #26282a; color: #ececec; border-color: #3a3d42; }
+  :root:not([data-theme="light"]) .hub-cd { color: #a9adb4; }
 }
 
 .hub-masc-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 14px; margin: 0 0 16px; }
@@ -86,7 +86,7 @@
   .hub-masc-img { animation: none; }
 }
 @media (prefers-color-scheme: dark) {
-  .hub-masc-bubble { background: #26282a; color: #ececec; border-color: #3a3d42; }
+  :root:not([data-theme="light"]) .hub-masc-bubble { background: #26282a; color: #ececec; border-color: #3a3d42; }
 }
 
 .hub-foto { position: relative; display: block; border-radius: 8px; overflow: hidden; }

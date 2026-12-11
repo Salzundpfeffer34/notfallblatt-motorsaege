@@ -324,7 +324,7 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   ok('buildGpx: direct -> <type>direct</type> in rte + trk', xmlD.split('<type>direct</type>').length - 1 === 2);
   ok('buildGpx: direct -> xmlns:trp am gpx-Root + trp:CalculationMode Direct pro rtept (nicht im trk)', xmlD.indexOf('xmlns:trp="http://www.garmin.com/xmlschemas/TripExtensions/v1"') >= 0 && xmlD.split('<extensions><trp:ViaPoint><trp:CalculationMode>Direct</trp:CalculationMode></trp:ViaPoint></extensions>').length - 1 === kept.length && xmlD.split('<trk>')[1].indexOf('trp:') < 0);
   ok('gpx-reduce.html: Karte mit GPX-Punkten (showMap-Checkbox + map-div, kein iframe mehr)', gpxHtml.indexOf('id="showMap"') >= 0 && gpxHtml.indexOf('id="map"') >= 0 && gpxHtml.indexOf('id="osmmap"') < 0);
-  ok('gpx-reduce.js: Leaflet lazy von unpkg mit SRI + OSM-Tiles; updateMap/drawMap nur bei Haken', gpxJs.indexOf('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0 && gpxJs.indexOf('sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=') >= 0 && gpxJs.indexOf("L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png'") >= 0 && gpxJs.indexOf('function loadLeaflet') >= 0 && gpxJs.indexOf('function drawMap') >= 0 && gpxJs.indexOf('function updateMap()') >= 0 && gpxJs.indexOf("getElementById('showMap')") >= 0 && gpxJs.indexOf("style.display = 'none'") >= 0);
+  ok('gpx-reduce.js: Leaflet lazy aus vendor/leaflet (lokal) + OSM-Tiles; updateMap/drawMap nur bei Haken', gpxJs.indexOf("css.href = 'vendor/leaflet/leaflet.css'") >= 0 && gpxJs.indexOf("sc.src = 'vendor/leaflet/leaflet.js'") >= 0 && gpxJs.indexOf('unpkg') < 0 && gpxJs.indexOf("L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png'") >= 0 && gpxJs.indexOf('function loadLeaflet') >= 0 && gpxJs.indexOf('function drawMap') >= 0 && gpxJs.indexOf('function updateMap()') >= 0 && gpxJs.indexOf("getElementById('showMap')") >= 0 && gpxJs.indexOf("style.display = 'none'") >= 0);
   const gl = G.gpxLayers(pts, kept);
   ok('gpxLayers: orig/kept-Polylinien + Marker mit Namen fuer die Overlay-Karte', gl.orig.length === pts.length && gl.kept.length === kept.length && gl.markers.length === kept.length && gl.markers.some(function (m) { return m.name === 'Hütte'; }) && gl.orig[0][0] === pts[0].lat && gl.kept[0][1] === kept[0].lon);
 }
@@ -334,11 +334,44 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   const souJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'schweizer-orte-usa.js'), 'utf8');
   const souHtml = fs.readFileSync(path.join(__dirname, '..', 'schweizer-orte-usa.html'), 'utf8');
   const csp = (souHtml.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
-  ok('schweizer-orte-usa: Tile-URL ohne {s}-Subdomain (CSP erlaubt nur https://tile.openstreetmap.org), Leaflet 1.9.4 von unpkg mit SRI', souJs.indexOf('L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png"') >= 0
+  ok('schweizer-orte-usa: Tile-URL ohne {s}-Subdomain (CSP erlaubt nur https://tile.openstreetmap.org), Leaflet lokal aus vendor/leaflet', souJs.indexOf('L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png"') >= 0
     && souJs.indexOf('{s}.tile.openstreetmap.org') < 0
     && csp.indexOf('https://tile.openstreetmap.org') >= 0
-    && souHtml.indexOf('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0
-    && souHtml.indexOf('integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="') >= 0);
+    && souHtml.indexOf('<script src="vendor/leaflet/leaflet.js" defer></script>') >= 0
+    && souHtml.indexOf('<link rel="stylesheet" href="vendor/leaflet/leaflet.css">') >= 0
+    && souHtml.indexOf('unpkg') < 0);
+}
+
+// --- 5a2. Leaflet lokal (vendor/leaflet) + Karten-Opt-in ---
+{
+  const vend = f => fs.readFileSync(path.join(__dirname, '..', 'vendor', 'leaflet', f), 'utf8');
+  const img = f => fs.existsSync(path.join(__dirname, '..', 'vendor', 'leaflet', 'images', f));
+  ok('vendor/leaflet: Leaflet 1.9.4 lokal (js + css + images + LICENSE), css referenziert images/', vend('leaflet.js').indexOf('Leaflet 1.9.4') >= 0
+    && vend('leaflet.css').indexOf('url(images/marker-icon.png)') >= 0
+    && vend('leaflet.css').indexOf('leaflet-default-icon-path') >= 0
+    && vend('LICENSE').indexOf('BSD') >= 0
+    && ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png'].every(img));
+  const keineCdn = ['notfallblatt.html', 'ort-suche.html', 'gpx-reduce.html', 'schweizer-orte-usa.html', 'js/gpx-reduce.js', 'js/datenschutz.js', 'koordinaten/datenschutz.html'];
+  ok('kein CDN mehr: keine der Karten-Seiten/Skripte/Datenschutztexte laedt Leaflet von unpkg.com', keineCdn.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('unpkg') < 0));
+  ok('Datenschutz: s4li2 (unpkg.com) in allen 5 Sprachen + HTML-Fallback entfernt, s4li1 (OpenStreetMap) bleibt', (function () {
+    const dj = fs.readFileSync(path.join(__dirname, '..', 'js', 'datenschutz.js'), 'utf8');
+    const dh = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'datenschutz.html'), 'utf8');
+    return dj.indexOf('s4li2') < 0 && dh.indexOf('s4li2') < 0
+      && dj.split('s4li1:').length - 1 === 5 && dh.indexOf('data-i18n="s4li1"') >= 0;
+  })());
+  ok('schweizer-orte-usa: Karte erst nach Klick (Hinweis + #sou-karte-laden, #sou-map hidden, L.map/tileLayer nur in karteLaden)', (function () {
+    const h = fs.readFileSync(path.join(__dirname, '..', 'schweizer-orte-usa.html'), 'utf8');
+    const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'schweizer-orte-usa.js'), 'utf8');
+    const vorKarteLaden = j.slice(0, j.indexOf('function karteLaden'));
+    return h.indexOf('id="sou-karte-hinweis"') >= 0 && h.indexOf('id="sou-karte-laden"') >= 0 && h.indexOf('<div id="sou-map" hidden></div>') >= 0
+      && vorKarteLaden.indexOf('tileLayer') < 0 && vorKarteLaden.indexOf('L.map(') < 0
+      && j.indexOf('function karteLaden') >= 0 && j.indexOf('addEventListener("click", karteLaden)') >= 0
+      && j.indexOf('tbody.appendChild(tr)') >= 0;
+  })());
+  ok('sw.js: vendor/leaflet (js, css, Marker-Bilder) im Precache', (function () {
+    const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+    return ["'vendor/leaflet/leaflet.js'", "'vendor/leaflet/leaflet.css'", "'vendor/leaflet/images/marker-icon.png'", "'vendor/leaflet/images/marker-shadow.png'", "'vendor/leaflet/images/layers.png'"].every(x => sw.indexOf(x) >= 0);
+  })());
 }
 
 // --- 5b. Verlinkung gpx-reduce.html im Koordinaten-Konverter ---
@@ -788,7 +821,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   for (const name of Object.keys(pages)) {
     ok(name + ': Framebusting extern (js/framebust.js) + Referrer-Policy + Permissions-Policy + CSP-Meta', pages[name].indexOf('js/framebust.js') >= 0 && pages[name].indexOf('strict-origin-when-cross-origin') >= 0 && pages[name].indexOf('Permissions-Policy') >= 0 && pages[name].indexOf('geolocation=(self)') >= 0 && pages[name].indexOf('camera=()') >= 0 && pages[name].indexOf('Content-Security-Policy') >= 0);
   }
-  ok('gpx-reduce.html: CSP self + unpkg (Leaflet) + tile.openstreetmap.org, kein frame-src, object-src none', (function () { const m = pages['gpx-reduce.html'].match(/Content-Security-Policy" content="([^"]*)"/); if (!m) { return false; } const c = m[1]; const hosts = (c.match(/https:\/\/[^\s;]+/g) || []).sort(); return c.indexOf("default-src 'self'") >= 0 && c.indexOf("script-src 'self' https://unpkg.com") >= 0 && !/script-src[^;]*unsafe-inline/.test(c) && c.indexOf("style-src 'self' 'unsafe-inline' https://unpkg.com") >= 0 && c.indexOf("img-src 'self' data: https://tile.openstreetmap.org") >= 0 && c.indexOf('frame-src') < 0 && hosts.length === 3 && hosts[0] === 'https://tile.openstreetmap.org' && hosts[1] === 'https://unpkg.com' && hosts[2] === 'https://unpkg.com' && c.indexOf("object-src 'none'") >= 0 && c.indexOf("base-uri 'self'") >= 0; })());
+  ok('gpx-reduce.html: CSP self-only (Leaflet lokal) + tile.openstreetmap.org, kein frame-src, object-src none', (function () { const m = pages['gpx-reduce.html'].match(/Content-Security-Policy" content="([^"]*)"/); if (!m) { return false; } const c = m[1]; const hosts = (c.match(/https:\/\/[^\s;]+/g) || []).sort(); return c.indexOf("default-src 'self'") >= 0 && c.indexOf("script-src 'self'") >= 0 && !/script-src[^;]*unsafe-inline/.test(c) && c.indexOf("style-src 'self' 'unsafe-inline'") >= 0 && c.indexOf("img-src 'self' data: https://tile.openstreetmap.org") >= 0 && c.indexOf('frame-src') < 0 && c.indexOf('unpkg') < 0 && hosts.length === 1 && hosts[0] === 'https://tile.openstreetmap.org' && c.indexOf("object-src 'none'") >= 0 && c.indexOf("base-uri 'self'") >= 0; })());
   const sm2 = pages['sonne-mond.html'];
   ok('sonne-mond.html: escHtml in renderCoordInfo genutzt (kein partielles replace mehr)', sm2.indexOf('function escHtml(s)') >= 0 && sm2.indexOf('escHtml(state.name)') >= 0 && sm2.indexOf('state.name.replace(') < 0);
   const c1 = fs.readFileSync(path.join(__dirname, '..', 'counter.php'), 'utf8');
@@ -803,14 +836,14 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('js/hub.js: hub.zuletzt-Hrefs aus localStorage validiert (istErlaubterHref: kein Schema wie javascript:, kein .., keine Quotes; filter in ladeZuletzt + Guard in merke)', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'js', 'hub.js'), 'utf8'); return h.indexOf('function istErlaubterHref') >= 0 && h.indexOf('a.filter(istErlaubterHref)') >= 0 && h.indexOf('if (!istErlaubterHref(href)) { return; }') >= 0 && h.indexOf("h.indexOf('..') < 0") >= 0 && h.indexOf('/^[a-z0-9]') >= 0; })());
   ok('counter-data/index.html + koordinaten/counter-data/index.html als Guard vorhanden', fs.existsSync(path.join(__dirname, '..', 'counter-data', 'index.html')) && fs.existsSync(path.join(__dirname, '..', 'koordinaten', 'counter-data', 'index.html')));
   const root = pages['notfallblatt.html'];
-  ok('index.html: Leaflet gepinnt (1.9.4) + SRI integrity + crossorigin auf js und css', root.indexOf('unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0 && root.indexOf('unpkg.com/leaflet@1.9.4/dist/leaflet.css') >= 0 && (root.match(/integrity="sha256-/g) || []).length >= 2 && (root.match(/crossorigin=""/g) || []).length >= 2);
+  ok('notfallblatt.html: Leaflet lokal aus vendor/leaflet (js + css), kein CDN mehr', root.indexOf('<script src="vendor/leaflet/leaflet.js"') >= 0 && root.indexOf('<link rel="stylesheet" href="vendor/leaflet/leaflet.css">') >= 0 && root.indexOf('unpkg') < 0);
   {
     const smHtml = fs.readFileSync(path.join(__dirname, '..', 'sonne-mond.html'), 'utf8');
     const ixHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const nfHtml = fs.readFileSync(path.join(__dirname, '..', 'notfallblatt.html'), 'utf8');
     const cspSm = (smHtml.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
     const cspIx = (nfHtml.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
-    ok('CSP hart: sonne-mond.html script-src nur self, index.html self+unpkg ohne unsafe-inline', cspSm.indexOf("script-src 'self'") >= 0 && !/script-src[^;]*unsafe-inline/.test(cspSm) && cspIx.indexOf("script-src 'self' https://unpkg.com") >= 0 && !/script-src[^;]*unsafe-inline/.test(cspIx) && cspSm.indexOf("style-src 'self' 'unsafe-inline'") >= 0);
+    ok('CSP hart: sonne-mond.html + notfallblatt.html script-src nur self, ohne unsafe-inline', cspSm.indexOf("script-src 'self'") >= 0 && !/script-src[^;]*unsafe-inline/.test(cspSm) && cspIx.indexOf("script-src 'self'") >= 0 && !/script-src[^;]*unsafe-inline/.test(cspIx) && cspIx.indexOf('unpkg') < 0 && cspSm.indexOf("style-src 'self' 'unsafe-inline'") >= 0);
     {
       const allPages = { 'sonne-mond.html': smHtml, 'index.html': ixHtml, 'notfallblatt.html': nfHtml, 'gpx-reduce.html': fs.readFileSync(path.join(__dirname, '..', 'gpx-reduce.html'), 'utf8'), 'koordinaten/index.html': fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'index.html'), 'utf8'), 'koordinaten/datenschutz.html': fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'datenschutz.html'), 'utf8') };
       const jsFiles = { 'sonne-mond.html': 'js/sonne-mond.js', 'index.html': 'js/hub.js', 'notfallblatt.html': 'js/app.js', 'gpx-reduce.html': 'js/gpx-reduce.js', 'koordinaten/index.html': 'js/koordinaten.js', 'koordinaten/datenschutz.html': 'js/datenschutz.js' };
@@ -875,7 +908,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('js/hub.js + css/hub.css: Suche filtert .hub-card + section.hub-sec + hubLeer, Zuletzt localStorage hub.zuletzt (max 5 via slice(0, MAX), Klick auf .hub-card/.hub-cta), Titel hubTitel + spracheGeaendert; CSS Grid/Karten/Chips', hubJs.indexOf("getElementById('hubSuche')") >= 0 && hubJs.indexOf('.hub-card') >= 0 && hubJs.indexOf('section.hub-sec') >= 0 && hubJs.indexOf('hub.zuletzt') >= 0 && hubJs.indexOf('slice(0, MAX)') >= 0 && hubJs.indexOf('.hub-card, .hub-cta') >= 0 && hubJs.indexOf("t('hubTitel')") >= 0 && hubJs.indexOf('spracheGeaendert') >= 0 && hubCss.indexOf('.hub-grid') >= 0 && hubCss.indexOf('.hub-card') >= 0 && hubCss.indexOf('.hub-chip') >= 0);
   ok('Hub i18n: 27 hub*/btnUebersicht-Keys in texte-de/fr/it/es/pt', ['js/texte-de.js','js/texte-fr.js','js/texte-it.js','js/texte-es.js','js/texte-pt.js'].every(f => { const t2 = rdH(f); return ['btnUebersicht','hubTitel','hubUntertitel','hubCta','hubHeroSub','hubSuchePh','hubLeer','hubZuletzt','hubGrpEinsatz','hubGrpFoto','hubGrpSonst','hubC1t','hubC1d','hubC2t','hubC2d','hubC3t','hubC3d','hubC4t','hubC4d','hubC5t','hubC5d','hubC6t','hubC6d','hubC7t','hubC7d','hubFooter'].every(k => t2.indexOf(k + ':') >= 0); }));
   ok('Hub: GPX-Karte data-kw deckt auch die Label-Begriffe der gpx-reduce-Seite ab (start ziel anfang ende benannte waypoints namen höhe ele zeit time rte exportieren navigation gaia toleranz 50 250)', (function () { const m = hub.match(/href="gpx-reduce\.html" data-kw="([^"]*)"/); return !!m && ['start','ziel','anfang','ende','benannte','waypoints','namen','höhe','ele','zeit','time','rte','exportieren','navigation','gaia','toleranz','50','250'].every(k => m[1].toLowerCase().indexOf(k) >= 0); })());
-  ok('Notfallblatt notfallblatt.html intakt (einsatzSelect, Leaflet unpkg) + Zurueck-Link btnUebersicht auf index.html; alle Tool-Seiten verlinken den Hub', form.indexOf('id="einsatzSelect"') >= 0 && form.indexOf('unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0 && form.indexOf('data-i18n="btnUebersicht"') >= 0 && form.indexOf('href="index.html"') >= 0 && rdH('sonne-mond.html').indexOf('href="index.html"') >= 0 && rdH('gpx-reduce.html').indexOf('href="index.html"') >= 0 && rdH('bokeh.html').indexOf('href="index.html"') >= 0 && rdH('koordinaten/index.html').indexOf('href="../index.html"') >= 0 && rdH('koordinaten/datenschutz.html').indexOf('href="../index.html"') >= 0 && rdH('ort-db-editor.html').indexOf('href="index.html"') >= 0);
+  ok('Notfallblatt notfallblatt.html intakt (einsatzSelect, Leaflet lokal) + Zurueck-Link btnUebersicht auf index.html; alle Tool-Seiten verlinken den Hub', form.indexOf('id="einsatzSelect"') >= 0 && form.indexOf('vendor/leaflet/leaflet.js') >= 0 && form.indexOf('data-i18n="btnUebersicht"') >= 0 && form.indexOf('href="index.html"') >= 0 && rdH('sonne-mond.html').indexOf('href="index.html"') >= 0 && rdH('gpx-reduce.html').indexOf('href="index.html"') >= 0 && rdH('bokeh.html').indexOf('href="index.html"') >= 0 && rdH('koordinaten/index.html').indexOf('href="../index.html"') >= 0 && rdH('koordinaten/datenschutz.html').indexOf('href="../index.html"') >= 0 && rdH('ort-db-editor.html').indexOf('href="index.html"') >= 0);
 }
 // --- 11. foto-konv.html: Foto-Konverter (eigene Seite; Drag&Drop, EXIF-GPS, Format + Groesse) ---
 {

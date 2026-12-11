@@ -167,7 +167,7 @@ def main():
                 '  norm VARCHAR(140) NULL,\n'
                 '  lat DECIMAL(9,6) NOT NULL,\n  lon DECIMAL(10,6) NOT NULL,\n  cc CHAR(2) NOT NULL,\n'
                 '  dem SMALLINT NULL,\n  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n'
-                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
+                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon),\n  KEY idx_lat_lon (lat, lon)\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(base)} Datensaetze:\n')
         B = 500

@@ -259,7 +259,7 @@ def main():
                 '  dem SMALLINT NULL,\n  pop INT UNSIGNED NULL,\n  tz VARCHAR(64) NULL,\n  admin1 VARCHAR(20) NULL,\n'
                 '  geonameid INT UNSIGNED NULL,\n  feat VARCHAR(6) NULL,\n  admin2 VARCHAR(20) NULL,\n  alt VARCHAR(255) NULL,\n'
                 '  gh CHAR(9) NULL,\n  lastmod DATE NULL,\n'
-                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon)\n'
+                '  KEY idx_cc (cc),\n  KEY idx_norm (norm),\n  KEY idx_gh (gh),\n  KEY idx_lat (lat),\n  KEY idx_lon (lon),\n  KEY idx_lat_lon (lat, lon)\n'
                 ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n')
         f.write(f'-- {len(out_entries)} Datensaetze:\n')
         B = 500

@@ -24,7 +24,8 @@ CREATE TABLE orte (
   KEY idx_norm (norm),
   KEY idx_gh (gh),
   KEY idx_lat (lat),
-  KEY idx_lon (lon)
+  KEY idx_lon (lon),
+  KEY idx_lat_lon (lat, lon)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;
 -- 446595 Datensaetze:
 INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod) VALUES

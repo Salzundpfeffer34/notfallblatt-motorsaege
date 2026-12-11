@@ -164,5 +164,7 @@ foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx)
         try { $pdo->exec("ALTER TABLE orte ADD INDEX `$idx` (`$col`)"); echo "Index $idx angelegt\n"; } catch (Throwable $e) {}
     }
 }
+// Composite-Index fuer die Umkreissuche in ort-db.php (siehe ort-db-index.sql)
+try { $pdo->exec('ALTER TABLE orte ADD INDEX idx_lat_lon (lat, lon)'); echo "Index idx_lat_lon angelegt\n"; } catch (Throwable $e) {}
 if (($maxLines > 0 || $maxTime > 0) && !$eof) { echo "CHUNK fertig ab Zeile $lineNo ($ins eingefuegt)\n"; } else { echo "FERTIG: 100 % - $ins neue Eintraege eingefuegt, $skip uebersprungen, $lineNo Zeilen gelesen\n"; }
 ?>

@@ -666,7 +666,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('ort-db.sql: EINZIGE SQL-DB (ort-db-10.sql entfernt), harmonisiert: 8-Spalten-Schema (name,norm,lat,lon,cc,dem,gh,lastmod) InnoDB utf8mb4, gebatchte INSERTs, >= 280000 Datensaetze, 6 Dezimalstellen, Eiffelturm + dem enthalten', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.sql'), 'utf8'); return !fs.existsSync(path.join(__dirname, '..', 'ort-db-10.sql')) && f.indexOf('CREATE TABLE orte') >= 0 && f.indexOf('ENGINE=InnoDB') >= 0 && f.indexOf('utf8mb4') >= 0 && f.indexOf('INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod)') >= 0 && (f.match(/INSERT INTO orte/g) || []).length >= 100 && (parseInt((f.match(/-- (\d+) Datensaetze/) || [0, 0])[1], 10) >= 280000) && f.indexOf("('Eiffelturm','eiffelturm',48.858000,2.294000,'FR',42,") >= 0 && f.indexOf("('Aixirivall','aixirivall',42.462000,1.502000,'AD',1169,") >= 0; })());
   ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + ORDER BY distKm LIMIT 1, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', 'ORDER BY distKm', 'LIMIT 1', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "define('DB_PASS', 'CHANGEME')", "ort-db.local.php", "is_file(__DIR__ . '/ort-db.local.php')", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('ort-db.local.php') >= 0; })());
   ok('ci.yml: php -l prueft auch ort-db.php', fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l ort-db.php') >= 0);
-  ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
+  ok('ort-db.php: dem-Spalte optional (Schema-Erkennung via ortDbSchema, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf('function ortDbSchema(PDO $pdo)') >= 0 && f.indexOf('INFORMATION_SCHEMA.COLUMNS') >= 0 && f.indexOf("$schema['dem']") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
   ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf("dem: (typeof j.dem === 'number' ? j.dem : null)") >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
   ok('sonne-mond.js: ETOPO1 lazy (js/etopo1.js + bin-Gitter erst bei Bedarf via loadEtopo1, Hoehenanzeige in ortDbApply/applyElevation; graceful bei fehlendem bin)', sm.indexOf('function loadEtopo1(cb)') >= 0 && sm.indexOf('function etopo1Loaded()') >= 0 && sm.indexOf("sc.src = 'js/etopo1.js'") >= 0 && sm.indexOf("etopo1Load('etopo1_ice_g_i2.bin'") >= 0 && sm.indexOf('function applyElevation()') >= 0 && sm.indexOf('applyElevation();') >= 0);
   ok('sonne-mond.js: Ort-Kette Nominatim -> SQL (ort-db.php, gross + dem) -> lokale JS-DB: ortDbFallback ruft ortDbSql, Nicht-JSON/Fehler/kein Treffer fallen auf ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {
@@ -1528,6 +1528,61 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
     return f.indexOf('foreach ($_GET as $k => $v)') >= 0;
   })());
+
+  // --- ort-db.php: stabile Umkreissuche --------------------------------------
+  {
+    const phpRoot = path.join(__dirname, '..');
+    const php = fs.readFileSync(path.join(phpRoot, 'ort-db.php'), 'utf8');
+    const idxSql = fs.readFileSync(path.join(phpRoot, 'ort-db-index.sql'), 'utf8');
+    const dump = fs.readFileSync(path.join(phpRoot, 'ort-db.sql'), 'utf8');
+    const iLog = php.indexOf('function ortDbLog(');
+    const logBody = php.slice(iLog, php.indexOf('\n}', iLog));
+
+    ok('ort-db.php: Umkreissuche per Bounding-Box (lat UND lon BETWEEN, OR-faehig fuer den 180. Laengengrad), kein Geohash-Vorfilter mehr', php.indexOf('function ortDbBbox(') >= 0
+      && php.indexOf("'(lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?)'") >= 0
+      && php.indexOf("implode(' OR ', $where)") >= 0
+      && php.indexOf('lonMin < -180.0') >= 0 && php.indexOf('lonMax > 180.0') >= 0
+      && php.indexOf('gh LIKE') < 0 && php.indexOf('geohashOf') < 0);
+
+    ok('ort-db.php: Haversine-Feinschliff mit den 3 Koordinaten-Platzhaltern VOR den Box-Parametern, ORDER BY distKm LIMIT 1', (function () {
+      const iStart = php.indexOf('$params = [$lat, $lon, $lat];');
+      const iHav = php.indexOf('$haversine = ');
+      return iStart >= 0 && iHav >= 0 && iHav < iStart
+        && php.indexOf('COS(RADIANS(?) - RADIANS(lon))') >= 0
+        && php.indexOf('ORDER BY distKm', iStart) > iStart
+        && php.indexOf('LIMIT 1', php.indexOf('ORDER BY distKm', iStart)) > iStart
+        && php.indexOf('$params[] = $r[0];') > iStart;
+    })());
+
+    ok('ort-db.php: dem-Sentinel -9999 (ca. 700 Zeilen im Dump) kommt als null an, nicht als "-9999 m ue. M."', php.indexOf('const DB_DEM_UNKNOWN = -9999;') >= 0
+      && php.indexOf('function ortDbDem(') >= 0
+      && php.indexOf("'dem' => ortDbDem($r['dem'])") >= 0
+      && php.indexOf("'dem' => ortDbDem($row['dem'])") >= 0
+      && dump.indexOf(",-9999,'") >= 0);
+
+    ok('ort-db.php: Haengeschutz (Connect-/Read-Timeout, set_time_limit, display_errors aus) und Logs ohne Koordinaten', php.indexOf('PDO::ATTR_TIMEOUT => DB_CONNECT_TIMEOUT') >= 0
+      && php.indexOf("defined('PDO::MYSQL_ATTR_READ_TIMEOUT')") >= 0
+      && php.indexOf('@set_time_limit(DB_TIME_LIMIT)') >= 0
+      && php.indexOf("@ini_set('display_errors', '0')") >= 0
+      && iLog > 0 && logBody.indexOf('lat') < 0 && logBody.indexOf('lon') < 0 && logBody.indexOf('SQLSTATE') >= 0);
+
+    ok('ort-db.php: Schema-Erkennung nur 1x pro Request (statt zwei INFORMATION_SCHEMA-Abfragen), Schema und ?count=1 mit APCu gecacht', (function () {
+      const n = (php.match(/INFORMATION_SCHEMA\.COLUMNS/g) || []).length;
+      return n === 1 && php.indexOf('function ortDbSchema(PDO $pdo)') >= 0
+        && php.indexOf("ortDbCacheGet('schema')") >= 0 && php.indexOf("ortDbCacheSet('schema', $found, DB_SCHEMA_TTL)") >= 0
+        && php.indexOf("ortDbCacheGet('count')") >= 0 && php.indexOf("ortDbCacheSet('count', $c, DB_COUNT_TTL)") >= 0;
+    })());
+
+    ok('ort-db.php: Namenssuche ohne OR-Scan – indiziertes norm LIKE zuerst, alt nur als zweite Abfrage bei weniger als 10 Treffern', php.indexOf('OR alt LIKE') < 0
+      && php.indexOf('count($rows) < 10') >= 0
+      && php.indexOf("$sel . 'norm LIKE ? ESCAPE ?") >= 0
+      && php.indexOf("$sel . 'alt LIKE ? ESCAPE ?") > php.indexOf("$sel . 'norm LIKE ? ESCAPE ?"));
+
+    ok('ort-db-index.sql: idempotenter Composite-Index idx_lat_lon (INFORMATION_SCHEMA.STATISTICS) + im CREATE TABLE von ort-db.sql vorhanden', idxSql.indexOf('idx_lat_lon (lat, lon)') >= 0
+      && idxSql.indexOf('INFORMATION_SCHEMA.STATISTICS') >= 0
+      && idxSql.indexOf("INDEX_NAME = 'idx_lat_lon'") >= 0
+      && dump.indexOf('KEY idx_lat_lon (lat, lon)') >= 0);
+  }
 
 }
 

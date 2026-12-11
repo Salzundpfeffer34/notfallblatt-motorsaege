@@ -4,30 +4,41 @@ declare(strict_types=1);
 /*
  * ort-db.php – naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
- * Aufruf (nur same-origin, von sonne-mond.html):
+ * Aufruf (nur same-origin, von sonne-mond.html / koordinaten):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
  *   -> 200 JSON {"name":"Zuerich","lat":47.377,"lon":8.542,"cc":"CH","distKm":0.16,"dem":457}
- *      (dem = Meereshoehe in m; null wenn unbekannt / ältere Schemas ohne dem-Spalte)
+ *      (dem = Meereshoehe in m; null wenn unbekannt, Sentinel -9999 oder Schema ohne dem-Spalte)
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
  *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt = Alternativnamen)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
- *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt nur wenn die Spalten existieren)
- *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
+ *      (max. 10 Treffer; exakte/Praefix-Treffer zuerst; dem/alt nur wenn die Spalten existieren)
+ *   ort-db.php?count=1  -> 200 JSON {"count":446583} (Kontrolle nach dem Import, 1 h gecacht)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
  * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
  * eintragen – empfohlen via ort-db.local.php AUF DEM SERVER (Plesk-Dateimanager/FTP/SSH;
- * liegt in .gitignore und wird bei Git-Deploys weder überschrieben noch committet):
+ * liegt in .gitignore und wird bei Git-Deploys weder ueberschrieben noch committet):
  *   <?php
  *   define('DB_HOST', 'localhost');
  *   define('DB_NAME', 'fmueller_notfallblatt');
  *   define('DB_USER', 'fmueller_notfallblatt');
  *   define('DB_PASS', 'passwort');
+ * Danach einmalig ort-db-index.sql einspielen (idx_lat_lon fuer die Umkreissuche).
  * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
  * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *
+ * Umkreissuche: Bounding-Box auf (lat, lon) mit idx_lat_lon, Haversine-Feinschliff,
+ * ORDER BY distKm LIMIT 1. Bewusst KEIN Geohash-Vorfilter mehr: eine einzelne
+ * gh-Zelle (gh4 ca. 39x20 km) ist kleiner als der Suchradius und verliert Treffer
+ * im Nachbarfeld, an der Zellgrenze auch den naechsten Ort. Am 180. Laengengrad
+ * wird die Box in zwei Bereiche geteilt.
+ *
+ * Stabilitaet: Connect-/Read-Timeout, set_time_limit, display_errors aus (JSON bleibt
+ * parsebar), Schema-Erkennung 1x pro Request (mit APCu DB_SCHEMA_TTL Sekunden),
+ * Namenssuche ohne OR-Scan ueber die unindizierte alt-Spalte, COUNT(*) gecacht.
+ *
  * Haertung: prepared statements (PDO), Parameter-Validierung, nosniff/CSP/no-store,
- * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
+ * JSON-Ausgabe mit UNESCAPED_UNICODE, Logs nur mit SQLSTATE (nie Koordinaten).
  */
 
 if (is_file(__DIR__ . '/ort-db.local.php')) {
@@ -39,6 +50,17 @@ if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
+const DB_DEM_UNKNOWN = -9999;
+const DB_CONNECT_TIMEOUT = 3;
+const DB_READ_TIMEOUT = 5;
+const DB_SCHEMA_TTL = 600;
+const DB_COUNT_TTL = 3600;
+const DB_TIME_LIMIT = 6;
+
+// Warnungen duerfen die JSON-Antwort nicht verunreinigen; harte Zeitgrenze, damit
+// kein PHP-Worker an einer haengenden Abfrage festhaengt (der Client bricht nach 4 s ab).
+@ini_set('display_errors', '0');
+@set_time_limit(DB_TIME_LIMIT);
 
 function ortDbHeaders(): void
 {
@@ -62,27 +84,26 @@ function ortDbFail(int $code, string $msg): void
     ortDbOut($code, ['error' => $msg]);
 }
 
-function geohashOf(float $lat, float $lon, int $prec): string
+// Nur Klassentyp + SQLSTATE loggen – nie Koordinaten, Host oder Zugangsdaten.
+function ortDbLog(Throwable $e): void
 {
-    $base32 = '0123456789bcdefghjkmnpqrstuvwxyz';
-    $li = [-90.0, 90.0];
-    $lo = [-180.0, 180.0];
-    $h = '';
-    $bits = 0;
-    $bit = 0;
-    $even = true;
-    while (strlen($h) < $prec) {
-        if ($even) {
-            $mid = ($lo[0] + $lo[1]) / 2;
-            if ($lon >= $mid) { $bits = ($bits << 1) | 1; $lo[0] = $mid; } else { $bits <<= 1; $lo[1] = $mid; }
-        } else {
-            $mid = ($li[0] + $li[1]) / 2;
-            if ($lat >= $mid) { $bits = ($bits << 1) | 1; $li[0] = $mid; } else { $bits <<= 1; $li[1] = $mid; }
-        }
-        $even = !$even;
-        if ($bit === 4) { $h .= $base32[$bits]; $bits = 0; $bit = 0; } else { $bit++; }
-    }
-    return $h;
+    $code = $e instanceof PDOException ? (string) $e->getCode() : '';
+    @error_log('ort-db: ' . get_class($e) . ($code !== '' ? ' SQLSTATE ' . $code : ''));
+}
+
+// Kleiner Cache (APCu, falls vorhanden) fuer Schema und COUNT(*) – spart auf
+// Shared Hosting Metadaten- und Zaehlabfragen ueber Millionen Zeilen.
+function ortDbCacheGet(string $key)
+{
+    if (!function_exists('apcu_fetch')) { return null; }
+    $ok = false;
+    $value = apcu_fetch('ortdb:' . $key, $ok);
+    return $ok ? $value : null;
+}
+
+function ortDbCacheSet(string $key, $value, int $ttl): void
+{
+    if (function_exists('apcu_store')) { @apcu_store('ortdb:' . $key, $value, $ttl); }
 }
 
 function normQuery(string $q): string
@@ -94,29 +115,88 @@ function normQuery(string $q): string
     return trim(preg_replace('/\s+/', ' ', $s));
 }
 
-function ortDbColumns(PDO $pdo): array
+// Spalten einmal pro Request ermitteln (frueher zwei INFORMATION_SCHEMA-Abfragen)
+// und mit APCu DB_SCHEMA_TTL Sekunden zwischenspeichern.
+function ortDbSchema(PDO $pdo): array
 {
+    static $schema = null;
+    if ($schema !== null) { return $schema; }
+    $cached = ortDbCacheGet('schema');
+    if (is_array($cached)) {
+        $schema = $cached;
+        return $schema;
+    }
+    $found = [];
     try {
         $cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
-        return array_flip($cols ?: []);
+        foreach (($cols ?: []) as $c) { $found[strtolower((string) $c)] = true; }
+        ortDbCacheSet('schema', $found, DB_SCHEMA_TTL);
     } catch (Throwable $e) {
-        return [];
+        ortDbLog($e);
     }
+    $schema = [
+        'norm' => isset($found['norm']),
+        'alt' => isset($found['alt']),
+        'dem' => isset($found['dem']),
+        'lastmod' => isset($found['lastmod']),
+    ];
+    return $schema;
+}
+
+// dem = -9999 ist in den Daten das "Hoehe unbekannt"-Sentinel (ca. 700 Zeilen).
+function ortDbDem($value): ?int
+{
+    if ($value === null) { return null; }
+    $dem = (int) $value;
+    return $dem === DB_DEM_UNKNOWN ? null : $dem;
+}
+
+// Umschliessendes Rechteck des Suchradius, am 180. Laengengrad in zwei Teile.
+// Rueckgabe: Liste von [latMin, latMax, lonMin, lonMax].
+function ortDbBbox(float $lat, float $lon, float $maxkm): array
+{
+    $dLat = $maxkm / 111.0;
+    $dLon = $maxkm / (111.0 * max(0.01, cos(deg2rad($lat))));
+    $latMin = max(-90.0, $lat - $dLat);
+    $latMax = min(90.0, $lat + $dLat);
+    $lonMin = $lon - $dLon;
+    $lonMax = $lon + $dLon;
+    $cand = [];
+    if ($lonMin < -180.0) {
+        $cand[] = [$latMin, $latMax, -180.0, min(180.0, $lonMax)];
+        $cand[] = [$latMin, $latMax, max(-180.0, $lonMin + 360.0), 180.0];
+    } elseif ($lonMax > 180.0) {
+        $cand[] = [$latMin, $latMax, max(-180.0, $lonMin), 180.0];
+        $cand[] = [$latMin, $latMax, -180.0, min(180.0, $lonMax - 360.0)];
+    } else {
+        $cand[] = [$latMin, $latMax, $lonMin, $lonMax];
+    }
+    $out = [];
+    foreach ($cand as $r) {
+        if ($r[0] >= $r[1] || $r[2] >= $r[3]) { continue; }
+        $key = implode('|', array_map(static function (float $v): string { return (string) round($v, 6); }, $r));
+        if (!isset($out[$key])) { $out[$key] = $r; }
+    }
+    return $out ? array_values($out) : [[$latMin, $latMax, $lonMin, $lonMax]];
 }
 
 function ortDbConnect(): PDO
 {
     $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4';
-    $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+    $opts = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-    return $pdo;
+        PDO::ATTR_TIMEOUT => DB_CONNECT_TIMEOUT,
+    ];
+    if (defined('PDO::MYSQL_ATTR_READ_TIMEOUT')) {
+        $opts[constant('PDO::MYSQL_ATTR_READ_TIMEOUT')] = DB_READ_TIMEOUT;
+    }
+    return new PDO($dsn, DB_USER, DB_PASS, $opts);
 }
 
 ortDbHeaders();
 
-// Namenssuche: ort-db.php?q=begriff (sucht in name und – falls vorhanden – alt)
+// Namenssuche: ort-db.php?q=begriff (sucht in name/norm und – falls vorhanden – alt)
 if (isset($_GET['q'])) {
     $q = trim((string) $_GET['q']);
     $q = preg_replace('/[\x00-\x1F\x7F]/u', '', $q) ?? '';
@@ -126,46 +206,52 @@ if (isset($_GET['q'])) {
     try {
         $pdo = ortDbConnect();
     } catch (Throwable $e) {
+        ortDbLog($e);
         ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
     }
-    $cols = ortDbColumns($pdo);
-    $hasDem = isset($cols['dem']);
-    $hasAlt = isset($cols['alt']);
-    $hasNorm = isset($cols['norm']);
-    $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
+    $schema = ortDbSchema($pdo);
+    $hasAlt = $schema['alt'];
+    $hasNorm = $schema['norm'];
+    $demSel = $schema['dem'] ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
-    if ($hasNorm) {
-        // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
-        $nq = normQuery($q);
-        $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
-                FROM orte
-                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . '
-                ORDER BY (norm = ?) DESC, (name = ?) DESC, name
-                LIMIT 10';
-        $params = [$normLike, '!'];
-        if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
-        $params[] = $nq;
-        $params[] = $q;
-    } else {
-        $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
-                FROM orte
-                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . '
-                ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
-                LIMIT 10';
-        $params = [$like, '!'];
-        if ($hasAlt) { $params[] = $like; $params[] = '!'; }
-        $params[] = $q;
-        $params[] = $q . '%';
-    }
+    $sel = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt FROM orte WHERE ';
+    $rows = [];
     try {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
+        if ($hasNorm) {
+            // Indexierte Praefix-Suche ueber norm (idx_norm). Bewusst ohne OR:
+            // ein OR auf die unindizierte alt-Spalte wuerde die ganze Tabelle scannen.
+            $nq = normQuery($q);
+            $stmt = $pdo->prepare($sel . 'norm LIKE ? ESCAPE ? ORDER BY (norm = ?) DESC, (name = ?) DESC, name LIMIT 10');
+            $stmt->execute([$esc($nq) . '%', '!', $nq, $q]);
+        } else {
+            $stmt = $pdo->prepare($sel . 'name LIKE ? ESCAPE ? ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name LIMIT 10');
+            $stmt->execute(['%' . $esc($q) . '%', '!', $q, $esc($q) . '%']);
+        }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
+        ortDbLog($e);
         ortDbFail(500, 'Abfrage fehlgeschlagen.');
+    }
+    // Alternativnamen nur als Ergaenzung, wenn die indizierte Suche zu wenig liefert.
+    if ($hasAlt && count($rows) < 10) {
+        try {
+            $stmt = $pdo->prepare($sel . 'alt LIKE ? ESCAPE ? ORDER BY name LIMIT 10');
+            $stmt->execute(['%' . $esc($q) . '%', '!']);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $altRow) {
+                $dup = false;
+                foreach ($rows as $row) {
+                    if ((string) $row['name'] === (string) $altRow['name'] && (float) $row['lat'] === (float) $altRow['lat']) {
+                        $dup = true;
+                        break;
+                    }
+                }
+                if (!$dup) { $rows[] = $altRow; }
+                if (count($rows) >= 10) { break; }
+            }
+        } catch (Throwable $e) {
+            ortDbLog($e);
+        }
     }
     $out = [];
     foreach ($rows as $r) {
@@ -174,7 +260,7 @@ if (isset($_GET['q'])) {
             'lat' => (float) $r['lat'],
             'lon' => (float) $r['lon'],
             'cc' => (string) $r['cc'],
-            'dem' => $r['dem'] === null ? null : (int) $r['dem'],
+            'dem' => ortDbDem($r['dem']),
             'alt' => (string) ($r['alt'] ?? ''),
         ];
     }
@@ -184,15 +270,22 @@ if (isset($_GET['q'])) {
 try {
     $pdo = ortDbConnect();
 } catch (Throwable $e) {
+    ortDbLog($e);
     ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
 }
 
 // Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)
 if (isset($_GET['count'])) {
+    $cached = ortDbCacheGet('count');
+    if (is_int($cached)) {
+        ortDbOut(200, ['count' => $cached]);
+    }
     try {
         $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
+        ortDbCacheSet('count', $c, DB_COUNT_TTL);
         ortDbOut(200, ['count' => $c]);
     } catch (Throwable $e) {
+        ortDbLog($e);
         ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');
     }
 }
@@ -213,49 +306,40 @@ if (isset($_GET['maxkm']) && is_numeric($_GET['maxkm'])) {
     }
 }
 
-$cols = ortDbColumns($pdo);
-$hasGh = isset($cols['gh']);
-// dem-Spalte optional: aeltere Schemas ohne dem-Spalte nicht
-$hasDem = false;
-try {
-    $hasDem = ((int) $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte' AND COLUMN_NAME = 'dem'")->fetchColumn()) > 0;
-} catch (Throwable $e) {}
-$demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
-$lastmodSel = isset($cols['lastmod']) ? 'lastmod' : 'CAST(NULL AS DATE)';
+$schema = ortDbSchema($pdo);
+$demSel = $schema['dem'] ? 'dem' : 'CAST(NULL AS SIGNED)';
+$lastmodSel = $schema['lastmod'] ? 'lastmod' : 'CAST(NULL AS DATE)';
 
 $haversine = '6371.0 * ACOS(LEAST(1.0,
             COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
             + SIN(RADIANS(?)) * SIN(RADIANS(lat))
           )) AS distKm';
-if ($hasGh) {
-    // Geohash-Praefix als Vorfilter (idx_gh), dann Haversine-Feinschliff.
-    // Zellgroessen: gh4 ~ 39 km, gh3 ~ 156 km – passend zu maxkm waehlen.
-    $prec = $maxkm <= 40 ? 5 : ($maxkm <= 150 ? 4 : 3);
-    $prefix = geohashOf($lat, $lon, $prec);
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
-        FROM orte
-        WHERE gh LIKE ? ESCAPE ?
-        ORDER BY distKm
-        LIMIT 1';
-    $params = [$lat, $lon, $lat, $prefix . '%', '!'];
-} else {
-    // Bounding-Box als Vorfilter (Index auf lat/lon), dann Haversine (6371 km Erdradius)
-    $dLat = $maxkm / 111.0;
-    $dLon = $maxkm / (111.0 * max(0.01, cos(deg2rad($lat))));
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
-        FROM orte
-        WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-        ORDER BY distKm
-        LIMIT 1';
-    $params = [$lat, $lon, $lat, $lat - $dLat, $lat + $dLat, $lon - $dLon, $lon + $dLon];
+
+// Bounding-Box als Vorfilter (idx_lat_lon, siehe ort-db-index.sql), dann Haversine
+// (6371 km Erdradius) als Feinschliff. Kein Geohash-Vorfilter: eine gh-Zelle ist
+// kleiner als der Suchradius und verliert Treffer im Nachbarfeld.
+$ranges = ortDbBbox($lat, $lon, $maxkm);
+$where = [];
+$params = [$lat, $lon, $lat];
+foreach ($ranges as $r) {
+    $where[] = '(lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?)';
+    $params[] = $r[0];
+    $params[] = $r[1];
+    $params[] = $r[2];
+    $params[] = $r[3];
 }
+$sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
+          ' . $haversine . '
+        FROM orte
+        WHERE ' . implode(' OR ', $where) . '
+        ORDER BY distKm
+        LIMIT 1';
 try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
+    ortDbLog($e);
     ortDbFail(500, 'Abfrage fehlgeschlagen.');
 }
 
@@ -269,6 +353,6 @@ ortDbOut(200, [
     'lon' => (float) $row['lon'],
     'cc' => (string) $row['cc'],
     'distKm' => round((float) $row['distKm'], 2),
-    'dem' => $row['dem'] === null ? null : (int) $row['dem'],
+    'dem' => ortDbDem($row['dem']),
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
 ]);

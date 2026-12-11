@@ -133,6 +133,7 @@ if (isset($_GET['q'])) {
     $hasAlt = isset($cols['alt']);
     $hasNorm = isset($cols['norm']);
 $hasIata = isset($cols['iata']);
+$iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
@@ -140,7 +141,7 @@ $hasIata = isset($cols['iata']);
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . ($hasIata ? 'iata' : "CAST(NULL AS CHAR(3))") . " AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iotaSel . ' AS iata
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
@@ -152,7 +153,7 @@ $hasIata = isset($cols['iata']);
         if ($hasIata) { $params[] = strtoupper($q); }
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . ($hasIata ? 'iata' : "CAST(NULL AS CHAR(3))") . " AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iotaSel . ' AS iata
                 FROM orte
                 WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name

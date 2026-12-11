@@ -13,6 +13,8 @@ $opts = getopt('', ['file:', 'help']);
 if (isset($opts['help']) || empty($opts['file'])) { echo "Aufruf: php import-postal.php --file allCountries.txt\n"; exit(empty($opts['file']) ? 2 : 0); }
 $file = $opts['file'];
 
+// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
+if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
 if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }

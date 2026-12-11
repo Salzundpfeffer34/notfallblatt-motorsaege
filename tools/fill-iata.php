@@ -5,6 +5,8 @@
  * GeoNames listet den IATA-Code als einen der kommagetrennten alt-Namen (z. B. "ZRH").
  * Aufruf (Cron/SSH): php tools/fill-iata.php   (DB-Zugang aus ort-db.local.php)
  */
+// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
+if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
 if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }

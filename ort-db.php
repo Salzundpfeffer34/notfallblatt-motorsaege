@@ -161,6 +161,20 @@ if (isset($_GET['selftest'])) {
     try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar.'); }
 }
 
+// PLZ-Suche: ort-db.php?plz=8000 -> [{plz,name,cc,lat,lon}, ...] (Tabelle plz, via tools/import-postal.php)
+if (isset($_GET['plz'])) {
+    $plz = preg_replace('/[^0-9A-Za-z -]/', '', (string) $_GET['plz']);
+    if ($plz === '' || strlen($plz) > 12) { ortDbFail(400, 'Parameter plz ungueltig.'); }
+    try {
+        $pdo = ortDbConnect();
+        $st = $pdo->prepare('SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ? ORDER BY plz LIMIT 20');
+        $st->execute([$plz . '%', '!']);
+        ortDbOut(200, $st->fetchAll(PDO::FETCH_ASSOC));
+    } catch (Throwable $e) {
+        ortDbFail(404, 'Tabelle plz fehlt – tools/import-postal.php ausfuehren.');
+    }
+}
+
 // Namenssuche: ort-db.php?q=begriff (sucht in name und – falls vorhanden – alt)
 if (isset($_GET['q'])) {
     $q = trim((string) $_GET['q']);

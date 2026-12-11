@@ -1798,27 +1798,40 @@ if (typeof document !== 'undefined') {
       renderCoordInfo();
     });
   }
+  /* Reihenfolge: Nominatim -> ort-db.php (MySQL, gross und mit Hoehe) -> js/ort-db.js
+     (offline / wenn der Endpunkt fehlt oder Nicht-JSON liefert, z. B. GitHub Pages). */
   function ortDbLocal() {
-    if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { ortDbLocal(); } else { ortDbSql(); } }); return; }
+    if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { ortDbLocal(); } }); return; }
     var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);
-    if (hit) { ortDbApply(hit); } else { ortDbSql(); }
+    if (hit) { ortDbApply(hit); }
   }
   function ortDbSql() {
     if (!state.locKnown) { return; }
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      try {
-        var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-        var t = ctl ? setTimeout(function () { ctl.abort(); }, 4000) : null;
-        fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
-          if (t) { clearTimeout(t); }
-          return r.ok ? r.json() : null;
-        }).then(function (j) {
-          if (j && j.name && isFinite(j.distKm)) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null) }); }
-        })['catch'](function () { if (t) { clearTimeout(t); } });
-      } catch (e) { /* ohne Netz: nichts weiter */ }
-    }
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { ortDbLocal(); return; }
+    var la = state.lat, lo = state.lon;
+    var t = null;
+    var done = function () { if (t) { clearTimeout(t); t = null; } };
+    var toLocal = function () { done(); if (state.lat === la && state.lon === lo) { ortDbLocal(); } };
+    try {
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      if (ctl) { t = setTimeout(function () { ctl.abort(); }, 4000); }
+      fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
+        if (!r.ok) { return null; }
+        var ct = '';
+        try { ct = ((r.headers && r.headers.get('content-type')) || '').toLowerCase(); } catch (e2) { ct = ''; }
+        if (ct && ct.indexOf('json') < 0) { return null; }
+        return r.json();
+      }).then(function (j) {
+        done();
+        if (j && j.name && isFinite(j.distKm)) {
+          if (state.lat === la && state.lon === lo) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null) }); }
+          return;
+        }
+        toLocal();
+      })['catch'](toLocal);
+    } catch (e) { toLocal(); }
   }
-  function ortDbFallback() { ortDbLocal(); }
+  function ortDbFallback() { ortDbSql(); }
   function reverseGeocode(force) {
     if (!state.locKnown) { return; }
     if (state.name && !force) { return; }

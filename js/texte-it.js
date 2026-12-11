@@ -495,7 +495,7 @@ window.NOTFALL_TEXTE.it = {
   smLegTip: "Suggerimento: cliccando sulla traiettoria si passa all\u2019ora giusta",
   smH2_24: "Panoramica 24 ore",
   smDayLen: "Lunghezza del giorno",
-  smDayLenBody: "Giorno pi\u00f9 lungo \u2248 solstizio d\u2019estate (ca. 21.06.), pi\u00f9 corto \u2248 solstizio d\u2019inverno (ca. 21.12.); lunghezza del giorno = alba fino al tramonto nel luogo scelto. Valgono per l\u2019anno della data scelta.",
+  smDayLenBody: "Il giorno pi\u00f9 lungo e quello pi\u00f9 corto sono calcolati dalle durate del giorno reali dell\u2019anno scelto \u2013 intorno al 21.06. e al 21.12. nell\u2019emisfero nord, invertiti nell\u2019emisfero sud; lunghezza del giorno = alba fino al tramonto nel luogo scelto.",
   smRangeSum: "Lunghezza del giorno nel periodo",
   smRangeSumB: "\u2013 grafico a linee + tabella (espandi)",
   smLblFrom: "Dal (calendario)",

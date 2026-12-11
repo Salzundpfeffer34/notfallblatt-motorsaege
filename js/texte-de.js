@@ -505,7 +505,7 @@ window.NOTFALL_TEXTE.de = {
   smLegTip: "Tipp: Auf die Bahn klicken springt zur passenden Uhrzeit",
   smH2_24: "24-Stunden-\u00dcbersicht",
   smDayLen: "Tagesl\u00e4ngen",
-  smDayLenBody: "L\u00e4ngster Tag \u2248 Sommersonnenwende (ca. 21.06.), k\u00fcrzester \u2248 Wintersonnenwende (ca. 21.12.); Tagesl\u00e4nge = Sonnenaufgang bis -untergang am gew\u00e4hlten Ort. Gelten f\u00fcr das Jahr des gew\u00e4hlten Datums.",
+  smDayLenBody: "L\u00e4ngster und k\u00fcrzester Tag werden aus den echten Tagesl\u00e4ngen des gew\u00e4hlten Jahres berechnet \u2013 auf der Nordhalbkugel um den 21.06. bzw. 21.12., auf der S\u00fcdhalbkugel umgekehrt; Tagesl\u00e4nge = Sonnenaufgang bis -untergang am gew\u00e4hlten Ort.",
   smRangeSum: "Tagesl\u00e4ngen \u00fcber Zeitraum",
   smRangeSumB: "\u2013 Liniendiagramm + Tabelle (ausklappen)",
   smLblFrom: "Von (Kalender)",

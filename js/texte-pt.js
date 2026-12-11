@@ -495,7 +495,7 @@ window.NOTFALL_TEXTE.pt = {
   smLegTip: "Dica: clique na trajet\u00f3ria para saltar para a hora certa",
   smH2_24: "Vista de 24 horas",
   smDayLen: "Dura\u00e7\u00e3o do dia",
-  smDayLenBody: "Dia mais longo \u2248 solst\u00edcio de ver\u00e3o (c. 21.06.), mais curto \u2248 solst\u00edcio de inverno (c. 21.12.); dura\u00e7\u00e3o do dia = nascer at\u00e9 p\u00f4r do sol no local escolhido. V\u00e1lidos para o ano da data escolhida.",
+  smDayLenBody: "O dia mais longo e o mais curto s\u00e3o calculados a partir das dura\u00e7\u00f5es do dia reais do ano escolhido: por volta de 21.06. e 21.12. no hemisf\u00e9rio norte, invertido no hemisf\u00e9rio sul; dura\u00e7\u00e3o do dia = nascer at\u00e9 p\u00f4r do sol no local escolhido.",
   smRangeSum: "Dura\u00e7\u00e3o do dia num per\u00edodo",
   smRangeSumB: "\u2013 gr\u00e1fico de linhas + tabela (expandir)",
   smLblFrom: "De (calend\u00e1rio)",

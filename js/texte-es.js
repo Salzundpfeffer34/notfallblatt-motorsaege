@@ -495,7 +495,7 @@ window.NOTFALL_TEXTE.es = {
   smLegTip: "Consejo: haz clic en la trayectoria para saltar a la hora adecuada",
   smH2_24: "Vista de 24 horas",
   smDayLen: "Duraci\u00f3n del d\u00eda",
-  smDayLenBody: "D\u00eda m\u00e1s largo \u2248 solsticio de verano (aprox. 21.06.), m\u00e1s corto \u2248 solsticio de invierno (aprox. 21.12.); duraci\u00f3n del d\u00eda = salida hasta puesta del sol en el lugar elegido. Valen para el a\u00f1o de la fecha elegida.",
+  smDayLenBody: "El d\u00eda m\u00e1s largo y el m\u00e1s corto se calculan a partir de las duraciones del d\u00eda reales del a\u00f1o elegido: alrededor del 21.06. y del 21.12. en el hemisferio norte, al rev\u00e9s en el hemisferio sur; duraci\u00f3n del d\u00eda = salida hasta puesta del sol en el lugar elegido.",
   smRangeSum: "Duraci\u00f3n del d\u00eda en un per\u00edodo",
   smRangeSumB: "\u2013 gr\u00e1fico de l\u00edneas + tabla (desplegar)",
   smLblFrom: "Desde (calendario)",

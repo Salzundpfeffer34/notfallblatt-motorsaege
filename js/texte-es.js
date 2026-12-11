@@ -517,7 +517,7 @@ window.NOTFALL_TEXTE.es = {
   smTipBlue: "Hora azul",
   smTipBlueB: "(\u22126\u00b0 a \u22124\u00b0): luz fr\u00eda y uniforme \u2013 ideal para ciudades y fotos al anochecer con luz artificial; normalmente 1\u20132 pasos m\u00e1s de exposici\u00f3n o tr\u00edpode.",
   smTipNoon: "Mediod\u00eda verdadero",
-  smTipNoonB: ": el sol est\u00e1 en el sur (acimut 180\u00b0) en su punto m\u00e1s alto \u2013 sombras m\u00e1s cortas, luz m\u00e1s dura.",
+  smTipNoonB: ": el sol alcanza su punto m\u00e1s alto \u2013 sombras m\u00e1s cortas, luz m\u00e1s dura. La direcci\u00f3n figura en la columna de acimut: al sur al norte del tr\u00f3pico, al norte al sur de \u00e9l.",
   smTipMoon: "Luna",
   smTipMoonB: " : la luna llena sale aproximadamente al atardecer (clara para paisajes nocturnos) ; con luna nueva o creciente el cielo nocturno est\u00e1 oscuro \u2013 ideal para la V\u00eda L\u00e1ctea.",
   smShadow: "Sombras bonitas",

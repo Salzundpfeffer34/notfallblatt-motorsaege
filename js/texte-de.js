@@ -527,7 +527,7 @@ window.NOTFALL_TEXTE.de = {
   smTipBlue: "Blaue Stunde",
   smTipBlueB: "(\u22126\u00b0 bis \u22124\u00b0): k\u00fchles, gleichm\u00e4\u00dfiges Licht \u2013 ideal f\u00fcr St\u00e4dte und D\u00e4mmerungsaufnahmen mit Kunstlicht; meist 1\u20132 Stufen l\u00e4nger belichten oder Stativ.",
   smTipNoon: "Wahrer Mittag",
-  smTipNoonB: ": Sonne steht im S\u00fcden (Azimut 180\u00b0) am h\u00f6chsten \u2013 k\u00fcrzeste Schatten, h\u00e4rtestes Licht.",
+  smTipNoonB: ": Sonne erreicht ihren h\u00f6chsten Stand \u2013 k\u00fcrzeste Schatten, h\u00e4rtestes Licht. Die Himmelsrichtung steht in der Azimut-Spalte: n\u00f6rdlich des Wendekreises im S\u00fcden, s\u00fcdlich davon im Norden.",
   smTipMoon: "Mond",
   smTipMoonB: ": Vollmond geht etwa bei Sonnenuntergang auf (hell f\u00fcr Nachtlandschaften); bei Neumond/Sichel ist der Nachthimmel dunkel \u2013 ideal f\u00fcr Milchstrasse.",
   smShadow: "Sch\u00f6ne Schatten",

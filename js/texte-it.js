@@ -517,7 +517,7 @@ window.NOTFALL_TEXTE.it = {
   smTipBlue: "Ora blu",
   smTipBlueB: "(da \u22126\u00b0 a \u22124\u00b0): luce fredda e uniforme \u2013 ideale per citt\u00e0 e foto al crepuscolo con luce artificiale; di solito 1\u20132 stop di esposizione in pi\u00f9 o il treppiede.",
   smTipNoon: "Mezzogiorno vero",
-  smTipNoonB: ": il sole \u00e8 a sud (azimut 180\u00b0) al massimo \u2013 ombre pi\u00f9 corte, luce pi\u00f9 dura.",
+  smTipNoonB: ": il sole raggiunge la sua altezza massima \u2013 ombre pi\u00f9 corte, luce pi\u00f9 dura. La direzione \u00e8 nella colonna azimut: a sud a nord del tropico, a nord a sud di esso.",
   smTipMoon: "Luna",
   smTipMoonB: " : la luna piena sorge circa al tramonto (chiara per i paesaggi notturni) ; a luna nuova/falcetto il cielo notturno \u00e8 buio \u2013 ideale per la Via Lattea.",
   smShadow: "Belle ombre",

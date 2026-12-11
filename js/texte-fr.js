@@ -517,7 +517,7 @@ window.NOTFALL_TEXTE.fr = {
   smTipBlue: "Heure bleue",
   smTipBlueB: "(\u22126\u00b0 \u00e0 \u22124\u00b0) : lumi\u00e8re froide et uniforme \u2013 id\u00e9ale pour les villes et les photos cr\u00e9pusculaires avec \u00e9clairage artificiel ; pr\u00e9voir g\u00e9n\u00e9ralement 1 \u00e0 2IL de plus ou un tr\u00e9pied.",
   smTipNoon: "Midi vrai",
-  smTipNoonB: " : le soleil est au sud (azimut 180\u00b0) au plus haut \u2013 ombres les plus courtes, lumi\u00e8re la plus dure.",
+  smTipNoonB: " : le soleil atteint sa hauteur maximale \u2013 ombres les plus courtes, lumi\u00e8re la plus dure. La direction figure dans la colonne azimut : au sud au nord du tropique, au nord au sud de celui-ci.",
   smTipMoon: "Lune",
   smTipMoonB: " : la pleine lune se l\u00e8ve \u00e0 peu pr\u00e8s au coucher du soleil (clair pour les paysages nocturnes) ; \u00e0 la nouvelle lune/croissant, le ciel nocturne est sombre \u2013 id\u00e9al pour la Voie lact\u00e9e.",
   smShadow: "Belles ombres",

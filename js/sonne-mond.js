@@ -124,6 +124,20 @@ function loadTzCities(cb) {
 
 /* Offline-Ortsdatenbank liegt in js/ort-db.js und wird erst bei Bedarf geladen (Reverse-Geocoding offline). */
 var _ortDbLoading = null;
+/* Steht die Hoehe schon im Ortsnamen ("… · 40 m ue. M.", angehaengt von applyDem)? */
+function hatHoehe(name) {
+  return / \u00b7 -?\d+ m \u00fc\. M\.$/.test(String(name || ''));
+}
+
+/* dem = Meereshoehe in m; -9999 ist in den Daten der Platzhalter fuer "unbekannt",
+   alles ausserhalb von -500 … 9000 m ist keinesfalls eine Ortshoehe. */
+function demWert(v) {
+  if (v === null || v === undefined || v === '') { return null; }
+  var n = typeof v === 'number' ? v : parseInt(v, 10);
+  if (!isFinite(n) || n === -9999 || n < -500 || n > 9000) { return null; }
+  return n;
+}
+
 function ortDbLoaded() { return typeof ORT_DB !== 'undefined'; }
 function loadOrtDb(cb) {
   if (ortDbLoaded()) { cb(true); return; }
@@ -150,6 +164,7 @@ function loadOrtDb(cb) {
 /* ETOPO1-Hoehenmodell: js/etopo1.js und das bin-Gitter werden erst bei Bedarf geladen (Hoehenanzeige). */
 var _etopo1Loading = null;
 var _etopo1Grid = null;
+var _etopo1Fehlt = false;
 var _horizon = null;
 function etopo1Loaded() { return typeof etopo1Elev === 'function'; }
 function etopo1GridReady() { return _etopo1Grid !== null; }
@@ -413,7 +428,7 @@ function ortDbParse(db) {
     if (p.length < 3) { return; }
     var la = parseFloat(p[1]), lo = parseFloat(p[2]);
     if (!p[0] || !isFinite(la) || !isFinite(lo)) { return; }
-    var dem = (p.length > 4 && p[4] !== '' && isFinite(parseInt(p[4], 10))) ? parseInt(p[4], 10) : null;
+    var dem = demWert(p.length > 4 ? p[4] : null);
     var pop = (p.length > 5 && p[5] !== '' && isFinite(parseInt(p[5], 10))) ? parseInt(p[5], 10) : null;
     list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '', dem: dem,
                 pop: pop, tz: p.length > 6 ? p[6] : '', admin1: p.length > 7 ? p[7] : '',
@@ -1751,7 +1766,8 @@ if (typeof document !== 'undefined') {
     if (hit) {
       state.name = '≈ ' + hit.name + (hit.distKm < 1 ? '' : ' (ca. ' + Math.round(hit.distKm) + ' km)');
       renderCoordInfo(); save();
-      if (typeof hit.dem === 'number') { applyDem(hit.dem); } else { applyElevation(); }
+      var dm = demWert(hit.dem);
+      if (dm !== null) { applyDem(dm); } else { applyElevation(); }
       horizonProfile();
     }
   }
@@ -1760,18 +1776,48 @@ if (typeof document !== 'undefined') {
     renderCoordInfo(); save();
   }
   function applyElevation() {
-    if (!state.locKnown) { return; }
-    loadEtopo1(function (ok) {
-      if (!ok) { return; }
-      var m = etopo1Elev(state.lat, state.lon, _etopo1Grid);
-      if (typeof m !== 'number') { return; }
-      applyDem(m);
+    if (!state.locKnown || hatHoehe(state.name)) { return; }
+    hoeheAusDb(function (gefunden) {
+      if (gefunden || _etopo1Fehlt) { return; }
+      loadEtopo1(function (ok) {
+        if (!ok) { _etopo1Fehlt = true; return; }
+        var m = etopo1Elev(state.lat, state.lon, _etopo1Grid);
+        if (typeof m === 'number') { applyDem(m); }
+      });
     });
   }
+  /* Hoehe aus der Ortsdatenbank (dem = Meereshoehe): zuerst ort-db.php auf dem Host,
+     dann die Offline-DB js/ort-db.js, zuletzt die ETOPO1-Kachel. Wird auch nach einer
+     erfolgreichen Nominatim-Suche aufgerufen – sonst fehlt die Hoehe, sobald
+     Nominatim den Ortsnamen liefert (die DB wird sonst nur als Rueckfall gefragt). */
+  function hoeheAusDb(cb) {
+    var la = state.lat, lo = state.lon;
+    var lokal = function () {
+      if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { lokal(); } else { cb(false); } }); return; }
+      var hit = ortDbLookup(ORT_DB, la, lo, 60);
+      var dm = hit ? demWert(hit.dem) : null;
+      if (dm !== null && state.lat === la && state.lon === lo) { applyDem(dm); cb(true); return; }
+      cb(false);
+    };
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { lokal(); return; }
+    try {
+      fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60').then(function (r) {
+        if (!r.ok) { return null; }
+        var ct = '';
+        try { ct = ((r.headers && r.headers.get('content-type')) || '').toLowerCase(); } catch (e2) { ct = ''; }
+        if (ct && ct.indexOf('json') < 0) { return null; }
+        return r.json();
+      }).then(function (j) {
+        var dm = j ? demWert(j.dem) : null;
+        if (dm !== null && state.lat === la && state.lon === lo) { applyDem(dm); cb(true); return; }
+        lokal();
+      })['catch'](lokal);
+    } catch (e) { lokal(); }
+  }
   function horizonProfile() {
-    if (!state.locKnown) { return; }
+    if (!state.locKnown || _etopo1Fehlt) { return; }
     loadEtopo1(function (ok) {
-      if (!ok) { return; }
+      if (!ok) { _etopo1Fehlt = true; return; }
       var m0 = etopo1Elev(state.lat, state.lon, _etopo1Grid);
       if (typeof m0 !== 'number') { return; }
       var dirs = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
@@ -1841,6 +1887,7 @@ if (typeof document !== 'undefined') {
         if (j && j.display_name) {
           state.name = String(j.display_name).split(',')[0];
           renderCoordInfo(); save();
+          applyElevation();
         } else { ortDbFallback(); }
       })['catch'](function () { ortDbFallback(); });
     } catch (e) { ortDbFallback(); }
@@ -2162,6 +2209,9 @@ if (typeof document !== 'undefined') {
   $('timeSlider').value = state.minutes;
   renderAll();
   reverseGeocode();
+  /* Name schon bekannt (URL/localStorage)? Dann kehrt reverseGeocode sofort zurueck –
+     die Hoehe wird trotzdem nachgeladen, sofern sie noch fehlt. */
+  if (state.name) { applyElevation(); }
   fetchOrtsZeitzone();
   var dlSort = { key: 'datum', dir: 1 };
   function renderYearLenChart() {

@@ -132,6 +132,7 @@ if (isset($_GET['q'])) {
     $hasDem = isset($cols['dem']);
     $hasAlt = isset($cols['alt']);
     $hasNorm = isset($cols['norm']);
+$hasIata = isset($cols['iata']);
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
@@ -139,26 +140,28 @@ if (isset($_GET['q'])) {
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . ($hasIata ? 'iata' : "CAST(NULL AS CHAR(3))") . " AS iata
                 FROM orte
-                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . '
+                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         $params[] = $nq;
         $params[] = $q;
+        if ($hasIata) { $params[] = strtoupper($q); }
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . ($hasIata ? 'iata' : "CAST(NULL AS CHAR(3))") . " AS iata
                 FROM orte
-                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . '
+                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         $params[] = $q;
         $params[] = $q . '%';
+        if ($hasIata) { $params[] = strtoupper($q); }
     }
     try {
         $stmt = $pdo->prepare($sql);
@@ -176,6 +179,7 @@ if (isset($_GET['q'])) {
             'cc' => (string) $r['cc'],
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
             'alt' => (string) ($r['alt'] ?? ''),
+            'iata' => isset($r['iata']) ? (string) $r['iata'] : null,
         ];
     }
     ortDbOut(200, $out);

@@ -107,14 +107,13 @@ $pdo->exec("ALTER TABLE orte MODIFY cc CHAR(2) NULL");
 $pdo->exec("ALTER TABLE orte MODIFY gh VARCHAR(12) NULL");
 $pdo->exec("ALTER TABLE orte MODIFY lastmod DATE NULL");
 $pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
+try { $pdo->exec("ALTER TABLE orte ADD UNIQUE KEY uq_geonameid (geonameid)"); echo "UNIQUE uq_geonameid angelegt\n"; } catch (Throwable $e) {}
 $fresh = isset($opts['fresh']);
 if ($fresh && !$dryRun) { $pdo->exec('TRUNCATE TABLE orte'); echo "Tabelle orte geleert (--fresh)\n"; flush(); }
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));
 echo 'Spalten in orte: ' . implode(',', $insertCols) . "\n";
 
-$existing = [];
-foreach ($pdo->query('SELECT geonameid FROM orte WHERE geonameid IS NOT NULL') as $r) { $existing[(string) $r[0]] = true; }
-echo 'bereits vorhandene geonameids: ' . count($existing) . "\n";
+echo 'Duplikat-Schutz: INSERT IGNORE + uq_geonameid\n';
 
 $ph = implode(',', array_fill(0, count($insertCols), '?'));
 $stmt = $pdo->prepare('INSERT IGNORE INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
@@ -134,7 +133,7 @@ while (($line = fgets($fh)) !== false) {
     $cls = strtoupper($p[6]); $code = strtoupper($p[7]);
     if (!in_array($cls, $features, true) && !in_array($code, $features, true)) { $skip++; continue; }
     if ($cls === 'P' && (int) $p[14] < $minPop) { $skip++; continue; }
-    if (isset($existing[$p[0]])) { $skip++; continue; }
+    // Duplikate per INSERT IGNORE abfangen
     $lat = max(-90.0, min(90.0, (float) $p[4])); $lon = max(-180.0, min(180.0, (float) $p[5]));
     $map = [
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],

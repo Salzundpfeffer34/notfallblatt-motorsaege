@@ -889,6 +889,25 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('Hub: GPX-Karte data-kw deckt auch die Label-Begriffe der gpx-reduce-Seite ab (start ziel anfang ende benannte waypoints namen höhe ele zeit time rte exportieren navigation gaia toleranz 50 250)', (function () { const m = hub.match(/href="gpx-reduce\.html" data-kw="([^"]*)"/); return !!m && ['start','ziel','anfang','ende','benannte','waypoints','namen','höhe','ele','zeit','time','rte','exportieren','navigation','gaia','toleranz','50','250'].every(k => m[1].toLowerCase().indexOf(k) >= 0); })());
   ok('Notfallblatt notfallblatt.html intakt (einsatzSelect, Leaflet unpkg) + Zurueck-Link btnUebersicht auf index.html; alle Tool-Seiten verlinken den Hub', form.indexOf('id="einsatzSelect"') >= 0 && form.indexOf('unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0 && form.indexOf('data-i18n="btnUebersicht"') >= 0 && form.indexOf('href="index.html"') >= 0 && rdH('sonne-mond.html').indexOf('href="index.html"') >= 0 && rdH('gpx-reduce.html').indexOf('href="index.html"') >= 0 && rdH('bokeh.html').indexOf('href="index.html"') >= 0 && rdH('koordinaten/index.html').indexOf('href="../index.html"') >= 0 && rdH('koordinaten/datenschutz.html').indexOf('href="../index.html"') >= 0 && rdH('ort-db-editor.html').indexOf('href="index.html"') >= 0);
 }
+
+// --- 5b2. css/foto-theorie.css: Dark Mode fuer die 8 Theorie-/Foto-Seiten ---
+{
+  const ftCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8');
+  const darkTeil = ftCss.slice(ftCss.indexOf('@media (prefers-color-scheme: dark)'));
+  ok('css/foto-theorie.css: Dark-Block hellt keine Flaechen auf (hero, card, iris, rez, chips, tag, Tooltip, histo-Status)', darkTeil.length > 0
+    && ftCss.indexOf('@media (prefers-color-scheme: dark)') >= 0
+    && darkTeil.indexOf('.ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }') >= 0
+    && darkTeil.indexOf('.ft-card, .ft-iris, .ft-rez-fig { background: #26282a; }') >= 0
+    && darkTeil.indexOf('.ft-iris-werte > div, .ft-table tbody tr:hover { background: #2f3237; }') >= 0
+    && darkTeil.indexOf('.ft-tip-box { background: #ececec; color: #141519; }') >= 0
+    && darkTeil.indexOf('.ft-histo-status.warn { background: #3a2224;') >= 0);
+  const ftSeiten = ['foto-theorie.html', 't-stop.html', 'weissabgleich.html', 'belichtungsmessung.html', 'fokus.html', 'blitz-verschluss.html', 'komposition.html', 'raw-jpeg.html'];
+  ok('8 Foto-/Theorie-Seiten laden css/foto-theorie.css (Dark-Block greift auf allen) und haben keine Inline-Hintergruende', ftSeiten.every(f => {
+    const h = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    return h.indexOf('css/foto-theorie.css') >= 0 && h.indexOf('<style') < 0 && h.indexOf('style="background') < 0;
+  }));
+}
+
 // --- 11. foto-konv.html: Foto-Konverter (eigene Seite; Drag&Drop, EXIF-GPS, Format + Groesse) ---
 {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -1357,8 +1376,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       });
     });
   })());
-  ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit prefers-color-scheme-dark (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block', (function () {
-    const dark = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'koordinaten/index.html', 'koordinaten/index.php'];
+  ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit prefers-color-scheme-dark (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block (inkl. foto-theorie.css)', (function () {
+    const dark = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'koordinaten/index.html', 'koordinaten/index.php'];
     return dark.every(f => rd(f).indexOf('prefers-color-scheme') >= 0)
       && rd('css/style.css').indexOf('--card:#26282a') >= 0
       && rd('css/style.css').indexOf('.app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }') >= 0;

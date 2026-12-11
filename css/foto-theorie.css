@@ -247,3 +247,16 @@
 .ft-liste details.ft-det > summary::before { content: "\25b8 "; }
 .ft-liste details.ft-det[open] > summary::before { content: "\25be "; }
 .ft-liste .ft-det-body { padding: 4px 0 6px 4px; font-size: 0.92em; }
+
+/* Dark Mode (prefers-color-scheme: dark): hart kodierte helle Flaechen folgen dem Abend-Theme */
+@media (prefers-color-scheme: dark) {
+  .ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }
+  .ft-card, .ft-iris, .ft-rez-fig { background: #26282a; }
+  .ft-iris-werte > div, .ft-table tbody tr:hover { background: #2f3237; }
+  .ft-card a:not(.btn) { color: var(--rot, #e06055); }
+  .ft-tag, .ft-chips button.aktiv { background: #b8342a; }
+  .ft-tip-box { background: #ececec; color: #141519; }
+  .ft-tip-box::after { border-top-color: #ececec; }
+  .ft-histo-status.ok { background: #22331f; border-color: #7fbf7f; }
+  .ft-histo-status.warn { background: #3a2224; border-color: var(--rot, #e06055); }
+}

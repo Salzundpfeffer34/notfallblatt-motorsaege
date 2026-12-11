@@ -80,6 +80,16 @@
   #timeLabel { font-variant-numeric:tabular-nums; font-weight:700; font-size:1.05rem; min-width:52px; text-align:center; }
   svg#sky, svg#bar { width:100%; height:auto; background:#fbfbf9; border:1px solid var(--line); border-radius:10px; margin-top:6px; display:block; }
   svg#sky { cursor:crosshair; }
+  /* Farben der Himmelsbahn (#sky): hell hier, dunkel im Dark-Block unten (sonst waeren
+     Beschriftung und Gitter im Dark Mode dunkelgrau auf dunklem Grund) */
+  svg#sky .sk-plot { fill:#fbfbf8; stroke:#e3e3dd; }
+  svg#sky .sk-below { fill:#e9edf4; }
+  svg#sky .sk-grid { stroke:#e3e3dd; }
+  svg#sky .sk-grid2 { stroke:#ecece6; }
+  svg#sky .sk-hor { stroke:#9aa0a6; }
+  svg#sky .sk-stick { stroke:#33362f; }
+  svg#sky .sk-shad { stroke:#8a6f4d; }
+  svg#sky .sk-lab { fill:#6b6b64; }
   .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-top:8px; }
   .legend .sw { display:inline-block; width:18px; height:10px; border-radius:3px; vertical-align:middle; margin-right:6px; border:1px solid rgba(0,0,0,.12); }
   .legend .ln { display:inline-block; width:18px; height:0; border-top:3px solid #f5a623; vertical-align:middle; margin-right:6px; }
@@ -144,6 +154,16 @@
     .dltab td .ddn { color:#e06055; }
     .dltab .dlmonth td { background:hsl(var(--dlmh,210) 40% 24%); color:hsl(var(--dlmh,210) 65% 78%); }
     svg#sky, svg#bar { background:#191b21; }
+    svg#sky .sk-plot { fill:#1b1d23; stroke:#353945; }
+    svg#sky .sk-below { fill:#23262f; }
+    svg#sky .sk-grid { stroke:#3a3f4a; }
+    svg#sky .sk-grid2 { stroke:#33373f; }
+    svg#sky .sk-hor { stroke:#5c6472; }
+    svg#sky .sk-stick { stroke:#d7dbd2; }
+    svg#sky .sk-shad { stroke:#c9a183; }
+    svg#sky .sk-lab { fill:#b9bfc9; }
+    svg#sky .sk-night { fill:#8aa6cc; }
+    .legend .ln.sh { background:#c9a183; }
     .error { background:#3a2226; border-color:#5c3038; color:#f0a8a8; }
     .help code { background:#2a2d35; }
     .card { box-shadow:0 1px 3px rgba(0,0,0,.5); }

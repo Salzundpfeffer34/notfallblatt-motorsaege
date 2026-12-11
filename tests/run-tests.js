@@ -329,6 +329,18 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   ok('gpxLayers: orig/kept-Polylinien + Marker mit Namen fuer die Overlay-Karte', gl.orig.length === pts.length && gl.kept.length === kept.length && gl.markers.length === kept.length && gl.markers.some(function (m) { return m.name === 'Hütte'; }) && gl.orig[0][0] === pts[0].lat && gl.kept[0][1] === kept[0].lon);
 }
 
+// --- 5a. schweizer-orte-usa.html: OSM-Tiles muessen zur CSP passen ---
+{
+  const souJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'schweizer-orte-usa.js'), 'utf8');
+  const souHtml = fs.readFileSync(path.join(__dirname, '..', 'schweizer-orte-usa.html'), 'utf8');
+  const csp = (souHtml.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+  ok('schweizer-orte-usa: Tile-URL ohne {s}-Subdomain (CSP erlaubt nur https://tile.openstreetmap.org), Leaflet 1.9.4 von unpkg mit SRI', souJs.indexOf('L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png"') >= 0
+    && souJs.indexOf('{s}.tile.openstreetmap.org') < 0
+    && csp.indexOf('https://tile.openstreetmap.org') >= 0
+    && souHtml.indexOf('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js') >= 0
+    && souHtml.indexOf('integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="') >= 0);
+}
+
 // --- 5b. Verlinkung gpx-reduce.html im Koordinaten-Konverter ---
 {
   const konv = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'index.html'), 'utf8') + '\n/*JS*/\n' + fs.readFileSync(path.join(__dirname, '..', 'js', 'koordinaten.js'), 'utf8');

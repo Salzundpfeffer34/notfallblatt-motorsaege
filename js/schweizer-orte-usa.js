@@ -51,7 +51,7 @@
   ];
 
   var map = L.map("sou-map").setView([39.5, -95.0], 4);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: "© OpenStreetMap-Mitwirkende"
   }).addTo(map);

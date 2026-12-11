@@ -517,7 +517,7 @@ window.NOTFALL_TEXTE.pt = {
   smTipBlue: "Hora azul",
   smTipBlueB: "(\u22126\u00b0 a \u22124\u00b0): luz fria e uniforme \u2013 ideal para cidades e fotos ao entardecer com luz artificial; normalmente 1\u20132 pontos de exposi\u00e7\u00e3o a mais ou trip\u00e9.",
   smTipNoon: "Meio-dia verdadeiro",
-  smTipNoonB: ": o sol est\u00e1 a sul (azimute 180\u00b0) no ponto mais alto \u2013 sombras mais curtas, luz mais dura.",
+  smTipNoonB: ": o sol atinge o ponto mais alto \u2013 sombras mais curtas, luz mais dura. A dire\u00e7\u00e3o est\u00e1 na coluna de azimute: a sul a norte do tr\u00f3pico, a norte a sul dele.",
   smTipMoon: "Lua",
   smTipMoonB: " : a lua cheia nasce aproximadamente ao p\u00f4r do sol (clara para paisagens noturnas) ; na lua nova/minguante o c\u00e9u noturno est\u00e1 escuro \u2013 ideal para a Via L\u00e1ctea.",
   smShadow: "Sombras bonitas",

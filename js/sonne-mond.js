@@ -932,9 +932,11 @@ function moonPhaseInfo(ms) {
   return { fraction: ill.fraction, phase: ill.phase, age: age, name: MOON_PHASE_NAMES[Math.round(ill.phase * 8) % 8], waxing: ill.phase < 0.5 };
 }
 var MOON_PHASE_EMOJI = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
-function moonPhaseEmoji(phase) {
+function moonPhaseEmoji(phase, sued) {
   var p = ((phase % 1) + 1) % 1;
-  return MOON_PHASE_EMOJI[Math.round(p * 8) % 8];
+  var i = Math.round(p * 8) % 8;
+  if (sued) { i = (8 - i) % 8; }
+  return MOON_PHASE_EMOJI[i];
 }
 
 function fullMoonsInMonth(y, mo) {
@@ -1167,7 +1169,7 @@ function renderMwWeather(lat, lon, dayStart, mw) {
     }
     var moonUp = moonPosition(lat, lon, mw.bestT).alt > 0;
     var ph = moonPhaseInfo(dayStart + 43200000);
-    var txt = cloudIcon(avg) + ' ' + cloudLabel(avg) + tempTxt + (moonUp ? ' · ' + moonPhaseEmoji(ph.phase) : '');
+    var txt = cloudIcon(avg) + ' ' + cloudLabel(avg) + tempTxt + (moonUp ? ' · ' + moonPhaseEmoji(ph.phase, state.lat < 0) : '');
     state.mwWxKey = key; state.mwWx = txt;
     var el2 = $('mwWetter');
     if (el2) { el2.textContent = txt; }
@@ -1573,7 +1575,7 @@ if (typeof document !== 'undefined') {
     else { row(tx('smjEvSunset'), '–', '–', '–'); }
     rangeRow(tx('smjEvBlueE'), ev.byAlt['-4'].evening, ev.byAlt['-6'].evening, '−4° → −6°');
     var ph = moonPhaseInfo(dayStart + 43200000);
-    sec(moonPhaseEmoji(ph.phase) + ' ' + tx('smjSecMoon'));
+    sec(moonPhaseEmoji(ph.phase, state.lat < 0) + ' ' + tx('smjSecMoon'));
     var mEv = moonEventsInDay();
     var rise = null, set = null;
     mEv.forEach(function (me) { if (me.rise && !rise) { rise = me.t; } if (!me.rise && !set) { set = me.t; } });
@@ -1581,7 +1583,7 @@ if (typeof document !== 'undefined') {
     else { row(tx('smjEvMoonrise'), '–' + tx('smjNoRise'), '–', '–'); }
     if (set != null) { var ms2 = moonPosition(state.lat, state.lon, set); row(tx('smjEvMoonset'), fmtHM(set), ms2.alt.toFixed(1) + '°', ms2.az.toFixed(0) + '° ' + compass(ms2.az)); }
     else { row(tx('smjEvMoonset'), '–' + tx('smjNoRise'), '–', '–'); }
-    row(moonPhaseEmoji(ph.phase) + tx('smjEvPhase'), ph.name, Math.round(ph.fraction * 100) + tx('smjIllum'), ph.age.toFixed(1) + tx('smjAge'));
+    row(moonPhaseEmoji(ph.phase, state.lat < 0) + tx('smjEvPhase'), ph.name, Math.round(ph.fraction * 100) + tx('smjIllum'), ph.age.toFixed(1) + tx('smjAge'));
     if (state.specDay !== dayStart) {
       state.specDay = dayStart;
       state.spec = specialMoonInfo(dayStart);
@@ -1628,7 +1630,7 @@ if (typeof document !== 'undefined') {
     sc.style.background = 'linear-gradient(180deg, ' + hexA(pi.c, 0.12) + ', var(--card) 46%)';
     $('stMoon').textContent = mp.alt.toFixed(1) + tx('smjAltH') + mp.az.toFixed(0) + '° ' + compass(mp.az) + (mp.alt >= 0 ? tx('smjUp') : tx('smjDn'));
     var ph = moonPhaseInfo(t);
-    $('stMoonPhase').textContent = moonPhaseEmoji(ph.phase) + ' ' + ph.name + ' · ' + Math.round(ph.fraction * 100) + tx('smjIllum') + ' · ' + ph.age.toFixed(1) + tx('smjAge');
+    $('stMoonPhase').textContent = moonPhaseEmoji(ph.phase, state.lat < 0) + ' ' + ph.name + ' · ' + Math.round(ph.fraction * 100) + tx('smjIllum') + ' · ' + ph.age.toFixed(1) + tx('smjAge');
     $('timeLabel').textContent = fmtHM(t);
     var nx = nextEvent(t);
     $('stNext').textContent = nx ? nx.label + tx('smjAt') + fmtHM(nx.t) + tx('smjIn') + fmtDur(nx.t - t) + ')' : tx('smjNoMore');

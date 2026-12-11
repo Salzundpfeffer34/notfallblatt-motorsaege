@@ -756,7 +756,7 @@ function renderPage(): void
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
 .schrift { display:flex; justify-content:flex-end; gap:6px; margin-bottom:2px; }
-.schrift button { font-size:.85rem; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; }
+.schrift button { font-size:.85rem; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font-family:inherit; }
 .schrift button:hover { border-color:var(--accent); color:var(--accent); }
 .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; position: relative; z-index: 1; }
 header h1 { font-size: 1.6rem; margin: 8px 0 4px; }

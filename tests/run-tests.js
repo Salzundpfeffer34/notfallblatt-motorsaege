@@ -783,7 +783,14 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && db.indexOf("ctl ? { signal: ctl.signal } : {}") >= 0
       && db.indexOf('erledigt = true;') >= 0
       && sm.indexOf('api.open-meteo.com/v1/elevation') < 0
-      && (sm.match(/function applyDem\(m\)/g) || []).length === 1;
+      && (sm.match(/function applyDem\(m\)/g) || []).length === 1
+      && sm.indexOf('function setHoeheLaedt(an)') >= 0
+      && sm.indexOf('setHoeheLaedt(true);') >= 0
+      && sm.indexOf('_hoeheLaedt = false;') >= 0
+      && sm.indexOf('class="hoehe-laedt"') >= 0
+      && sm.indexOf("tx('smjHoeheLaedt')") >= 0
+      && smCss.indexOf('.coordinfo .hoehe-laedt { color:var(--muted); font-style:italic;') >= 0
+      && ['de', 'fr', 'it', 'es', 'pt'].every(l => fs.readFileSync(path.join(__dirname, '..', 'js', 'texte-' + l + '.js'), 'utf8').indexOf('smjHoeheLaedt:') >= 0);
   })());
   ok('sw.js: Antworten mit Cache-Control no-store (z. B. ort-db.php, haengt an lat/lon) werden NICHT gecacht - sonst liefert caches.match(..., {ignoreSearch:true}) die erste Antwort auch fuer andere Koordinaten', swjs.indexOf("res.headers.get('cache-control')") >= 0 && swjs.indexOf("cc.indexOf('no-store') < 0") >= 0 && swjs.indexOf("caches.match(req, { ignoreSearch: true })") >= 0);
   ok('sonne-mond.js: Ort-Kette Nominatim -> SQL (ort-db.php, gross + dem) -> lokale JS-DB: ortDbFallback ruft ortDbSql, Nicht-JSON/Fehler/kein Treffer fallen auf ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {

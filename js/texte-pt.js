@@ -90,6 +90,7 @@ window.NOTFALL_TEXTE.pt = {
   smjNow: "Agora: ",
   smjTag: " Dia: ",
   smjOrt: "Local: ",
+  smjHoeheLaedt: "Altura a carregar \u2026",
   smjNoMore: "Sem mais eventos hoje",
   smjIn: " (em ",
   smjAt: " \u00e0s ",

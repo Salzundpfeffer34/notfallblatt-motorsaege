@@ -1651,6 +1651,14 @@ if (typeof document !== 'undefined') {
     var nx = nextEvent(t);
     $('stNext').textContent = nx ? nx.label + tx('smjAt') + fmtHM(nx.t) + tx('smjIn') + fmtDur(nx.t - t) + ')' : tx('smjNoMore');
   }
+  /* Hinweis "Hoehe wird geladen …", solange die Orts-DB auf dem Host antwortet. */
+  var _hoeheLaedt = false;
+  function setHoeheLaedt(an) {
+    an = !!an;
+    if (_hoeheLaedt === an) { return; }
+    _hoeheLaedt = an;
+    renderCoordInfo();
+  }
   function renderCoordInfo() {
     var tz = viewTz();
     var tzHtml = '';
@@ -1658,7 +1666,8 @@ if (typeof document !== 'undefined') {
     else if (tz) { tzHtml = ' &nbsp;·&nbsp; <b>' + escHtml(tz) + '</b> (' + fmtUtcOffset(tzOffsetMs(nowMs(), tz)) + (state.tzAuto ? '' : tx('smjManual2')) + ')'; }
     var hzHtml = '';
     if (_horizon) { hzHtml = ' &nbsp;·&nbsp; ' + tx('smjHorizon', { a: Math.round(_horizon.maxAngle * 10) / 10, dir: _horizon.maxDir, free: _horizon.freeDirs, total: _horizon.total }); }
-    $('coordInfo').innerHTML = tx('smjOrt') + '<b>' + (state.name ? escHtml(state.name) : '–') + '</b> &nbsp;·&nbsp; <b>' + fmtCoord(state.lat, state.lon) + '</b> &nbsp;·&nbsp;' + tx('smjTag') + '<b>' + fmtDateDE(state.datum) + '</b>' + tzHtml + hzHtml;
+    var laedt = _hoeheLaedt ? ' &nbsp;·&nbsp; <span class="hoehe-laedt">' + escHtml(tx('smjHoeheLaedt')) + '</span>' : '';
+    $('coordInfo').innerHTML = tx('smjOrt') + '<b>' + (state.name ? escHtml(state.name) : '–') + '</b>' + laedt + ' &nbsp;·&nbsp; <b>' + fmtCoord(state.lat, state.lon) + '</b> &nbsp;·&nbsp;' + tx('smjTag') + '<b>' + fmtDateDE(state.datum) + '</b>' + tzHtml + hzHtml;
     var bo = $('bahnOrt');
     if (bo) { bo.textContent = state.name ? ' – ' + state.name : ''; }
     var tw = $('tzManWrap');
@@ -1775,17 +1784,20 @@ if (typeof document !== 'undefined') {
     }
   }
   function applyDem(m) {
+    _hoeheLaedt = false;
     state.name = String(state.name || '').replace(/ · -?\d+ m ü\. M\.$/, '') + ' · ' + m + ' m ü. M.';
     renderCoordInfo(); save();
   }
   function applyElevation() {
-    if (!state.locKnown || hatHoehe(state.name)) { return; }
+    if (!state.locKnown || hatHoehe(state.name)) { setHoeheLaedt(false); return; }
+    setHoeheLaedt(true);
     hoeheAusDb(function (gefunden) {
-      if (gefunden || _etopo1Fehlt) { return; }
+      if (gefunden || _etopo1Fehlt) { setHoeheLaedt(false); return; }
       loadEtopo1(function (ok) {
-        if (!ok) { _etopo1Fehlt = true; return; }
+        if (!ok) { _etopo1Fehlt = true; setHoeheLaedt(false); return; }
         var m = etopo1Elev(state.lat, state.lon, _etopo1Grid);
         if (typeof m === 'number') { applyDem(m); }
+        setHoeheLaedt(false);
       });
     });
   }

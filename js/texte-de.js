@@ -90,6 +90,7 @@ window.NOTFALL_TEXTE.de = {
   smjNow: "Jetzt: ",
   smjTag: " Tag: ",
   smjOrt: "Ort: ",
+  smjHoeheLaedt: "H\u00f6he wird geladen \u2026",
   smjNoMore: "Heute keine weiteren Ereignisse",
   smjIn: " (in ",
   smjAt: " um ",

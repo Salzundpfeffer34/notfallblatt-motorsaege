@@ -155,7 +155,7 @@ var TEXTE = {
     distKm: '{a} km · Peilung {b}° ({c})',
     distM: '{a} m · Peilung {b}° ({c})',
     batchRoute: 'Route: {a} Punkte · Gesamtlänge {b} km',
-    lblMetaLokal: 'Ort & Höhe lokal aus Ort-DB (js/ort-db.js, einmalig ca. 15 MB; ohne Treffer Fallback auf SQL-DB via ../ort-db.php, sonst offline & ohne Datenübertragung)',
+    lblMetaLokal: 'Ort & Höhe aus SQL-DB (ort-db.php, mit Höhe; Fallback: lokale js/ort-db.js offline, dann Nominatim – ohne Datenübertragung nur lokal)',
     metaLokalLaden: 'Ort-DB wird geladen …',
     wind: ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
   }
@@ -2017,17 +2017,18 @@ function buildResults(lat, lon, forceLv95) {
       var ae0 = document.getElementById('resAlt');
       if (pe0) { pe0.textContent = t('metaLokalLaden'); }
       if (ae0) { ae0.textContent = t('metaLokalLaden'); }
-      ensureOrtDbLocal(function (ok) {
-        var hit = ok ? ortDbLocalLookup(lat, lon, 10) : null;
-        if (hit) {
-          setPlace(hit.name);
-          if (typeof hit.dem === 'number') { setAlt(hit.dem); } else { fetchElevation(lat, lon, setAlt); }
+      // Standard: SQL-DB zuerst (voll, mit Höhe), JS-DB als Offline-Fallback, dann Nominatim
+      fetchOrtDbSql(lat, lon, function (sqlHit) {
+        if (sqlHit) {
+          setPlace(sqlHit.name);
+          if (typeof sqlHit.dem === 'number') { setAlt(sqlHit.dem); } else { fetchElevation(lat, lon, setAlt); }
           return;
         }
-        fetchOrtDbSql(lat, lon, function (sqlHit) {
-          if (sqlHit) {
-            setPlace(sqlHit.name);
-            if (typeof sqlHit.dem === 'number') { setAlt(sqlHit.dem); } else { fetchElevation(lat, lon, setAlt); }
+        ensureOrtDbLocal(function (ok) {
+          var hit = ok ? ortDbLocalLookup(lat, lon, 10) : null;
+          if (hit) {
+            setPlace(hit.name);
+            if (typeof hit.dem === 'number') { setAlt(hit.dem); } else { fetchElevation(lat, lon, setAlt); }
             return;
           }
           if (!ok) { fetchPlaceName(lat, lon, setPlace); } else { setPlace(''); }

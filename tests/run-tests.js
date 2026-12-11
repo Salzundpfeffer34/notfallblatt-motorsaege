@@ -1511,6 +1511,59 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return f.indexOf('foreach ($_GET as $k => $v)') >= 0;
   })());
 
+  // --- .htaccess (hosttech/Apache): Schutzregeln und Cache-Fallen -------------
+  {
+    const htRoot = path.join(__dirname, '..');
+    const raw = fs.readFileSync(path.join(htRoot, '.htaccess'), 'utf8');
+    const active = raw.split('\n').map(l => l.trim()).filter(l => l !== '' && l.charAt(0) !== '#');
+    const blocks = [];
+    for (const m of raw.matchAll(/<FilesMatch "((?:[^"\\]|\\.)*)">([\s\S]*?)<\/FilesMatch>/g)) {
+      blocks.push({ pat: new RegExp(m[1], 'i'), body: m[2] });
+    }
+    const deniedBlocks = blocks.filter(b => /Require all denied|Deny from all/.test(b.body));
+    const cacheBlocks = blocks.filter(b => /Cache-Control/.test(b.body));
+
+    ok('.htaccess: IfModule/FilesMatch-Bloecke balanciert (kein 500 durch unbalancierte Bloecke)', (function () {
+      const open = (raw.match(/<IfModule/g) || []).length;
+      const close = (raw.match(/<\/IfModule>/g) || []).length;
+      return open > 0 && open === close && blocks.length >= 4;
+    })());
+
+    ok('.htaccess: keine php_value/php_flag (PHP-FPM -> 500) und kein Header-CSP (jede Seite bringt ihre eigene CSP im Meta)', active.every(l => !/^php_(admin_)?(value|flag)\b/i.test(l) && !/^Header\b.*Content-Security-Policy/i.test(l)));
+
+    ok('.htaccess: sperrt ort-db.sql, dem-etopo1.patch.sql, ort-db.local.php, *.md und Skripte (Require all denied + 2.2-Fallback), trifft aber kein Seiten-Asset', (function () {
+      if (deniedBlocks.length !== 1) { return false; }
+      const p = deniedBlocks[0].pat;
+      const must = ['ort-db.sql', 'dem-etopo1.patch.sql', 'ort-db.local.php', 'README.md', 'run-upgrade.sh', 'x.py', 'x.inc'];
+      const keep = ['index.html', 'sonne-mond.html', 'ort-db.js', 'sw.js', 'robots.txt', 'etopo1_ice_g_i2.bin', 'ort-db.php', 'counter.php', 'foto-konv.php', 'index.php', 'manifest.webmanifest', '404.html'];
+      return must.every(n => p.test(n)) && keep.every(n => !p.test(n))
+        && /Require all denied/.test(deniedBlocks[0].body) && /Deny from all/.test(deniedBlocks[0].body);
+    })());
+
+    ok('.htaccess: sw.js faellt NICHT unter die CSS/JS-Cache-Regel (Lookahead) sondern behaelt no-cache; PHP-Endpunkte werden nicht ueberschrieben', (function () {
+      const js = cacheBlocks.filter(b => b.pat.test('sonne-mond.js'));
+      const sw = cacheBlocks.filter(b => b.pat.test('sw.js'));
+      return js.length === 1 && !js[0].pat.test('sw.js') && /max-age=3600/.test(js[0].body)
+        && sw.length === 1 && /no-cache/.test(sw[0].body)
+        && cacheBlocks.every(b => !b.pat.test('ort-db.php'));
+    })());
+
+    ok('.htaccess: Dotfile-Regel sperrt .git/.gitignore, laesst .well-known/acme-challenge (Let\'s Encrypt) und normale Pfade durch', (function () {
+      const rule = active.find(l => /^RewriteRule\s/.test(l) && l.indexOf('well-known') >= 0);
+      if (!rule) { return false; }
+      const re = new RegExp(rule.split(/\s+/)[1]);
+      return !re.test('css/style.css') && !re.test('.well-known/acme-challenge/token')
+        && re.test('.gitignore') && re.test('.github/workflows/ci.yml');
+    })());
+
+    ok('.htaccess: tools/ + counter-data/ per RewriteRule gesperrt, HTTPS-Redirect proxy-sicher (X-Forwarded-Proto)', active.some(l => /^RewriteRule \^\(tools\|counter-data\)\//.test(l)) && active.includes('RewriteCond %{HTTP:X-Forwarded-Proto} !=https'));
+
+    ok('.htaccess: ErrorDocument-Ziele existieren, KEIN DirectoryIndex (sonst verdraengt index.html die PHP-Variante koordinaten/index.php)', active.every(l => !/^DirectoryIndex\b/i.test(l)) && (function () {
+      const maps = active.filter(l => /^ErrorDocument\s/.test(l));
+      return maps.length >= 4 && maps.every(l => fs.existsSync(path.join(htRoot, l.split(/\s+/)[2])));
+    })());
+  }
+
 }
 
 console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

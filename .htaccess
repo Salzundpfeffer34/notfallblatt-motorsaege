@@ -1,0 +1,122 @@
+# .htaccess – Apache/hosttech (GitHub Pages ignoriert die Datei).
+# Schuetzt interne Dateien (SQL-Dump, DB-Zugangsdaten, Import-Werkzeuge), erzwingt
+# HTTPS und setzt Header, Kompression und Caching. Alles per IfModule abgesichert,
+# damit ein fehlendes Modul nicht die ganze Seite mit 500 ausfaellt.
+#
+# Bewusst NICHT enthalten:
+# - Content-Security-Policy: jede HTML-Seite bringt ihre eigene CSP im <meta>
+#   (script-src 'self', Seiten mit externen APIs erlauben gezielt Nominatim,
+#   Photon, Open-Meteo usw.). Ein Header-CSP wuerde sich mit dem Meta-CSP
+#   schneiden und z. B. die Ortssuche blockieren.
+# - php_value/php_flag: bei PHP-FPM/CGI (hosttech) nicht erlaubt -> 500.
+
+# Kein Verzeichnis-Listing (verbietet der Hoster die Options-Direktive,
+# diesen Block entfernen – sonst antwortet die ganze Seite mit 500)
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+# Absichtlich KEIN DirectoryIndex: koordinaten/ hat index.html (statisch, GitHub
+# Pages) UND index.php (PHP-Variante mit UTM/Mercator-Rechnung). Eine Vorgabe hier
+# wuerde die Hoster-Voreinstellung ueberschreiben und die PHP-Variante abschneiden.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # HTTP -> HTTPS (auch wenn TLS vor dem Apache terminiert wird)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Dotfiles/Dotdirs (.git, .github, .gitignore ...) ausser .well-known
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+  # Interne Verzeichnisse nie ueber HTTP (CLI/SSH-Import und PHP-include
+  # laufen ueber das Dateisystem und sind davon nicht betroffen)
+  RewriteRule ^(tools|counter-data)/ - [F,L]
+</IfModule>
+
+# Hinweis: mod_rewrite-Regeln werden NICHT in Unterordner vererbt. Fuer
+# koordinaten/ (eigenes RewriteEngine On) gilt dessen .htaccess; die uebrigen
+# Schutz-Regeln unten (FilesMatch, Header, ErrorDocument) gelten ueberall.
+
+# Interne Dateien: SQL-Dump, Markdown-Notizen, ort-db.local.php (DB-Passwort),
+# Skripte und Editor-Reste
+<FilesMatch "\.(sql|md|markdown|local\.php|bak|orig|rej|swp|sh|py|log|ini|inc)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Fehlerseiten (absolute Pfade in errors/*.html). Liegt die Seite in einem
+# Unterordner, hier /errors/ durch /<unterordner>/errors/ ersetzen.
+ErrorDocument 400 /errors/400.html
+ErrorDocument 401 /errors/401.html
+ErrorDocument 402 /errors/402.html
+ErrorDocument 403 /errors/403.html
+ErrorDocument 404 /errors/404.html
+ErrorDocument 408 /errors/408.html
+ErrorDocument 500 /errors/500.html
+ErrorDocument 503 /errors/503.html
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), browsing-topics=(), geolocation=(self)"
+  # Referrer-Policy nur fuer HTML: die PHP-Endpunkte senden bewusst das
+  # strengere "no-referrer" (ort-db.php, counter.php, foto-konv.php) und
+  # wuerden von einem globalen Header ueberschrieben.
+  <FilesMatch "\.html$">
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+  </FilesMatch>
+  # Kein includeSubDomains/preload: die Domain kann weitere Projekte hosten.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always unset X-Powered-By
+
+  # HTML/JSON immer revalidieren, damit Deploys sofort sichtbar sind.
+  # PHP-Endpunkte (ort-db.php, counter.php) setzen ihre Header selbst (no-store)
+  # und werden hier absichtlich nicht ueberschrieben.
+  <FilesMatch "\.(html|json|webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  # sw.js ausgenommen: der Service-Worker muss ungecacht bleiben. Negatives
+  # Lookahead statt Reihenfolge, damit die Regel nicht von der Position abhaengt.
+  <FilesMatch "^(?!sw\.js$).*\.(css|js)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(webp|jpg|jpeg|png|gif|svg|ico|woff2|bin)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>
+
+# Kompression: js/ort-db.js (ca. 16 MB) und ort-db.sql gehen sonst ungefiltert raus
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/json application/manifest+json
+    AddOutputFilterByType DEFLATE application/xml image/svg+xml
+  </IfModule>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddDefaultCharset UTF-8
+  AddCharset UTF-8 .html .css .js .json .svg .webmanifest
+  AddType application/manifest+json .webmanifest
+  # Hoehengitter fuer js/etopo1.js (wird per fetch/arrayBuffer gelesen)
+  AddType application/octet-stream .bin
+</IfModule>
+
+# Import nur einmalig: run-import.php nach dem GeoNames-Import loeschen oder
+# hier sperren (Web-Import per ?token= ist sonst oeffentlich erreichbar).
+# <Files "run-import.php">
+#   <IfModule mod_authz_core.c>
+#     Require all denied
+#   </IfModule>
+# </Files>

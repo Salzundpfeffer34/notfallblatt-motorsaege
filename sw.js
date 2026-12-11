@@ -21,6 +21,8 @@ var CORE = [
   'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js',
   'belichtungsmessung.html', 'blitz-verschluss.html', 'fokus.html', 'foto-konv.html', 'foto-theorie.html',
   'gefahrenermittlung.html', 'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',
+  'schweizer-orte-usa.html',
+  'js/schweizer-orte-usa.js', 'css/schweizer-orte-usa.css',
   '', 'koordinaten/',
   'js/bild-konv.js', 'js/blitz.js', 'js/etopo1.js', 'js/exif-gps.js', 'js/foto-theorie.js', 'js/gefahrenermittlung.js', 'js/koordinaten-lernen.js',
   'js/navi.js', 'js/navi-suche.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js', 'js/tiff-decode.js',

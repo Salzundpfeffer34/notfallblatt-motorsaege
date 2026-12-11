@@ -1481,6 +1481,59 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         return tl.klG1c0.indexOf('111') >= 0 && tl.klG1c1.indexOf('11') >= 0;
       });
   })());
+  // --- komposition.html: interaktive Kadrage-Demo (Foto unter dem Raster verschieben) ---
+  ok('komposition.html: interaktive Kadrage-Demo – Frame #kcFrame, Bild-Layer #kcBild, Regler #kcPanX/#kcPanY (0..100), Rasterwahl als 3 Radios (drittel/gold/aus, drittel vorselektiert), Live-Status #kcStatus, Vorlagen-Buttons #kcMitte/#kcDrittel, eigene Dateien css/komposition.css + js/komposition.js, Demo-Bild weiter lazy/async mit 4k-srcset', (function () {
+    const c = rd('komposition.html');
+    return ['id="kcFrame"', 'id="kcBild"', 'id="kcPanX"', 'id="kcPanY"', 'id="kcStatus"', 'id="kcMitte"', 'id="kcDrittel"',
+      'href="css/komposition.css"', 'src="js/komposition.js"', '<div class="kc-grid kc-grid-drittel"', '<div class="kc-grid kc-grid-gold"',
+      '<div class="kc-punkte kc-punkte-drittel"', '<span class="kc-ring"', 'aria-live="polite"'].every(x => c.indexOf(x) >= 0)
+      && (c.match(/name="kcRaster"/g) || []).length === 3
+      && c.indexOf('id="kcR-drittel" value="drittel" checked') >= 0
+      && c.indexOf('id="kcR-gold" value="gold"') >= 0
+      && c.indexOf('id="kcR-aus" value="aus"') >= 0
+      && /id="kcPanX" min="0" max="100" step="1" value="73"/.test(c)
+      && /id="kcPanY" min="0" max="100" step="1" value="82"/.test(c)
+      && /<img [^>]*demo-3-hund-wiese\.jpg[^>]*loading="lazy"[^>]*decoding="async"/.test(c)
+      && c.indexOf('srcset="img/demo-3-hund-wiese.jpg 1x, img/demo-3-hund-wiese-4k.jpg 2x"') >= 0;
+  })());
+  ok('js/komposition.js: Geometrie – Bild 128 % der Rahmenbreite (Rahmen 3:2), Spielraum 28 % / 45,30 %; Regler 73/82 legt den markierten Augenpunkt (55 % / 60 % im Bild) in die Bildmitte, 13/45 genau auf den Drittel-Punkt; Goldener Schnitt bei 61,803 %; Treffer-Erkennung, Status (Mitte/Treffer/frei/ohne Raster) und DOM-Guard', (function () {
+    const K = new Function(rd('js/komposition.js') + '\nreturn { kcPunktLage: kcPunktLage, kcPanFuerZiel: kcPanFuerZiel, kcRasterLinien: kcRasterLinien, kcTreffer: kcTreffer, kcStatusKey: kcStatusKey, KC_UEBER_X: KC_UEBER_X, KC_UEBER_Y: KC_UEBER_Y };')();
+    const mitte = K.kcPunktLage(73, 82);
+    const drittel = K.kcPunktLage(13, 45);
+    const zurueck = K.kcPanFuerZiel(50, 50);
+    const gold = K.kcRasterLinien('gold');
+    const drittelLinien = K.kcRasterLinien('drittel');
+    return Math.abs(mitte.x - 50) < 0.5 && Math.abs(mitte.y - 50) < 0.5
+      && Math.abs(drittel.x - 200 / 3) < 0.5 && Math.abs(drittel.y - 200 / 3) < 0.5
+      && Math.round(zurueck.x) === 73 && Math.round(zurueck.y) === 82
+      && Math.abs(drittelLinien[0] - 100 / 3) < 1e-9 && Math.abs(drittelLinien[1] - 200 / 3) < 1e-9
+      && Math.abs(gold[0] - 38.196601) < 0.001 && Math.abs(gold[1] - 61.803399) < 0.001
+      && Math.abs(K.KC_UEBER_X - 0.28) < 1e-9 && Math.abs(K.KC_UEBER_Y - 0.452973) < 0.001
+      && K.kcTreffer(drittel, 'drittel') === true
+      && K.kcTreffer(K.kcPunktLage(30.7, 56.03), 'gold') === true
+      && K.kcTreffer(mitte, 'drittel') === false
+      && K.kcTreffer(drittel, 'aus') === false
+      && K.kcStatusKey({ x: 50, y: 50 }, 'drittel') === 'kcMitte'
+      && K.kcStatusKey(drittel, 'drittel') === 'kcTreffer'
+      && K.kcStatusKey(drittel, 'aus') === 'kcOhne'
+      && K.kcStatusKey({ x: 70, y: 66.79 }, 'drittel') === 'kcFrei'
+      && rd('js/komposition.js').indexOf("if (typeof document !== 'undefined')") >= 0;
+  })());
+  ok('css/komposition.css: Rahmen 3:2 mit Bild-Layer 128 % (--panx/--pany in calc), gelber Markierungsring bei 55 %/60 %, Drittel-Raster 33,333/66,666 % + Goldener Schnitt 38,196/61,803 % inkl. Punkte, Sichtbarkeit ueber :checked ~ .kc-frame, Dark Mode + Mobil-Block', (function () {
+    const c = rd('css/komposition.css');
+    return ['.kc-frame { position: relative; aspect-ratio: 3 / 2;',
+      'width: 128%;', 'aspect-ratio: 1184 / 896;',
+      'left: calc(var(--panx, 73) * -0.28%);', 'top: calc(var(--pany, 82) * -0.452973%);',
+      'left: 55%; top: 60%;',
+      'calc(33.333% - 1px)', 'calc(66.666% - 1px)', 'calc(38.196% - 1px)', 'calc(61.803% - 1px)',
+      'radial-gradient(circle 6px at 66.666% 66.666%', 'radial-gradient(circle 6px at 61.803% 61.803%',
+      '#kcR-drittel:checked ~ .kc-frame .kc-grid-drittel',
+      '#kcR-gold:checked ~ .kc-frame .kc-grid-gold',
+      '#kcR-drittel:checked ~ .kc-opt label[for="kcR-drittel"]',
+      '@media (max-width: 640px)', '@media (prefers-color-scheme: dark)',
+      '.kc-status.ok', '.kc-status.mid'].every(x => c.indexOf(x) >= 0);
+  })());
+  ok('i18n Kadrage-Demo: 17 kc*-Keys (Raster-Beschriftung, Regler, Status, Vorlagen-Knoepfe, Alt/Aria) in allen 5 Sprachdateien; sw.js precacht css/komposition.css + js/komposition.js', ['js/texte-de.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js'].every(f => ['kcRasterAria', 'kcRDrittel', 'kcRGold', 'kcRAus', 'kcAriaBild', 'kcWaag', 'kcAriaWaag', 'kcSenk', 'kcAriaSenk', 'kcBtnMitte', 'kcBtnDrittel', 'kcHilfe', 'kcIst', 'kcMitte', 'kcTreffer', 'kcFrei', 'kcOhne'].every(k => rd(f).indexOf('  ' + k + ': ') >= 0)) && rd('sw.js').indexOf("'css/komposition.css'") >= 0 && rd('sw.js').indexOf("'js/komposition.js'") >= 0);
 
   // --- komposition.html: Regeln des Bildaufbaus mit Ausklapp-Details (beim Laden zu) ---
   ok('komposition.html: 7 Regeln koc07..koc13 – kurzer Text bleibt (span[data-i18n-html=kocXX]) + je <details class="ft-det"> mit <summary data-i18n="kocMore"> + div[data-i18n-html=kocXXd]; KEIN open-Attribut (beim Laden geschlossen)', (function () {

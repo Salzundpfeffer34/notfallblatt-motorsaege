@@ -19,12 +19,14 @@
 <link rel="icon" type="image/svg+xml" href="img/foto-theorie.svg">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/foto-theorie.css">
+<link rel="stylesheet" href="css/komposition.css">
 <link rel="stylesheet" href="css/buttons.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="js/texte-de.js" defer></script>
 <script src="js/polylingo.js" defer></script>
 <script src="js/navi.js" defer></script>
+<script src="js/komposition.js" defer></script>
 
 </head>
 <body>
@@ -91,17 +93,39 @@
     <p class="ft-sub" data-i18n="koc02">Drittel-Regel, Goldener Schnitt, Führungslinien, Negativraum – mit Demo-Bild und eingeblendetem Raster. Lokal, offline.</p>
   </header>
 
-  <section class="ft-card">
+  <section class="ft-card kc-demo">
     <h2 data-i18n="koc03">Drittel-Regel</h2>
-    <div class="ft-rez">
-      <figure class="ft-rez-fig">
-        <div class="ft-rez-img">
-          <img src="img/demo-3-hund-wiese.jpg" srcset="img/demo-3-hund-wiese.jpg 1x, img/demo-3-hund-wiese-4k.jpg 2x" alt="Hund auf Wiese mit eingeblendetem Drittel-Raster" loading="lazy" decoding="async">
-          <div class="ft-grid9" aria-hidden="true"></div>
-        </div>
-        <figcaption class="ft-rez-cap" data-i18n-html="koc04"><span class="ft-mono">Drittel-Raster (3×3)</span><span>Schnittpunkte = starke Bildpunkte – z. B. das Auge des Hunds</span></figcaption>
-      </figure>
+    <input class="kc-r" type="radio" name="kcRaster" id="kcR-drittel" value="drittel" checked>
+    <input class="kc-r" type="radio" name="kcRaster" id="kcR-gold" value="gold">
+    <input class="kc-r" type="radio" name="kcRaster" id="kcR-aus" value="aus">
+    <div class="kc-opt" role="radiogroup" aria-label="Raster" data-i18n-aria="kcRasterAria">
+      <label for="kcR-drittel" data-i18n="kcRDrittel">Drittel</label>
+      <label for="kcR-gold" data-i18n="kcRGold">Goldener Schnitt</label>
+      <label for="kcR-aus" data-i18n="kcRAus">ohne Raster</label>
     </div>
+    <div class="kc-frame" id="kcFrame">
+      <div class="kc-bild" id="kcBild">
+        <img src="img/demo-3-hund-wiese.jpg" srcset="img/demo-3-hund-wiese.jpg 1x, img/demo-3-hund-wiese-4k.jpg 2x" alt="Hund auf der Wiese" data-i18n-alt="kcAriaBild" loading="lazy" decoding="async">
+        <span class="kc-ring" aria-hidden="true"></span>
+      </div>
+      <div class="kc-grid kc-grid-drittel" aria-hidden="true"></div>
+      <div class="kc-grid kc-grid-gold" aria-hidden="true"></div>
+      <div class="kc-punkte kc-punkte-drittel" aria-hidden="true"></div>
+      <div class="kc-punkte kc-punkte-gold" aria-hidden="true"></div>
+    </div>
+    <p class="kc-hilfe" data-i18n="kcHilfe">So geht’s: Regler «Waagerecht» und «Senkrecht» schieben – der gelbe Kreis markiert das Auge des Hundes, die Anzeige darunter sagt, wo es im Bild landet. Ziel: den Kreis auf einen roten Rasterpunkt bringen.</p>
+    <div class="kc-ctl">
+      <label for="kcPanX" data-i18n="kcWaag">Waagerecht</label>
+      <input type="range" id="kcPanX" min="0" max="100" step="1" value="73" aria-label="Ausschnitt waagerecht verschieben" data-i18n-aria="kcAriaWaag">
+      <label for="kcPanY" data-i18n="kcSenk">Senkrecht</label>
+      <input type="range" id="kcPanY" min="0" max="100" step="1" value="82" aria-label="Ausschnitt senkrecht verschieben" data-i18n-aria="kcAriaSenk">
+    </div>
+    <div class="kc-set">
+      <button type="button" class="btn secondary" id="kcMitte" data-i18n="kcBtnMitte">Mitte</button>
+      <button type="button" class="btn secondary" id="kcDrittel" data-i18n="kcBtnDrittel">Drittel-Punkt</button>
+    </div>
+    <p class="kc-status" id="kcStatus" aria-live="polite"></p>
+    <p class="ft-rez-cap" data-i18n-html="koc04"><span class="ft-mono">Drittel-Raster (3×3)</span><span>Schnittpunkte = starke Bildpunkte – z. B. das Auge des Hunds</span></p>
     <p data-i18n-html="koc05">Bild gedanklich in 3×3 Felder teilen; wichtige Elemente auf Linien oder Schnittpunkte legen – vor allem das <strong>Auge</strong> bei Tier/Mensch.
        Ausnahmen sind erlaubt, wenn sie bewusst wirken (zentriert, Symmetrie).</p>
   </section>

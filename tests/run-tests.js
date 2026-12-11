@@ -404,6 +404,30 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
   ok('CSS sizing f\u00fcr .brand-icon img', css.indexOf('.brand-icon img {') >= 0);
 }
 
+// --- 7b. Header-Icon der Startseite: Kompassrose (Motorsaege nur auf notfallblatt.html) ---
+{
+  const hub = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const svg = fs.readFileSync(path.join(__dirname, '..', 'img', 'kompassrose.svg'), 'utf8');
+  ok('Hub: Header-Icon ist die Kompassrose (img/kompassrose.svg) statt der Motorsaege, SVG gueltig mit viewBox 200 200, im sw-Precache', hub.indexOf('<span class="brand-icon"><img src="img/kompassrose.svg" alt="Kompassrose"') >= 0
+    && hub.indexOf('brand-icon"><img src="img/motorsaege.svg"') < 0
+    && svg.indexOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">') === 0
+    && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("'img/kompassrose.svg'") >= 0);
+  ok('Hub: Navigations-Icon (navi-brand) und Motorsaegen-Karte bleiben bei img/motorsaege.svg', hub.indexOf('<a class="navi-brand"') >= 0 && hub.indexOf('href="index.html"><img src="img/motorsaege.svg"') >= 0 && hub.indexOf('<span class="hub-ic"><img src="img/motorsaege.svg"') >= 0);
+  const lies = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const allgemein = ['index.html', 'impressum.html', 'ort-suche.html', 'schweizer-orte-usa.html', 'gefahrenermittlung.html',
+    '400.html', '401.html', '402.html', '403.html', '404.html', '408.html', '500.html', '503.html'];
+  const fehlerSeiten = ['errors/400.html', 'errors/401.html', 'errors/402.html', 'errors/403.html', 'errors/404.html', 'errors/408.html', 'errors/500.html', 'errors/503.html'];
+  ok('Favicon: allgemeine Seiten + Fehlerseiten nutzen die Kompassrose (img/kompassrose.svg), notfallblatt.html behaelt die Motorsaege', allgemein.every(f => lies(f).indexOf('<link rel="icon" type="image/svg+xml" href="img/kompassrose.svg">') >= 0)
+    && fehlerSeiten.every(f => lies(f).indexOf('<link rel="icon" type="image/svg+xml" href="/img/kompassrose.svg">') >= 0)
+    && lies('notfallblatt.html').indexOf('<link rel="icon" type="image/svg+xml" href="img/motorsaege.svg">') >= 0);
+  ok('Favicon: Themen-Seiten behalten ihr eigenes Icon (foto-theorie/sonne-mond/foto-konv/koordinaten-lernen/samtreitkappe), koordinaten/ bleibt Kompassrose', lies('foto-theorie.html').indexOf('href="img/foto-theorie.svg"') >= 0
+    && lies('sonne-mond.html').indexOf('href="img/sonne-mond.svg"') >= 0
+    && lies('foto-konv.html').indexOf('href="img/foto-konv.svg"') >= 0
+    && lies('koordinaten-lernen.html').indexOf('href="img/koordinaten-lernen.svg"') >= 0
+    && lies('reitplatz.html').indexOf('href="img/samtreitkappe.webp"') >= 0
+    && lies('koordinaten/index.html').indexOf('rel="icon" type="image/svg+xml" href="data:image/svg+xml,') >= 0);
+}
+
 // --- 5c. Verlinkung sonne-mond.html im Koordinaten-Konverter ---
 {
   const konv = fs.readFileSync(path.join(__dirname, '..', 'koordinaten', 'index.html'), 'utf8') + '\n/*JS*/\n' + fs.readFileSync(path.join(__dirname, '..', 'js', 'koordinaten.js'), 'utf8');
@@ -1183,7 +1207,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v12';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v13';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1316,7 +1340,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v12';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v13';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 

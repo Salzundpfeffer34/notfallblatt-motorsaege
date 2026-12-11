@@ -3,6 +3,10 @@
 .sou-sub { margin: 0 0 12px; color: #444; font-size: 0.95rem; }
 .sou-link { display: inline-block; margin-bottom: 12px; }
 #sou-map { height: 60vh; width: 100%; border-radius: 8px; }
+#sou-map[hidden] { display: none; }
+.sou-karte-hinweis { border: 1px solid #ddd; border-radius: 8px; padding: 14px 16px; background: #fff; }
+.sou-karte-hinweis p { margin: 0 0 10px; color: #444; font-size: 0.92rem; line-height: 1.5; }
+.sou-karte-hinweis[hidden] { display: none; }
 .sou-tabelle { border-collapse: collapse; width: 100%; background: #fff; margin-top: 16px; font-size: 0.9rem; }
 .sou-tabelle th, .sou-tabelle td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: top; }
 .sou-tabelle th { background: #e9edf1; }

@@ -50,24 +50,42 @@
     { name: "Carlisle/Berne", staat: "Ohio", bezug: "Schweizer Siedlung; 6849 km von Bern (CH), Tafel 1981", lat: 40.5500, lng: -81.1500 }
   ];
 
-  var map = L.map("sou-map").setView([39.5, -95.0], 4);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18,
-    attribution: "© OpenStreetMap-Mitwirkende"
-  }).addTo(map);
-
   var tbody = document.getElementById("sou-tabelle");
   var bounds = [];
 
   orte.forEach(function (o) {
-    var marker = L.marker([o.lat, o.lng]).addTo(map);
-    marker.bindTooltip(o.name, { permanent: true, direction: "top", className: "sou-label" });
-    marker.bindPopup("<strong>" + o.name + "</strong>, " + o.staat + "<br>" + o.bezug + "<br>" + o.lat.toFixed(4) + ", " + o.lng.toFixed(4));
     bounds.push([o.lat, o.lng]);
     var tr = document.createElement("tr");
     tr.innerHTML = "<td>" + o.name + "</td><td>" + o.staat + "</td><td>" + o.bezug + "</td><td>" + o.lat.toFixed(4) + "</td><td>" + o.lng.toFixed(4) + "</td>";
     tbody.appendChild(tr);
   });
 
-  map.fitBounds(bounds, { padding: [40, 40] });
+  var karteGeladen = false;
+  function karteLaden() {
+    if (karteGeladen) { return; }
+    karteGeladen = true;
+    var hinweis = document.getElementById("sou-karte-hinweis");
+    var karteEl = document.getElementById("sou-map");
+    if (hinweis) { hinweis.hidden = true; }
+    if (!karteEl) { return; }
+    karteEl.hidden = false;
+    if (typeof L === "undefined") {
+      karteEl.textContent = "Karte konnte nicht geladen werden.";
+      return;
+    }
+    var map = L.map(karteEl).setView([39.5, -95.0], 4);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "© OpenStreetMap-Mitwirkende"
+    }).addTo(map);
+    orte.forEach(function (o) {
+      var marker = L.marker([o.lat, o.lng]).addTo(map);
+      marker.bindTooltip(o.name, { permanent: true, direction: "top", className: "sou-label" });
+      marker.bindPopup("<strong>" + o.name + "</strong>, " + o.staat + "<br>" + o.bezug + "<br>" + o.lat.toFixed(4) + ", " + o.lng.toFixed(4));
+    });
+    map.fitBounds(bounds, { padding: [40, 40] });
+  }
+
+  var ladenBtn = document.getElementById("sou-karte-laden");
+  if (ladenBtn) { ladenBtn.addEventListener("click", karteLaden); }
 })();

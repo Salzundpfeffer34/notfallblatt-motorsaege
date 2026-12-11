@@ -26,6 +26,8 @@ var CORE = [
   'js/navi.js', 'js/navi-suche.js', 'js/polylingo.js', 'js/reitplatz.js', 'js/t-stop.js', 'js/tiff-decode.js',
   'css/buttons.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/fuss.css', 'css/gefahrenermittlung.css', 'css/koordinaten-lernen.css', 'css/navi.css', 'css/reitplatz.css',
   'img/foto-konv.svg', 'img/foto-theorie.svg', 'img/koordinaten-lernen.svg', 'img/samtreitkappe.png',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png',
+  'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/reiterin-samt-pferd.svg', 'img/demo-3-hund-wiese.jpg', 'img/demo-4-motorrad-wald.jpg'
 ].map(function (p) { return new URL(p, ROOT).href; });
 

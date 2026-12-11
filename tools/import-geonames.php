@@ -117,7 +117,7 @@ foreach ($pdo->query('SELECT geonameid FROM orte WHERE geonameid IS NOT NULL') a
 echo 'bereits vorhandene geonameids: ' . count($existing) . "\n";
 
 $ph = implode(',', array_fill(0, count($insertCols), '?'));
-$stmt = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
+$stmt = $pdo->prepare('INSERT IGNORE INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
 
 $fh = fopen($geonames, 'r');
 for ($i = 0; $i < $offset; $i++) { if (fgets($fh) === false) { break; } }

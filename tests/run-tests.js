@@ -1931,16 +1931,46 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
-  ok('tools/backfill-alt.sh: Einmal-Lauf-Wrapper (findet das Plesk-PHP, prueft allCountries.txt, setzt --nur-alt --state --maxtime 0, meldet FERTIG und startet nicht erneut), README nennt ihn', (function () {
+  ok('tools/backfill-alt.sh: Einmal-Lauf-Wrapper (PHP-Suche inkl. /usr/bin/php und /opt/plesk/php/*, prueft allCountries.txt, setzt --nur-alt --state --maxtime 0, meldet FERTIG und startet nicht erneut), README nennt ihn', (function () {
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
-    return b.indexOf('/opt/plesk/php/8.2/bin/php') >= 0
+    return b.indexOf('/usr/bin/php') >= 0
+      && b.indexOf('/opt/plesk/php/*/bin/php') >= 0
       && b.indexOf('--nur-alt') >= 0 && b.indexOf('--state "$STATE"') >= 0
       && b.indexOf('MAXTIME="${MAXTIME:-0}"') >= 0
       && b.indexOf('FERTIG: alt/alt2 sind bereits nachgezogen') >= 0
       && b.indexOf('allCountries.txt fehlt') >= 0
       && b.indexOf('set -eu') >= 0
       && r.indexOf('tools/backfill-alt.sh') >= 0;
+  })());
+
+  ok('tools/backfill-alt.sh --pruefen: Selbsttest ohne Schreibzugriff (PHP-Version, allCountries.txt-Groesse, Schreibrecht auf private/, State-Stand, import.local.php nur auf Existenz) mit klarem Bereit-Ergebnis und Exit-Code; README erklaert Aufruf ueber /bin/sh und den 1-Sekunden-Fehler im Log', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('--pruefen|--check') >= 0
+      && b.indexOf('schreibt nichts') >= 0
+      && b.indexOf('PHP:     NICHT GEFUNDEN') >= 0
+      && b.indexOf('Quelle:  FEHLT') >= 0
+      && b.indexOf('Zugang:  FEHLT') >= 0
+      && b.indexOf('Inhalt wird hier nicht angezeigt') >= 0
+      && b.indexOf('Bereit:  ja') >= 0 && b.indexOf('Bereit:  NEIN') >= 0
+      && b.indexOf('exit "$ok"') >= 0
+      && b.indexOf('mkdir -p "$PRIV" 2>/dev/null') >= 0
+      && r.indexOf('--pruefen') >= 0 && r.indexOf('/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh') >= 0;
+  })());
+
+  ok('tools/backfill-alt.sh: Cron-Fall ohne Umleitung – das Skript loggt selbst nach private/alt.log (nur wenn stdout kein TTY ist, per exec >>), weicht auf ./private aus, wenn ../private nicht anlegbar ist, und der README-Cron kommt ohne ">>" aus (Umleitung in ein fehlendes Verzeichnis bricht die Shell vor dem Skript ab: Fehler nach 1 Sekunde ohne Log)', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('LOG="${LOG:-$PRIV/alt.log}"') >= 0
+      && b.indexOf('[ ! -t 1 ]') >= 0 && b.indexOf('BACKFILL_GELOGGT') >= 0
+      && b.indexOf('exec >>"$LOG" 2>&1') >= 0
+      && b.indexOf('Start (Log: $LOG)') >= 0
+      && b.indexOf('mkdir -p "$ROOT/private" 2>/dev/null') >= 0
+      && b.indexOf('weiche auf $ROOT/private aus') >= 0
+      && r.indexOf('0 2 * * *') >= 0 && r.indexOf('ohne Umleitung') >= 0
+      && r.indexOf('backfill-alt.sh >> /var/www') < 0
+      && r.indexOf('Fehler nach 1 Sekunde') >= 0;
   })());
 
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {

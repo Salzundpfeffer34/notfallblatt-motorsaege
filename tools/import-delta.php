@@ -40,13 +40,22 @@ if (php_sapi_name() !== 'cli') {
 /* Schreib-User noetig: import.local.php (wie beim Voll-Import). ort-db.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
    er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar). */
-$zusDatei = is_file(__DIR__ . '/../import.local.php') ? __DIR__ . '/../import.local.php'
-    : (is_file(__DIR__ . '/../ort-db.local.php') ? __DIR__ . '/../ort-db.local.php' : '');
-if ($zusDatei !== '') { require $zusDatei; }
+$zusKandidaten = [
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+$zusDatei = '';
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { $zusDatei = $k; break; }
+}
 if ($zusDatei === '') {
-    fwrite(STDERR, "keine Zugangsdatei gefunden: import.local.php (Schreib-User) oder ort-db.local.php anlegen\n");
+    fwrite(STDERR, "keine Zugangsdatei gefunden: private/import.local.php (Schreib-User) anlegen\n"
+        . "  Vorlage: tools/import.local.example.php (DB_USER/DB_PASS eintragen, chmod 600)\n");
     exit(1);
 }
+require $zusDatei;
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }

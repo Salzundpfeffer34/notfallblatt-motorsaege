@@ -32,9 +32,17 @@ if (php_sapi_name() !== 'cli') {
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
 
-// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+// Import-/Admin-Credentials: private/import.local.php (ausserhalb des Web-Roots, .gitignore),
+// dann import.local.php im Docroot, zuletzt die SELECT-Datei von ort-db.php als Rueckfall.
+$zusKandidaten = [
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { require $k; break; }
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }

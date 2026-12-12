@@ -170,32 +170,16 @@ if (!function_exists('nf_alt_auswahl')) {
         if ($budget === 0) {
             return '';
         }
-        $eigennorm = nf_alt_norm($hauptname);
+        /* Gleiche Priorisierung wie nf_alt_teile(): kurze, tippbare Namen zuerst,
+           damit das Budget nicht genau die Exonyme wegschneidet. */
         $out = '';
         $outLen = 0;
         $anzahl = 0;
-        $gesehen = [];
-        foreach (explode(',', (string) $feld) as $roh) {
-            if ($anzahl >= $maxNamen) {
-                break;
-            }
-            $name = preg_replace('/\s+/u', ' ', str_replace(['|', "\t", "\n", "\r"], ' ', (string) $roh));
-            $name = trim($name === null ? '' : $name);
-            if ($name === '' || nf_alt_laenge($name) > $maxName) {
-                continue;
-            }
-            if (preg_match('/^[\d\s.,-]+$/', $name)) {
-                continue;
-            }
-            $n = nf_alt_norm($name);
-            if ($n === '' || $n === $eigennorm || isset($gesehen[$n])) {
-                continue;
-            }
+        foreach (nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen) as $name) {
             $laenge = nf_alt_laenge($name) + ($anzahl > 0 ? 1 : 0);
             if ($outLen + $laenge > $budget) {
                 continue;
             }
-            $gesehen[$n] = true;
             $out .= ($anzahl > 0 ? ',' : '') . $name;
             $outLen += $laenge;
             $anzahl++;

@@ -2,7 +2,12 @@
 <?php
 /*
  * fill-iata.php – iata-Spalte aus den Alternativnamen der AIRP-Einträge füllen.
- * GeoNames listet den IATA-Code als einen der kommagetrennten alt-Namen (z. B. "ZRH").
+ * GeoNames listet den IATA-Code als einen der kommagetrennten Namen (z. B. "ZRH").
+ *
+ * Neuimporte brauchen dieses Skript nicht mehr: import-geonames.php und
+ * import-delta.php setzen `iata` bei AIRP direkt aus dem alternatenames-Feld
+ * (nf_alt_iata()), weil die alt-Auswahl reine Kennungen inzwischen aussortiert.
+ * Es bleibt als Reparatur fuer Altbestaende, in denen der Code noch in `alt` steht.
  * Aufruf (Cron/SSH): php tools/fill-iata.php   (DB-Zugang aus ort-db.local.php)
  */
 // Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php

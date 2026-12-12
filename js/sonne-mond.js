@@ -343,7 +343,7 @@ function similarity(a, b) {
 function isStrongOrtMatch(q, it) {
   var qt = normalizeQuery(q).split(' ').filter(Boolean);
   if (!qt.length) { return false; }
-  var lt = normalizeQuery(String(it.name || '') + ' ' + String(it.label || '')).split(' ').filter(Boolean);
+  var lt = normalizeQuery(String(it.name || '') + ' ' + String(it.label || '') + ' ' + String(it.code || '')).split(' ').filter(Boolean);
   if (!lt.length) { return false; }
   return qt.every(function (t) {
     return lt.some(function (u) {
@@ -353,7 +353,7 @@ function isStrongOrtMatch(q, it) {
 }
 function rankOrtResults(list, q) {
   return (list || []).map(function (it) {
-    var s = similarity(q, String(it.name || '') + ' ' + String(it.label || ''));
+    var s = similarity(q, String(it.name || '') + ' ' + String(it.label || '') + ' ' + String(it.code || ''));
     return { it: it, s: s, strong: isStrongOrtMatch(q, it) ? 1 : 0 };
   }).sort(function (a, b) {
     if (b.strong !== a.strong) { return b.strong - a.strong; }
@@ -393,6 +393,24 @@ function buildSearchUrls(q, lat, lon) {
     'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=de&q=' + encodeURIComponent(q) + vb + cc,
     'https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(q) + (has ? '&lat=' + lat + '&lon=' + lon : '')
   ];
+}
+/* Ortsdatenbank auf dem Host: ort-db.php?q= kennt auch IATA-Codes (ZRH) und die
+   Alternativnamen aus alt/alt2/alt3. Ohne PHP (GitHub Pages) kommt HTML statt
+   JSON - fetchOrtJson wirft dann, der Zweig faellt weg und es bleibt bei
+   Nominatim/Photon bzw. der lokalen js/ort-db.js. */
+function buildDbSearchUrl(q) {
+  return 'ort-db.php?q=' + encodeURIComponent(q);
+}
+function dbOrtEintrag(x) {
+  var alt = String(x.alt || '').split(',').slice(0, 2).join(', ');
+  return {
+    lat: parseFloat(x.lat), lon: parseFloat(x.lon), name: String(x.name || ''),
+    code: String(x.iata || ''),
+    label: (x.iata ? 'IATA ' + x.iata + ' \u00b7 ' : '') + String(x.cc || '') +
+      ' \u00b7 ' + parseFloat(x.lat).toFixed(4) + ', ' + parseFloat(x.lon).toFixed(4) +
+      (alt ? ' \u00b7 auch: ' + alt : ''),
+    sub: 'Ort-DB'
+  };
 }
 function fetchOrtJson(u, ms, ctl) {
   if (!ctl || typeof AbortController === 'undefined') { return fetch(u).then(function (r) { return r.json(); }); }
@@ -2127,10 +2145,13 @@ if (typeof document !== 'undefined') {
       var variants = queryVariants(q);
       var all = [];
       var allUrls = [];
+      var dbUrls = [];
       variants.forEach(function (v) {
         var urls = buildSearchUrls(v, lat, lon);
         if (hasBias) { urls = urls.concat(buildSearchUrls(v, NaN, NaN)); }
         urls.forEach(function (u) { if (allUrls.indexOf(u) < 0) { allUrls.push(u); } });
+        var du = buildDbSearchUrl(v);
+        if (dbUrls.indexOf(du) < 0) { dbUrls.push(du); }
       });
       var pending = 0;
       var appendRunning = function () {
@@ -2211,7 +2232,20 @@ if (typeof document !== 'undefined') {
         return;
       }
       var ctls = [];
-      var jobs = allUrls.map(function (u, i) {
+      var dbJobs = dbUrls.map(function (u) {
+        var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        if (ctl) { ctls.push(ctl); }
+        return fetchOrtJson(u, 6000, ctl).then(function (j) {
+          if (!j || !j.length || typeof j.forEach !== 'function') { return []; }
+          var liste = [];
+          j.forEach(function (x) {
+            if (!x || !isFinite(parseFloat(x.lat)) || !isFinite(parseFloat(x.lon))) { return; }
+            liste.push(dbOrtEintrag(x));
+          });
+          return liste;
+        }).catch(function () { return []; });
+      });
+      var jobs = dbJobs.concat(allUrls.map(function (u, i) {
         var src = i % 2;
         var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         if (ctl) { ctls.push(ctl); }
@@ -2226,7 +2260,7 @@ if (typeof document !== 'undefined') {
             return { lat: parseFloat(c[1]), lon: parseFloat(c[0]), name: f.properties.name, label: photonLabel(f.properties), sub: (f.properties.state ? f.properties.state + ', ' : '') + (f.properties.country || '') };
           });
         }).catch(function () { return []; });
-      });
+      }));
       pending = jobs.length;
       jobs.forEach(function (job) {
         job.then(function (list) {

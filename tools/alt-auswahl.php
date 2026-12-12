@@ -229,6 +229,24 @@ if (!function_exists('nf_alt_auswahl')) {
     }
 }
 
+if (!function_exists('nf_alt_iata')) {
+    /* IATA-Code aus dem alternatenames-Feld (nur bei Flughaefen sinnvoll): der Code
+       steht dort als reines Grossbuchstaben-Token ("ZRH"). Weil die Auswahl reine
+       Kennungen aus alt/alt2/alt3 aussortiert, muss `orte.iata` beim Import direkt
+       gefuellt werden – frueher las tools/fill-iata.php den Code aus `alt`.
+       Rueckgabe: Code oder null. */
+    function nf_alt_iata($feld)
+    {
+        foreach (explode(',', (string) $feld) as $roh) {
+            $t = strtoupper(trim((string) $roh));
+            if (preg_match('/^[A-Z]{3}$/', $t) === 1) {
+                return $t;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('nf_alt_budget')) {
     /* Effektives Budget: Spaltenbreite, aber nie mehr als $max (Default 240, damit
        255 Zeichen minus Reserve nicht ueberschritten werden). Unbekannt/TEXT -> $max. */

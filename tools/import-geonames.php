@@ -210,7 +210,7 @@ while (($line = fgets($fh)) !== false) {
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
         'dem' => ($p[16] !== '' ? max(-11000, min(9000, (int) $p[16])) : null), 'pop' => ($p[14] !== '' ? max(0, min(2147483647, (int) $p[14])) : null),
         'tz' => $p[17], 'admin1' => $p[10], 'admin3' => $p[12], 'admin4' => $p[13], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
-        'admin2' => $p[11], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
+        'admin2' => $p[11], 'iata' => ($code === 'AIRP' ? nf_alt_iata($p[3]) : null), 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
     ];
     $altTeile = nf_alt_teile($p[3], $p[1], $altBudget);
     $map['alt'] = $altTeile['alt'];

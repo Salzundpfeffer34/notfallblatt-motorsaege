@@ -2508,6 +2508,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && smSrc.indexOf('function ortDbSql') < 0 && smSrc.indexOf('function ortDbFallback') < 0;
   })());
 
+  ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {
+    const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    const alt = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
+    const gi = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    const gd = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');
+    const fi = fs.readFileSync(path.join(__dirname, '..', 'tools', 'fill-iata.php'), 'utf8');
+    const sm = smSrc;
+    return odb.indexOf("(iata = ?) DESC, ") >= 0
+      && odb.split("if ($hasIata) { $params[] = strtoupper($q); }").length >= 3
+      && odb.indexOf("if ($hasIata) { $params[] = strtoupper($q); }\n        $params[] = $nq;") >= 0
+      && alt.indexOf('function nf_alt_iata(') >= 0
+      && gi.indexOf("'iata' => ($code === 'AIRP' ? nf_alt_iata($p[3]) : null)") >= 0
+      && gd.indexOf("'iata' => ($z['code'] === 'AIRP' ? nf_alt_iata($z['alt']) : null)") >= 0
+      && fi.indexOf('Reparatur fuer Altbestaende') >= 0
+      && sm.indexOf('function buildDbSearchUrl(q)') >= 0
+      && sm.indexOf("return 'ort-db.php?q=' + encodeURIComponent(q);") >= 0
+      && sm.indexOf('function dbOrtEintrag(x)') >= 0
+      && sm.indexOf('var dbJobs = dbUrls.map(') >= 0
+      && sm.indexOf('var jobs = dbJobs.concat(allUrls.map(') >= 0
+      && sm.indexOf('var dbUrls = [];') < sm.indexOf('var dbJobs = dbUrls.map(')
+      && sm.indexOf("String(it.code || '')") >= 0;
+  })());
+
   console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');
   process.exit(failures === 0 ? 0 : 1);
 })();

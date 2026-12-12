@@ -208,12 +208,13 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
-                ORDER BY (norm = ?) DESC, (name = ?) DESC, name
+                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . '(norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt3) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
+        if ($hasIata) { $params[] = strtoupper($q); }
         $params[] = $nq;
         $params[] = $q;
         if ($hasIata) { $params[] = strtoupper($q); }
@@ -222,12 +223,13 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
                 FROM orte
                 WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
-                ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
+                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . '(name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt3) { $params[] = $like; $params[] = '!'; }
+        if ($hasIata) { $params[] = strtoupper($q); }
         $params[] = $q;
         $params[] = $q . '%';
         if ($hasIata) { $params[] = strtoupper($q); }

@@ -201,7 +201,8 @@ while (($line = fgets($fh)) !== false) {
         'pop' => ($z['pop'] === null ? null : max(0, min(2147483647, $z['pop']))),
         'tz' => $z['tz'], 'admin1' => $z['admin1'], 'admin3' => $z['admin3'], 'admin4' => $z['admin4'],
         'geonameid' => $z['id'], 'feat' => substr($z['code'], 0, 7), 'admin2' => $z['admin2'],
-        'alt' => $altTeile['alt'], 'alt2' => $altTeile['alt2'], 'alt3' => $altTeile['alt3'], 'iata' => null,
+        'alt' => $altTeile['alt'], 'alt2' => $altTeile['alt2'], 'alt3' => $altTeile['alt3'],
+        'iata' => ($z['code'] === 'AIRP' ? nf_alt_iata($z['alt']) : null),
         'gh' => nf_gh_encode($lat, $lon), 'lastmod' => ($z['mod'] === '' ? null : $z['mod']),
     ];
     $row = [];

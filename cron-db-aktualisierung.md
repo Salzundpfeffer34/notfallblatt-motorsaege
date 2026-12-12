@@ -208,6 +208,7 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `cd: too many arguments` | mehrere Zeilen / `\`-Umbrüche im Feld | alles in **eine** Zeile, absolute Pfade, kein `cd` |
 | Job endet «nach 1 Sekunde» | Umleitung in ein fehlendes Verzeichnis, falsches PHP, Abbruch in der Vorprüfung | `private/alt.log` bzw. `private/delta.log` lesen; `--pruefen` zeigt die Ursache |
 | Job endet nach ~2 Sekunden, im Log steht `SQLSTATE…` / `Access denied` | Datenbankverbindung oder Rechte stimmen nicht | `/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/pruef-db.php` – zeigt Zugangsdatei, Verbindung, Tabelle, Spalten und Schreibrechte in je einer Zeile |
+| `Platzhalter: DB_NAME … nicht ersetzt` / `[1044] Access denied … to database 'HIER_…'` | in `import.local.php` stehen noch Vorlagen-Werte (z.B. `HIER_DIE_DB_AUS_ort-db.local.php`) | `DB_HOST`/`DB_NAME` aus `ort-db.local.php` übernehmen, `DB_USER`/`DB_PASS` = Schreib-User; Datei mit `chmod 600`, Verzeichnis `700` |
 | `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
 | `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |

@@ -60,6 +60,35 @@ if (!$stumm) {
     sagen('Zugangsdatei: ' . basename($datei) . ' (User ' . DB_USER . ', DB ' . DB_NAME . ')');
 }
 
+/*
+ * Vorlagen-Werte erkennen: die Datei wurde aus einer Vorlage kopiert, aber nie
+ * ausgefuellt. Sonst endet der Lauf mit "Access denied to database 'HIER_…'"
+ * und niemand sieht, dass der Platzhalter gemeint ist.
+ */
+function ist_platzhalter(string $wert): bool
+{
+    $w = trim($wert);
+    if ($w === '') { return true; }
+    $up = strtoupper($w);
+    foreach (['HIER', 'DATENBANKNAME', 'SCHREIBUSER', 'PASSWORT', 'CHANGEME', 'USER', 'PASS'] as $marke) {
+        if ($up === $marke) { return true; }
+    }
+    return strpos($up, 'HIER') !== false;
+}
+
+$platzhalter = [];
+foreach (['DB_HOST' => DB_HOST, 'DB_NAME' => DB_NAME, 'DB_USER' => DB_USER, 'DB_PASS' => DB_PASS] as $name => $wert) {
+    if (ist_platzhalter((string) $wert)) { $platzhalter[] = $name; }
+}
+if ($platzhalter) {
+    if (!$stumm) {
+        sagen('Platzhalter: ' . implode(', ', $platzhalter) . ' in ' . basename($datei) . ' nicht ersetzt');
+        sagen('FEHLER: Zugangsdatei enthaelt noch Vorlagen-Werte - die echten Daten aus ort-db.local.php uebernehmen');
+        sagen('        Beispiel: ' . basename($datei) . ' mit DB_HOST/DB_NAME aus ort-db.local.php, DB_USER/DB_PASS = Schreib-User');
+    }
+    exit(1);
+}
+
 try {
     $pdo = new PDO(
         'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',

@@ -1931,6 +1931,18 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('tools/backfill-alt.sh: Einmal-Lauf-Wrapper (findet das Plesk-PHP, prueft allCountries.txt, setzt --nur-alt --state --maxtime 0, meldet FERTIG und startet nicht erneut), README nennt ihn', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('/opt/plesk/php/8.2/bin/php') >= 0
+      && b.indexOf('--nur-alt') >= 0 && b.indexOf('--state "$STATE"') >= 0
+      && b.indexOf('MAXTIME="${MAXTIME:-0}"') >= 0
+      && b.indexOf('FERTIG: alt/alt2 sind bereits nachgezogen') >= 0
+      && b.indexOf('allCountries.txt fehlt') >= 0
+      && b.indexOf('set -eu') >= 0
+      && r.indexOf('tools/backfill-alt.sh') >= 0;
+  })());
+
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');

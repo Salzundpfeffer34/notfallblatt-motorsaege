@@ -1875,7 +1875,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && t.indexOf('nf_alt_latein_anteil') >= 0;
   })());
 
-  ok('Alternativnamen: reine Kennungen (ZRH, ABCDE) und Kleinschreib-Umschriften ohne Grossbuchstaben (zyryk) sind keine Alternativnamen, und vor dem Kappen rangiert gleicher Anfangsbuchstabe wie der Hauptname, dann natuerliche Gross-/Kleinschreibung (Zurigo/Zirik vor ZUERICH/zyryk), dann lateinische Schrift, dann kurz vor lang – PHP und Python mit derselben Regel, Regressionstest im PHP-Selbsttest', (function () {
+  ok('Alternativnamen: reine Kennungen (ZRH, ABCDE) und Kleinschreib-Umschriften ohne Grossbuchstaben (zyryk) sind keine Alternativnamen, und vor dem Kappen rangiert gleicher Anfangsbuchstabe wie der Hauptname, dann natuerliche Gross-/Kleinschreibung (Zurigo/Zirik vor ZUERICH), dann lateinische Schrift, dann kurz vor lang – PHP und Python mit derselben Regel, Regressionstest im PHP-Selbsttest', (function () {
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
     const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
     const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');

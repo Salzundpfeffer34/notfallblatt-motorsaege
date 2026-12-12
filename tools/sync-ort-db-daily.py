@@ -115,7 +115,7 @@ def alt_auswahl(feld, hauptname, budget=240, max_name=60, max_namen=12):
     return ','.join(out)
 
 
-def alt_teile(feld, hauptname, budget=240, max_name=60, max_namen=36):
+def alt_teile(feld, hauptname, budget=240, max_name=60, max_namen=72):
     """Alternativnamen auf drei Spalten verteilen (orte.alt, orte.alt2, orte.alt3, je
     VARCHAR(255)): jeder Name kommt in die erste Spalte, in der er noch ganz Platz
     hat, sonst faellt er weg. Rueckgabe: (alt, alt2, alt3) – wie nf_alt_teile() in

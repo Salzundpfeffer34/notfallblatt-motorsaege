@@ -759,9 +759,32 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('sonne-mond.js: reverseGeocode(force) + Offline-Fallback ortDbFallback -> loadOrtDb (js/ort-db.js, lazy) + ortDbLookup(...,60) + Anzeige "≈ Name (ca. x km)"', sm.indexOf('function ortDbFallback()') >= 0 && sm.indexOf("sc.src = 'js/ort-db.js'") >= 0 && sm.indexOf('function loadOrtDb(cb)') >= 0 && sm.indexOf('function ortDbLoaded()') >= 0 && sm.indexOf('ortDbLookup(ORT_DB, state.lat, state.lon, 60)') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0 && sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
   ok('sonne-mond.js: URL-Parameter lat/lon abweichend von gespeicherten -> alter Name wird verworfen', sm.indexOf('var sameAsSaved = state.locKnown') >= 0 && sm.indexOf("if (!sameAsSaved) { state.name = ''; }") >= 0);
   ok('ort-db.sql: EINZIGE SQL-DB (ort-db-10.sql entfernt), harmonisiert: 8-Spalten-Schema (name,norm,lat,lon,cc,dem,gh,lastmod) InnoDB utf8mb4, gebatchte INSERTs, >= 280000 Datensaetze, 6 Dezimalstellen, Eiffelturm + dem enthalten', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.sql'), 'utf8'); return !fs.existsSync(path.join(__dirname, '..', 'ort-db-10.sql')) && f.indexOf('CREATE TABLE orte') >= 0 && f.indexOf('ENGINE=InnoDB') >= 0 && f.indexOf('utf8mb4') >= 0 && f.indexOf('INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod)') >= 0 && (f.match(/INSERT INTO orte/g) || []).length >= 100 && (parseInt((f.match(/-- (\d+) Datensaetze/) || [0, 0])[1], 10) >= 280000) && f.indexOf("('Eiffelturm','eiffelturm',48.858000,2.294000,'FR',42,") >= 0 && f.indexOf("('Aixirivall','aixirivall',42.462000,1.502000,'AD',1169,") >= 0; })());
-  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + ORDER BY distKm LIMIT 1, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', 'ORDER BY distKm', 'LIMIT 1', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "define('DB_PASS', 'CHANGEME')", "ort-db.local.php", "is_file(__DIR__ . '/ort-db.local.php')", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('ort-db.local.php') >= 0; })());
+  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "define('DB_PASS', 'CHANGEME')", "ort-db.local.php", "is_file(__DIR__ . '/ort-db.local.php')", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('ort-db.local.php') >= 0; })());
   ok('ci.yml: php -l prueft auch ort-db.php', fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l ort-db.php') >= 0);
   ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
+  ok('ort-db.php: der naechste Treffer ist bevorzugt eine Siedlung (feat PPL/PPLX ...) statt Gipfel/Wald/Bach, und die Antwort enthaelt feat/admin1/admin2/pop/tz – schema-tolerant (aeltere ort-db.sql ohne diese Spalten)', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    return f.indexOf("(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC") >= 0
+      && f.indexOf('LIMIT 25') >= 0
+      && f.indexOf("$featSel = isset($cols['feat']) ? 'feat' : \"CAST('' AS CHAR(7))\";") >= 0
+      && f.indexOf("$admin1Sel = isset($cols['admin1']) ? 'admin1'") >= 0
+      && f.indexOf("$popSel = isset($cols['pop']) ? 'pop'") >= 0
+      && f.indexOf("$tzSel = isset($cols['tz']) ? 'tz'") >= 0
+      && f.indexOf('$stmt->fetchAll(PDO::FETCH_ASSOC)') >= 0
+      && f.indexOf("strpos((string) $r['feat'], 'PPL') === 0") >= 0
+      && f.indexOf("'feat' => (string) ($row['feat'] ?? '')") >= 0
+      && f.indexOf("'admin1' => (string) ($row['admin1'] ?? '')") >= 0
+      && f.indexOf("'admin2' => (string) ($row['admin2'] ?? '')") >= 0
+      && f.indexOf("'pop' => $row['pop'] === null ? null : (int) $row['pop']") >= 0
+      && f.indexOf("'tz' => (string) ($row['tz'] ?? '')") >= 0;
+  })());
+  ok('sonne-mond.js: Ortsname aus der DB zeigt die Verwaltungseinheit mit («\u2248 Xabier (Bizkaia)», ab 1 km «\u2248 Xabier (Bizkaia, ca. 3 km)»); admin1 wird aus der ort-db.php-Antwort durchgereicht', (function () {
+    return sm.indexOf("var reg = String(hit.admin1 || '').trim();") >= 0
+      && sm.indexOf("if (reg) { teile.push(reg); }") >= 0
+      && sm.indexOf("teile.push('ca. ' + Math.round(hit.distKm) + ' km');") >= 0
+      && sm.indexOf("state.name = '\u2248 ' + hit.name + (teile.length ? ' (' + teile.join(', ') + ')' : '');") >= 0
+      && sm.indexOf('admin1: j.admin1') >= 0;
+  })());
   ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf("dem: (typeof j.dem === 'number' ? j.dem : null)") >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
   ok('sonne-mond.js: ETOPO1 lazy (js/etopo1.js + bin-Gitter erst bei Bedarf via loadEtopo1, Hoehenanzeige in ortDbApply/applyElevation; graceful bei fehlendem bin)', sm.indexOf('function loadEtopo1(cb)') >= 0 && sm.indexOf('function etopo1Loaded()') >= 0 && sm.indexOf("sc.src = 'js/etopo1.js'") >= 0 && sm.indexOf("etopo1Load('etopo1_ice_g_i2.bin'") >= 0 && sm.indexOf('function applyElevation()') >= 0 && sm.indexOf('applyElevation();') >= 0);
   ok('Hoehe im Ort & Tag: hatHoehe erkennt die angehaengte Hoehe, demWert verwirft -9999/leer/Unsinn, ortDbParse liest dem aus dem 5. Feld', (function () {
@@ -1458,7 +1481,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v20';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v21';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1636,7 +1659,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v20';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v21';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1869,7 +1892,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v20';") >= 0;
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v21';") >= 0;
   })());
 
   ok('Dark Mode laesst sich abschalten: alle 15 Dark-Bloecke (10 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {

@@ -286,6 +286,21 @@ try {
 } catch (Throwable $e) {}
 $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
 $lastmodSel = isset($cols['lastmod']) ? 'lastmod' : 'CAST(NULL AS DATE)';
+// Zusatzspalten (aeltere Schemas kennen sie nicht): feat = Feature-Code (PPL/PPLX/PEAK/FRST ...),
+// admin1/admin2 = Verwaltungseinheit, pop = Einwohner, tz = Zeitzone.
+$featSel = isset($cols['feat']) ? 'feat' : "CAST('' AS CHAR(7))";
+$admin1Sel = isset($cols['admin1']) ? 'admin1' : "CAST('' AS CHAR(20))";
+$admin2Sel = isset($cols['admin2']) ? 'admin2' : "CAST('' AS CHAR(80))";
+$popSel = isset($cols['pop']) ? 'pop' : 'CAST(NULL AS SIGNED)';
+$tzSel = isset($cols['tz']) ? 'tz' : "CAST('' AS CHAR(40))";
+$felder = 'name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod, '
+    . $featSel . ' AS feat, ' . $admin1Sel . ' AS admin1, ' . $admin2Sel . ' AS admin2, '
+    . $popSel . ' AS pop, ' . $tzSel . ' AS tz, ';
+// Siedlungen zuerst (PPL/PPLA/PPLX ...), danach Gipfel, Wald, Bach & Co.: sonst gewinnt im
+// Wald der naechste Bach statt des Ortsnamens. Innerhalb der Gruppe gewinnt der naechste.
+$sortierung = "
+        ORDER BY (COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC
+        LIMIT 25";
 
 $haversine = '6371.0 * ACOS(LEAST(1.0,
             COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
@@ -296,34 +311,38 @@ if ($hasGh) {
     // Zellgroessen: gh4 ~ 39 km, gh3 ~ 156 km – passend zu maxkm waehlen.
     $prec = $maxkm <= 40 ? 5 : ($maxkm <= 150 ? 4 : 3);
     $prefix = geohashOf($lat, $lon, $prec);
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
+    $sql = 'SELECT ' . $felder . $haversine . '
         FROM orte
-        WHERE gh LIKE ? ESCAPE ?
-        ORDER BY distKm
-        LIMIT 1';
+        WHERE gh LIKE ? ESCAPE ?' . $sortierung;
     $params = [$lat, $lon, $lat, $prefix . '%', '!'];
 } else {
     // Bounding-Box als Vorfilter (Index auf lat/lon), dann Haversine (6371 km Erdradius)
     $dLat = $maxkm / 111.0;
     $dLon = $maxkm / (111.0 * max(0.01, cos(deg2rad($lat))));
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
+    $sql = 'SELECT ' . $felder . $haversine . '
         FROM orte
-        WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-        ORDER BY distKm
-        LIMIT 1';
+        WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?' . $sortierung;
     $params = [$lat, $lon, $lat, $lat - $dLat, $lat + $dLat, $lon - $dLon, $lon + $dLon];
 }
 try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
     ortDbFail(500, 'Abfrage fehlgeschlagen.');
 }
 
-if (!$row || (float) $row['distKm'] > $maxkm) {
+// Aus den naechsten 25: bevorzugt eine Siedlung im Umkreis, sonst irgendeinen Treffer im Umkreis.
+$row = null;
+$ersatz = null;
+foreach ($rows as $r) {
+    if ((float) $r['distKm'] > $maxkm) { continue; }
+    if ($ersatz === null) { $ersatz = $r; }
+    if ($row === null && strpos((string) $r['feat'], 'PPL') === 0) { $row = $r; }
+}
+if ($row === null) { $row = $ersatz; }
+
+if (!$row) {
     ortDbFail(404, 'Kein Ort im Umkreis von ' . $maxkm . ' km.');
 }
 
@@ -334,5 +353,10 @@ ortDbOut(200, [
     'cc' => (string) $row['cc'],
     'distKm' => round((float) $row['distKm'], 2),
     'dem' => $row['dem'] === null ? null : (int) $row['dem'],
+    'feat' => (string) ($row['feat'] ?? ''),
+    'admin1' => (string) ($row['admin1'] ?? ''),
+    'admin2' => (string) ($row['admin2'] ?? ''),
+    'pop' => $row['pop'] === null ? null : (int) $row['pop'],
+    'tz' => (string) ($row['tz'] ?? ''),
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
 ]);

@@ -1776,7 +1776,13 @@ if (typeof document !== 'undefined') {
   }
   function ortDbApply(hit) {
     if (hit) {
-      state.name = '≈ ' + hit.name + (hit.distKm < 1 ? '' : ' (ca. ' + Math.round(hit.distKm) + ' km)');
+      /* Ortsname + Verwaltungseinheit aus der DB (admin1), damit «Xabier (Bizkaia)» auch
+         dann eindeutig ist, wenn die DB nur den naechsten Eintrag kennt. */
+      var teile = [];
+      var reg = String(hit.admin1 || '').trim();
+      if (reg) { teile.push(reg); }
+      if (!(hit.distKm < 1)) { teile.push('ca. ' + Math.round(hit.distKm) + ' km'); }
+      state.name = '≈ ' + hit.name + (teile.length ? ' (' + teile.join(', ') + ')' : '');
       renderCoordInfo(); save();
       var dm = demWert(hit.dem);
       if (dm !== null) { applyDem(dm); } else { applyElevation(); }
@@ -1901,7 +1907,7 @@ if (typeof document !== 'undefined') {
       }).then(function (j) {
         done();
         if (j && j.name && isFinite(j.distKm)) {
-          if (state.lat === la && state.lon === lo) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null) }); }
+          if (state.lat === la && state.lon === lo) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null), admin1: j.admin1 }); }
           return;
         }
         toLocal();

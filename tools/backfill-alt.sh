@@ -201,6 +201,19 @@ if [ "$PRUEFEN" -eq 1 ]; then
         zeile "                 unzip -o '$PRIV/allCountries.zip' -d '$PRIV'"
         ok=1
     fi
+    if [ -f "$ROOT/tools/pruef-db.php" ]; then
+        if dbout=$("$PHP" "$ROOT/tools/pruef-db.php" 2>&1); then
+            zeile "DB:      OK (Verbindung, Tabelle, alt/alt2, Schreibrechte)"
+        else
+            zeile "DB:      FEHLER - Datenbank/Zugang pruefen:"
+            while IFS= read -r dbzeile; do
+                if [ -n "$dbzeile" ]; then zeile "         $dbzeile"; fi
+            done <<EOF
+$dbout
+EOF
+            ok=1
+        fi
+    fi
     zeile "State:   $STATE -> $(state_stand)"
     if zd=$(zugang_datei); then
         zeile "Zugang:  $zd (existiert; Inhalt wird nicht angezeigt)"
@@ -264,6 +277,12 @@ fi
 if [ -f "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "FERTIG" ]; then
     echo "FERTIG: alt/alt2 sind bereits nachgezogen ($STATE). Neu starten: rm '$STATE'"
     exit 0
+fi
+
+if [ -f "$ROOT/tools/pruef-db.php" ] && ! "$PHP" "$ROOT/tools/pruef-db.php" --quiet; then
+    echo "FEHLER: die Datenbank ist fuer den Nachlauf nicht bereit:" >&2
+    "$PHP" "$ROOT/tools/pruef-db.php" 2>&1 | sed 's/^/        /' >&2
+    exit 1
 fi
 
 if ! php_prueft_syntax "$ROOT/tools/import-geonames.php"; then

@@ -6,6 +6,37 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 - PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
 - Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only)
 
+## Was liegt wo, was macht was, wann läuft was
+
+### Die Bausteine
+
+| Datei | Ort | Was sie macht | Schreibt in die DB | Wann |
+|---|---|---|---|---|
+| `tools/backfill-alt.sh` | Docroot `/httpdocs/tools/` | zieht `alt`/`alt2` bei **bestehenden** Zeilen nach; merkt den Byte-Offset, unterbrechbar | `UPDATE` auf `alt`, `alt2` | **einmalig** (02:00) |
+| `tools/import-geonames.php` | Docroot | Vollimport aus `allCountries.txt`; `--fresh` leert vorher, `--nur-alt` setzt nur die zwei Spalten | `INSERT IGNORE` (bzw. `TRUNCATE` + `INSERT`, bzw. `UPDATE`) | 1. des Monats, 03:00 |
+| `tools/import-delta.php` | Docroot | Tagesdelta: lädt `modifications-`/`deletes-<tag>.txt` | `DELETE` + `INSERT` je `geonameid` | täglich, 04:00 |
+| `tools/fill-iata.php` | Docroot | IATA-Code aus den AIRP-Namen | `UPDATE` auf `iata` | nach Vollimport/Neuaufbau |
+| `tools/fill-dem-etopo1.php` | Docroot | Höhen aus dem ETOPO1-Gitter | schreibt **Patch-Datei** (kein DB-Zugriff) | nach Neuaufbau |
+| `tools/rebuild-orte.sh` | Docroot | Neuaufbau inkl. Nacharbeit: `--fresh`, dann `fill-iata`, dann `fill-dem` | `TRUNCATE` + alles oben | **nur Wartungsfenster** |
+| `tools/alt-auswahl.php` | Docroot | Hilfsmodul: wählt Alternativnamen, hält das Zeichenbudget ein | – (wird eingebunden) | immer, wenn importiert wird |
+| `private/import.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
+| `private/allCountries.txt` | ausserhalb | GeoNames-Volldump (~1,6 GB) | – | Voraussetzung |
+| `private/alt.log`, `delta.log`, `import.log`, `rebuild.log` | ausserhalb | Protokolle | – | entstehen beim Laufen |
+| `private/.alt-state` | ausserhalb | Fortschritt des Nachlaufs: Byte-Zahl oder `FERTIG` | – | entsteht beim Laufen |
+
+`ort-db.local.php` (SELECT-User) wird hier **nicht** benutzt – das ist nur für `ort-db.php`, den Web-Endpunkt.
+
+### Die Reihenfolge
+
+1. **Voraussetzungen** (einmalig): Dateien, `private/import.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
+2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt nichts
+3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2` bei allen bestehenden Zeilen
+4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
+5. **Dauerbetrieb**: Delta (täglich 04:00) und Vollimport (1. des Monats 03:00) als Cronjobs
+6. **Aufräumen**: Einmal-Job löschen, sobald `FERTIG` im Log steht
+
+Nie gleichzeitig starten: Nachlauf/Vollimport lesen beide die 1,6-GB-Datei und schreiben massenhaft.
+
 ## Die drei Jobs im Überblick
 
 | Job | Zeitplan | Befehl | Wirkung |
@@ -56,7 +87,7 @@ Erwartet: `PHP 8.5.13` und zwei Zeilen `PDO` / `pdo_mysql`.
 
 Erwartet in **Zeile 2**: `Bereit:  ja …`. Darunter: `PHP: … (PHP 8.5.13)`, `Ext: pdo_mysql OK`, `Syntax: … OK` zweimal, `Quelle: … Bytes`, `State: …`, `Zugang: …`.
 
-Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben.
+Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben. Erwartet sind ausserdem `Ext: pdo_mysql OK`, `Syntax: … OK` (zweimal) und `DB: OK` – die DB-Zeile kommt aus `tools/pruef-db.php` und prueft Verbindung, Tabelle, die Spalten `alt`/`alt2` und die Schreibrechte (in einer Transaktion, danach zurueckgerollt).
 
 ---
 
@@ -176,6 +207,7 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `chrootsh: syntax error near unexpected token '('` | im Feld «Befehl» steht die ganze Aufgabe samt Meldungstext | Feld leeren, nur den Befehl eintragen |
 | `cd: too many arguments` | mehrere Zeilen / `\`-Umbrüche im Feld | alles in **eine** Zeile, absolute Pfade, kein `cd` |
 | Job endet «nach 1 Sekunde» | Umleitung in ein fehlendes Verzeichnis, falsches PHP, Abbruch in der Vorprüfung | `private/alt.log` bzw. `private/delta.log` lesen; `--pruefen` zeigt die Ursache |
+| Job endet nach ~2 Sekunden, im Log steht `SQLSTATE…` / `Access denied` | Datenbankverbindung oder Rechte stimmen nicht | `/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/pruef-db.php` – zeigt Zugangsdatei, Verbindung, Tabelle, Spalten und Schreibrechte in je einer Zeile |
 | `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
 | `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |

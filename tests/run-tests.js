@@ -1820,7 +1820,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     if (!fs.existsSync(ba)) return false;
     const a = fs.readFileSync(ba, 'utf8');
     return a.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0 && a.indexOf('KEY idx_oa_gid (geonameid)') >= 0
-      && a.indexOf("SKIP_ISO = ('link', 'post')") >= 0 && a.indexOf('GRANT SELECT ON notfallblatt.orte_alt') >= 0
+      && a.indexOf("SKIP_ISO = ('link', 'post', 'wkdt')") >= 0 && a.indexOf('GRANT SELECT ON notfallblatt.orte_alt') >= 0
+      && a.indexOf("--langs") >= 0 && a.indexOf('--max-per-entry') >= 0 && a.indexOf('--max-len') >= 0
+      && a.indexOf('--max-total') >= 0
       && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
       && sy.indexOf('--altmod') >= 0 && sy.indexOf('--altdel') >= 0
       && sy.indexOf('DELETE FROM orte_alt WHERE id IN (') >= 0
@@ -1853,6 +1855,86 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         && ps.indexOf('UPDATE orte SET alt = COALESCE((SELECT GROUP_CONCAT(name ORDER BY name SEPARATOR') >= 0
         && ps.indexOf('WHERE geonameid IN (8888888,9999999);') >= 0;
       return r1 && r2;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
+  ok('tools/build-orte-alt.py: pro Ort nur die besten Namen (Vorzugsname zuerst, dann de/fr/it/en/rm, dann Rest; kurz vor lang), ohne historische/rein numerische/ueberlange Namen und ohne Dubletten (Akzente/Gross-Kleinschreibung egal); --max-per-entry kappt', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortaltsel-'));
+    try {
+      const an = path.join(tmp, 'alternateNamesV2.txt');
+      const zuLang = 'X'.repeat(70);
+      fs.writeFileSync(an, [
+        '1\t111\tfr\tZurich\t0\t0\t0\t0\t\t',
+        '2\t111\tde\tZuerich\t0\t0\t0\t0\t\t',
+        '3\t111\tde\tZuerich\t0\t0\t0\t0\t\t',
+        '4\t111\ten\tZurich\t0\t0\t0\t0\t\t',
+        '5\t111\tde\tAlt-Zuerich\t0\t0\t0\t1\t\t',
+        '6\t111\tpost\t8000\t0\t0\t0\t0\t\t',
+        '7\t111\tlink\thttps://example.org\t0\t0\t0\t0\t\t',
+        '8\t111\tde\t12345\t0\t0\t0\t0\t\t',
+        '9\t111\tde\t' + zuLang + '\t0\t0\t0\t0\t\t',
+        '10\t111\tit\tZurigo\t1\t0\t0\t0\t\t',
+        '11\t222\ten\tOne\t0\t0\t0\t0\t\t',
+        '12\t222\ten\tTwo\t0\t0\t0\t0\t\t',
+        '13\t222\ten\tThree\t0\t0\t0\t0\t\t',
+        '14\t222\ten\tFour\t0\t0\t0\t0\t\t',
+        '15\t333\tde\t' + 'A'.repeat(50) + '\t0\t0\t0\t0\t\t',
+        '16\t333\tde\t' + 'B'.repeat(50) + '\t0\t0\t0\t0\t\t',
+        '17\t333\tde\t' + 'C'.repeat(50) + '\t0\t0\t0\t0\t\t',
+        '18\t333\tde\t' + 'D'.repeat(50) + '\t0\t0\t0\t0\t\t'
+      ].join('\n') + '\n');
+      const out = path.join(tmp, 'orte-alt.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'build-orte-alt.py'), '--altnames', an, '--out', out, '--max-per-entry', '3'], { stdio: 'pipe' });
+      const sql = fs.readFileSync(out, 'utf8');
+      const out2 = path.join(tmp, 'orte-alt2.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'build-orte-alt.py'), '--altnames', an, '--out', out2, '--max-total', '120'], { stdio: 'pipe' });
+      const sql2 = fs.readFileSync(out2, 'utf8');
+      const gid333 = (sql2.match(/,\s*333,\s*'/g) || []).length;
+      const reihe111 = "(10,111,'Zurigo'),(2,111,'Zuerich'),(1,111,'Zurich')";
+      return sql.indexOf('CREATE TABLE IF NOT EXISTS orte_alt') >= 0
+        && sql.indexOf(reihe111) >= 0
+        && sql.indexOf('(11,222,\'One\'),(12,222,\'Two\'),(14,222,\'Four\')') >= 0
+        && sql.indexOf('Three') < 0
+        && sql.indexOf('Alt-Zuerich') < 0
+        && sql.indexOf("'12345'") < 0
+        && sql.indexOf(zuLang) < 0
+        && sql.indexOf('example.org') < 0
+        && sql.indexOf("'8000'") < 0
+        && sql.indexOf("max 3 pro Ort") >= 0
+        && sql.indexOf('CREATE TABLE IF NOT EXISTS orte_alt (' + String.fromCharCode(10) + '  id INT UNSIGNED PRIMARY KEY') >= 0
+        && sql.indexOf('max 3 pro Ort') >= 0
+        && gid333 === 2;
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
+  ok('tools/upgrade-ort-db.py: alt-Feld mit bis zu 8 brauchbaren Alternativnamen (Hauptname selbst, Dubletten, rein numerische und ueberlange Namen raus) statt der ersten drei auf 40 Zeichen abgeschnittenen', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortaltsel2-'));
+    try {
+      const sql = path.join(tmp, 'ort-db.sql');
+      fs.writeFileSync(sql, "INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod) VALUES\n"
+        + "('Zuerich','zuerich',47.377000,8.542000,'CH',429,'u0m','2026-01-01');\n");
+      const gn = path.join(tmp, 'allCountries.txt');
+      const zuLang = 'Y'.repeat(70);
+      const zeile = (nr, name, alts, lat, lon, cc, adm1, dem, tz) => [nr, name, name, alts, lat, lon, 'P', 'PPLA', cc, '', adm1, '', '', '', '400000', '', dem, tz, '2026-01-02'].join('\t');
+      fs.writeFileSync(gn, zeile('2657896', 'Zuerich', 'Zurich,Zuerich,Zurich,8001,' + zuLang, '47.377', '8.542', 'CH', 'ZH', '429', 'Europe/Zurich') + '\n'
+        + zeile('2661552', 'Bern', 'Berne,Berne,Berno,3000', '46.948', '7.447', 'CH', 'BE', '542', 'Europe/Zurich') + '\n');
+      const outJs = path.join(tmp, 'out.js');
+      const outSql = path.join(tmp, 'out.sql');
+      cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'upgrade-ort-db.py'), '--sql', sql, '--geonames', gn, '--out-js', outJs, '--out-sql', outSql], { stdio: 'pipe' });
+      const js = fs.readFileSync(outJs, 'utf8');
+      return js.indexOf('|ZH|2657896|PPLA||Zurich') >= 0
+        && js.indexOf('|BE|2661552|PPLA||Berne,Berno') >= 0
+        && js.indexOf('Zurich,Zuerich') < 0
+        && js.indexOf('8001') < 0 && js.indexOf('3000') < 0
+        && js.indexOf(zuLang) < 0;
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

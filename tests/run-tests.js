@@ -756,7 +756,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('ortDbLookup: naechster Eintrag im Umkreis gewinnt, ausserhalb null, kaputte Zeilen/leer/NaN ignoriert', (function () { const db = 'Alpha|47.0|8.0|CHE\nBeta|48.85|2.29|FRA\nkaputt\nGamma|28.46|-16.25|ESP'; const h = S.ortDbLookup(db, 48.8584, 2.2945, 60); const h2 = S.ortDbLookup(db, 10, 10, 60); const h3 = S.ortDbLookup(db, 28.5, -16.3, 30); return h && h.name === 'Beta' && h.distKm < 1 && h2 === null && h3 && h3.name === 'Gamma' && h3.distKm < 15 && S.ortDbLookup('', 1, 1, 60) === null && S.ortDbLookup(db, NaN, 1, 60) === null; })());
   ok('ort-db.js (ORT_DB): >= 280000 Eintraege (GeoNames allCountries weltweit ALLE Siedlungen >= 50 Einw. + kuratiert; ES >= 1500, US >= 7000, CA >= 1300, AU >= 3600, NZ >= 150), Format Name|lat|lon|CC, Lookups: Paris -> Eiffelturm, Teneriffa -> Santa Cruz, Los Cristianos, Salt Lake City, Havana, Whitehorse, Niagara Falls, Sydney, Uluru, Queenstown, offenes Meer -> null', (function () { const db = S.ORT_DB; const lines = db.split('\n'); const bad = lines.filter(l => !/^[^|\n]+\|-?\d+(\.\d+)?\|-?\d+(\.\d+)?\|[A-Z0-9?]{2,3}$/.test(l)); const p = S.ortDbLookup(db, 48.8584, 2.2945, 5); const tf = S.ortDbLookup(db, 28.47, -16.25, 30); const o = S.ortDbLookup(db, 0, -30, 60); const esCount = lines.filter(l => l.endsWith('|ES')).length; const usCount = lines.filter(l => l.endsWith('|US')).length; const caCount = lines.filter(l => l.endsWith('|CA')).length; const auCount = lines.filter(l => l.endsWith('|AU')).length; const nzCount = lines.filter(l => l.endsWith('|NZ')).length; const lc = S.ortDbLookup(db, 28.0503, -16.7163, 5); const slc = S.ortDbLookup(db, 40.761, -111.891, 5); const hav = S.ortDbLookup(db, 23.113, -82.366, 5); const wh = S.ortDbLookup(db, 60.716, -135.054, 10); const nf = S.ortDbLookup(db, 43.095, -79.076, 10); const syd = S.ortDbLookup(db, -33.868, 151.209, 5); const ulu = S.ortDbLookup(db, -25.345, 131.036, 30); const qn = S.ortDbLookup(db, -45.031, 168.663, 10); return lines.length >= 280000 && esCount >= 1500 && usCount >= 7000 && caCount >= 1300 && auCount >= 3600 && nzCount >= 150 && bad.length === 0 && p && /eiffel/i.test(p.name) && tf && tf.distKm < 30 && o === null && lc && /cristianos/i.test(lc.name) && lc.distKm < 2 && slc && /salt lake/i.test(slc.name) && hav && /havana/i.test(hav.name) && wh && /whitehorse/i.test(wh.name) && nf && /niagara/i.test(nf.name) && syd && /sydney/i.test(syd.name) && ulu && /uluru/i.test(ulu.name) && qn && /queenstown/i.test(qn.name); })());
   ok('sonne-mond.js: applyCoords("") loescht alten Namen; coordForm-Submit + posBtn + Geraetestandort-Treffer rufen danach reverseGeocode()', sm.indexOf('if (name != null) { state.name = String(name); }') >= 0 && (sm.match(/applyCoords\(r\.lat, r\.lon, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1 && (sm.match(/applyCoords\(pos\.coords\.latitude, pos\.coords\.longitude, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1 && (sm.match(/applyCoords\(devPos\.lat, devPos\.lon, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1);
-  ok('sonne-mond.js: reverseGeocode(force) + Offline-Fallback ortDbFallback -> loadOrtDb (js/ort-db.js, lazy) + ortDbLookup(...,60) + Anzeige "≈ Name (ca. x km)"', sm.indexOf('function ortDbFallback()') >= 0 && sm.indexOf("sc.src = 'js/ort-db.js'") >= 0 && sm.indexOf('function loadOrtDb(cb)') >= 0 && sm.indexOf('function ortDbLoaded()') >= 0 && sm.indexOf('ortDbLookup(ORT_DB, state.lat, state.lon, 60)') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0 && sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
+  ok('sonne-mond.js: reverseGeocode(force) + Offline-Fallback ortDbLocal -> loadOrtDb (js/ort-db.js, lazy) + ortDbLookup(...,60) + Anzeige "≈ Name (ca. x km)"', sm.indexOf('function ortDbLocal()') >= 0 && sm.indexOf("sc.src = 'js/ort-db.js'") >= 0 && sm.indexOf('function loadOrtDb(cb)') >= 0 && sm.indexOf('function ortDbLoaded()') >= 0 && sm.indexOf('var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0 && sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
   ok('sonne-mond.js: URL-Parameter lat/lon abweichend von gespeicherten -> alter Name wird verworfen', sm.indexOf('var sameAsSaved = state.locKnown') >= 0 && sm.indexOf("if (!sameAsSaved) { state.name = ''; }") >= 0);
   ok('ort-db.sql: EINZIGE SQL-DB (ort-db-10.sql entfernt), harmonisiert: 8-Spalten-Schema (name,norm,lat,lon,cc,dem,gh,lastmod) InnoDB utf8mb4, gebatchte INSERTs, >= 280000 Datensaetze, 6 Dezimalstellen, Eiffelturm + dem enthalten', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.sql'), 'utf8'); return !fs.existsSync(path.join(__dirname, '..', 'ort-db-10.sql')) && f.indexOf('CREATE TABLE orte') >= 0 && f.indexOf('ENGINE=InnoDB') >= 0 && f.indexOf('utf8mb4') >= 0 && f.indexOf('INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod)') >= 0 && (f.match(/INSERT INTO orte/g) || []).length >= 100 && (parseInt((f.match(/-- (\d+) Datensaetze/) || [0, 0])[1], 10) >= 280000) && f.indexOf("('Eiffelturm','eiffelturm',48.858000,2.294000,'FR',42,") >= 0 && f.indexOf("('Aixirivall','aixirivall',42.462000,1.502000,'AD',1169,") >= 0; })());
   ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "define('DB_PASS', 'CHANGEME')", "ort-db.local.php", "is_file(__DIR__ . '/ort-db.local.php')", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('ort-db.local.php') >= 0; })());
@@ -785,7 +785,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && sm.indexOf("state.name = '\u2248 ' + hit.name + (teile.length ? ' (' + teile.join(', ') + ')' : '');") >= 0
       && sm.indexOf('admin1: j.admin1') >= 0;
   })());
-  ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf("dem: (typeof j.dem === 'number' ? j.dem : null)") >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
+  ok('sonne-mond.js: dem aus ort-db.php-JSON (applyDem) + ETOPO1-Horizontprofil (8 Richtungen x 8 Distanzen) in coordInfo', sm.indexOf('function applyDem(') >= 0 && sm.indexOf('dem: demWert(j.dem)') >= 0 && sm.indexOf('function horizonProfile()') >= 0 && sm.indexOf('Horizont: max') >= 0 && sm.indexOf('horizonProfile();') >= 0);
   ok('sonne-mond.js: ETOPO1 lazy (js/etopo1.js + bin-Gitter erst bei Bedarf via loadEtopo1, Hoehenanzeige in ortDbApply/applyElevation; graceful bei fehlendem bin)', sm.indexOf('function loadEtopo1(cb)') >= 0 && sm.indexOf('function etopo1Loaded()') >= 0 && sm.indexOf("sc.src = 'js/etopo1.js'") >= 0 && sm.indexOf("etopo1Load('etopo1_ice_g_i2.bin'") >= 0 && sm.indexOf('function applyElevation()') >= 0 && sm.indexOf('applyElevation();') >= 0);
   ok('Hoehe im Ort & Tag: hatHoehe erkennt die angehaengte Hoehe, demWert verwirft -9999/leer/Unsinn, ortDbParse liest dem aus dem 5. Feld', (function () {
     const db = 'A|47.0|8.0|CH|457\nB|47.1|8.1|CH|-9999\nC|47.2|8.2|CH\nD|47.3|8.3|CH|';
@@ -805,10 +805,10 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
     const iAe = sm.indexOf('function applyElevation()');
     const iDb = sm.indexOf('function hoeheAusDb(cb)');
     const iHz = sm.indexOf('function horizonProfile()');
-    const iNom = sm.indexOf('if (j && j.display_name) {');
+    const iNom = sm.indexOf('function nameAusNominatim(cb)');
     const ae = sm.slice(iAe, iDb);
     const db = sm.slice(iDb, iHz);
-    const nom = sm.slice(iNom, sm.indexOf('} else { ortDbFallback(); }', iNom));
+    const nom = sm.slice(iNom, sm.indexOf('function reverseGeocode(force)', iNom));
     return iAe >= 0 && iDb > iAe && iHz > iDb && iNom > iHz
       && ae.indexOf('hatHoehe(state.name)') >= 0
       && ae.indexOf('hoeheAusDb(function (gefunden)') >= 0
@@ -854,24 +854,27 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && dunkel.indexOf('svg#sky .sk-lab { fill:#b9bfc9; }') >= 0
       && dunkel.indexOf('.legend .ln.sh { background:#c9a183; }') >= 0;
   })());
-  ok('sonne-mond.js: Ort-Kette Nominatim -> SQL (ort-db.php, gross + dem) -> lokale JS-DB: ortDbFallback ruft ortDbSql, Nicht-JSON/Fehler/kein Treffer fallen auf ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {
+  ok('sonne-mond.js: Ort-Kette SQL (ort-db.php, gross + dem) -> Nominatim -> lokale JS-DB: nameAusDb fragt ort-db.php zuerst, Nicht-JSON/Fehler/kein Treffer/Timeout geben an nameAusNominatim weiter, zuletzt ortDbLocal (js/ort-db.js), veraltete Antworten werden verworfen; Anzeige weiterhin \u00ab\u2248 Name (ca. x km)\u00bb', (function () {
     const need = [
-      'function ortDbFallback() { ortDbSql(); }',
+      'function nameAusDb(cb)',
+      'function nameAusNominatim(cb)',
       'function ortDbLocal()',
-      'function ortDbSql()',
       'var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);',
       'if (hit) { ortDbApply(hit); }',
       'if (ok) { ortDbLocal(); }',
-      'var toLocal = function ()',
+      'var fertig = function (ok)',
+      'var lokal = function ()',
       "ct.indexOf('json') < 0",
       'state.lat === la && state.lon === lo',
-      "fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60'",
+      "fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60'",
       'AbortController',
-      'setTimeout(function () { ctl.abort(); }, ORT_DB_TIMEOUT_MS)',
+      '}, ORT_DB_TIMEOUT_MS);',
       'function ortDbApply(hit)',
       "'\u2248 ' + hit.name"
     ];
-    return need.every(x => sm.indexOf(x) >= 0) && sm.indexOf('else { ortDbSql(); }') < 0;
+    return need.every(x => sm.indexOf(x) >= 0)
+      && sm.indexOf('function ortDbSql') < 0
+      && sm.indexOf('function ortDbFallback') < 0;
   })());
   ok('ort-db-editor.html: eigene Seite, nur externe Skripte (framebust + ort-db.js + ort-db-editor.js), kein Inline-Script, CSP script-src self ohne unsafe-inline + Permissions-Policy + Referrer-Policy', (function () { const e = fs.readFileSync(path.join(__dirname, '..', 'ort-db-editor.html'), 'utf8'); const csp = (e.match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || ''; return e.indexOf('src="js/framebust.js"') >= 0 && !/src="js\/ort-db\.js"/.test(e) && e.indexOf('src="js/ort-db-editor.js"') >= 0 && e.indexOf('<script>\n') < 0 && csp.indexOf("script-src 'self'") >= 0 && csp.indexOf('unsafe-inline') < 0 || (csp.indexOf("script-src 'self'") >= 0 && csp.split(';').every(p => !/^\s*script-src/.test(p) || p.indexOf('unsafe-inline') < 0)) && e.indexOf('Permissions-Policy') >= 0 && e.indexOf('strict-origin-when-cross-origin') >= 0 && e.indexOf('href="css/ort-db-editor.css"') >= 0; })());
   ok('ort-db-editor pure: parse (kaputte Zeilen raus) + serialize roundtrip + Sanitize (| und Zeilenumbruch im Namen)', (function () { const p = S.parseOrtDb('Zuerich|47.377|8.542|CH\nkaputt\nA|b'); return p.length === 1 && p[0].name === 'Zuerich' && p[0].cc === 'CH' && S.serializeOrtDb(p) === 'Zuerich|47.377|8.542|CH' && S.serializeOrtDb([{ name: 'A|b\nc', lat: 1, lon: 2, cc: 'ES' }]) === 'A b c|1|2|ES'; })());
@@ -1481,7 +1484,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v21';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v22';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1659,7 +1662,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v21';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v22';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1892,7 +1895,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v21';") >= 0;
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v22';") >= 0;
   })());
 
   ok('Dark Mode laesst sich abschalten: alle 15 Dark-Bloecke (10 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {
@@ -1969,67 +1972,120 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 }
 
-// --- Ort-Kette sonne-mond (Nominatim -> ort-db.php -> js/ort-db.js) ----------
+// --- Ort-Kette sonne-mond (ort-db.php -> Nominatim -> js/ort-db.js) ----------
 (async function () {
   const smSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonne-mond.js'), 'utf8');
   const chain = smSrc.slice(smSrc.indexOf('function ortDbLocal()'), smSrc.indexOf('function reverseGeocode('));
   const tick = () => new Promise(r => setTimeout(r, 0));
 
   function build(fetchImpl) {
-    const calls = { applied: [], loaded: 0 };
+    const calls = { applied: [], loaded: 0, nominatim: 0, rendered: 0, elevation: 0 };
+    const timers = [];
     let loadedFlag = false;
     const state = { lat: 43.46189, lon: -3.81003, locKnown: true, name: '' };
+    const zaehlend = (url, opts) => {
+      if (String(url).indexOf('nominatim') >= 0) { calls.nominatim++; }
+      return fetchImpl(url, opts);
+    };
     const api = new Function(
-      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup', 'setTimeout', 'clearTimeout', 'ORT_DB_TIMEOUT_MS',
-      chain + '\nreturn { ortDbLocal, ortDbSql, ortDbFallback };'
+      'state', 'location', 'fetch', 'ortDbApply', 'ortDbLoaded', 'loadOrtDb', 'ORT_DB', 'ortDbLookup',
+      'setTimeout', 'clearTimeout', 'ORT_DB_TIMEOUT_MS', 'demWert', 'renderCoordInfo', 'save', 'applyElevation',
+      chain + '\nreturn { ortDbLocal, nameAusDb, nameAusNominatim };'
     )(
       state,
       { protocol: 'https:' },
-      fetchImpl,
+      zaehlend,
       (hit) => { calls.applied.push(hit); },
       () => loadedFlag,
       (cb) => { calls.loaded++; loadedFlag = true; cb(true); },
       '',
       () => ({ name: 'LokalOrt', lat: 0, lon: 0, distKm: 1, dem: null }),
-      () => undefined,
+      (fn, ms) => { timers.push(fn); return timers.length; },
       () => {},
-      10000
+      10000,
+      (v) => (typeof v === 'number' && v !== -9999 ? v : null),
+      () => { calls.rendered++; },
+      () => {},
+      () => { calls.elevation++; }
     );
-    return { state, api, calls };
+    return { state, api, calls, timers };
   }
 
-  const jsonHit = () => Promise.resolve({ ok: true, headers: { get: () => 'application/json; charset=utf-8' }, json: () => Promise.resolve({ name: 'Santander', lat: 43.466, lon: -3.805, distKm: 0.6, dem: 1 }) });
+  const jsonHit = () => Promise.resolve({ ok: true, headers: { get: () => 'application/json; charset=utf-8' }, json: () => Promise.resolve({ name: 'Santander', lat: 43.466, lon: -3.805, distKm: 0.6, dem: 1, admin1: 'Cantabria', feat: 'PPLA2' }) });
   const phpText = () => Promise.resolve({ ok: true, headers: { get: () => 'text/plain; charset=utf-8' }, json: () => Promise.reject(new Error('kein JSON')) });
   const noHit = () => Promise.resolve({ ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve({ error: 'Kein Ort im Umkreis von 60 km.' }) });
   const offline = () => Promise.reject(new Error('ohne Netz'));
+  const nomiHit = () => Promise.resolve({ json: () => Promise.resolve({ display_name: 'Xabier, Sopela, Bizkaia, Spanien' }) });
+  const nomiLeer = () => Promise.resolve({ json: () => Promise.resolve({}) });
 
   const t1 = build(jsonHit);
-  t1.api.ortDbFallback();
+  let t1ok = null;
+  t1.api.nameAusDb((ok) => { t1ok = ok; });
   await tick();
-  ok('Ort-Kette: ort-db.php liefert JSON -> Treffer (Name + dem) wird uebernommen, js/ort-db.js wird NICHT geladen', t1.calls.applied.length === 1 && t1.calls.applied[0].name === 'Santander' && t1.calls.applied[0].dem === 1 && t1.calls.loaded === 0);
+  ok('Ort-Kette (DB zuerst): ort-db.php liefert JSON -> Name/Hoehe/admin1 uebernommen, Nominatim wird NICHT gefragt, js/ort-db.js nicht geladen', t1ok === true && t1.calls.applied.length === 1 && t1.calls.applied[0].name === 'Santander' && t1.calls.applied[0].dem === 1 && t1.calls.applied[0].admin1 === 'Cantabria' && t1.calls.nominatim === 0 && t1.calls.loaded === 0);
 
-  const t2 = build(phpText);
-  t2.api.ortDbFallback();
+  const t2 = build(noHit);
+  let t2ok = null;
+  t2.api.nameAusDb((ok) => { t2ok = ok; });
   await tick();
-  ok('Ort-Kette: Nicht-JSON-Antwort (GitHub Pages liefert PHP als Text) -> Fallback auf lokale JS-DB', t2.calls.applied.length === 1 && t2.calls.applied[0].name === 'LokalOrt' && t2.calls.loaded === 1);
+  ok('Ort-Kette: kein Treffer -> cb(false), nichts uebernommen (jetzt kommt Nominatim)', t2ok === false && t2.calls.applied.length === 0 && t2.calls.loaded === 0);
 
-  const t3 = build(noHit);
-  t3.api.ortDbFallback();
+  const t3 = build(nomiHit);
+  let n3 = null;
+  t3.api.nameAusNominatim((ok) => { n3 = ok; });
   await tick();
-  ok('Ort-Kette: JSON-Fehler/kein Treffer (404) -> Fallback auf lokale JS-DB', t3.calls.applied.length === 1 && t3.calls.applied[0].name === 'LokalOrt' && t3.calls.loaded === 1);
+  ok('Ort-Kette: Nominatim-Rueckfall setzt den Namen aus display_name (1. Teil) und laedt die Hoehe nach', n3 === true && t3.state.name === 'Xabier' && t3.calls.nominatim === 1 && t3.calls.rendered === 1 && t3.calls.elevation === 1);
+
+  const t3b = build(nomiLeer);
+  let n3b = null;
+  t3b.api.nameAusNominatim((ok) => { n3b = ok; });
+  await tick();
+  ok('Ort-Kette: Nominatim ohne display_name -> cb(false), kein Name gesetzt (dann js/ort-db.js)', n3b === false && t3b.state.name === '' && t3b.calls.rendered === 0 && t3b.calls.elevation === 0);
 
   const t4 = build(offline);
-  t4.api.ortDbFallback();
+  let n4 = null;
+  t4.api.nameAusNominatim((ok) => { n4 = ok; });
   await tick();
-  ok('Ort-Kette: Endpunkt nicht erreichbar -> Fallback auf lokale JS-DB', t4.calls.applied.length === 1 && t4.calls.applied[0].name === 'LokalOrt' && t4.calls.loaded === 1);
+  ok('Ort-Kette: Nominatim ohne Netz -> cb(false) (dann lokal)', n4 === false && t4.state.name === '');
+
+  const t5 = build(phpText);
+  let t5ok = null;
+  t5.api.nameAusDb((ok) => { t5ok = ok; });
+  await tick();
+  ok('Ort-Kette: Nicht-JSON-Antwort (GitHub Pages liefert PHP als Text) -> cb(false), kein Treffer uebernommen', t5ok === false && t5.calls.applied.length === 0);
+
+  const t6 = build(noHit);
+  t6.api.ortDbLocal();
+  await tick();
+  ok('Ort-Kette: letzte Stufe js/ort-db.js (lokal) wird geladen und angewandt', t6.calls.applied.length === 1 && t6.calls.applied[0].name === 'LokalOrt' && t6.calls.loaded === 1);
 
   let release = null;
-  const t5 = build(() => new Promise(res => { release = res; }));
-  t5.api.ortDbFallback();
-  t5.state.lat = 10;
+  const t7 = build(() => new Promise(res => { release = res; }));
+  t7.api.nameAusDb(() => {});
+  t7.state.lat = 10;
   release({ ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve({ name: 'Falsch', distKm: 1, dem: null }) });
   await tick();
-  ok('Ort-Kette: Antwort auf veraltete Koordinate wird verworfen (kein falscher Ortsname)', t5.calls.applied.length === 0 && t5.calls.loaded === 0);
+  ok('Ort-Kette: Antwort auf veraltete Koordinate wird verworfen (kein falscher Ortsname)', t7.calls.applied.length === 0 && t7.calls.loaded === 0);
+
+  const t8 = build(() => new Promise(() => {}));
+  let t8ok = null;
+  t8.api.nameAusDb((ok) => { t8ok = ok; });
+  await tick();
+  ok('Ort-Kette: keine Antwort nach 10 s -> Timeout-Callback gibt auf (cb(false)), damit Nominatim/JS-DB drankommen', t8ok === null && t8.timers.length === 1 && (t8.timers[0](), t8ok === false));
+
+  ok('Ort-Kette: Reihenfolge im Code ist ort-db.php -> Nominatim -> js/ort-db.js (reverseGeocode ruft nameAusDb zuerst, nameAusNominatim als Rueckfall, ortDbLocal zuletzt)', (function () {
+    const iDb = smSrc.indexOf('function nameAusDb(cb)');
+    const iNom = smSrc.indexOf('function nameAusNominatim(cb)');
+    const iRev = smSrc.indexOf('function reverseGeocode(force)');
+    const rev = smSrc.slice(iRev, smSrc.indexOf("\$('coordForm')", iRev));
+    return iDb > 0 && iNom > iDb && iRev > iNom
+      && rev.indexOf('nameAusDb(function (ok)') >= 0
+      && rev.indexOf('nameAusNominatim(function (ok2)') > rev.indexOf('nameAusDb(')
+      && rev.indexOf('ortDbLocal();') > rev.indexOf('nameAusNominatim(')
+      && smSrc.indexOf("fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60'") >= 0
+      && smSrc.indexOf('nominatim.openstreetmap.org/reverse') > smSrc.indexOf('function nameAusNominatim(cb)')
+      && smSrc.indexOf('function ortDbSql') < 0 && smSrc.indexOf('function ortDbFallback') < 0;
+  })());
 
   console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');
   process.exit(failures === 0 ? 0 : 1);

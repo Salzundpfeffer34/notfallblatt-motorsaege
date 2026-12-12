@@ -1881,55 +1881,83 @@ if (typeof document !== 'undefined') {
       renderCoordInfo();
     });
   }
-  /* Reihenfolge: Nominatim -> ort-db.php (MySQL, gross und mit Hoehe) -> js/ort-db.js
-     (offline / wenn der Endpunkt fehlt oder Nicht-JSON liefert, z. B. GitHub Pages). */
+  /* Reihenfolge beim Ortsnamen: ort-db.php (MySQL auf dem Host, ~5 Mio Eintraege mit
+     admin1/feat/dem) -> Nominatim -> js/ort-db.js (offline / ohne PHP, z. B. GitHub Pages). */
   function ortDbLocal() {
     if (!ortDbLoaded()) { loadOrtDb(function (ok) { if (ok) { ortDbLocal(); } }); return; }
     var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);
     if (hit) { ortDbApply(hit); }
   }
-  function ortDbSql() {
-    if (!state.locKnown) { return; }
-    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { ortDbLocal(); return; }
+  /* Name (und Hoehe) aus ort-db.php. cb(true) = uebernommen; cb(false) = naechste Quelle,
+     also kein Treffer, kein PHP, Netzfehler oder keine Antwort nach ORT_DB_TIMEOUT_MS. */
+  function nameAusDb(cb) {
+    if (!state.locKnown) { cb(false); return; }
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { cb(false); return; }
     var la = state.lat, lo = state.lon;
-    var t = null;
-    var done = function () { if (t) { clearTimeout(t); t = null; } };
-    var toLocal = function () { done(); if (state.lat === la && state.lon === lo) { ortDbLocal(); } };
+    var t = null, erledigt = false;
+    var fertig = function (ok) {
+      if (erledigt) { return; }
+      erledigt = true;
+      if (t) { clearTimeout(t); t = null; }
+      cb(ok);
+    };
     try {
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      if (ctl) { t = setTimeout(function () { ctl.abort(); }, ORT_DB_TIMEOUT_MS); }
-      fetch('ort-db.php?lat=' + state.lat + '&lon=' + state.lon + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
+      if (ctl) {
+        t = setTimeout(function () {
+          t = null;
+          if (erledigt) { return; }
+          erledigt = true;
+          cb(false);
+          try { ctl.abort(); } catch (e3) {}
+        }, ORT_DB_TIMEOUT_MS);
+      }
+      fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60', ctl ? { signal: ctl.signal } : {}).then(function (r) {
         if (!r.ok) { return null; }
         var ct = '';
         try { ct = ((r.headers && r.headers.get('content-type')) || '').toLowerCase(); } catch (e2) { ct = ''; }
         if (ct && ct.indexOf('json') < 0) { return null; }
         return r.json();
       }).then(function (j) {
-        done();
-        if (j && j.name && isFinite(j.distKm)) {
-          if (state.lat === la && state.lon === lo) { ortDbApply({ name: j.name, distKm: j.distKm, dem: (typeof j.dem === 'number' ? j.dem : null), admin1: j.admin1 }); }
+        if (j && j.name && isFinite(j.distKm) && state.lat === la && state.lon === lo) {
+          ortDbApply({ name: j.name, distKm: j.distKm, dem: demWert(j.dem), admin1: j.admin1 });
+          fertig(true);
           return;
         }
-        toLocal();
-      })['catch'](toLocal);
-    } catch (e) { toLocal(); }
+        fertig(false);
+      })['catch'](function () { fertig(false); });
+    } catch (e) { fertig(false); }
   }
-  function ortDbFallback() { ortDbSql(); }
+  /* Rueckfall: Name von Nominatim (OpenStreetMap). cb(true) = uebernommen. */
+  function nameAusNominatim(cb) {
+    if (!state.locKnown) { cb(false); return; }
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { cb(false); return; }
+    var la = state.lat, lo = state.lon;
+    try {
+      var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=de&lat=' + la + '&lon=' + lo;
+      fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.display_name && state.lat === la && state.lon === lo) {
+          state.name = String(j.display_name).split(',')[0];
+          renderCoordInfo(); save();
+          applyElevation();
+          cb(true);
+          return;
+        }
+        cb(false);
+      })['catch'](function () { cb(false); });
+    } catch (e) { cb(false); }
+  }
   function reverseGeocode(force) {
     if (!state.locKnown) { return; }
     if (state.name && !force) { return; }
     if (force) { state.name = ''; }
-    if (!(location.protocol === 'http:' || location.protocol === 'https:')) { ortDbFallback(); return; }
-    try {
-      var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=de&lat=' + state.lat + '&lon=' + state.lon;
-      fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-        if (j && j.display_name) {
-          state.name = String(j.display_name).split(',')[0];
-          renderCoordInfo(); save();
-          applyElevation();
-        } else { ortDbFallback(); }
-      })['catch'](function () { ortDbFallback(); });
-    } catch (e) { ortDbFallback(); }
+    nameAusDb(function (ok) {
+      if (ok) { return; }
+      nameAusNominatim(function (ok2) {
+        if (ok2) { return; }
+        ortDbLocal();
+      });
+    });
   }
   $('coordForm').addEventListener('submit', function (e) {
     e.preventDefault();

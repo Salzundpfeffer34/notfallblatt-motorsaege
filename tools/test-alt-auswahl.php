@@ -34,14 +34,14 @@ ok('der Hauptname selbst faellt weg (Akzente/Gross-Kleinschreibung egal)', nf_al
 ok('Dubletten fallen weg (auch ueber Akzente hinweg)', nf_alt_auswahl('Zuerich,ZUERICH,zurich,Zurigo', 'Zürich') === 'Zurigo,Zuerich');
 ok('reine Zahlen (PLZ/Codes) und ueberlange Namen fallen weg', nf_alt_auswahl('8001,12345,' . $zuLang . ',Bern', 'Zuerich') === 'Bern');
 ok('| und Zeilenumbruch werden zu Leerzeichen', nf_alt_auswahl("Alt|Ort\nNeu", 'Haupt') === 'Alt Ort Neu');
-ok('Budget wird eingehalten, kurze Namen zuerst (der Rest wird gekuerzt)', nf_alt_auswahl('aaaaaaaaaa,bbbbbbbbbb,cccccccccccc,dd', 'Haupt', 26) === 'dd,aaaaaaaaaa,bbbbbbbbbb');
+ok('Budget wird eingehalten, kurze Namen zuerst (der Rest wird gekuerzt)', nf_alt_auswahl('Aaaaaaaaaa,Bbbbbbbbbb,Cccccccccccc,Dd', 'Haupt', 26) === 'Dd,Aaaaaaaaaa,Bbbbbbbbbb');
 ok('nie mehr Zeichen als das Budget (40 Namen, Budget 240)', nf_alt_laenge($voll) <= 240 && $voll !== '');
 ok('hoechstens N Namen (--max-Namen)', nf_alt_auswahl('A1,A2,A3,A4', 'Haupt', 240, 60, 2) === 'A1,A2');
 ok('nf_alt_budget: echte Spaltenbreite gilt, aber nie mehr als --alt-max', nf_alt_budget(100, 240) === 100 && nf_alt_budget(255, 240) === 240 && nf_alt_budget(0, 240) === 240 && nf_alt_budget(65535, 240) === 240);
 
-$t = nf_alt_teile('n01,n02,n03,n04,n05', 'Haupt', 7);
-ok('nf_alt_teile verteilt auf drei Spalten (Budget 7: alt = n01,n02 / alt2 = n03,n04 / alt3 = n05)', $t['alt'] === 'n01,n02' && $t['alt2'] === 'n03,n04' && $t['alt3'] === 'n05');
-$t0 = nf_alt_teile('n01,n02', 'Haupt', 0);
+$t = nf_alt_teile('N01,N02,N03,N04,N05', 'Haupt', 7);
+ok('nf_alt_teile verteilt auf drei Spalten (Budget 7: alt = N01,N02 / alt2 = N03,N04 / alt3 = N05)', $t['alt'] === 'N01,N02' && $t['alt2'] === 'N03,N04' && $t['alt3'] === 'N05');
+$t0 = nf_alt_teile('N01,N02', 'Haupt', 0);
 ok('nf_alt_teile mit Budget 0 -> alle drei Spalten leer', $t0['alt'] === '' && $t0['alt2'] === '' && $t0['alt3'] === '');
 $tf = nf_alt_teile('Zürich,8001,Zurich,ZUERICH,Zurigo', 'Zürich', 240);
 ok('nf_alt_teile filtert auch beim Verteilen (Hauptname akzent-tolerant raus, reine Zahlen raus)', $tf['alt'] === 'Zurigo,ZUERICH' && $tf['alt2'] === '' && $tf['alt3'] === '');
@@ -70,9 +70,10 @@ ok('nf_alt_latein_anteil: Umlaut zaehlt als ueberwiegend lateinisch (5 von 7 Byt
 /* Gemeldet: alt = "ZRH,Zirik,Zuric,zyryk,zywrh,Cirihe,…" – die Kennung "ZRH"
    (steht schon in orte.iata) und die Kleinschreib-Romanisierungen haben das
    240-Zeichen-Budget vor den lesbaren Namen gefuellt. */
-$kz = nf_alt_kandidaten('ZRH,ABCDE,Zurigo,zyryk', 'Zürich', 60, 24);
-ok('Kennungen (IATA/ICAO/LOCODE wie ZRH, ABCDE) sind keine Alternativnamen', !in_array('ZRH', $kz, true) && !in_array('ABCDE', $kz, true) && in_array('Zurigo', $kz, true) && in_array('zyryk', $kz, true));
-ok('alphabetisch vorne stehende Umschriften und Kennungen fallen hinter die echten Namen: nf_alt_teile liefert zuerst Zirik/Zuric/Zurigo, zuletzt zyryk/zywrh', nf_alt_teile('ZW,zyryk,Zirik,zywrh,ZRH,Zuric,Cirihe,Curih,Zurigo,Zuerich', 'Zürich', 240) === ['alt' => 'Zirik,Zuric,Zurigo,Zuerich,zyryk,zywrh,Curih,Cirihe', 'alt2' => '', 'alt3' => '']);
+$kz = nf_alt_kandidaten('ZRH,ABCDE,Zurigo,zyryk,al-Qahira', 'Zürich', 60, 24);
+ok('Kennungen (IATA/ICAO/LOCODE wie ZRH, ABCDE) sind keine Alternativnamen', !in_array('ZRH', $kz, true) && !in_array('ABCDE', $kz, true) && in_array('Zurigo', $kz, true));
+ok('Kleinschreib-Umschriften (zyryk) fallen weg, Namen mit Grossbuchstaben (al-Qahira) bleiben', !in_array('zyryk', $kz, true) && in_array('al-Qahira', $kz, true));
+ok('kleingeschriebene Namen fallen auch beim Verteilen weg: nf_alt_teile liefert Zirik/Zuric/Zurigo/Zuerich, dann Curih/Cirihe - kein zyryk/zywrh', nf_alt_teile('ZW,zyryk,Zirik,zywrh,ZRH,Zuric,Cirihe,Curih,Zurigo,Zuerich', 'Zürich', 240) === ['alt' => 'Zirik,Zuric,Zurigo,Zuerich,Curih,Cirihe', 'alt2' => '', 'alt3' => '']);
 ok('gleicher Anfangsbuchstabe wie der Hauptname zuerst (Zurigo vor Cirihe)', nf_alt_auswahl('Cirihe,Zurigo', 'Zürich', 240, 60, 1) === 'Zurigo');
 ok('GROSSBUCHSTABEN-Umschrift rankt hinter der natuerlichen Schreibweise (Zurigo vor ZUERICH)', nf_alt_auswahl('ZUERICH,Zurigo', 'Zürich', 240, 60, 1) === 'Zurigo');
 ok('"Zurich" selbst steht nie in alt (nur Akzent-Dublette von "Zürich"); die Suche findet es ueber die Spalte norm', !in_array('Zurich', nf_alt_kandidaten('Zurich,Zurigo', 'Zürich', 60, 24), true) && in_array('Zurigo', nf_alt_kandidaten('Zurich,Zurigo', 'Zürich', 60, 24), true));

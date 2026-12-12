@@ -1875,7 +1875,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && t.indexOf('nf_alt_latein_anteil') >= 0;
   })());
 
-  ok('Alternativnamen: reine Kennungen (ZRH, ABCDE) sind keine Alternativnamen (stehen schon in orte.iata), und vor dem Kappen rangiert gleicher Anfangsbuchstabe wie der Hauptname, dann natuerliche Gross-/Kleinschreibung (Zurigo/Zirik vor ZUERICH/zyryk), dann lateinische Schrift, dann kurz vor lang – PHP und Python mit derselben Regel, Regressionstest im PHP-Selbsttest', (function () {
+  ok('Alternativnamen: reine Kennungen (ZRH, ABCDE) und Kleinschreib-Umschriften ohne Grossbuchstaben (zyryk) sind keine Alternativnamen, und vor dem Kappen rangiert gleicher Anfangsbuchstabe wie der Hauptname, dann natuerliche Gross-/Kleinschreibung (Zurigo/Zirik vor ZUERICH/zyryk), dann lateinische Schrift, dann kurz vor lang – PHP und Python mit derselben Regel, Regressionstest im PHP-Selbsttest', (function () {
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
     const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
     const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
@@ -1886,6 +1886,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && py.indexOf('if ALT_CODE.match(name):') >= 0
       && py.indexOf("eigenanfang = eigen[0] if eigen else ''") >= 0
       && py.indexOf('n[:1].isupper() and n[1:2].islower()') >= 0
+      && a.indexOf("preg_match('/\\p{Lu}/u', $name)") >= 0
+      && py.indexOf('if not any(ch.isupper() for ch in name):') >= 0
+      && t.indexOf('Kleinschreib-Umschriften (zyryk) fallen weg') >= 0
       && t.indexOf('Kennungen (IATA/ICAO/LOCODE wie ZRH, ABCDE) sind keine Alternativnamen') >= 0
       && t.indexOf('GROSSBUCHSTABEN-Umschrift rankt hinter der natuerlichen Schreibweise') >= 0
       && t.indexOf('gleicher Anfangsbuchstabe wie der Hauptname zuerst (Zurigo vor Cirihe)') >= 0;

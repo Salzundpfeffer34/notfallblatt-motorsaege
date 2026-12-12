@@ -62,7 +62,7 @@ def alt_latein_anteil(s):
 
 def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
     """Bereinigte, PRIORISIERTE Namensliste (Hauptname, Dubletten, reine Zahlen,
-    Kennungen und ueberlange raus) – gleiche Regeln und Reihenfolge wie
+    Kennungen, Kleinschreib-Umschriften und ueberlange raus) – gleiche Regeln und Reihenfolge wie
     nf_alt_kandidaten() in tools/alt-auswahl.php: gleicher Anfangsbuchstabe wie
     der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
     kurz vor lang, dann alphabetisch. Ohne diese Sortierung schneidet das
@@ -78,6 +78,10 @@ def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
         if not name or len(name) > max_name or ALT_NUM.match(name):
             continue
         if ALT_CODE.match(name):
+            continue
+        # Kleinschreib-Umschriften ("zyryk" bei Zuerich) raus; Namen wie
+        # "al-Qahira" haben einen Grossbuchstaben und bleiben.
+        if not any(ch.isupper() for ch in name):
             continue
         n = alt_norm(name)
         if not n or n == eigen or n in seen:

@@ -13,6 +13,8 @@
  *   - rein numerische Namen (PLZ, Codes) und Namen ueber 60 Zeichen fallen weg
  *   - reine Kennungen (IATA/ICAO/LOCODE wie "ZRH") fallen weg – sie stehen in
  *     `orte.iata` und sind als Suchname wertlos
+ *   - Kleinschreib-Umschriften ("zyryk") fallen weg – sie enthalten keinen
+ *     Grossbuchstaben und werden als Suchbegriff nie benutzt
  *   - vor dem Kappen wird priorisiert: gleicher Anfangsbuchstabe wie der
  *     Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
  *     kurz vor lang, dann alphabetisch (Details bei nf_alt_kandidaten())
@@ -113,6 +115,13 @@ if (!function_exists('nf_alt_kandidaten')) {
             /* Kennungen raus: IATA/ICAO/UN-LOCODE/Abkuerzungen stehen in eigenen
                Spalten (iata) und sind als Suchname wertlos ("ZRH" bei Zuerich). */
             if (preg_match('/^[A-Z]{2,5}$/', $name)) {
+                continue;
+            }
+            /* Kleinschreib-Umschriften raus ("zyryk"/"zywrh" bei Zuerich): kein
+               Mensch tippt sie, und in der Trefferliste ("auch: ...") stehen sie
+               nur im Weg. Namen wie "al-Qahira" haben einen Grossbuchstaben und
+               bleiben. */
+            if (preg_match('/\p{Lu}/u', $name) !== 1) {
                 continue;
             }
             $n = nf_alt_norm($name);

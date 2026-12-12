@@ -1962,6 +1962,21 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('--pruefen') >= 0 && r.indexOf('/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh') >= 0;
   })());
 
+  ok('cron-db-aktualisierung.md: Runbook nennt die drei Jobs mit Zeitplan und absoluten Pfaden (Delta 0 4 * * *, Volldump 0 3 1 * *, Nachlauf einmalig), PHP 8.5.13 statt 7.2.24, Einzeilen-Regel, privates Verzeichnis, SQL-Kontrollen und die Fehlersuche; README verlinkt es', (function () {
+    const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return d.indexOf('0 4 * * *') >= 0 && d.indexOf('0 3 1 * *') >= 0 && d.indexOf('0 2 * * *') >= 0
+      && d.indexOf('/opt/plesk/php/8.5/bin/php') >= 0 && d.indexOf('8.5.13') >= 0
+      && d.indexOf('/var/www/vhosts/fotoweb.li/private') >= 0
+      && d.indexOf('import-delta.php --dry-run') >= 0
+      && d.indexOf('backfill-alt.sh --pruefen') >= 0
+      && d.indexOf('chrootsh: syntax error near unexpected token') >= 0
+      && d.indexOf('cd: too many arguments') >= 0
+      && d.indexOf('SELECT COUNT(*) AS orte') >= 0
+      && d.indexOf('eine Zeile') >= 0
+      && r.indexOf('cron-db-aktualisierung.md') >= 0;
+  })());
+
   ok('tools/backfill-alt.sh: Cron-Fall ohne Umleitung – das Skript loggt selbst nach private/alt.log (nur wenn stdout kein TTY ist, per exec >>), weicht auf ./private aus, wenn ../private nicht anlegbar ist, und der README-Cron kommt ohne ">>" aus (Umleitung in ein fehlendes Verzeichnis bricht die Shell vor dem Skript ab: Fehler nach 1 Sekunde ohne Log)', (function () {
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
@@ -1987,7 +2002,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('kann tools/import-geonames.php nicht auswerten') >= 0
       && b.indexOf('alle gefundenen Binaries') >= 0
       && b.indexOf('Syntax:  ') >= 0
-      && r.indexOf('7.2.24') >= 0 && r.indexOf('hoechste Version') >= 0;
+      && r.indexOf('7.2.24') >= 0 && r.indexOf('hoechste Version') >= 0
+      && r.indexOf('8.5.13') >= 0 && r.indexOf('/opt/plesk/php/8.5/bin/php') >= 0
+      && b.indexOf('/opt/plesk/php/8.5/bin/php') >= 0;
   })());
 
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {

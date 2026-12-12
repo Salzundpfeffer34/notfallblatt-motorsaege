@@ -22,9 +22,9 @@
 #   sh tools/backfill-alt.sh
 #
 # Optionen per Umgebung:
-#   PHP=/opt/plesk/php/8.3/bin/php   anderes PHP-Binary (sonst nimmt das Skript
+#   PHP=/opt/plesk/php/8.5/bin/php   anderes PHP-Binary (sonst nimmt das Skript
 #                                    automatisch die hoechste gefundene Version)
-#   PHP_SUCHPFAD=/opt/plesk/php/8.2/bin  zusaetzliches Verzeichnis fuer die Suche
+#   PHP_SUCHPFAD=/opt/plesk/php/8.5/bin  zusaetzliches Verzeichnis fuer die Suche
 #   GEONAMES=/pfad/allCountries.txt  andere Quelldatei
 #   PRIV=/pfad/private               anderes Datenverzeichnis
 #                                    (Default: ../private, sonst ./private)
@@ -184,7 +184,7 @@ if [ "$PRUEFEN" -eq 1 ]; then
         for k in $(php_kandidaten); do
             zeile "         $k"
         done
-        zeile "         setzen mit PHP=/opt/plesk/php/8.2/bin/php"
+        zeile "         setzen mit PHP=/opt/plesk/php/8.5/bin/php"
         ok=1
     fi
 
@@ -269,7 +269,7 @@ fi
 if ! php_prueft_syntax "$ROOT/tools/import-geonames.php"; then
     echo "FEHLER: $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)} kann tools/import-geonames.php nicht auswerten:" >&2
     "$PHP" -l "$ROOT/tools/import-geonames.php" 2>&1 | sed 's/^/        /' >&2
-    echo "        Fix: im Cron ein neueres PHP vorgeben, z.B. PHP=/opt/plesk/php/8.2/bin/php. Gefunden:" >&2
+    echo "        Fix: im Cron ein neueres PHP vorgeben, z.B. PHP=/opt/plesk/php/8.5/bin/php. Gefunden:" >&2
     php_liste >&2
     exit 1
 fi

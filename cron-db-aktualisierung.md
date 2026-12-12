@@ -1,0 +1,196 @@
+# Ort-DB per Cron aktualisieren – Runbook
+
+Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthalten **absolute Pfade**; genau so gehören sie in Plesk unter *Websites & Domains → Cron Jobs → Add Task → «Run a command»*.
+
+- Domain-Pfade: `/var/www/vhosts/fotoweb.li/httpdocs` (Docroot), `/var/www/vhosts/fotoweb.li/private` (Daten, ausserhalb des Docroots)
+- PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
+- Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only)
+
+## Die drei Jobs im Überblick
+
+| Job | Zeitplan | Befehl | Wirkung |
+|---|---|---|---|
+| Tagesdelta | `0 4 * * *` | `tools/import-delta.php` | Änderungen/Löschungen von gestern, `DELETE`+`INSERT` je `geonameid` |
+| Monats-Import | `0 3 1 * *` | `tools/import-geonames.php --geonames …/allCountries.txt …` | neue Orte aus dem Volldump (`INSERT IGNORE`), bestehende Zeilen bleiben stehen |
+| Alt-Nachlauf | einmalig `0 2 * * *` | `/bin/sh …/tools/backfill-alt.sh` | füllt `alt`/`alt2` bei **bestehenden** Zeilen per `UPDATE`, unterbrechbar |
+
+Reihenfolge an einem Monatsersten: 02:00 Nachlauf (falls noch offen) → 03:00 Volldump → 04:00 Delta. Nicht zwei grosse Läufe gleichzeitig starten.
+
+---
+
+## Schritt 0 – Voraussetzungen prüfen
+
+**0.1 Dateien vorhanden**
+
+```
+ls -l /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php /var/www/vhosts/fotoweb.li/httpdocs/tools/alt-auswahl.php
+```
+
+Erwartet: vier Zeilen, keine «No such file».
+
+**0.2 Daten und Zugangsdatei**
+
+```
+ls -l /var/www/vhosts/fotoweb.li/private/allCountries.txt /var/www/vhosts/fotoweb.li/private/import.local.php
+```
+
+Erwartet: `allCountries.txt` mit **~1,6 GB** und `import.local.php` mit `600`.
+
+**0.3 PHP-Version und Datenbank-Modul**
+
+```
+/opt/plesk/php/8.5/bin/php -v
+```
+
+```
+/opt/plesk/php/8.5/bin/php -m | grep -E '^(pdo_mysql|PDO)$'
+```
+
+Erwartet: `PHP 8.5.13` und zwei Zeilen `PDO` / `pdo_mysql`.
+
+**0.4 Gesamtcheck des Nachlaufs** (schreibt nichts)
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh --pruefen
+```
+
+Erwartet in **Zeile 2**: `Bereit:  ja …`. Darunter: `PHP: … (PHP 8.5.13)`, `Ext: pdo_mysql OK`, `Syntax: … OK` zweimal, `Quelle: … Bytes`, `State: …`, `Zugang: …`.
+
+Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben.
+
+---
+
+## Schritt 1 – Tagesdelta testen (schreibt nichts)
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php --dry-run
+```
+
+Erwartet:
+
+```
+Zugangsdatei: import.local.php (User …)
+alt-Budget: 240 Zeichen (Spalte 255, --alt-max 240)
+Delta <datum>: … (--dry-run, nichts geschrieben)
+```
+
+Kommt `keine Zugangsdatei gefunden`, fehlt `private/import.local.php`.
+Kommt `keine Schreibrechte auf orte`, steht dort der SELECT-only-User – dann den Schreib-User eintragen.
+
+## Schritt 2 – Tagesdelta als Cronjob anlegen
+
+Zeitplan: `0 4 * * *`
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1
+```
+
+Hier ist die Umleitung in Ordnung: `private/` existiert und ist schreibbar. Kontrolle nach dem ersten Lauf:
+
+```
+tail -5 /var/www/vhosts/fotoweb.li/private/delta.log
+```
+
+## Schritt 3 – `alt`/`alt2` einmalig füllen
+
+Jetzt starten (läuft im Hintergrund weiter, wenn die Panel-Seite schliesst):
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh
+```
+
+Oder als Job um 02:00 (nach `FERTIG` wieder löschen), Zeitplan `0 2 * * *`:
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh
+```
+
+**Keine Umleitung anhängen** – das Skript schreibt selbst nach `private/alt.log`.
+
+Fortschritt und Abschluss:
+
+```
+tail -3 /var/www/vhosts/fotoweb.li/private/alt.log
+```
+
+```
+cat /var/www/vhosts/fotoweb.li/private/.alt-state
+```
+
+- Datei enthält eine **Zahl** → Lauf unterbrochen, einfach nochmal starten (macht an derselben Byte-Position weiter)
+- Datei enthält **`FERTIG`** → fertig, Job löschen
+- Log endet mit `FERTIG: alt/alt2 sind bereits nachgezogen` → fertig
+
+Neu starten (z. B. nach einem neuen Volldump):
+
+```
+rm /var/www/vhosts/fotoweb.li/private/.alt-state
+```
+
+## Schritt 4 – Monats-Import als Cronjob anlegen
+
+Zeitplan: `0 3 1 * *` (jeden 1. um 03:00)
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1
+```
+
+Optionaler Zusatz, damit auch die Alt-Namen der bestehenden Zeilen monatlich frisch werden (liest die 1,6 GB ein zweites Mal, nur `UPDATE`):
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --nur-alt --alt-max 240 --state /var/www/vhosts/fotoweb.li/private/.alt-state --maxtime 0 >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
+```
+
+Vorher testen:
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 --dry-run
+```
+
+## Schritt 5 – Ergebnis in der Datenbank kontrollieren
+
+In phpMyAdmin (Datenbank `notfallblatt`, Tabelle `orte`):
+
+```sql
+SELECT COUNT(*) AS orte, SUM(alt IS NOT NULL AND alt <> '') AS mit_alt FROM orte;
+```
+
+```sql
+SELECT geonameid, name, alt, alt2 FROM orte WHERE alt <> '' LIMIT 10;
+```
+
+```sql
+SELECT name, alt FROM orte WHERE geonameid = 2657896;
+```
+
+Sinnvolle Erwartung: `mit_alt` wächst nach dem Nachlauf deutlich (die grosse Mehrheit der Orte hat Alternativnamen); `alt2` bleibt meist leer, weil 240 Zeichen selten überschritten werden.
+
+In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in `name`, `alt` und `alt2`).
+
+---
+
+## Fehlersuche
+
+| Meldung / Symptom | Ursache | Lösung |
+|---|---|---|
+| `chrootsh: syntax error near unexpected token '('` | im Feld «Befehl» steht die ganze Aufgabe samt Meldungstext | Feld leeren, nur den Befehl eintragen |
+| `cd: too many arguments` | mehrere Zeilen / `\`-Umbrüche im Feld | alles in **eine** Zeile, absolute Pfade, kein `cd` |
+| Job endet «nach 1 Sekunde» | Umleitung in ein fehlendes Verzeichnis, falsches PHP, Abbruch in der Vorprüfung | `private/alt.log` bzw. `private/delta.log` lesen; `--pruefen` zeigt die Ursache |
+| `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
+| `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
+| `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |
+| `pdo_mysql FEHLT` | PHP-Modul nicht geladen | anderes Binary wählen: `ls /opt/plesk/php/`, dann `PHP=/opt/plesk/php/<version>/bin/php` voranstellen |
+| `Syntax: … FEHLER` | PHP-Version kann das Skript nicht auswerten | neueres Binary vorgeben (`PHP=…`) |
+| Lauf bricht ab, `.alt-state` enthält eine Zahl | Hoster hat den Prozess beendet | Befehl erneut starten, läuft an derselben Stelle weiter |
+| `FERTIG: alt/alt2 sind bereits nachgezogen` statt Arbeit | State-Datei ist auf `FERTIG` | `rm /var/www/vhosts/fotoweb.li/private/.alt-state` |
+
+## Nach dem Durchlauf aufräumen
+
+- Einmal-Job (02:00) löschen, sobald `FERTIG` im Log steht
+- Der Monats- und der Delta-Job bleiben dauerhaft
+- `private/alt.log`, `delta.log`, `import.log` wachsen langsam; bei Bedarf leeren:
+  `: > /var/www/vhosts/fotoweb.li/private/alt.log`
+
+## Warum kein reiner SQL-Befehl genügt
+
+Die Alternativnamen stehen nicht in der Datenbank, sondern nur im GeoNames-Volldump (`allCountries.txt`, ~1,6 GB). Ein `UPDATE orte SET alt = …` kann sie nicht selbst beschaffen – es braucht einen Lauf, der die Datei liest und daraus `UPDATE`-Statements ableitet. Genau das machen die Befehle oben; der Nachlauf setzt dabei ausschliesslich die beiden Spalten und fasst keine anderen Daten an.

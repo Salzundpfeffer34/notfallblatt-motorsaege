@@ -40,6 +40,7 @@ jobs:
           php -l tools/geo-util.php
           php -l tools/delta-parse.php
           php -l tools/import-geonames.php
+          php -l tools/pruef-db.php
           php -l tools/import-delta.php
           php -l tools/test-alt-auswahl.php
           php -l tools/test-import-delta.php

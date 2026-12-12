@@ -87,7 +87,7 @@ Erwartet: `PHP 8.5.13` und zwei Zeilen `PDO` / `pdo_mysql`.
 
 Erwartet in **Zeile 2**: `Bereit:  ja …`. Darunter: `PHP: … (PHP 8.5.13)`, `Ext: pdo_mysql OK`, `Syntax: … OK` zweimal, `Quelle: … Bytes`, `State: …`, `Zugang: …`.
 
-Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben.
+Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben. Erwartet sind ausserdem `Ext: pdo_mysql OK`, `Syntax: … OK` (zweimal) und `DB: OK` – die DB-Zeile kommt aus `tools/pruef-db.php` und prueft Verbindung, Tabelle, die Spalten `alt`/`alt2` und die Schreibrechte (in einer Transaktion, danach zurueckgerollt).
 
 ---
 
@@ -207,6 +207,7 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `chrootsh: syntax error near unexpected token '('` | im Feld «Befehl» steht die ganze Aufgabe samt Meldungstext | Feld leeren, nur den Befehl eintragen |
 | `cd: too many arguments` | mehrere Zeilen / `\`-Umbrüche im Feld | alles in **eine** Zeile, absolute Pfade, kein `cd` |
 | Job endet «nach 1 Sekunde» | Umleitung in ein fehlendes Verzeichnis, falsches PHP, Abbruch in der Vorprüfung | `private/alt.log` bzw. `private/delta.log` lesen; `--pruefen` zeigt die Ursache |
+| Job endet nach ~2 Sekunden, im Log steht `SQLSTATE…` / `Access denied` | Datenbankverbindung oder Rechte stimmen nicht | `/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/pruef-db.php` – zeigt Zugangsdatei, Verbindung, Tabelle, Spalten und Schreibrechte in je einer Zeile |
 | `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
 | `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |

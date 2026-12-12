@@ -1977,6 +1977,25 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('cron-db-aktualisierung.md') >= 0;
   })());
 
+  ok('tools/pruef-db.php: prueft Zugangsdatei, Verbindung, Tabelle orte, Spalten alt/alt2 und Schreibrechte (DELETE/UPDATE in Transaktion mit rollBack), nie das Passwort; backfill-alt.sh nutzt es in --pruefen (Zeile DB:) und vor dem Lauf, CI lintet die Datei, README und Runbook nennen es', (function () {
+    const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-db.php'), 'utf8');
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return p.indexOf('import.local.php') >= 0
+      && p.indexOf('SELECT 1 FROM orte LIMIT 1') >= 0
+      && p.indexOf("DELETE FROM orte WHERE geonameid = -1") >= 0
+      && p.indexOf("UPDATE orte SET alt = alt WHERE geonameid = -1") >= 0
+      && p.indexOf('rollBack') >= 0
+      && p.indexOf('--quiet') >= 0
+      && p.indexOf('DB_PASS') >= 0 && p.indexOf("sagen('Passwort") < 0
+      && b.indexOf('pruef-db.php') >= 0 && b.indexOf('DB:      OK') >= 0
+      && b.indexOf('die Datenbank ist fuer den Nachlauf nicht bereit') >= 0
+      && c.indexOf('php -l tools/pruef-db.php') >= 0
+      && r.indexOf('pruef-db.php') >= 0 && d.indexOf('pruef-db.php') >= 0;
+  })());
+
   ok('tools/rebuild-orte.sh: Neuaufbau der Tabelle mit Nacharbeit – Sicherheitsabfrage ohne --ja, --pruefen ohne Schreibzugriff, --fresh-Import, danach fill-iata.php und fill-dem-etopo1.php (Patch), Selbst-Logging nach private/rebuild.log, Hinweis auf Backup und Ausfallzeit; Runbook beschreibt Variante B inkl. offener Patch-Nacharbeit', (function () {
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'rebuild-orte.sh'), 'utf8');
     const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');

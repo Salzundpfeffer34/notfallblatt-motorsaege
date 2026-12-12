@@ -1926,6 +1926,19 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('Cron-Takt dokumentiert: Voll-Import monatlich am 1. um 03:00 (0 3 1 * *), Tagesdelta taeglich 04:00 (0 4 * * *), Nachholen per --date bzw. Voll-Import; beide Logs und der --dry-run-Test stehen in der Anleitung', (function () {
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    const d = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');
+    return r.indexOf('**1. des Monats, 03:00**') >= 0
+      && r.indexOf('`0 3 1 * *`') >= 0
+      && r.indexOf('(Voll-Import, **monatlich am 1.**)') >= 0
+      && r.indexOf('`0 4 * * *`') >= 0
+      && r.indexOf('--date YYYY-MM-DD') >= 0
+      && r.indexOf('private/delta.log') >= 0
+      && r.indexOf('--dry-run') >= 0
+      && d.indexOf('monatlich am 1. um 03:00') >= 0;
+  })());
+
   ok('README dokumentiert die zwei DB-Rollen: ort-db.local.php = SELECT-only fuer den Web-Endpunkt (ort-db.php), import.local.php = Schreib-User fuer import-geonames.php/import-delta.php/run-import.php; inkl. Verbot, die Rollen zu tauschen, Suchreihenfolge und Rechte', (function () {
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     const i = r.indexOf('### Datenbank-Benutzer: zwei Rollen, strikt getrennt');

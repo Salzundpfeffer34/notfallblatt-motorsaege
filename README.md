@@ -61,7 +61,7 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
 
 ## Server-Setup (Hosttech/Plesk) – Volldump & Backup
 
-- **Live-DB:** `tools/import-geonames.php` per Plesk-Cron (täglich 03:00) aus `private/allCountries.txt` (Release-Asset `geonames-allcountries`).
+- **Live-DB:** `tools/import-geonames.php` per Plesk-Cron (**1. des Monats, 03:00**) aus `private/allCountries.txt` (Release-Asset `geonames-allcountries`); die laufenden Änderungen bringt das Tagesdelta (nächster Punkt), damit die 1,6-GB-Datei nicht nightly gelesen werden muss.
 - **Tagesdelta (Cron):** `tools/import-delta.php` – reines PHP, also **kein** Python, kein `mysql`-Client und keine Zugangsdaten im Crontab – die kommen aus `import.local.php` (Schreib-User, wie beim Voll-Import); der gehärtete SELECT-only-User in `ort-db.local.php` genügt hier nicht, eine Vorabprüfung meldet fehlende Rechte vor dem ersten Schreibzugriff. Es sucht das neueste `modifications-<tag>.txt`/`deletes-<tag>.txt` der letzten 8 Tage (UTC-Tag, wie bei GeoNames), wendet es mit derselben Feature-Auswahl wie der Voll-Import an (DELETE + INSERT je `geonameid`, `alt` über `tools/alt-auswahl.php`), räumt die Dateien weg und respektiert `--maxtime`/`--dry-run`/`--keep`. Cron-Zeile:
   `0 4 * * * /usr/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1`
   Mehrfaches Ausführen ist unschädlich (idempotent), ein Abbruch holt der nächste Lauf nach. `tools/sync-ort-db-daily.py` bleibt für Offline-Rechner (erzeugt ein Patch-SQL für `mysql`).
@@ -76,9 +76,10 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
   2. Schreib-Zugang: `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php` (– **ausserhalb** von `httpdocs`, dort kommt kein Webserver heran; `run-import.php` erwartet seine Daten ebenfalls dort), dann `DB_HOST`/`DB_NAME` aus `ort-db.local.php` übernehmen und `DB_USER`/`DB_PASS` auf den User mit Schreibrechten setzen, `chmod 700` aufs Verzeichnis und `chmod 600` auf die Datei. Gesucht wird in dieser Reihenfolge: `private/import.local.php`, `import.local.php`, `private/ort-db.local.php`, `ort-db.local.php` – `ort-db.php` selbst liest weiterhin nur `ort-db.local.php` (SELECT-only).
   3. Test von Hand: `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php --dry-run` → muss `Zugangsdatei: import.local.php (User …)`, `alt-Budget: 240 Zeichen (Spalte 255, --alt-max 240)` und `Delta … (--dry-run, nichts geschrieben)` zeigen.
   4. In Plesk unter *Websites & Domains → Cron Jobs → Add Task* («Run a command»):
-     - `0 3 * * *` `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1`
-     - `0 4 * * *` `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1`
-  5. Kontrolle: `/var/www/vhosts/fotoweb.li/private/delta.log` muss mit `Zugangsdatei …`, `alt-Budget …` und `Delta <tag>: … geaendert/neu` enden. Eine Zeile pro Lauf, kein Cron-Mail.
+     - `0 3 1 * *` (Voll-Import, **monatlich am 1.**) `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1`
+     - `0 4 * * *` (Tagesdelta) `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1`
+  5. Nach einem Ausfall: das Delta nimmt **immer nur den neuesten** verfügbaren Tag (bis 8 Tage zurück). Aufgeholte Tage gehen per `--date YYYY-MM-DD` (je Tag einmal) oder per Voll-Import.
+  6. Kontrolle: `/var/www/vhosts/fotoweb.li/private/delta.log` muss mit `Zugangsdatei …`, `alt-Budget …` und `Delta <tag>: … geaendert/neu` enden. Eine Zeile pro Lauf, kein Cron-Mail.
 ### Datenbank-Benutzer: zwei Rollen, strikt getrennt
 
 | Zugangsdatei | User | Rechte | Wird gelesen von | Wofuer |

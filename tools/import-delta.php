@@ -11,7 +11,7 @@
  * SELECT-only-User von ort-db.php; damit bricht die Vorabpruefung mit einem klaren
  * Hinweis ab, statt mitten im Delta mit "command denied" zu scheitern.
  *
- * Aufruf (Plesk-Cron, taeglich 04:00 – nach dem Voll-Import um 03:00):
+ * Aufruf (Plesk-Cron, taeglich 04:00; der Voll-Import laeuft monatlich am 1. um 03:00):
  *   0 4 * * * /usr/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php \
  *             >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1
  *

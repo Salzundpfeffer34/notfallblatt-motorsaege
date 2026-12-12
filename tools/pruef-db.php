@@ -142,7 +142,11 @@ foreach (['alt', 'alt2'] as $c) {
 if ($fehlend) {
     if (!$stumm) {
         sagen('Spalten: FEHLT - ' . implode(', ', $fehlend));
-        sagen('FEHLER: der Import legt sie beim ersten Lauf an, dafuer braucht der User ALTER');
+        foreach ($fehlend as $c) {
+            sagen('         Fix: ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(255) NULL;');
+        }
+        sagen('FEHLER: Spalte fehlt - entweder obiges ALTER ausfuehren (phpMyAdmin) oder');
+        sagen('        einen Import laufen lassen, der fehlende Spalten anlegt (User braucht ALTER)');
     }
     exit(1);
 }

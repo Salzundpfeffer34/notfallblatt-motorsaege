@@ -3,6 +3,7 @@
  * run-import.php – Web-Wrapper für tools/import-geonames.php (Voll-Import allCountries.txt).
  *
  * Aufruf:  https://<domain>/run-import.php?fresh=1   (einmalig: alte Tabelle leeren)
+ *          https://<domain>/run-import.php?nur_alt=1 (nur alt/alt2 der bestehenden Zeilen nachziehen)
  *          danach nur noch: https://<domain>/run-import.php
  *
  * - arbeiten in Zeitbudget-Paketen (maxtime=40 s), nie Proxy-Timeout (504)
@@ -30,6 +31,7 @@ $_GET = array(
     'min-pop'  => '1',
     'batch'    => '500',
     'fresh'    => isset($_GET['fresh']) ? '1' : '',   // nur explizit leeren!
+    'nur-alt'  => isset($_GET['nur_alt']) ? '1' : '',  // nur alt/alt2 nachziehen (UPDATE statt INSERT)
     'token'    => IMPORT_WEB_TOKEN,
     'offset'   => (string) $off,
     'maxtime'  => '40',

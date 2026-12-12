@@ -6,6 +6,37 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 - PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
 - Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only)
 
+## Was liegt wo, was macht was, wann läuft was
+
+### Die Bausteine
+
+| Datei | Ort | Was sie macht | Schreibt in die DB | Wann |
+|---|---|---|---|---|
+| `tools/backfill-alt.sh` | Docroot `/httpdocs/tools/` | zieht `alt`/`alt2` bei **bestehenden** Zeilen nach; merkt den Byte-Offset, unterbrechbar | `UPDATE` auf `alt`, `alt2` | **einmalig** (02:00) |
+| `tools/import-geonames.php` | Docroot | Vollimport aus `allCountries.txt`; `--fresh` leert vorher, `--nur-alt` setzt nur die zwei Spalten | `INSERT IGNORE` (bzw. `TRUNCATE` + `INSERT`, bzw. `UPDATE`) | 1. des Monats, 03:00 |
+| `tools/import-delta.php` | Docroot | Tagesdelta: lädt `modifications-`/`deletes-<tag>.txt` | `DELETE` + `INSERT` je `geonameid` | täglich, 04:00 |
+| `tools/fill-iata.php` | Docroot | IATA-Code aus den AIRP-Namen | `UPDATE` auf `iata` | nach Vollimport/Neuaufbau |
+| `tools/fill-dem-etopo1.php` | Docroot | Höhen aus dem ETOPO1-Gitter | schreibt **Patch-Datei** (kein DB-Zugriff) | nach Neuaufbau |
+| `tools/rebuild-orte.sh` | Docroot | Neuaufbau inkl. Nacharbeit: `--fresh`, dann `fill-iata`, dann `fill-dem` | `TRUNCATE` + alles oben | **nur Wartungsfenster** |
+| `tools/alt-auswahl.php` | Docroot | Hilfsmodul: wählt Alternativnamen, hält das Zeichenbudget ein | – (wird eingebunden) | immer, wenn importiert wird |
+| `private/import.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
+| `private/allCountries.txt` | ausserhalb | GeoNames-Volldump (~1,6 GB) | – | Voraussetzung |
+| `private/alt.log`, `delta.log`, `import.log`, `rebuild.log` | ausserhalb | Protokolle | – | entstehen beim Laufen |
+| `private/.alt-state` | ausserhalb | Fortschritt des Nachlaufs: Byte-Zahl oder `FERTIG` | – | entsteht beim Laufen |
+
+`ort-db.local.php` (SELECT-User) wird hier **nicht** benutzt – das ist nur für `ort-db.php`, den Web-Endpunkt.
+
+### Die Reihenfolge
+
+1. **Voraussetzungen** (einmalig): Dateien, `private/import.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
+2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt nichts
+3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2` bei allen bestehenden Zeilen
+4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
+5. **Dauerbetrieb**: Delta (täglich 04:00) und Vollimport (1. des Monats 03:00) als Cronjobs
+6. **Aufräumen**: Einmal-Job löschen, sobald `FERTIG` im Log steht
+
+Nie gleichzeitig starten: Nachlauf/Vollimport lesen beide die 1,6-GB-Datei und schreiben massenhaft.
+
 ## Die drei Jobs im Überblick
 
 | Job | Zeitplan | Befehl | Wirkung |

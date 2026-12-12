@@ -79,4 +79,19 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
      - `0 3 * * *` `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1`
      - `0 4 * * *` `/opt/plesk/php/8.2/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1`
   5. Kontrolle: `/var/www/vhosts/fotoweb.li/private/delta.log` muss mit `Zugangsdatei …`, `alt-Budget …` und `Delta <tag>: … geaendert/neu` enden. Eine Zeile pro Lauf, kein Cron-Mail.
+### Datenbank-Benutzer: zwei Rollen, strikt getrennt
+
+| Zugangsdatei | User | Rechte | Wird gelesen von | Wofuer |
+|---|---|---|---|---|
+| `ort-db.local.php` | **nur SELECT** (z. B. `notfallblatt` oder ein `*_read`-User) | `SELECT` auf `notfallblatt.orte` (+ `orte_alt`) | `ort-db.php` (Web-Endpunkt: `?lat&lon&maxkm=`, `?q=`, `?plz=`, `?count=1`) | Antworten an den Browser; kann bei einem Leck nichts aendern oder loeschen |
+| `import.local.php` | **Schreib-User** (`fmuller_fotoli`, hat alle Rechte) | `SELECT, INSERT, DELETE` (beim allerersten Voll-Import zusaetzlich `ALTER, CREATE`) | `tools/import-geonames.php`, `tools/import-delta.php`, `run-import.php` | Voll-Import aus `allCountries.txt`, Tagesdelta, Spalten anlegen/weiten |
+
+Regeln, die daraus folgen:
+
+- **Nie** den Schreib-User in `ort-db.local.php` eintragen – sonst haette der oeffentlich erreichbare Endpunkt Schreibrechte.
+- **Nie** den SELECT-User in `import.local.php` eintragen – dann scheitert der Import; `import-delta.php` bricht vor dem ersten Schreibzugriff mit `keine Schreibrechte auf orte` ab (Vorabpruefung: `DELETE … WHERE geonameid = -1` in einer Transaktion, danach `rollBack`).
+- Gesucht wird in dieser Reihenfolge (von sicher nach unsicher): `../../private/` (ausserhalb `httpdocs`), `../private/` (Docroot, `.htaccess`-gesperrt), `../` (Docroot); jeweils erst `import.local.php`, dann `ort-db.local.php` als Rueckfall.
+- Beide Dateien sind in `.gitignore`; die Vorlage `tools/import.local.example.php` enthaelt nur Platzhalter. Rechte: Verzeichnis `700`, Datei `600`, Besitzer = Subscription-User (der Plesk-Cron laeuft als dieser User).
+- Beide User brauchen `localhost` als Host (Plesk-Standard), sonst greift der Grant nicht.
+
 - **Sicherheit:** `.htaccess` sperrt Credentials/Tools/private (`RedirectMatch 404 ^/private(/|$)`, `<FilesMatch> … Require all denied` für `*.local.php`/`*.log`/`*.sql`, zusätzlich `private/.htaccess` mit `Require all denied` als zweite Ebene). **Zugangsdaten und Rohdaten liegen trotzdem ausserhalb des Web-Roots** (`/var/www/vhosts/fotoweb.li/private`, eine Ebene über `httpdocs`) – dann ist der Schutz nicht von `AllowOverride` abhängig. Probe im Browser: `https://fotoweb.li/private/import.local.php` muss **403 oder 404** liefern (beides = gesperrt; `403` kommt von `Require all denied`, `404` von `RedirectMatch` – welches gewinnt, hängt von der Apache-Version ab). Nur ein `200` oder eine PHP-Fehlermeldung mit Code ist ein Alarm: dann liest der Webserver die `.htaccess` nicht, und die Dateien müssen zwingend ausserhalb `httpdocs` liegen; `ort-db.php` nutzt eigenen SELECT-only-DB-User (`ort-db.local.php`, in `.gitignore`); die Import-Werkzeuge (`import-geonames.php`, `import-delta.php`) nutzen den Schreib-User aus `import.local.php` (nur INSERT/DELETE auf `orte`, `import-delta.php` prüft das vorab).

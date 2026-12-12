@@ -1926,6 +1926,27 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('README dokumentiert die zwei DB-Rollen: ort-db.local.php = SELECT-only fuer den Web-Endpunkt (ort-db.php), import.local.php = Schreib-User fuer import-geonames.php/import-delta.php/run-import.php; inkl. Verbot, die Rollen zu tauschen, Suchreihenfolge und Rechte', (function () {
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    const i = r.indexOf('### Datenbank-Benutzer: zwei Rollen, strikt getrennt');
+    if (i < 0) { return false; }
+    const abschnitt = r.slice(i, r.indexOf('- **Sicherheit:**', i));
+    return abschnitt.indexOf('`ort-db.local.php`') >= 0
+      && abschnitt.indexOf('`import.local.php`') >= 0
+      && abschnitt.indexOf('**nur SELECT**') >= 0
+      && abschnitt.indexOf('**Schreib-User**') >= 0
+      && abschnitt.indexOf('fmuller_fotoli') >= 0
+      && abschnitt.indexOf('ort-db.php') >= 0
+      && abschnitt.indexOf('tools/import-delta.php') >= 0
+      && abschnitt.indexOf('run-import.php') >= 0
+      && abschnitt.indexOf('Nie** den Schreib-User in `ort-db.local.php`') >= 0
+      && abschnitt.indexOf('Nie** den SELECT-User in `import.local.php`') >= 0
+      && abschnitt.indexOf('keine Schreibrechte auf orte') >= 0
+      && abschnitt.indexOf('`../../private/`') >= 0
+      && abschnitt.indexOf('tools/import.local.example.php') >= 0
+      && abschnitt.indexOf('`700`') >= 0 && abschnitt.indexOf('`600`') >= 0;
+  })());
+
   ok('Zugangsdaten geschuetzt: Root-.htaccess sperrt /private (404) und *.local.php/*.log/*.sql (Require all denied), private/.htaccess sperrt sein Verzeichnis komplett, .gitignore ignoriert private/* ausser der Schutzdatei; die Importe suchen private/ ausserhalb von httpdocs zuerst', (function () {
     const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8');
     const ph = fs.readFileSync(path.join(__dirname, '..', 'private', '.htaccess'), 'utf8');

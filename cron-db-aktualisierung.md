@@ -4,7 +4,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 
 - Domain-Pfade: `/var/www/vhosts/fotoweb.li/httpdocs` (Docroot), `/var/www/vhosts/fotoweb.li/private` (Daten, ausserhalb des Docroots)
 - PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
-- Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only)
+- Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only). Gesucht wird in dieser Reihenfolge: `private/` **ausserhalb** des Docroots, dann `httpdocs/private/` (per `.htaccess` gesperrt), dann der Docroot – `tools/pruef-db.php` zeigt den **vollen Pfad** der Datei, die tatsächlich benutzt wird. `allCountries.txt` und die Logs liegen in derselben `private/`-Ablage wie im Prüflauf angezeigt.
 
 ## Was liegt wo, was macht was, wann läuft was
 
@@ -29,7 +29,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 ### Die Reihenfolge
 
 1. **Voraussetzungen** (einmalig): Dateien, `private/import.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
-2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt nichts
+2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt keine Daten
 3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2`/`alt3` bei allen bestehenden Zeilen
 4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
 5. **Dauerbetrieb**: Delta (täglich 04:00) und Vollimport (1. des Monats 03:00) als Cronjobs
@@ -166,10 +166,10 @@ Zeitplan: `0 3 1 * *` (jeden 1. um 03:00)
 /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1
 ```
 
-Optionaler Zusatz, damit auch die Alt-Namen der bestehenden Zeilen monatlich frisch werden (liest die 1,6 GB ein zweites Mal, nur `UPDATE`):
+Optionaler Zusatz, damit auch die Alt-Namen der bestehenden Zeilen monatlich frisch werden (liest die 1,6 GB ein zweites Mal, nur `UPDATE`). **`--reset` ist Pflicht:** nach einem abgeschlossenen Lauf steht `FERTIG` in der State-Datei, ohne `--reset` beendet sich der Job sofort ohne Arbeit.
 
 ```
-/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --nur-alt --alt-max 240 --state /var/www/vhosts/fotoweb.li/private/.alt-state --maxtime 0 >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --nur-alt --alt-max 240 --state /var/www/vhosts/fotoweb.li/private/.alt-state --reset --maxtime 0 >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
 ```
 
 Vorher testen:
@@ -180,7 +180,7 @@ Vorher testen:
 
 ## Schritt 5 – Ergebnis in der Datenbank kontrollieren
 
-In phpMyAdmin (Datenbank `notfallblatt`, Tabelle `orte`):
+In phpMyAdmin (deine Datenbank, Tabelle `orte`):
 
 ```sql
 SELECT COUNT(*) AS orte, SUM(alt IS NOT NULL AND alt <> '') AS mit_alt FROM orte;
@@ -208,7 +208,10 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `cd: too many arguments` | mehrere Zeilen / `\`-Umbrüche im Feld | alles in **eine** Zeile, absolute Pfade, kein `cd` |
 | Job endet «nach 1 Sekunde» | Umleitung in ein fehlendes Verzeichnis, falsches PHP, Abbruch in der Vorprüfung | `private/alt.log` bzw. `private/delta.log` lesen; `--pruefen` zeigt die Ursache |
 | Job endet nach ~2 Sekunden, im Log steht `SQLSTATE…` / `Access denied` | Datenbankverbindung oder Rechte stimmen nicht | `/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/pruef-db.php` – zeigt Zugangsdatei, Verbindung, Tabelle, Spalten und Schreibrechte in je einer Zeile |
-| `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
+| `Spalten: alt2 fehlt noch - wird beim Lauf angelegt` | Spalte kam mit der Zweispalten-Umstellung; der Import legt sie selbst an | nichts tun, der Lauf erledigt es (Info, kein Fehler) |
+| `Spalten: FEHLT - alt2` + `darf nicht ALTER` | User hat kein ALTER-Recht, der Import kann die Spalte nicht anlegen | `ALTER TABLE orte ADD COLUMN alt2 VARCHAR(255) NULL;` in phpMyAdmin ausführen oder dem User ALTER geben |
+| `Platzhalter: DB_NAME … nicht ersetzt` / `[1044] Access denied … to database 'HIER_…'` | in `import.local.php` stehen noch Vorlagen-Werte (z.B. `HIER_DIE_DB_AUS_ort-db.local.php`) | `DB_HOST`/`DB_NAME` aus `ort-db.local.php` übernehmen, `DB_USER`/`DB_PASS` = Schreib-User; Datei mit `chmod 600`, Verzeichnis `700` |
+| `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt (weder ausserhalb des Docroots noch in `httpdocs/private/`) | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
 | `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |
 | `pdo_mysql FEHLT` | PHP-Modul nicht geladen | anderes Binary wählen: `ls /opt/plesk/php/`, dann `PHP=/opt/plesk/php/<version>/bin/php` voranstellen |
@@ -235,7 +238,7 @@ Der Schalter dafür ist eingebaut: `--fresh` leert `orte` und liest alles neu ei
 
 Das zeigt nur den Plan (nichts wird geschrieben): PHP, `allCountries.txt`, ETOPO1-Gitter, `private/` und ob `iata` nachgefüllt wird.
 
-**Vorher: Backup** (phpMyAdmin → DB `notfallblatt` → Tabelle `orte` → Export, SQL/gzip). Ohne Backup gibt es keinen Rückweg.
+**Vorher: Backup** (phpMyAdmin → deine Datenbank → Tabelle `orte` → Export, SQL/gzip). Ohne Backup gibt es keinen Rückweg.
 
 Dann starten, entweder mit Rückfrage oder mit `--ja`:
 

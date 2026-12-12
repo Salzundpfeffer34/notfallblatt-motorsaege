@@ -31,9 +31,19 @@ if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
     exit(0);
 }
 
+/*
+ * Gleiche Reihenfolge wie tools/import-geonames.php und tools/import-delta.php,
+ * damit hier dieselbe Datei geprueft wird, die der Import spaeter liest:
+ *   1. private/ AUSSERHALB des Web-Roots (empfohlen)
+ *   2. httpdocs/private (per .htaccess gesperrt)
+ *   3. Docroot
+ * danach jeweils der SELECT-only-Rueckfall (ort-db.local.php).
+ */
 $kandidaten = [
+    __DIR__ . '/../../private/import.local.php',
     __DIR__ . '/../private/import.local.php',
     __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
     __DIR__ . '/../private/ort-db.local.php',
     __DIR__ . '/../ort-db.local.php',
 ];
@@ -58,7 +68,37 @@ if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 if (!$stumm) {
-    sagen('Zugangsdatei: ' . basename($datei) . ' (User ' . DB_USER . ', DB ' . DB_NAME . ')');
+    sagen('Zugangsdatei: ' . $datei);
+    sagen('              (User ' . DB_USER . ', DB ' . DB_NAME . ')');
+}
+
+/*
+ * Vorlagen-Werte erkennen: die Datei wurde aus einer Vorlage kopiert, aber nie
+ * ausgefuellt. Sonst endet der Lauf mit "Access denied to database 'HIER_…'"
+ * und niemand sieht, dass der Platzhalter gemeint ist.
+ */
+function ist_platzhalter(string $wert): bool
+{
+    $w = trim($wert);
+    if ($w === '') { return true; }
+    $up = strtoupper($w);
+    foreach (['HIER', 'DATENBANKNAME', 'SCHREIBUSER', 'PASSWORT', 'CHANGEME', 'USER', 'PASS'] as $marke) {
+        if ($up === $marke) { return true; }
+    }
+    return strpos($up, 'HIER') !== false;
+}
+
+$platzhalter = [];
+foreach (['DB_HOST' => DB_HOST, 'DB_NAME' => DB_NAME, 'DB_USER' => DB_USER, 'DB_PASS' => DB_PASS] as $name => $wert) {
+    if (ist_platzhalter((string) $wert)) { $platzhalter[] = $name; }
+}
+if ($platzhalter) {
+    if (!$stumm) {
+        sagen('Platzhalter: ' . implode(', ', $platzhalter) . ' in ' . basename($datei) . ' nicht ersetzt');
+        sagen('FEHLER: Zugangsdatei enthaelt noch Vorlagen-Werte - die echten Daten aus ort-db.local.php uebernehmen');
+        sagen('        Beispiel: ' . basename($datei) . ' mit DB_HOST/DB_NAME aus ort-db.local.php, DB_USER/DB_PASS = Schreib-User');
+    }
+    exit(1);
 }
 
 try {
@@ -96,21 +136,43 @@ try {
     $spalten = [];
 }
 $spalten = array_map('strtolower', is_array($spalten) ? $spalten : []);
-$fehltAlt = !in_array('alt', $spalten, true);
-$anlegen = [];
-foreach (['alt2', 'alt3'] as $c) {
-    if (!in_array($c, $spalten, true)) { $anlegen[] = $c; }
+/*
+ * Fehlende Spalten sind kein Blocker, solange der User ALTER darf: der Import
+ * legt `alt`, `alt2`, `alt3` und `iata` beim Start selbst an (import-geonames.php, $addCols).
+ * Nur ohne ALTER-Recht muss das vorher von Hand passieren.
+ */
+$fehlend = [];
+foreach (['alt', 'alt2', 'alt3'] as $c) {
+    if (!in_array($c, $spalten, true)) { $fehlend[] = $c; }
 }
-if ($fehltAlt) {
-    if (!$stumm) {
-        sagen('Spalten: FEHLT - alt');
-        sagen('FEHLER: Tabelle orte ohne Spalte alt - Import mit --fresh laufen lassen oder ALTER geben');
+if ($fehlend) {
+    $darfAlter = false;
+    try {
+        $grants = $pdo->query('SHOW GRANTS FOR CURRENT_USER()');
+        $text = strtoupper(implode(' ', $grants ? $grants->fetchAll(PDO::FETCH_COLUMN) : []));
+        if (strpos($text, 'ALL PRIVILEGES') !== false || strpos($text, 'ALTER') !== false) {
+            $darfAlter = true;
+        }
+    } catch (Throwable $e) {
+        $darfAlter = false;
     }
-    exit(1);
+    if ($darfAlter) {
+        if (!$stumm) {
+            sagen('Spalten: ' . implode(', ', $fehlend) . ' fehlt noch - wird beim Lauf angelegt (ALTER-Recht vorhanden)');
+        }
+    } else {
+        if (!$stumm) {
+            sagen('Spalten: FEHLT - ' . implode(', ', $fehlend));
+            foreach ($fehlend as $c) {
+                sagen('         Fix: ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(255) NULL;');
+            }
+            sagen('FEHLER: Spalte fehlt und User ' . DB_USER . ' darf nicht ALTER -');
+            sagen('        obiges ALTER in phpMyAdmin ausfuehren oder dem User ALTER geben');
+        }
+        exit(1);
+    }
 }
-if (!$stumm) {
-    sagen('Spalten: OK (alt' . ($anlegen ? '; ' . implode(', ', $anlegen) . ' legt der Import beim Lauf an' : ', alt2, alt3') . ')');
-}
+if (!$stumm) { sagen('Spalten: OK (alt, alt2, alt3)'); }
 
 try {
     $pdo->beginTransaction();

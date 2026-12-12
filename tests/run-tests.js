@@ -1931,6 +1931,37 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('tools/backfill-alt.sh: Einmal-Lauf-Wrapper (findet das Plesk-PHP, prueft allCountries.txt, setzt --nur-alt --state --maxtime 0, meldet FERTIG und startet nicht erneut), README nennt ihn', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('/opt/plesk/php/8.2/bin/php') >= 0
+      && b.indexOf('--nur-alt') >= 0 && b.indexOf('--state "$STATE"') >= 0
+      && b.indexOf('MAXTIME="${MAXTIME:-0}"') >= 0
+      && b.indexOf('FERTIG: alt/alt2 sind bereits nachgezogen') >= 0
+      && b.indexOf('allCountries.txt fehlt') >= 0
+      && b.indexOf('set -eu') >= 0
+      && r.indexOf('tools/backfill-alt.sh') >= 0;
+  })());
+
+  ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
+    const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');
+    const rd = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return i.indexOf("'nur-alt'") >= 0 && i.indexOf("'state:'") >= 0 && i.indexOf("'reset'") >= 0
+      && i.indexOf("$nurAlt = isset($opts['nur-alt']);") >= 0
+      && i.indexOf("UPDATE orte SET alt = ?, alt2 = ? WHERE geonameid = ?") >= 0
+      && i.indexOf('$fresh = isset($opts[\'fresh\']) && !$nurAlt;') >= 0
+      && i.indexOf('fseek($fh, $offset);') >= 0
+      && i.indexOf("'FERTIG'") >= 0
+      && i.indexOf("if ($eof) { @file_put_contents($statePfad, 'FERTIG'); }") >= 0
+      && i.indexOf('$statePos = ftell($fh);') >= 0
+      && i.indexOf('@file_put_contents($statePfad, (string) $statePos);') >= 0
+      && i.indexOf('$statePos = ftell($fh);') < i.indexOf('fclose($fh);')
+      && i.indexOf("['alt'], $map['alt2'], $map['geonameid']") >= 0
+      && r.indexOf("'nur-alt'  => isset($_GET['nur_alt'])") >= 0
+      && rd.indexOf('--nur-alt') >= 0;
+  })());
+
   ok('Cron-Takt dokumentiert: Voll-Import monatlich am 1. um 03:00 (0 3 1 * *), Tagesdelta taeglich 04:00 (0 4 * * *), Nachholen per --date bzw. Voll-Import; beide Logs und der --dry-run-Test stehen in der Anleitung', (function () {
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     const d = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');

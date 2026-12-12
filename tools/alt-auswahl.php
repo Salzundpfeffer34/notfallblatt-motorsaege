@@ -175,7 +175,7 @@ if (!function_exists('nf_alt_teile')) {
        VARCHAR(255) = 240 Zeichen Budget): jeder Name kommt in die erste Spalte, in der
        er noch ganz Platz hat, sonst faellt er weg.
        Rueckgabe: ['alt' => ..., 'alt2' => ..., 'alt3' => ...]. */
-    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 36)
+    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 72)
     {
         $budget = max(0, (int) $budget);
         $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen);

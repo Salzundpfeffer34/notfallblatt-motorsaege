@@ -1950,10 +1950,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const ps60 = lauf(60);
       const lang = namen.slice(0, 18).join(',');
       const lang2 = namen.slice(18, 36).join(',');
+      const lang3 = namen.slice(36, 39).join(',');
       const kurz = namen.slice(0, 4).join(',');
       const kurz2 = namen.slice(4, 8).join(',');
       const kurz3 = namen.slice(8, 12).join(',');
-      return ps240.indexOf(",'" + lang + "','" + lang2 + "','',NULL,'") >= 0
+      return ps240.indexOf(",'" + lang + "','" + lang2 + "','" + lang3 + "',NULL,'") >= 0
         && ps60.indexOf(",'" + kurz + "','" + kurz2 + "','" + kurz3 + "',NULL,'") >= 0
         && ps240.indexOf('8001') < 0
         && ps240.indexOf('LANGORT') < 0

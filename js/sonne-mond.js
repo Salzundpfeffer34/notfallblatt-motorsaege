@@ -2036,10 +2036,43 @@ if (typeof document !== 'undefined') {
       navigator.clipboard.writeText(location.href).then(done, done);
     } else { done(); }
   });
+  /* Geraetestandort fuer die Ortssuche: NUR verwenden, wenn die Berechtigung schon
+     erteilt ist. Frueher fragte jede Ortssuche (Kaestchen «lokal priorisieren» ist
+     standardmaessig an) per getCurrentPosition – dadurch poppte beim Suchen der
+     Dialog «… moechte deinen aktuellen Ort verwenden» auf. Erlaubt wird der Zugriff
+     bewusst ueber «Mein Geraetestandort» (Knopf #posBtn). */
+  var _geoPos = null, _geoPosT = 0;
+  function merkeGeo(pos) {
+    if (pos && pos.coords && isFinite(pos.coords.latitude) && isFinite(pos.coords.longitude)) {
+      _geoPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      _geoPosT = Date.now();
+      return _geoPos;
+    }
+    return null;
+  }
+  function geoStandort(cb) {
+    if (_geoPos && (Date.now() - _geoPosT) < 600000) { cb(_geoPos); return; }
+    if (!navigator.geolocation) { cb(null); return; }
+    var hole = function () {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        cb(merkeGeo(pos));
+      }, function () { cb(null); }, { timeout: 6000, maximumAge: 600000 });
+    };
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
+          if (st && st.state === 'granted') { hole(); } else { cb(null); }
+        })['catch'](function () { cb(null); });
+        return;
+      }
+    } catch (e) { /* keine Permissions-API: nicht nachfragen */ }
+    cb(null);
+  }
   $('posBtn').addEventListener('click', function () {
     if (!navigator.geolocation) { err(tx('smjNoGeo')); return; }
     err(null);
     navigator.geolocation.getCurrentPosition(function (pos) {
+      merkeGeo(pos);
       applyCoords(pos.coords.latitude, pos.coords.longitude, '');
       reverseGeocode();
     }, function () {
@@ -2182,15 +2215,11 @@ if (typeof document !== 'undefined') {
         _ortSearchCache[cacheKey] = all.slice();
       });
     };
-    if ($('biasGeo').checked && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        run(pos.coords.latitude, pos.coords.longitude, { lat: pos.coords.latitude, lon: pos.coords.longitude });
-      }, function () {
-        run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null);
-      }, { timeout: 6000, maximumAge: 600000 });
-    } else {
+    var starte = function (geo) {
+      if (geo) { run(geo.lat, geo.lon, geo); return; }
       run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null);
-    }
+    };
+    if ($('biasGeo').checked) { geoStandort(starte); } else { starte(null); }
   }
   $('ortBtn').addEventListener('click', function () {
     var q = trimField($('ort'));

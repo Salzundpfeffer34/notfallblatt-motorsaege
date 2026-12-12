@@ -595,6 +595,23 @@ function rawHeader(b, magicLo, magicHi, ifd0) {
 ok('sonne-mond Ort-Suche: #ortBtn leuchtet (class="glow", secondary raus), Hinweis #ortHint (Enter/Suchen, kein Auto-Start beim Tippen); CSS button.glow + @keyframes ortPulse + prefers-reduced-motion + .ort-hint + color-mix', sm.indexOf('id="ortBtn" class="glow"') >= 0 && sm.indexOf('id="ortBtn" class="secondary"') < 0 && sm.indexOf('id="ortHint"') >= 0 && sm.indexOf('nicht') >= 0 && sm.indexOf('automatisch beim Tippen') >= 0 && (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8'); const smc = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return c.indexOf('button.glow, .btn.glow {') >= 0 && c.indexOf('@keyframes btnGlowPulse') >= 0 && c.indexOf('prefers-reduced-motion') >= 0 && c.indexOf('color-mix') >= 0 && smc.indexOf('.ort-hint') >= 0; })());
   ok('sonne-mond: Suchen-Button pulsiert erst bei Eingabe (#ort input -> #ortBtn classList aktiv), sonst nur dezenter statischer Glow; CSS button.glow ohne animation, button.glow.aktiv mit ortPulse, reduced-motion schaltet Puls ab', smJs.indexOf("$('ort').addEventListener('input'") >= 0 && smJs.indexOf("classList.toggle('aktiv', trimField($('ort')).length > 0)") >= 0 && (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'buttons.css'), 'utf8'); return c.indexOf('button.glow.aktiv, .btn.glow.aktiv { animation: btnGlowPulse') >= 0 && !/button\.glow, \.btn\.glow \{[^}]*animation:/.test(c) && c.indexOf('@keyframes btnGlowPulse') >= 0 && c.indexOf('button.glow.aktiv, .btn.glow.aktiv { animation: none; }') >= 0; })());
   ok('sonne-mond: beim Laden + nach auto Ort-TZ = aktuelle Zeit in Ortszeit (minutenJetztView), Slider gesetzt; nowBtn/heuteBtn nutzen Ortszeit statt Geraetezeit; Formel: minutes == lokale Uhrzeit (device tz im Test)', smJs.indexOf('function minutenJetztView()') >= 0 && (smJs.match(/state\.minutes = minutenJetztView\(\);/g) || []).length === 4 && smJs.indexOf('now.getHours() * 60 + now.getMinutes()') < 0 && smJs.indexOf('var x2 = minutenJetztView();') >= 0 && (function () { const now = Date.now(); const heute = S.dateStrOf(now); const ds = S.dayStartView(heute); const m = ds == null ? 720 : Math.max(0, Math.min(1439, Math.floor((now - ds) / 60000))); const d = new Date(now); return Math.abs(m - (d.getHours() * 60 + d.getMinutes())) <= 1; })());
+  ok('sonne-mond: die Ortssuche fragt den Geraetestandort NICHT ungefragt ab (kein Dialog «… moechte deinen aktuellen Ort verwenden» beim Suchen) – geoStandort() nutzt ihn nur, wenn navigator.permissions «granted» meldet, merkt ihn 10 Minuten, und der Berechtigungs-Dialog kommt nur vom Knopf «Mein Geraetestandort» (#posBtn)', (function () {
+    const iSearch = sm.indexOf('function searchOrt(q)');
+    const iBtn = sm.indexOf("\$('ortBtn').addEventListener", iSearch);
+    const suche = sm.slice(iSearch, iBtn > iSearch ? iBtn : iSearch + 6000);
+    const iGeo = sm.indexOf('function geoStandort(cb)');
+    const iPos = sm.indexOf("\$('posBtn').addEventListener", iGeo);
+    const geo = sm.slice(iGeo, iPos);
+    return iSearch > 0 && iGeo > 0 && iPos > iGeo
+      && suche.indexOf('getCurrentPosition') < 0
+      && suche.indexOf("if (\$('biasGeo').checked) { geoStandort(starte); } else { starte(null); }") >= 0
+      && geo.indexOf("permissions.query({ name: 'geolocation' })") >= 0
+      && geo.indexOf("st.state === 'granted'") >= 0
+      && geo.indexOf('getCurrentPosition') >= 0
+      && geo.indexOf('600000') >= 0
+      && sm.indexOf('function merkeGeo(pos)') >= 0
+      && (sm.match(/navigator\.geolocation\.getCurrentPosition/g) || []).length === 2;
+  })());
   ok('sonne-mond Chips wie im Koordinaten-Konverter: .beispiele-Box + .beispiele-titel "Beispiele \u2013 zum Ausprobieren anklicken:" + #chips + title-Tooltips mit Koordinaten; CSS wie Konverter (.chips margin-top:8px/.chip padding 6px 10px, hover mit bg #fff wg. button:hover) + Box hebt sich ab (hellblau #eef4f9/#c7d9e8 wie .card.help) + Titel wie .card h2 (1.05rem/700) + Dark Mode (#1c2735/#2f4a66)', sm.indexOf('class="beispiele"') >= 0 && sm.indexOf('class="beispiele-titel"') >= 0 && sm.indexOf('Beispiele \u2013 zum Ausprobieren anklicken:') >= 0 && sm.indexOf('id="chips"') >= 0 && sm.indexOf('title="46.0207, 7.7491"') >= 0 && sm.indexOf('title="48.8584, 2.2945"') >= 0 && (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'sonne-mond.css'), 'utf8'); return c.indexOf('.beispiele { margin-top:14px; border:1px solid #c7d9e8; border-radius:10px; padding:10px 12px; background:#eef4f9;') >= 0 && c.indexOf('.beispiele-titel { margin:0 0 8px; font-size:1.05rem; font-weight:700;') >= 0 && c.indexOf('.beispiele { background:#1c2735; border-color:#2f4a66; }') >= 0 && c.indexOf('.chips { margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; }') >= 0 && c.indexOf('.chip { font-size:.82rem; padding:6px 10px;') >= 0 && c.indexOf('.chip:hover { border-color:var(--accent); color:var(--accent); background:#fff; }') >= 0 && c.indexOf('.beispiele { background:#262a33;') >= 0; })());
   ok('sonne-mond.html: CSP mit self + nominatim connect-src, keine externen Skripte', sm.indexOf("connect-src 'self' https://nominatim.openstreetmap.org") >= 0 && !/<script src="http/.test(sm));
   ok('sonne-mond.html: nutzt js/coords.js (LV95)', sm.indexOf('<script src="js/coords.js" defer></script>') >= 0);
@@ -722,7 +739,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('sonne-mond.html: Ortssuche robust verdrahtet (buildSearchUrls + Bias + Dedupe + Adressdetails + Tipp)', ['buildSearchUrls(q, lat, lon)', 'viewbox=', 'bounded=0', 'addressdetails=1', 'photon.komoot.io/api/', 'dedupeOrtResults', 'San Andrés Teneriffa'].every(x => sm.indexOf(x) >= 0));
   ok('sonne-mond.html: CSP enthaelt photon.komoot.io', (sm.match(/Content-Security-Policy"[^>]*/) || [''])[0].indexOf('https://photon.komoot.io') >= 0);
   ok('sonne-mond.html: locKnown-Tracking (Default-Koordinate ohne Bias; saved/URL/applyCoords setzen true)', sm.indexOf('locKnown: false') >= 0 && (sm.match(/state\.locKnown = true/g) || []).length >= 3);
-  ok('sonne-mond.html: Suche priorisiert lokal via biasGeo-Checkbox + Geraetestandort, Fallback gesetzte Koordinate', sm.indexOf("$('biasGeo').checked") >= 0 && sm.indexOf('run(pos.coords.latitude, pos.coords.longitude,') >= 0 && sm.indexOf('state.locKnown ? state.lat : NaN') >= 0 && sm.indexOf('{ timeout: 6000, maximumAge: 600000 }') >= 0);
+  ok('sonne-mond.html: Suche priorisiert lokal via biasGeo-Checkbox (Geraetestandort nur bei bereits erteilter Berechtigung), Fallback gesetzte Koordinate', sm.indexOf("$('biasGeo').checked") >= 0 && sm.indexOf('if ($(\'biasGeo\').checked) { geoStandort(starte); } else { starte(null); }') >= 0 && sm.indexOf('run(geo.lat, geo.lon, geo)') >= 0 && sm.indexOf('run(state.locKnown ? state.lat : NaN, state.locKnown ? state.lon : NaN, null)') >= 0);
   ok('sonne-mond.html: biasGeo-Checkbox im Markup (default an) + Geraetestandort als erster Treffer', sm.indexOf('id="biasGeo" checked') >= 0 && sm.indexOf('Mein Gerätestandort') >= 0);
   ok('sonne-mond.html: Tipp nennt Kanarische Inseln als Beispiel', sm.indexOf('Kanarische Inseln') >= 0);
   ok('normalizeQuery: Akzente/Gross-Kleinschreibung/Zeichen raus', S.normalizeQuery('San Andrés') === 'san andres' && S.normalizeQuery('ZÜRICH!!') === 'zurich' && S.normalizeQuery('  Teneriffa  ') === 'teneriffa');
@@ -1441,7 +1458,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v19';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v20';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1619,7 +1636,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v19';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v20';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1852,7 +1869,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v19';") >= 0;
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v20';") >= 0;
   })());
 
   ok('Dark Mode laesst sich abschalten: alle 15 Dark-Bloecke (10 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {

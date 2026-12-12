@@ -1962,6 +1962,14 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('--pruefen') >= 0 && r.indexOf('/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh') >= 0;
   })());
 
+  ok('Runbook/README: der wiederkehrende --nur-alt-Job hat --reset (sonst endet er sofort, weil die State-Datei nach dem Lauf FERTIG enthaelt)', (function () {
+    const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return d.indexOf('--nur-alt --alt-max 240 --state') >= 0 && d.indexOf('--reset --maxtime 0') >= 0
+      && d.indexOf('--reset` ist Pflicht') >= 0
+      && r.indexOf('wiederkehrenden') >= 0 && r.indexOf('--reset') >= 0;
+  })());
+
   ok('cron-db-aktualisierung.md: Runbook nennt die drei Jobs mit Zeitplan und absoluten Pfaden (Delta 0 4 * * *, Volldump 0 3 1 * *, Nachlauf einmalig), PHP 8.5.13 statt 7.2.24, Einzeilen-Regel, privates Verzeichnis, SQL-Kontrollen und die Fehlersuche; README verlinkt es', (function () {
     const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');

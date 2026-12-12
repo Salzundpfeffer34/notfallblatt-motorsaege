@@ -166,10 +166,10 @@ Zeitplan: `0 3 1 * *` (jeden 1. um 03:00)
 /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --features P,S,H,PASS,PK --min-pop 1 --alt-max 240 >> /var/www/vhosts/fotoweb.li/private/import.log 2>&1
 ```
 
-Optionaler Zusatz, damit auch die Alt-Namen der bestehenden Zeilen monatlich frisch werden (liest die 1,6 GB ein zweites Mal, nur `UPDATE`):
+Optionaler Zusatz, damit auch die Alt-Namen der bestehenden Zeilen monatlich frisch werden (liest die 1,6 GB ein zweites Mal, nur `UPDATE`). **`--reset` ist Pflicht:** nach einem abgeschlossenen Lauf steht `FERTIG` in der State-Datei, ohne `--reset` beendet sich der Job sofort ohne Arbeit.
 
 ```
-/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --nur-alt --alt-max 240 --state /var/www/vhosts/fotoweb.li/private/.alt-state --maxtime 0 >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /var/www/vhosts/fotoweb.li/private/allCountries.txt --nur-alt --alt-max 240 --state /var/www/vhosts/fotoweb.li/private/.alt-state --reset --maxtime 0 >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
 ```
 
 Vorher testen:

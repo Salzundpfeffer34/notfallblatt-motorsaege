@@ -22,7 +22,9 @@
 #   sh tools/backfill-alt.sh
 #
 # Optionen per Umgebung:
-#   PHP=/opt/plesk/php/8.3/bin/php   anderes PHP-Binary
+#   PHP=/opt/plesk/php/8.3/bin/php   anderes PHP-Binary (sonst nimmt das Skript
+#                                    automatisch die hoechste gefundene Version)
+#   PHP_SUCHPFAD=/opt/plesk/php/8.2/bin  zusaetzliches Verzeichnis fuer die Suche
 #   GEONAMES=/pfad/allCountries.txt  andere Quelldatei
 #   PRIV=/pfad/private               anderes Datenverzeichnis
 #                                    (Default: ../private, sonst ./private)
@@ -38,24 +40,55 @@ case "${1:-}" in
     --pruefen|--check) PRUEFEN=1; shift ;;
 esac
 
+php_version() {
+    vid=$("$1" -r 'echo PHP_VERSION_ID;' 2>/dev/null) || vid=""
+    case "$vid" in
+        ''|*[!0-9]*) echo "" ;;
+        *) echo "$((vid/10000)).$(((vid/100)%100)).$((vid%100))" ;;
+    esac
+}
+
+php_kandidaten() {
+    {
+        printf '%s\n' /opt/plesk/php/*/bin/php /usr/bin/php8.* /usr/bin/php7.* /usr/bin/php /usr/local/bin/php /usr/bin/php-cli
+        if [ -n "${PHP_SUCHPFAD:-}" ]; then printf '%s\n' "$PHP_SUCHPFAD"/php*; fi
+        command -v php 2>/dev/null || true
+    } | while IFS= read -r k; do
+        if [ -f "$k" ] && [ -x "$k" ]; then echo "$k"; fi
+    done | sort -u
+}
+
 php_finden() {
     if [ -n "${PHP:-}" ]; then
-        [ -x "$PHP" ] && { echo "$PHP"; return 0; }
+        if [ -x "$PHP" ]; then echo "$PHP"; return 0; fi
         return 1
     fi
-    for k in /usr/bin/php /usr/local/bin/php /usr/bin/php-cli; do
-        [ -x "$k" ] && { echo "$k"; return 0; }
+    best=""
+    bestid=0
+    for k in $(php_kandidaten); do
+        vid=$("$k" -r 'echo PHP_VERSION_ID;' 2>/dev/null) || vid=0
+        case "$vid" in ''|*[!0-9]*) vid=0 ;; esac
+        if [ "$vid" -gt "$bestid" ]; then bestid="$vid"; best="$k"; fi
     done
-    for k in $(ls -1 /usr/bin/php8.* /usr/bin/php7.* /opt/plesk/php/*/bin/php 2>/dev/null | sort -rV || true); do
-        [ -x "$k" ] && { echo "$k"; return 0; }
+    [ -n "$best" ] || return 1
+    echo "$best"
+}
+
+php_liste() {
+    for k in $(php_kandidaten); do
+        v=$(php_version "$k")
+        echo "         $k${v:+ (PHP $v)}"
     done
-    p=$(command -v php 2>/dev/null) || p=""
-    [ -n "$p" ] && [ -x "$p" ] && { echo "$p"; return 0; }
-    return 1
 }
 
 if PHP_GEFUNDEN=$(php_finden); then PHP="$PHP_GEFUNDEN"; else PHP=""; fi
-PHP_FEHLT="gesucht: \$PHP, /usr/bin/php, /usr/bin/php8.*, /opt/plesk/php/*/bin/php, PATH"
+PHP_VERSION=""
+if [ -n "$PHP" ]; then PHP_VERSION=$(php_version "$PHP"); fi
+PHP_FEHLT="gesucht: \$PHP, /opt/plesk/php/*/bin/php, /usr/bin/php8.*, /usr/bin/php, PATH"
+
+php_prueft_syntax() {
+    "$PHP" -l "$1" >/dev/null 2>&1
+}
 
 if [ -z "${PRIV:-}" ]; then
     PRIV=""
@@ -111,11 +144,26 @@ if [ "$PRUEFEN" -eq 1 ]; then
     fi
     echo "Log:     $LOG (schreibt das Skript selbst, keine Umleitung im Cron noetig)"
     if [ -n "$PHP" ]; then
-        v=$("$PHP" -r 'echo PHP_VERSION;' 2>/dev/null) || v="?"
-        echo "PHP:     $PHP (PHP $v)"
+        echo "PHP:     $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)}"
+        n=$(php_kandidaten | wc -l | tr -d ' ') || n=0
+        if [ "${n:-0}" -gt 1 ]; then
+            echo "         alle gefundenen Binaries (das Skript nimmt die hoechste Version):"
+            php_liste
+        fi
+        for f in tools/import-geonames.php tools/alt-auswahl.php; do
+            if php_prueft_syntax "$ROOT/$f"; then
+                echo "Syntax:  $f OK unter $PHP"
+            else
+                echo "Syntax:  $f FEHLER unter $PHP – dieses Binary kann die Datei nicht auswerten:"
+                "$PHP" -l "$ROOT/$f" 2>&1 | sed 's/^/         /'
+                ok=1
+            fi
+        done
     else
         echo "PHP:     NICHT GEFUNDEN – $PHP_FEHLT"
-        echo "         setzen mit PHP=/usr/bin/php (oder das Binary aus einem laufenden Cron-Job nehmen)"
+        echo "         gefundene Binaries:"
+        php_liste
+        echo "         setzen mit PHP=/opt/plesk/php/8.2/bin/php (Pfad aus der Liste oben)"
         ok=1
     fi
     if [ -f "$GEONAMES" ]; then
@@ -189,7 +237,15 @@ if [ -f "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "FERTIG" ]; then
     exit 0
 fi
 
-echo "== $(date '+%Y-%m-%d %H:%M:%S') backfill-alt: $PHP, $GEONAMES, State $STATE, maxtime $MAXTIME"
+if ! php_prueft_syntax "$ROOT/tools/import-geonames.php"; then
+    echo "FEHLER: $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)} kann tools/import-geonames.php nicht auswerten:" >&2
+    "$PHP" -l "$ROOT/tools/import-geonames.php" 2>&1 | sed 's/^/        /' >&2
+    echo "        Fix: im Cron ein neueres PHP vorgeben, z.B. PHP=/opt/plesk/php/8.2/bin/php. Gefunden:" >&2
+    php_liste >&2
+    exit 1
+fi
+
+echo "== $(date '+%Y-%m-%d %H:%M:%S') backfill-alt: $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)}, $GEONAMES, State $STATE, maxtime $MAXTIME"
 "$PHP" "$ROOT/tools/import-geonames.php" \
     --geonames "$GEONAMES" \
     --nur-alt \

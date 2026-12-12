@@ -39,10 +39,14 @@ if (php_sapi_name() !== 'cli') {
 
 /* Schreib-User noetig: import.local.php (wie beim Voll-Import). ort-db.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
-   er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar). */
+   er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar).
+   Reihenfolge: privates Verzeichnis AUSSERHALB des Web-Roots (../../private, wie in
+   run-import.php) zuerst, dann httpdocs/private (.htaccess-gesperrt), dann der Docroot. */
 $zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
     __DIR__ . '/../private/import.local.php',
     __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
     __DIR__ . '/../private/ort-db.local.php',
     __DIR__ . '/../ort-db.local.php',
 ];
@@ -73,7 +77,10 @@ if (isset($opts['help'])) {
     exit(0);
 }
 
-$dir = rtrim((string) ($opts['dir'] ?? (dirname(__DIR__) . '/private')), '/');
+$dir = rtrim((string) ($opts['dir'] ?? ''), '/');
+if ($dir === '') {
+    $dir = is_dir(dirname(__DIR__, 2) . '/private') ? dirname(__DIR__, 2) . '/private' : dirname(__DIR__) . '/private';
+}
 $features = array_filter(array_map('trim', explode(',', strtoupper((string) ($opts['features'] ?? 'P,S,H,PASS,PK')))));
 $minPop = (int) ($opts['min-pop'] ?? 1);
 $altMax = max(0, (int) ($opts['alt-max'] ?? 240));

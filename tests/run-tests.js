@@ -1926,6 +1926,26 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('Zugangsdaten geschuetzt: Root-.htaccess sperrt /private (404) und *.local.php/*.log/*.sql (Require all denied), private/.htaccess sperrt sein Verzeichnis komplett, .gitignore ignoriert private/* ausser der Schutzdatei; die Importe suchen private/ ausserhalb von httpdocs zuerst', (function () {
+    const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8');
+    const ph = fs.readFileSync(path.join(__dirname, '..', 'private', '.htaccess'), 'utf8');
+    const gi = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
+    const d = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');
+    const g = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    return h.indexOf('RedirectMatch 404 ^/private(/|$)') >= 0
+      && h.indexOf('RedirectMatch 404 ^/tools(/|$)') >= 0
+      && /FilesMatch "\^\(ort-db\\\.local\\\.php\|\.\*\\\.local\\\.php\|/.test(h)
+      && h.indexOf('Require all denied') >= 0
+      && ph.indexOf('Require all denied') >= 0
+      && ph.indexOf('Order allow,deny') >= 0
+      && gi.indexOf('ort-db.local.php') >= 0 && gi.indexOf('import.local.php') >= 0
+      && gi.indexOf('private/*') >= 0 && gi.indexOf('!private/.htaccess') >= 0
+      && d.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
+      && d.indexOf("__DIR__ . '/../private/import.local.php'") >= 0
+      && d.indexOf('dirname(__DIR__, 2)') >= 0
+      && g.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0;
+  })());
+
   ok('tools/import-delta.php (Cron-Ersatz fuer curl+python3+mysql): findet das neueste Delta der letzten 8 Tage, laedt modifications/deletes, DELETE + INSERT je geonameid, gleiche Feature-Auswahl wie der Voll-Import, alt ueber alt-auswahl.php, Zeitbudget und --dry-run; tools/geo-util.php + tools/delta-parse.php sind reine Helfer mit CI-Selbsttest', (function () {
     const d = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');
     const g = fs.readFileSync(path.join(__dirname, '..', 'tools', 'geo-util.php'), 'utf8');

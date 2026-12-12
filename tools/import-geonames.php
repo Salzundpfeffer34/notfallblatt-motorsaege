@@ -33,10 +33,13 @@ if (php_sapi_name() !== 'cli') {
 }
 
 // Import-/Admin-Credentials: private/import.local.php (ausserhalb des Web-Roots, .gitignore),
-// dann import.local.php im Docroot, zuletzt die SELECT-Datei von ort-db.php als Rueckfall.
+// dann httpdocs/private (per .htaccess gesperrt), dann import.local.php im Docroot, zuletzt
+// die SELECT-Datei von ort-db.php als Rueckfall.
 $zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
     __DIR__ . '/../private/import.local.php',
     __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
     __DIR__ . '/../private/ort-db.local.php',
     __DIR__ . '/../ort-db.local.php',
 ];

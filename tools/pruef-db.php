@@ -139,16 +139,37 @@ $fehlend = [];
 foreach (['alt', 'alt2'] as $c) {
     if (!in_array($c, $spalten, true)) { $fehlend[] = $c; }
 }
+/*
+ * Fehlende Spalten sind kein Blocker, solange der User ALTER darf: der Import
+ * legt `alt`, `alt2` und `iata` beim Start selbst an (import-geonames.php, $addCols).
+ * Nur ohne ALTER-Recht muss das vorher von Hand passieren.
+ */
 if ($fehlend) {
-    if (!$stumm) {
-        sagen('Spalten: FEHLT - ' . implode(', ', $fehlend));
-        foreach ($fehlend as $c) {
-            sagen('         Fix: ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(255) NULL;');
+    $darfAlter = false;
+    try {
+        $grants = $pdo->query('SHOW GRANTS FOR CURRENT_USER()');
+        $text = strtoupper(implode(' ', $grants ? $grants->fetchAll(PDO::FETCH_COLUMN) : []));
+        if (strpos($text, 'ALL PRIVILEGES') !== false || strpos($text, 'ALTER') !== false) {
+            $darfAlter = true;
         }
-        sagen('FEHLER: Spalte fehlt - entweder obiges ALTER ausfuehren (phpMyAdmin) oder');
-        sagen('        einen Import laufen lassen, der fehlende Spalten anlegt (User braucht ALTER)');
+    } catch (Throwable $e) {
+        $darfAlter = false;
     }
-    exit(1);
+    if ($darfAlter) {
+        if (!$stumm) {
+            sagen('Spalten: ' . implode(', ', $fehlend) . ' fehlt noch - wird beim Lauf angelegt (ALTER-Recht vorhanden)');
+        }
+    } else {
+        if (!$stumm) {
+            sagen('Spalten: FEHLT - ' . implode(', ', $fehlend));
+            foreach ($fehlend as $c) {
+                sagen('         Fix: ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(255) NULL;');
+            }
+            sagen('FEHLER: Spalte fehlt und User ' . DB_USER . ' darf nicht ALTER -');
+            sagen('        obiges ALTER in phpMyAdmin ausfuehren oder dem User ALTER geben');
+        }
+        exit(1);
+    }
 }
 if (!$stumm) { sagen('Spalten: OK (alt, alt2)'); }
 

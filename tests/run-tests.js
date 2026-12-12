@@ -1990,6 +1990,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('rollBack') >= 0
       && p.indexOf('--quiet') >= 0
       && p.indexOf('ist_platzhalter') >= 0 && p.indexOf('DATENBANKNAME') >= 0
+      && p.indexOf("/../../private/import.local.php") >= 0
+      && p.indexOf("/../private/import.local.php") >= 0
+      && p.indexOf("/../../private/ort-db.local.php") >= 0
       && p.indexOf('Platzhalter: ') >= 0 && p.indexOf('nicht ersetzt') >= 0
       && p.indexOf('DB_PASS') >= 0 && p.indexOf("sagen('Passwort") < 0
       && b.indexOf('pruef-db.php') >= 0 && b.indexOf('DB:      OK') >= 0

@@ -30,9 +30,19 @@ if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
     exit(0);
 }
 
+/*
+ * Gleiche Reihenfolge wie tools/import-geonames.php und tools/import-delta.php,
+ * damit hier dieselbe Datei geprueft wird, die der Import spaeter liest:
+ *   1. private/ AUSSERHALB des Web-Roots (empfohlen)
+ *   2. httpdocs/private (per .htaccess gesperrt)
+ *   3. Docroot
+ * danach jeweils der SELECT-only-Rueckfall (ort-db.local.php).
+ */
 $kandidaten = [
+    __DIR__ . '/../../private/import.local.php',
     __DIR__ . '/../private/import.local.php',
     __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
     __DIR__ . '/../private/ort-db.local.php',
     __DIR__ . '/../ort-db.local.php',
 ];
@@ -57,7 +67,8 @@ if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 if (!$stumm) {
-    sagen('Zugangsdatei: ' . basename($datei) . ' (User ' . DB_USER . ', DB ' . DB_NAME . ')');
+    sagen('Zugangsdatei: ' . $datei);
+    sagen('              (User ' . DB_USER . ', DB ' . DB_NAME . ')');
 }
 
 /*

@@ -2,14 +2,15 @@
 <?php
 /*
  * pruef-db.php – prueft die Datenbank-Verbindung und die Schreibrechte fuer den
- * alt/alt2-Nachlauf, OHNE etwas zu aendern.
+ * alt/alt2/alt3-Nachlauf, OHNE etwas zu aendern.
  *
  * Aufruf:  php tools/pruef-db.php
  *
  * Was geprueft wird:
  *   1. Zugangsdatei wird gefunden (import.local.php = Schreib-User, sonst Rueckfall)
  *   2. Verbindung zur Datenbank (PDO/mysql)
- *   3. Tabelle `orte` vorhanden, Spalten `alt` und `alt2` vorhanden
+ *   3. Tabelle `orte` vorhanden, Spalte `alt` vorhanden – `alt2`/`alt3` sind
+ *      optional und werden beim Import nachgezogen (nur Hinweis, kein Hindernis)
  *   4. Schreibrechte: DELETE und UPDATE auf `orte` in einer Transaktion,
  *      danach rollBack – es bleibt nichts zurueck
  *
@@ -95,18 +96,21 @@ try {
     $spalten = [];
 }
 $spalten = array_map('strtolower', is_array($spalten) ? $spalten : []);
-$fehlend = [];
-foreach (['alt', 'alt2'] as $c) {
-    if (!in_array($c, $spalten, true)) { $fehlend[] = $c; }
+$fehltAlt = !in_array('alt', $spalten, true);
+$anlegen = [];
+foreach (['alt2', 'alt3'] as $c) {
+    if (!in_array($c, $spalten, true)) { $anlegen[] = $c; }
 }
-if ($fehlend) {
+if ($fehltAlt) {
     if (!$stumm) {
-        sagen('Spalten: FEHLT - ' . implode(', ', $fehlend));
-        sagen('FEHLER: der Import legt sie beim ersten Lauf an, dafuer braucht der User ALTER');
+        sagen('Spalten: FEHLT - alt');
+        sagen('FEHLER: Tabelle orte ohne Spalte alt - Import mit --fresh laufen lassen oder ALTER geben');
     }
     exit(1);
 }
-if (!$stumm) { sagen('Spalten: OK (alt, alt2)'); }
+if (!$stumm) {
+    sagen('Spalten: OK (alt' . ($anlegen ? '; ' . implode(', ', $anlegen) . ' legt der Import beim Lauf an' : ', alt2, alt3') . ')');
+}
 
 try {
     $pdo->beginTransaction();

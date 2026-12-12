@@ -12,7 +12,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 
 | Datei | Ort | Was sie macht | Schreibt in die DB | Wann |
 |---|---|---|---|---|
-| `tools/backfill-alt.sh` | Docroot `/httpdocs/tools/` | zieht `alt`/`alt2` bei **bestehenden** Zeilen nach; merkt den Byte-Offset, unterbrechbar | `UPDATE` auf `alt`, `alt2` | **einmalig** (02:00) |
+| `tools/backfill-alt.sh` | Docroot `/httpdocs/tools/` | zieht `alt`/`alt2`/`alt3` bei **bestehenden** Zeilen nach; merkt den Byte-Offset, unterbrechbar | `UPDATE` auf `alt`, `alt2`, `alt3` | **einmalig** (02:00) |
 | `tools/import-geonames.php` | Docroot | Vollimport aus `allCountries.txt`; `--fresh` leert vorher, `--nur-alt` setzt nur die zwei Spalten | `INSERT IGNORE` (bzw. `TRUNCATE` + `INSERT`, bzw. `UPDATE`) | 1. des Monats, 03:00 |
 | `tools/import-delta.php` | Docroot | Tagesdelta: lädt `modifications-`/`deletes-<tag>.txt` | `DELETE` + `INSERT` je `geonameid` | täglich, 04:00 |
 | `tools/fill-iata.php` | Docroot | IATA-Code aus den AIRP-Namen | `UPDATE` auf `iata` | nach Vollimport/Neuaufbau |
@@ -30,7 +30,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 
 1. **Voraussetzungen** (einmalig): Dateien, `private/import.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
 2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt nichts
-3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2` bei allen bestehenden Zeilen
+3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2`/`alt3` bei allen bestehenden Zeilen
 4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
 5. **Dauerbetrieb**: Delta (täglich 04:00) und Vollimport (1. des Monats 03:00) als Cronjobs
 6. **Aufräumen**: Einmal-Job löschen, sobald `FERTIG` im Log steht
@@ -43,7 +43,7 @@ Nie gleichzeitig starten: Nachlauf/Vollimport lesen beide die 1,6-GB-Datei und s
 |---|---|---|---|
 | Tagesdelta | `0 4 * * *` | `tools/import-delta.php` | Änderungen/Löschungen von gestern, `DELETE`+`INSERT` je `geonameid` |
 | Monats-Import | `0 3 1 * *` | `tools/import-geonames.php --geonames …/allCountries.txt …` | neue Orte aus dem Volldump (`INSERT IGNORE`), bestehende Zeilen bleiben stehen |
-| Alt-Nachlauf | einmalig `0 2 * * *` | `/bin/sh …/tools/backfill-alt.sh` | füllt `alt`/`alt2` bei **bestehenden** Zeilen per `UPDATE`, unterbrechbar |
+| Alt-Nachlauf | einmalig `0 2 * * *` | `/bin/sh …/tools/backfill-alt.sh` | füllt `alt`/`alt2`/`alt3` bei **bestehenden** Zeilen per `UPDATE`, unterbrechbar |
 
 Reihenfolge an einem Monatsersten: 02:00 Nachlauf (falls noch offen) → 03:00 Volldump → 04:00 Delta. Nicht zwei grosse Läufe gleichzeitig starten.
 
@@ -122,7 +122,7 @@ Hier ist die Umleitung in Ordnung: `private/` existiert und ist schreibbar. Kont
 tail -5 /var/www/vhosts/fotoweb.li/private/delta.log
 ```
 
-## Schritt 3 – `alt`/`alt2` einmalig füllen
+## Schritt 3 – `alt`/`alt2`/`alt3` einmalig füllen
 
 Jetzt starten (läuft im Hintergrund weiter, wenn die Panel-Seite schliesst):
 
@@ -150,7 +150,7 @@ cat /var/www/vhosts/fotoweb.li/private/.alt-state
 
 - Datei enthält eine **Zahl** → Lauf unterbrochen, einfach nochmal starten (macht an derselben Byte-Position weiter)
 - Datei enthält **`FERTIG`** → fertig, Job löschen
-- Log endet mit `FERTIG: alt/alt2 sind bereits nachgezogen` → fertig
+- Log endet mit `FERTIG: alt/alt2/alt3 sind bereits nachgezogen` → fertig
 
 Neu starten (z. B. nach einem neuen Volldump):
 
@@ -187,16 +187,16 @@ SELECT COUNT(*) AS orte, SUM(alt IS NOT NULL AND alt <> '') AS mit_alt FROM orte
 ```
 
 ```sql
-SELECT geonameid, name, alt, alt2 FROM orte WHERE alt <> '' LIMIT 10;
+SELECT geonameid, name, alt, alt2, alt3 FROM orte WHERE alt <> '' LIMIT 10;
 ```
 
 ```sql
 SELECT name, alt FROM orte WHERE geonameid = 2657896;
 ```
 
-Sinnvolle Erwartung: `mit_alt` wächst nach dem Nachlauf deutlich (die grosse Mehrheit der Orte hat Alternativnamen); `alt2` bleibt meist leer, weil 240 Zeichen selten überschritten werden.
+Sinnvolle Erwartung: `mit_alt` wächst nach dem Nachlauf deutlich (die grosse Mehrheit der Orte hat Alternativnamen); `alt2` bleibt meist leer und `alt3` nur bei Orten mit sehr vielen Namen (Zürich, Wien, Rom), weil je Spalte 240 Zeichen zur Verfügung stehen.
 
-In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in `name`, `alt` und `alt2`).
+In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in `name`, `alt`, `alt2` und `alt3`).
 
 ---
 
@@ -214,7 +214,7 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `pdo_mysql FEHLT` | PHP-Modul nicht geladen | anderes Binary wählen: `ls /opt/plesk/php/`, dann `PHP=/opt/plesk/php/<version>/bin/php` voranstellen |
 | `Syntax: … FEHLER` | PHP-Version kann das Skript nicht auswerten | neueres Binary vorgeben (`PHP=…`) |
 | Lauf bricht ab, `.alt-state` enthält eine Zahl | Hoster hat den Prozess beendet | Befehl erneut starten, läuft an derselben Stelle weiter |
-| `FERTIG: alt/alt2 sind bereits nachgezogen` statt Arbeit | State-Datei ist auf `FERTIG` | `rm /var/www/vhosts/fotoweb.li/private/.alt-state` |
+| `FERTIG: alt/alt2/alt3 sind bereits nachgezogen` statt Arbeit | State-Datei ist auf `FERTIG` | `rm /var/www/vhosts/fotoweb.li/private/.alt-state` |
 
 ## Nach dem Durchlauf aufräumen
 
@@ -249,7 +249,7 @@ Dann starten, entweder mit Rückfrage oder mit `--ja`:
 
 Was das Skript tut:
 
-1. `import-geonames.php --fresh` → `TRUNCATE orte`, dann Vollimport (`alt`/`alt2` kommen dabei gleich mit)
+1. `import-geonames.php --fresh` → `TRUNCATE orte`, dann Vollimport (`alt`/`alt2`/`alt3` kommen dabei gleich mit)
 2. `fill-iata.php` → IATA-Codes, weil der Import `iata` auf `NULL` setzt
 3. `fill-dem-etopo1.php` → schreibt `private/dem-etopo1.patch.sql` (Höhen aus ETOPO1)
 
@@ -259,7 +259,7 @@ Optionen: `--ohne-iata`, `--ohne-dem`, `--grid PFAD`, `--ja`; Umgebung `PHP=…`
 
 Kontrolle wie in Schritt 5 (`SELECT COUNT(*)`, Suche nach `Zurigo`).
 
-Was diese Variante **nicht** löst: sie ersetzt `backfill-alt.sh` nur, indem sie die ganze Tabelle abwirft. Für den reinen `alt`/`alt2`-Nachlauf ist der Weg in Schritt 3 kürzer, ohne Ausfallzeit und ohne Verlust von `iata`/Höhen.
+Was diese Variante **nicht** löst: sie ersetzt `backfill-alt.sh` nur, indem sie die ganze Tabelle abwirft. Für den reinen `alt`/`alt2`/`alt3`-Nachlauf ist der Weg in Schritt 3 kürzer, ohne Ausfallzeit und ohne Verlust von `iata`/Höhen.
 
 ## Warum kein reiner SQL-Befehl genügt
 

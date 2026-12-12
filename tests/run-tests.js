@@ -1775,16 +1775,16 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 
   // --- iata aus alternateNamesV2 + Tagesdelta-Sync (tools/fill-iata-altnames.py, tools/sync-ort-db-daily.py) ---
-  ok('tools/fill-iata-altnames.py + tools/sync-ort-db-daily.py: vorhanden, iata nur aus isolanguage=iata (3 Grossbuchstaben), UPDATE ... CASE geonameid ... AND (iata IS NULL ...); Delta: DELETE nach geonameid + INSERT 16 Spalten, norm/geohash wie upgrade-ort-db.py, CC-BY-Hinweis', (function () {
+  ok('tools/fill-iata-altnames.py + tools/sync-ort-db-daily.py: vorhanden, iata nur aus isolanguage=iata (3 Grossbuchstaben), UPDATE ... CASE geonameid ... AND (iata IS NULL ...); Delta: DELETE nach geonameid + INSERT 18 Spalten inkl. alt3, norm/geohash wie upgrade-ort-db.py, CC-BY-Hinweis', (function () {
     const fi = path.join(__dirname, '..', 'tools', 'fill-iata-altnames.py');
     const sy = path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py');
     if (!fs.existsSync(fi) || !fs.existsSync(sy)) return false;
     const a = fs.readFileSync(fi, 'utf8'), b = fs.readFileSync(sy, 'utf8');
     return a.indexOf("iso == 'iata'") >= 0 && a.indexOf('CASE geonameid') >= 0 && a.indexOf("iata IS NULL OR iata = ''") >= 0 && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
-      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, alt2, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
+      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, alt2, alt3, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
       && b.indexOf("_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && b.indexOf('def norm_sql') >= 0 && b.indexOf('creativecommons.org/licenses/by/4.0') >= 0;
   })());
-  ok('funktional: fill-iata-altnames.py filtert iata-Codes korrekt (nur isolanguage=iata + ^[A-Z]{3}$) und sync-ort-db-daily.py mappt 19-Felder-Zeile auf 16-Spalten-INSERT + DELETEs', (function () {
+  ok('funktional: fill-iata-altnames.py filtert iata-Codes korrekt (nur isolanguage=iata + ^[A-Z]{3}$) und sync-ort-db-daily.py mappt 19-Felder-Zeile auf 18-Spalten-INSERT (alt/alt2/alt3) + DELETEs', (function () {
     const os = require('os');
     const cp = require('child_process');
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortdb-sync-'));
@@ -1805,7 +1805,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const ps = fs.readFileSync(outSync, 'utf8');
       const r2 = ps.indexOf('DELETE FROM orte WHERE geonameid IN (8888888);') >= 0
         && ps.indexOf('DELETE FROM orte WHERE geonameid = 9999999;') >= 0
-        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Testdörfli','',NULL,'") >= 0
+        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Testdörfli','','',NULL,'") >= 0
         && /'[0-9bcdefghjkmnpqrstuvwxyz]{9}','2026-12-05'\)/.test(ps);
       return r1 && r2;
     } finally {
@@ -1905,6 +1905,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && a.indexOf('function nf_alt_teile(') >= 0
       && a.indexOf("preg_match('/^[\\d\\s.,-]+$/', $name)") >= 0
       && a.indexOf('if ($outLen + $laenge > $budget)') >= 0
+      && a.indexOf('for ($k = 0; $k <= 2; $k++)') >= 0
+      && a.indexOf("'alt3' => $spalten[2]") >= 0
       && a.indexOf('isset($gesehen[$n])') >= 0
       && a.indexOf('$n === $eigennorm') >= 0
       && a.indexOf('nf_alt_laenge($name) > $maxName') >= 0
@@ -1912,6 +1914,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && i.indexOf("require_once __DIR__ . '/alt-auswahl.php'") >= 0
       && i.indexOf('nf_alt_teile($p[3], $p[1], $altBudget)') >= 0
       && i.indexOf("'alt2' => 'VARCHAR(255) NULL'") >= 0
+      && i.indexOf("'alt3' => 'VARCHAR(255) NULL'") >= 0
       && sy.indexOf('alt_teile(p[3], p[1], alt_max)') >= 0
       && i.indexOf('CHARACTER_MAXIMUM_LENGTH') >= 0
       && i.indexOf("'alt' => 'VARCHAR(255) NULL'") >= 0
@@ -1943,11 +1946,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const ps240 = lauf(240);
       const ps60 = lauf(60);
       const lang = namen.slice(0, 18).join(',');
-      const lang2 = namen.slice(18, 24).join(',');
+      const lang2 = namen.slice(18, 36).join(',');
       const kurz = namen.slice(0, 4).join(',');
       const kurz2 = namen.slice(4, 8).join(',');
-      return ps240.indexOf(",'" + lang + "','" + lang2 + "',NULL,'") >= 0
-        && ps60.indexOf(",'" + kurz + "','" + kurz2 + "',NULL,'") >= 0
+      const kurz3 = namen.slice(8, 12).join(',');
+      return ps240.indexOf(",'" + lang + "','" + lang2 + "','',NULL,'") >= 0
+        && ps60.indexOf(",'" + kurz + "','" + kurz2 + "','" + kurz3 + "',NULL,'") >= 0
         && ps240.indexOf('8001') < 0
         && ps240.indexOf('LANGORT') < 0
         && ps240.indexOf(",'Langort") < 0
@@ -1956,9 +1960,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       fs.rmSync(tmp, { recursive: true, force: true });
     }
     function laengenOk(sql, budget) {
-      const m = sql.match(/,'(Ort[^']*)','(Ort[^']*)',NULL,/);
+      const m = sql.match(/,'([^']*)','([^']*)','([^']*)',NULL,'[0-9bcdefghjkmnpqrstuvwxyz]{9}'/);
       if (!m) { return false; }
-      return [m[1], m[2]].every((alt) => alt === '' || (alt.length <= budget && alt.split(',').every((n) => n.length === 12)));
+      return [m[1], m[2], m[3]].every((alt) => alt === '' || (alt.length <= budget && alt.split(',').every((n) => n.length === 12)));
     }
   })());
 
@@ -1969,7 +1973,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('/opt/plesk/php/*/bin/php') >= 0
       && b.indexOf('--nur-alt') >= 0 && b.indexOf('--state "$STATE"') >= 0
       && b.indexOf('MAXTIME="${MAXTIME:-0}"') >= 0
-      && b.indexOf('FERTIG: alt/alt2 sind bereits nachgezogen') >= 0
+      && b.indexOf('FERTIG: alt/alt2/alt3 sind bereits nachgezogen') >= 0
       && b.indexOf('allCountries.txt fehlt') >= 0
       && b.indexOf('set -eu') >= 0
       && r.indexOf('tools/backfill-alt.sh') >= 0;
@@ -2008,7 +2012,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('cron-db-aktualisierung.md') >= 0;
   })());
 
-  ok('tools/pruef-db.php: prueft Zugangsdatei, Verbindung, Tabelle orte, Spalten alt/alt2 und Schreibrechte (DELETE/UPDATE in Transaktion mit rollBack), nie das Passwort; backfill-alt.sh nutzt es in --pruefen (Zeile DB:) und vor dem Lauf, CI lintet die Datei, README und Runbook nennen es', (function () {
+  ok('tools/pruef-db.php: prueft Zugangsdatei, Verbindung, Tabelle orte, Spalte alt (alt2/alt3 nur als Hinweis) und Schreibrechte (DELETE/UPDATE in Transaktion mit rollBack), nie das Passwort; backfill-alt.sh nutzt es in --pruefen (Zeile DB:) und vor dem Lauf, CI lintet die Datei, README und Runbook nennen es', (function () {
     const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-db.php'), 'utf8');
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
@@ -2020,6 +2024,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("UPDATE orte SET alt = alt WHERE geonameid = -1") >= 0
       && p.indexOf('rollBack') >= 0
       && p.indexOf('--quiet') >= 0
+      && p.indexOf("foreach (['alt2', 'alt3'] as $c)") >= 0
+      && p.indexOf('$fehltAlt') >= 0
       && p.indexOf('DB_PASS') >= 0 && p.indexOf("sagen('Passwort") < 0
       && b.indexOf('pruef-db.php') >= 0 && b.indexOf('DB:      OK') >= 0
       && b.indexOf('die Datenbank ist fuer den Nachlauf nicht bereit') >= 0
@@ -2071,13 +2077,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('/opt/plesk/php/8.5/bin/php') >= 0;
   })());
 
-  ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
+  ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2/alt3 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');
     const rd = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     return i.indexOf("'nur-alt'") >= 0 && i.indexOf("'state:'") >= 0 && i.indexOf("'reset'") >= 0
       && i.indexOf("$nurAlt = isset($opts['nur-alt']);") >= 0
-      && i.indexOf("UPDATE orte SET alt = ?, alt2 = ? WHERE geonameid = ?") >= 0
+      && i.indexOf("UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?") >= 0
       && i.indexOf('$fresh = isset($opts[\'fresh\']) && !$nurAlt;') >= 0
       && i.indexOf('fseek($fh, $offset);') >= 0
       && i.indexOf("'FERTIG'") >= 0
@@ -2085,7 +2091,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && i.indexOf('$statePos = ftell($fh);') >= 0
       && i.indexOf('@file_put_contents($statePfad, (string) $statePos);') >= 0
       && i.indexOf('$statePos = ftell($fh);') < i.indexOf('fclose($fh);')
-      && i.indexOf("['alt'], $map['alt2'], $map['geonameid']") >= 0
+      && i.indexOf("['alt'], $map['alt2'], $map['alt3'], $map['geonameid']") >= 0
       && r.indexOf("'nur-alt'  => isset($_GET['nur_alt'])") >= 0
       && rd.indexOf('--nur-alt') >= 0;
   })());

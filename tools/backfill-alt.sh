@@ -1,5 +1,5 @@
 #!/bin/sh
-# backfill-alt.sh – einmalig alt/alt2 fuer ALLE bestehenden Zeilen nachziehen.
+# backfill-alt.sh – einmalig alt/alt2/alt3 fuer ALLE bestehenden Zeilen nachziehen.
 #
 #   * setzt nur die beiden Spalten (UPDATE), kein INSERT, kein TRUNCATE
 #   * kein Zeitlimit: laeuft in einem Durchgang durch allCountries.txt
@@ -203,7 +203,7 @@ if [ "$PRUEFEN" -eq 1 ]; then
     fi
     if [ -f "$ROOT/tools/pruef-db.php" ]; then
         if dbout=$("$PHP" "$ROOT/tools/pruef-db.php" 2>&1); then
-            zeile "DB:      OK (Verbindung, Tabelle, alt/alt2, Schreibrechte)"
+            zeile "DB:      OK (Verbindung, Tabelle, alt/alt2/alt3, Schreibrechte)"
         else
             zeile "DB:      FEHLER - Datenbank/Zugang pruefen:"
             while IFS= read -r dbzeile; do
@@ -275,7 +275,7 @@ fi
 }
 
 if [ -f "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "FERTIG" ]; then
-    echo "FERTIG: alt/alt2 sind bereits nachgezogen ($STATE). Neu starten: rm '$STATE'"
+    echo "FERTIG: alt/alt2/alt3 sind bereits nachgezogen ($STATE). Neu starten: rm '$STATE'"
     exit 0
 fi
 

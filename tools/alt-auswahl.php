@@ -1,8 +1,9 @@
 <?php
 /*
- * alt-auswahl.php – Auswahl der Alternativnamen fuer die Spalte `orte.alt`.
+ * alt-auswahl.php – Auswahl der Alternativnamen fuer die Spalten `orte.alt`,
+ * `orte.alt2` und `orte.alt3`.
  *
- * Die Spalte ist VARCHAR(255) (siehe tools/upgrade-ort-db.py), das GeoNames-Feld
+ * Die Spalten sind VARCHAR(255) (siehe tools/upgrade-ort-db.py), das GeoNames-Feld
  * `alternatenames` ist dagegen unbegrenzt und mit Dubletten, PLZ-Codes und
  * historischen Namen gefuellt. Diese Datei waehlt daraus die brauchbaren Namen
  * aus und haelt das Zeichenbudget ein:
@@ -17,6 +18,8 @@
  *     kurz vor lang, dann alphabetisch (Details bei nf_alt_kandidaten())
  *   - | und Steuerzeichen werden zu Leerzeichen (sonst kaputte Trennspalten)
  *   - hoechstens `$budget` Zeichen (inkl. Kommas) und `$maxNamen` Namen
+ *   - verteilt auf drei Spalten (alt, alt2, alt3), jede mit eigenem Budget - so
+ *     bleibt auch bei Orten mit vielen Namen nichts ungenutzt liegen
  *
  * Kein Name wird mitten im Wort abgeschnitten: was nicht mehr ganz hineinpasst,
  * faellt weg – dafuer rutschen kuerzere spaetere Namen nach, damit das Budget
@@ -159,18 +162,19 @@ if (!function_exists('nf_alt_kandidaten')) {
 }
 
 if (!function_exists('nf_alt_teile')) {
-    /* Alternativnamen auf ZWEI Spalten verteilen (orte.alt + orte.alt2, je VARCHAR(255)):
-       jeder Name kommt in die erste Spalte, in der er noch ganz Platz hat, sonst faellt er weg.
-       Rueckgabe: ['alt' => ..., 'alt2' => ...]. */
-    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 24)
+    /* Alternativnamen auf DREI Spalten verteilen (orte.alt, orte.alt2, orte.alt3, je
+       VARCHAR(255) = 240 Zeichen Budget): jeder Name kommt in die erste Spalte, in der
+       er noch ganz Platz hat, sonst faellt er weg.
+       Rueckgabe: ['alt' => ..., 'alt2' => ..., 'alt3' => ...]. */
+    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 36)
     {
         $budget = max(0, (int) $budget);
         $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen);
-        $spalten = ['', ''];
-        $laengen = [0, 0];
-        $anzahl = [0, 0];
+        $spalten = ['', '', ''];
+        $laengen = [0, 0, 0];
+        $anzahl = [0, 0, 0];
         foreach ($kandidaten as $name) {
-            for ($k = 0; $k <= 1; $k++) {
+            for ($k = 0; $k <= 2; $k++) {
                 $laenge = nf_alt_laenge($name) + ($anzahl[$k] > 0 ? 1 : 0);
                 if ($laengen[$k] + $laenge > $budget) {
                     continue;
@@ -181,7 +185,7 @@ if (!function_exists('nf_alt_teile')) {
                 break;
             }
         }
-        return ['alt' => $spalten[0], 'alt2' => $spalten[1]];
+        return ['alt' => $spalten[0], 'alt2' => $spalten[1], 'alt3' => $spalten[2]];
     }
 }
 

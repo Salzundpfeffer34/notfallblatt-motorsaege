@@ -76,7 +76,7 @@ ok('nf_delta_loeschid liest geonameid aus der deletes-Datei', nf_delta_loeschid(
     && nf_delta_loeschid("x\ty") === null && nf_delta_loeschid('') === null);
 
 $src = file_get_contents(__DIR__ . '/import-delta.php');
-ok('import-delta.php: DELETE + INSERT je geonameid, alt/alt2 ueber alt-auswahl.php, Spaltenbreite aus INFORMATION_SCHEMA',
+ok('import-delta.php: DELETE + INSERT je geonameid, alt/alt2/alt3 ueber alt-auswahl.php, Spaltenbreite aus INFORMATION_SCHEMA',
     strpos($src, 'DELETE FROM orte WHERE geonameid = ?') !== false
     && strpos($src, 'INSERT INTO orte (') !== false
     && strpos($src, 'nf_alt_teile(') !== false

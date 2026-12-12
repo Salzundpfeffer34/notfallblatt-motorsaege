@@ -12,7 +12,7 @@
 # Ablauf:
 #   1. Pruefungen (PHP, allCountries.txt, private/, Zugangsdatei)
 #   2. Sicherheitsabfrage (ohne --ja wird nichts geloescht)
-#   3. import-geonames.php --fresh  (TRUNCATE + INSERT IGNORE, alt/alt2 gleich mit)
+#   3. import-geonames.php --fresh  (TRUNCATE + INSERT IGNORE, alt/alt2/alt3 gleich mit)
 #   4. fill-iata.php                (iata, weil der Import sie auf NULL setzt)
 #   5. fill-dem-etopo1.php          (Hoehen-Patch schreiben; Einspielen von Hand)
 #

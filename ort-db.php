@@ -9,10 +9,10 @@ declare(strict_types=1);
  *   -> 200 JSON {"name":"Zuerich","lat":47.377,"lon":8.542,"cc":"CH","distKm":0.16,"dem":457}
  *      (dem = Meereshoehe in m; null wenn unbekannt / ältere Schemas ohne dem-Spalte)
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
- *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt/alt2 = Alternativnamen)
+ *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt/alt2/alt3 = Alternativnamen)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
- *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2 nur wenn die Spalten existieren;
- *       alt2 (zweite Namensspalte, wieder max. 240 Zeichen) wird in der Antwort an alt angehaengt)
+ *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
+ *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
@@ -192,38 +192,42 @@ if (isset($_GET['q'])) {
     $hasDem = isset($cols['dem']);
     $hasAlt = isset($cols['alt']);
     $hasAlt2 = isset($cols['alt2']);
+    $hasAlt3 = isset($cols['alt3']);
     $hasNorm = isset($cols['norm']);
 $hasIata = isset($cols['iata']);
 $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
     $alt2Sel = $hasAlt2 ? 'alt2' : "CAST('' AS CHAR(255))";
+    $alt3Sel = $hasAlt3 ? 'alt3' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
     if ($hasNorm) {
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
                 FROM orte
-                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
+                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
+        if ($hasAlt3) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         $params[] = $nq;
         $params[] = $q;
         if ($hasIata) { $params[] = strtoupper($q); }
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
                 FROM orte
-                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
+                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
+        if ($hasAlt3) { $params[] = $like; $params[] = '!'; }
         $params[] = $q;
         $params[] = $q . '%';
         if ($hasIata) { $params[] = strtoupper($q); }
@@ -243,7 +247,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
             'lon' => (float) $r['lon'],
             'cc' => (string) $r['cc'],
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
-            'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? ''), ','),
+            'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''), ','),
             'iata' => isset($r['iata']) ? (string) $r['iata'] : null,
         ];
     }

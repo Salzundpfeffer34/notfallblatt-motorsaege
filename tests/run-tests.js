@@ -1973,6 +1973,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('Fehler nach 1 Sekunde') >= 0;
   })());
 
+  ok('tools/backfill-alt.sh: PHP-Wahl und Syntax-Sperre – sucht alle Binaries (Plesk, /usr/bin/php8.*, PATH, PHP_SUCHPFAD), nimmt die hoechste PHP_VERSION_ID (nicht das erste Binary), formatiert 80301 als 8.3.1 und prueft vor dem Lauf php -l auf import-geonames.php/alt-auswahl.php; --pruefen listet alle Binaries mit Version, README warnt vor PHP 7.2', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('php_kandidaten') >= 0 && b.indexOf('PHP_SUCHPFAD') >= 0
+      && b.indexOf('PHP_VERSION_ID') >= 0
+      && b.indexOf('echo "$((vid/10000)).$(((vid/100)%100)).$((vid%100))"') >= 0
+      && b.indexOf('hoechste') >= 0
+      && b.indexOf('php_prueft_syntax') >= 0 && b.indexOf('"$PHP" -l "$1"') >= 0
+      && b.indexOf('kann tools/import-geonames.php nicht auswerten') >= 0
+      && b.indexOf('alle gefundenen Binaries') >= 0
+      && b.indexOf('Syntax:  ') >= 0
+      && r.indexOf('7.2.24') >= 0 && r.indexOf('hoechste Version') >= 0;
+  })());
+
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');

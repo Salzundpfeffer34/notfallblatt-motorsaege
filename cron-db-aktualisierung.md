@@ -180,7 +180,7 @@ Vorher testen:
 
 ## Schritt 5 – Ergebnis in der Datenbank kontrollieren
 
-In phpMyAdmin (Datenbank `notfallblatt`, Tabelle `orte`):
+In phpMyAdmin (deine Datenbank, Tabelle `orte`):
 
 ```sql
 SELECT COUNT(*) AS orte, SUM(alt IS NOT NULL AND alt <> '') AS mit_alt FROM orte;
@@ -238,7 +238,7 @@ Der Schalter dafür ist eingebaut: `--fresh` leert `orte` und liest alles neu ei
 
 Das zeigt nur den Plan (nichts wird geschrieben): PHP, `allCountries.txt`, ETOPO1-Gitter, `private/` und ob `iata` nachgefüllt wird.
 
-**Vorher: Backup** (phpMyAdmin → DB `notfallblatt` → Tabelle `orte` → Export, SQL/gzip). Ohne Backup gibt es keinen Rückweg.
+**Vorher: Backup** (phpMyAdmin → deine Datenbank → Tabelle `orte` → Export, SQL/gzip). Ohne Backup gibt es keinen Rückweg.
 
 Dann starten, entweder mit Rückfrage oder mit `--ja`:
 

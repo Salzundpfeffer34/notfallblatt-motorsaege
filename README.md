@@ -91,7 +91,7 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
 | Zugangsdatei | User | Rechte | Wird gelesen von | Wofuer |
 |---|---|---|---|---|
 | `ort-db.local.php` | **nur SELECT** (z. B. `notfallblatt` oder ein `*_read`-User) | `SELECT` auf `notfallblatt.orte` (+ `orte_alt`) | `ort-db.php` (Web-Endpunkt: `?lat&lon&maxkm=`, `?q=`, `?plz=`, `?count=1`) | Antworten an den Browser; kann bei einem Leck nichts aendern oder loeschen |
-| `import.local.php` | **Schreib-User** (`fmuller_fotoli`, hat alle Rechte) | `SELECT, INSERT, DELETE` (beim allerersten Voll-Import zusaetzlich `ALTER, CREATE`) | `tools/import-geonames.php`, `tools/import-delta.php`, `run-import.php` | Voll-Import aus `allCountries.txt`, Tagesdelta, Spalten anlegen/weiten |
+| `import.local.php` | **Schreib-User** (hat alle Rechte auf `orte`) | `SELECT, INSERT, DELETE` (beim allerersten Voll-Import zusaetzlich `ALTER, CREATE`) | `tools/import-geonames.php`, `tools/import-delta.php`, `run-import.php` | Voll-Import aus `allCountries.txt`, Tagesdelta, Spalten anlegen/weiten |
 
 Regeln, die daraus folgen:
 

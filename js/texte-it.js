@@ -1099,6 +1099,7 @@ window.NOTFALL_TEXTE.it = {
   wbc41: "<strong>Luce mista</strong> (finestra + lampada): il bianco non \xe8 mai giusto ovunque \u2013 impostare sulla luce principale o tenere volutamente caldo/freddo (atmosfera).",
   wbc42: "Usare un oggetto bianco nell'immagine (carta, parete) come riferimento quando nessun preset va bene.",
   wbc43: "<a class=\"btn btn-primary\" href=\"sonne-mond.html\">\ud83c\udf15 Sole &amp; Luna (ore/Kelvin)</a>\n      <a class=\"btn\" href=\"foto-theorie.html\">\ud83d\udcd6 Teoria foto: esposizione</a>\n      <a class=\"btn\" href=\"index.html\">\u2302 Panoramica</a>",
+  wbc44: "Colora le celle secondo i Kelvin (colore del testo regolato automaticamente)",
   bmc01: "\u2696\ufe0f Misurare l'esposizione e correggerla",
   bmc02: "Modalit\xe0 di misurazione (matrice / ponderata al centro / spot) e correzione dell'esposizione \xb1EV \u2013 quando cosa. Con link istogramma/ETTR. Locale, offline.",
   bmc03: "Modalit\xe0 di misurazione",

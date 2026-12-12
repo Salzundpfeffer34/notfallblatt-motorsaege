@@ -1099,6 +1099,7 @@ window.NOTFALL_TEXTE.es = {
   wbc41: "<strong>Luz mixta</strong> (ventana + l\xe1mpara): el blanco nunca est\xe1 bien en todas partes \u2013 ajustar a la luz principal o dejar intencionadamente c\xe1lido/fr\xedo (ambiente).",
   wbc42: "Usar un objeto blanco en la imagen (papel, pared) como referencia cuando ning\xfan preajuste encaja.",
   wbc43: "<a class=\"btn btn-primary\" href=\"sonne-mond.html\">\ud83c\udf15 Sol y Luna (horas/kelvin)</a>\n      <a class=\"btn\" href=\"foto-theorie.html\">\ud83d\udcd6 Teor\xeda fotogr\xe1fica: exposici\xf3n</a>\n      <a class=\"btn\" href=\"index.html\">\u2302 Vista general</a>",
+  wbc44: "Colorear las celdas seg\u00fan los kelvin (color del texto ajustado autom\u00e1ticamente)",
   bmc01: "\u2696\ufe0f Medir la exposici\xf3n y corregirla",
   bmc02: "Modos de medici\xf3n (matricial / ponderado central / puntual) y correcci\xf3n de exposici\xf3n \xb1EV \u2013 cu\xe1ndo qu\xe9. Con enlace a histograma/ETTR. Local, sin conexi\xf3n.",
   bmc03: "Modos de medici\xf3n",

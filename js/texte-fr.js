@@ -1099,6 +1099,7 @@ window.NOTFALL_TEXTE.fr = {
   wbc41: "<strong>Lumi\xe8re mixte</strong> (fen\xeatre + lampe) : le blanc n'est jamais correct partout \u2013 r\xe9gler sur la lumi\xe8re principale ou garder volontairement chaud/froid (ambiance).",
   wbc42: "Utiliser un objet blanc dans l'image (papier, mur) comme r\xe9f\xe9rence quand aucun preset ne convient.",
   wbc43: "<a class=\"btn btn-primary\" href=\"sonne-mond.html\">\ud83c\udf15 Soleil &amp; Lune (heures/kelvins)</a>\n      <a class=\"btn\" href=\"foto-theorie.html\">\ud83d\udcd6 Th\xe9orie photo : l'exposition</a>\n      <a class=\"btn\" href=\"index.html\">\u2302 Vue d'ensemble</a>",
+  wbc44: "Colorer les cellules selon les kelvins (couleur du texte ajust\u00e9e automatiquement)",
   bmc01: "\u2696\ufe0f Mesurer l'exposition & la corriger",
   bmc02: "Modes de mesure (matriciel / pond\xe9r\xe9 central / spot) et correction d'exposition \xb1EV \u2013 quand quoi. Avec lien histogramme/ETTR. Local, hors ligne.",
   bmc03: "Modes de mesure",

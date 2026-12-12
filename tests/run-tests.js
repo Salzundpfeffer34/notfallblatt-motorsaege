@@ -1987,7 +1987,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('kann tools/import-geonames.php nicht auswerten') >= 0
       && b.indexOf('alle gefundenen Binaries') >= 0
       && b.indexOf('Syntax:  ') >= 0
-      && r.indexOf('7.2.24') >= 0 && r.indexOf('hoechste Version') >= 0;
+      && r.indexOf('7.2.24') >= 0 && r.indexOf('hoechste Version') >= 0
+      && r.indexOf('8.5.13') >= 0 && r.indexOf('/opt/plesk/php/8.5/bin/php') >= 0
+      && b.indexOf('/opt/plesk/php/8.5/bin/php') >= 0;
   })());
 
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {

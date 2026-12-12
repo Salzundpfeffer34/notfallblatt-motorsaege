@@ -236,6 +236,7 @@ if ($buf) {
     $ins += count($buf);
 }
 $eof = feof($fh);
+$statePos = ftell($fh);
 fclose($fh);
 foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx) {
     if (isset($have[$col])) {
@@ -243,7 +244,7 @@ foreach (['geonameid' => 'idx_geonameid', 'iata' => 'idx_iata'] as $col => $idx)
     }
 }
 if ($nurAlt && $statePfad !== '') {
-    if ($eof) { @file_put_contents($statePfad, 'FERTIG'); } else { @file_put_contents($statePfad, (string) ftell($fh)); }
+    if ($eof) { @file_put_contents($statePfad, 'FERTIG'); } else { @file_put_contents($statePfad, (string) $statePos); }
 }
 if (($maxLines > 0 || $maxTime > 0) && !$eof) {
     echo 'CHUNK fertig ab Zeile ' . ($offset + $lineNo) . ' (' . $ins . ($nurAlt ? ' aktualisiert' : ' eingefuegt') . ')' . "\n";

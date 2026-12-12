@@ -1942,7 +1942,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && i.indexOf('fseek($fh, $offset);') >= 0
       && i.indexOf("'FERTIG'") >= 0
       && i.indexOf("if ($eof) { @file_put_contents($statePfad, 'FERTIG'); }") >= 0
-      && i.indexOf('@file_put_contents($statePfad, (string) ftell($fh));') >= 0
+      && i.indexOf('$statePos = ftell($fh);') >= 0
+      && i.indexOf('@file_put_contents($statePfad, (string) $statePos);') >= 0
+      && i.indexOf('$statePos = ftell($fh);') < i.indexOf('fclose($fh);')
       && i.indexOf("['alt'], $map['alt2'], $map['geonameid']") >= 0
       && r.indexOf("'nur-alt'  => isset($_GET['nur_alt'])") >= 0
       && rd.indexOf('--nur-alt') >= 0;

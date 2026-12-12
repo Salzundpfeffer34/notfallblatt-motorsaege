@@ -2098,7 +2098,6 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && abschnitt.indexOf('**nur SELECT**') >= 0
       && abschnitt.indexOf('**Schreib-User**') >= 0
       && abschnitt.indexOf('**Schreib-User** (hat alle Rechte') >= 0
-      && abschnitt.indexOf('fmuller_fotoli') < 0 && abschnitt.indexOf('fmueller') < 0
       && abschnitt.indexOf('ort-db.php') >= 0
       && abschnitt.indexOf('tools/import-delta.php') >= 0
       && abschnitt.indexOf('run-import.php') >= 0

@@ -1875,6 +1875,22 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && t.indexOf('nf_alt_latein_anteil') >= 0;
   })());
 
+  ok('Alternativnamen: reine Kennungen (ZRH, ABCDE) sind keine Alternativnamen (stehen schon in orte.iata), und vor dem Kappen rangiert gleicher Anfangsbuchstabe wie der Hauptname, dann natuerliche Gross-/Kleinschreibung (Zurigo/Zirik vor ZUERICH/zyryk), dann lateinische Schrift, dann kurz vor lang – PHP und Python mit derselben Regel, Regressionstest im PHP-Selbsttest', (function () {
+    const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
+    const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
+    const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
+    return a.indexOf("preg_match('/^[A-Z]{2,5}$/', $name)") >= 0
+      && a.indexOf('use ($eigenanfang)') >= 0
+      && a.indexOf("'/^\\p{Lu}\\p{Ll}/u'") >= 0
+      && py.indexOf("ALT_CODE = re.compile(r'^[A-Z]{2,5}$')") >= 0
+      && py.indexOf('if ALT_CODE.match(name):') >= 0
+      && py.indexOf("eigenanfang = eigen[0] if eigen else ''") >= 0
+      && py.indexOf('n[:1].isupper() and n[1:2].islower()') >= 0
+      && t.indexOf('Kennungen (IATA/ICAO/LOCODE wie ZRH, ABCDE) sind keine Alternativnamen') >= 0
+      && t.indexOf('GROSSBUCHSTABEN-Umschrift rankt hinter der natuerlichen Schreibweise') >= 0
+      && t.indexOf('gleicher Anfangsbuchstabe wie der Hauptname zuerst (Zurigo vor Cirihe)') >= 0;
+  })());
+
   ok('alt-Spalte (VARCHAR(255)): tools/alt-auswahl.php waehlt die Namen aus (Hauptname/Dubletten/reine Zahlen/ueberlange Namen raus, | und Zeilenumbruch entschaerft, Budget inkl. Kommas, max 12 Namen, kein Name zerteilt); import-geonames.php und sync-ort-db-daily.py nutzen dieselbe Auswahl, die CI fuehrt den Selbsttest aus', (function () {
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');

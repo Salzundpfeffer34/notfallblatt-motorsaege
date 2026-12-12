@@ -10,6 +10,11 @@
  *   - Hauptname selbst faellt weg (Akzente/Gross-Kleinschreibung egal)
  *   - Dubletten fallen weg (gleiche Regel)
  *   - rein numerische Namen (PLZ, Codes) und Namen ueber 60 Zeichen fallen weg
+ *   - reine Kennungen (IATA/ICAO/LOCODE wie "ZRH") fallen weg – sie stehen in
+ *     `orte.iata` und sind als Suchname wertlos
+ *   - vor dem Kappen wird priorisiert: gleicher Anfangsbuchstabe wie der
+ *     Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
+ *     kurz vor lang, dann alphabetisch (Details bei nf_alt_kandidaten())
  *   - | und Steuerzeichen werden zu Leerzeichen (sonst kaputte Trennspalten)
  *   - hoechstens `$budget` Zeichen (inkl. Kommas) und `$maxNamen` Namen
  *
@@ -87,6 +92,7 @@ if (!function_exists('nf_alt_kandidaten')) {
         $maxName = max(8, (int) $maxName);
         $maxNamen = max(1, (int) $maxNamen);
         $eigennorm = nf_alt_norm($hauptname);
+        $eigenanfang = $eigennorm === '' ? '' : $eigennorm[0];
         $alle = [];
         $gesehen = [];
         foreach (explode(',', (string) $feld) as $roh) {
@@ -101,6 +107,11 @@ if (!function_exists('nf_alt_kandidaten')) {
             if (preg_match('/^[\d\s.,-]+$/', $name)) {
                 continue;
             }
+            /* Kennungen raus: IATA/ICAO/UN-LOCODE/Abkuerzungen stehen in eigenen
+               Spalten (iata) und sind als Suchname wertlos ("ZRH" bei Zuerich). */
+            if (preg_match('/^[A-Z]{2,5}$/', $name)) {
+                continue;
+            }
             $n = nf_alt_norm($name);
             if ($n === '' || $n === $eigennorm || isset($gesehen[$n])) {
                 continue;
@@ -111,9 +122,26 @@ if (!function_exists('nf_alt_kandidaten')) {
         /* Vor dem Kappen priorisieren, nicht die Feldreihenfolge (alphabetisch) nehmen:
            sonst schneidet das Budget bei langen Listen genau die kurzen, tippbaren
            Exonyme weg (z. B. "Zurich"/"Zurigo" hinter "Lago de Zurigo"/"Cirishko Ezero",
-           die alphabetisch vorher kommen). Reihenfolge: lateinische Schrift zuerst,
+           die alphabetisch vorher kommen). Reihenfolge: gleicher Anfangsbuchstabe wie
+           der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
            dann kurz vor lang, dann alphabetisch. */
-        usort($alle, function ($a, $b) {
+        usort($alle, function ($a, $b) use ($eigenanfang) {
+            /* 1. gleicher Anfangsbuchstabe wie der Hauptname («Zurigo»/«Zirik» zu
+                  «Zürich»), damit die Nachbarschreibweisen vorne stehen,
+               2. natuerliche Gross-/Kleinschreibung vor GROSSBUCHSTABEN-Umschriften
+                  und Kleinschreib-Romanisierungen ("Zirik"/"Zuric" sind Namen,
+                  "ZUERICH"/"zyryk"/"zywrh" sind Umschriften),
+               3. lateinische Schrift, 4. kurz vor lang, 5. alphabetisch. */
+            $ga = $eigenanfang !== '' && nf_alt_norm($a)[0] === $eigenanfang ? 0 : 1;
+            $gb = $eigenanfang !== '' && nf_alt_norm($b)[0] === $eigenanfang ? 0 : 1;
+            if ($ga !== $gb) {
+                return $ga <=> $gb;
+            }
+            $ka = preg_match('/^\p{Lu}\p{Ll}/u', $a) === 1 ? 0 : 1;
+            $kb = preg_match('/^\p{Lu}\p{Ll}/u', $b) === 1 ? 0 : 1;
+            if ($ka !== $kb) {
+                return $ka <=> $kb;
+            }
             $la = nf_alt_latein_anteil($a);
             $lb = nf_alt_latein_anteil($b);
             if ($la !== $lb) {

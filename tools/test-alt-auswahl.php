@@ -67,6 +67,16 @@ ok('lateinische Schreibweise verdraengt fremdschriftliche Namen (max 1 Name)', n
 ok('nf_alt_latein_anteil: ASCII hoch, Kyrillisch/CJK 0', nf_alt_latein_anteil('Zurich') === 1000 && nf_alt_latein_anteil("Цюрих") === 0 && nf_alt_latein_anteil("苏黎世") === 0);
 ok('nf_alt_latein_anteil: Umlaut zaehlt als ueberwiegend lateinisch (5 von 7 Bytes ASCII)', nf_alt_latein_anteil('Zürich') >= 700);
 
+/* Gemeldet: alt = "ZRH,Zirik,Zuric,zyryk,zywrh,Cirihe,…" – die Kennung "ZRH"
+   (steht schon in orte.iata) und die Kleinschreib-Romanisierungen haben das
+   240-Zeichen-Budget vor den lesbaren Namen gefuellt. */
+$kz = nf_alt_kandidaten('ZRH,ABCDE,Zurigo,zyryk', 'Zürich', 60, 24);
+ok('Kennungen (IATA/ICAO/LOCODE wie ZRH, ABCDE) sind keine Alternativnamen', !in_array('ZRH', $kz, true) && !in_array('ABCDE', $kz, true) && in_array('Zurigo', $kz, true) && in_array('zyryk', $kz, true));
+ok('alphabetisch vorne stehende Umschriften und Kennungen fallen hinter die echten Namen: nf_alt_teile liefert zuerst Zirik/Zuric/Zurigo, zuletzt zyryk/zywrh', nf_alt_teile('ZW,zyryk,Zirik,zywrh,ZRH,Zuric,Cirihe,Curih,Zurigo,Zuerich', 'Zürich', 240) === ['alt' => 'Zirik,Zuric,Zurigo,Zuerich,zyryk,zywrh,Curih,Cirihe', 'alt2' => '']);
+ok('gleicher Anfangsbuchstabe wie der Hauptname zuerst (Zurigo vor Cirihe)', nf_alt_auswahl('Cirihe,Zurigo', 'Zürich', 240, 60, 1) === 'Zurigo');
+ok('GROSSBUCHSTABEN-Umschrift rankt hinter der natuerlichen Schreibweise (Zurigo vor ZUERICH)', nf_alt_auswahl('ZUERICH,Zurigo', 'Zürich', 240, 60, 1) === 'Zurigo');
+ok('"Zurich" selbst steht nie in alt (nur Akzent-Dublette von "Zürich"); die Suche findet es ueber die Spalte norm', !in_array('Zurich', nf_alt_kandidaten('Zurich,Zurigo', 'Zürich', 60, 24), true) && in_array('Zurigo', nf_alt_kandidaten('Zurich,Zurigo', 'Zürich', 60, 24), true));
+
 $db = file_get_contents(__DIR__ . '/../ort-db.php');
 ok('ort-db.php: alt2 wird mitgelesen, in ?q= mitgesucht und in der Antwort an alt angehaengt', strpos($db, 'hasAlt2') !== false
     && strpos($db, 'AS alt2') !== false

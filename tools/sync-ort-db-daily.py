@@ -35,6 +35,7 @@ def norm_sql(s):
 
 
 ALT_NUM = re.compile(r'^[\d\s.,-]+$')
+ALT_CODE = re.compile(r'^[A-Z]{2,5}$')
 
 
 def alt_norm(s):
@@ -61,12 +62,14 @@ def alt_latein_anteil(s):
 
 def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
     """Bereinigte, PRIORISIERTE Namensliste (Hauptname, Dubletten, reine Zahlen,
-    ueberlange raus) – gleiche Regeln und Reihenfolge wie nf_alt_kandidaten()
-    in tools/alt-auswahl.php: lateinische Schrift zuerst, dann kurz vor lang,
-    dann alphabetisch. Ohne diese Sortierung schneidet das Budget bei
-    alphabetischen Listen die kurzen Exonyme weg (Zurich/Zurigo hinter
-    "Lago de Zurigo"/"Cirishko Ezero", die alphabetisch vorher kommen)."""
+    Kennungen und ueberlange raus) – gleiche Regeln und Reihenfolge wie
+    nf_alt_kandidaten() in tools/alt-auswahl.php: gleicher Anfangsbuchstabe wie
+    der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
+    kurz vor lang, dann alphabetisch. Ohne diese Sortierung schneidet das
+    Budget bei alphabetischen Listen die kurzen Exonyme weg (Zurich/Zurigo
+    hinter "Lago de Zurigo"/"Cirishko Ezero", die alphabetisch vorher kommen)."""
     eigen = alt_norm(hauptname)
+    eigenanfang = eigen[0] if eigen else ''
     alle, seen = [], set()
     for roh in str(feld or '').split(','):
         if len(alle) >= 500:
@@ -74,12 +77,20 @@ def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
         name = ' '.join(str(roh).replace('|', ' ').split())
         if not name or len(name) > max_name or ALT_NUM.match(name):
             continue
+        if ALT_CODE.match(name):
+            continue
         n = alt_norm(name)
         if not n or n == eigen or n in seen:
             continue
         seen.add(n)
         alle.append(name)
-    alle.sort(key=lambda n: (-alt_latein_anteil(n), len(n), n))
+    alle.sort(key=lambda n: (
+        0 if (eigenanfang and alt_norm(n)[0] == eigenanfang) else 1,
+        0 if (n[:1].isupper() and n[1:2].islower()) else 1,
+        -alt_latein_anteil(n),
+        len(n),
+        n,
+    ))
     return alle[:max_namen]
 
 

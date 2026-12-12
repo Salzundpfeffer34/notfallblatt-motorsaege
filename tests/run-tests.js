@@ -1781,7 +1781,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     if (!fs.existsSync(fi) || !fs.existsSync(sy)) return false;
     const a = fs.readFileSync(fi, 'utf8'), b = fs.readFileSync(sy, 'utf8');
     return a.indexOf("iso == 'iata'") >= 0 && a.indexOf('CASE geonameid') >= 0 && a.indexOf("iata IS NULL OR iata = ''") >= 0 && a.indexOf('creativecommons.org/licenses/by/4.0') >= 0
-      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
+      && b.indexOf('DELETE FROM orte WHERE geonameid') >= 0 && b.indexOf("COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, alt2, iata, gh, lastmod'") >= 0 && b.indexOf('INSERT INTO orte ({COLS})') >= 0
       && b.indexOf("_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && b.indexOf('def norm_sql') >= 0 && b.indexOf('creativecommons.org/licenses/by/4.0') >= 0;
   })());
   ok('funktional: fill-iata-altnames.py filtert iata-Codes korrekt (nur isolanguage=iata + ^[A-Z]{3}$) und sync-ort-db-daily.py mappt 19-Felder-Zeile auf 16-Spalten-INSERT + DELETEs', (function () {
@@ -1805,7 +1805,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const ps = fs.readFileSync(outSync, 'utf8');
       const r2 = ps.indexOf('DELETE FROM orte WHERE geonameid IN (8888888);') >= 0
         && ps.indexOf('DELETE FROM orte WHERE geonameid = 9999999;') >= 0
-        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Testdörfli',NULL,'") >= 0
+        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Testdörfli','',NULL,'") >= 0
         && /'[0-9bcdefghjkmnpqrstuvwxyz]{9}','2026-12-05'\)/.test(ps);
       return r1 && r2;
     } finally {
@@ -1870,6 +1870,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && a.indexOf('function nf_alt_budget(') >= 0
       && a.indexOf('function nf_alt_norm(') >= 0
       && a.indexOf('function nf_alt_laenge(') >= 0
+      && a.indexOf('function nf_alt_kandidaten(') >= 0
+      && a.indexOf('function nf_alt_teile(') >= 0
       && a.indexOf("preg_match('/^[\\d\\s.,-]+$/', $name)") >= 0
       && a.indexOf('if ($outLen + $laenge > $budget)') >= 0
       && a.indexOf('isset($gesehen[$n])') >= 0
@@ -1877,11 +1879,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && a.indexOf('nf_alt_laenge($name) > $maxName') >= 0
       && a.indexOf('mb_strlen($s, \'UTF-8\')') >= 0
       && i.indexOf("require_once __DIR__ . '/alt-auswahl.php'") >= 0
-      && i.indexOf('nf_alt_auswahl($p[3], $p[1], $altBudget)') >= 0
+      && i.indexOf('nf_alt_teile($p[3], $p[1], $altBudget)') >= 0
+      && i.indexOf("'alt2' => 'VARCHAR(255) NULL'") >= 0
+      && sy.indexOf('alt_teile(p[3], p[1], alt_max)') >= 0
       && i.indexOf('CHARACTER_MAXIMUM_LENGTH') >= 0
       && i.indexOf("'alt' => 'VARCHAR(255) NULL'") >= 0
       && i.indexOf("'alt-max:'") >= 0
-      && sy.indexOf('def alt_auswahl(') >= 0 && sy.indexOf('alt_auswahl(p[3], p[1], alt_max)') >= 0
+      && sy.indexOf('def alt_auswahl(') >= 0 && sy.indexOf('def alt_teile(') >= 0
       && sy.indexOf("'--alt-max'") >= 0
       && ci.indexOf('php tools/test-alt-auswahl.php') >= 0
       && ci.indexOf('php -l tools/alt-auswahl.php') >= 0
@@ -1907,10 +1911,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       };
       const ps240 = lauf(240);
       const ps60 = lauf(60);
-      const lang = namen.slice(0, 12).join(',');
+      const lang = namen.slice(0, 18).join(',');
+      const lang2 = namen.slice(18, 24).join(',');
       const kurz = namen.slice(0, 4).join(',');
-      return ps240.indexOf(",'" + lang + "',NULL,'") >= 0
-        && ps60.indexOf(",'" + kurz + "',NULL,'") >= 0
+      const kurz2 = namen.slice(4, 8).join(',');
+      return ps240.indexOf(",'" + lang + "','" + lang2 + "',NULL,'") >= 0
+        && ps60.indexOf(",'" + kurz + "','" + kurz2 + "',NULL,'") >= 0
         && ps240.indexOf('8001') < 0
         && ps240.indexOf('LANGORT') < 0
         && ps240.indexOf(",'Langort") < 0
@@ -1919,10 +1925,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       fs.rmSync(tmp, { recursive: true, force: true });
     }
     function laengenOk(sql, budget) {
-      const m = sql.match(/,'(Ort[^']*)',NULL,/);
+      const m = sql.match(/,'(Ort[^']*)','(Ort[^']*)',NULL,/);
       if (!m) { return false; }
-      const alt = m[1];
-      return alt.length <= budget && alt.split(',').every((n) => n.length === 12);
+      return [m[1], m[2]].every((alt) => alt === '' || (alt.length <= budget && alt.split(',').every((n) => n.length === 12)));
     }
   })());
 
@@ -1993,7 +1998,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && d.indexOf('DELETE FROM orte WHERE geonameid = ?') >= 0
       && d.indexOf('INSERT INTO orte (') >= 0
       && d.indexOf('CHARACTER_MAXIMUM_LENGTH') >= 0
-      && d.indexOf('nf_alt_auswahl($z') >= 0
+      && d.indexOf('nf_alt_teile($z[\'alt\'], $z[\'name\'], $altBudget)') >= 0
       && d.indexOf('nf_gh_encode($lat, $lon)') >= 0
       && d.indexOf('beginTransaction') >= 0 && d.indexOf('inTransaction()') >= 0
       && d.indexOf('--maxtime') >= 0 && d.indexOf('--dry-run') >= 0 && d.indexOf('--keep') >= 0

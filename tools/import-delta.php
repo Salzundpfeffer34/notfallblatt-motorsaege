@@ -173,7 +173,7 @@ if (!$dryRun) {
 $altBudget = nf_alt_budget($altSpalte, $altMax);
 echo 'alt-Budget: ' . $altBudget . ' Zeichen (Spalte ' . ($altSpalte > 0 ? $altSpalte : 'unbekannt') . ', --alt-max ' . $altMax . ")\n";
 
-$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
+$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'alt2', 'iata', 'gh', 'lastmod'];
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));
 $ph = implode(',', array_fill(0, count($insertCols), '?'));
 $stmtIns = $pdo->prepare('INSERT INTO orte (' . implode(',', $insertCols) . ") VALUES ($ph)");
@@ -194,13 +194,14 @@ while (($line = fgets($fh)) !== false) {
     if (!nf_delta_gewuenscht($z, $features, $minPop)) { $uebersprungen++; continue; }
     $lat = max(-90.0, min(90.0, $z['lat']));
     $lon = max(-180.0, min(180.0, $z['lon']));
+    $altTeile = nf_alt_teile($z['alt'], $z['name'], $altBudget);
     $werte = [
         'name' => $z['name'], 'norm' => nf_norm_sql($z['name']), 'lat' => $lat, 'lon' => $lon, 'cc' => $z['cc'],
         'dem' => ($z['dem'] === null ? null : max(-11000, min(9000, $z['dem']))),
         'pop' => ($z['pop'] === null ? null : max(0, min(2147483647, $z['pop']))),
         'tz' => $z['tz'], 'admin1' => $z['admin1'], 'admin3' => $z['admin3'], 'admin4' => $z['admin4'],
         'geonameid' => $z['id'], 'feat' => substr($z['code'], 0, 7), 'admin2' => $z['admin2'],
-        'alt' => nf_alt_auswahl($z['alt'], $z['name'], $altBudget), 'iata' => null,
+        'alt' => $altTeile['alt'], 'alt2' => $altTeile['alt2'], 'iata' => null,
         'gh' => nf_gh_encode($lat, $lon), 'lastmod' => ($z['mod'] === '' ? null : $z['mod']),
     ];
     $row = [];

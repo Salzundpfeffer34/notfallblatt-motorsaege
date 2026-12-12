@@ -73,6 +73,46 @@ def alt_auswahl(feld, hauptname, budget=240, max_name=60, max_namen=12):
     return ','.join(out)
 
 
+def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
+    """Bereinigte Namensliste (Hauptname, Dubletten, reine Zahlen, ueberlange raus) –
+    gleiche Regeln wie nf_alt_kandidaten() in tools/alt-auswahl.php."""
+    eigen = alt_norm(hauptname)
+    out, seen = [], set()
+    for roh in str(feld or '').split(','):
+        if len(out) >= max_namen:
+            break
+        name = ' '.join(str(roh).replace('|', ' ').split())
+        if not name or len(name) > max_name or ALT_NUM.match(name):
+            continue
+        n = alt_norm(name)
+        if not n or n == eigen or n in seen:
+            continue
+        seen.add(n)
+        out.append(name)
+    return out
+
+
+def alt_teile(feld, hauptname, budget=240, max_name=60, max_namen=24):
+    """Alternativnamen auf zwei Spalten verteilen (orte.alt + orte.alt2, je VARCHAR(255)):
+    jeder Name kommt in die erste Spalte, in der er noch ganz Platz hat, sonst faellt er weg.
+    Rueckgabe: (alt, alt2) – wie nf_alt_teile() in tools/alt-auswahl.php."""
+    if budget <= 0:
+        return '', ''
+    spalten = ['', '']
+    laengen = [0, 0]
+    anzahl = [0, 0]
+    for name in alt_kandidaten(feld, hauptname, max_name, max_namen):
+        for k in (0, 1):
+            laenge = len(name) + (1 if anzahl[k] else 0)
+            if laengen[k] + laenge > budget:
+                continue
+            spalten[k] = (spalten[k] + ',' if spalten[k] else '') + name
+            laengen[k] += laenge
+            anzahl[k] += 1
+            break
+    return spalten[0], spalten[1]
+
+
 _BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'
 
 
@@ -117,18 +157,19 @@ def sqlint(s):
 
 
 def geoname_row(p, alt_max=240):
-    """19-Felder-Zeile (allCountries-Format) -> 16-Spalten-Tupel (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod)."""
+    """19-Felder-Zeile (allCountries-Format) -> 17-Spalten-Tupel (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, alt2, iata, gh, lastmod)."""
     lat = float(p[4])
     lon = float(p[5])
     dem = sqlint(p[16]) if len(p) > 16 else 'NULL'
     return ("(" + sqlstr(p[1]) + ',' + sqlstr(norm_sql(p[1])) +
             f',{lat:.6f},{lon:.6f},' + sqlstr(p[8]) + ',' + dem + ',' + sqlint(p[14]) + ','
             + sqlstr(p[17] if len(p) > 17 else '') + ',' + sqlstr(p[10]) + ',' + sqlint(p[0]) + ','
-            + sqlstr(p[7]) + ',' + sqlstr(p[11]) + ',' + sqlstr(alt_auswahl(p[3], p[1], alt_max)) + ',NULL,'
+            + sqlstr(p[7]) + ',' + sqlstr(p[11]) + ',' + sqlstr(alt_teile(p[3], p[1], alt_max)[0]) + ','
+            + sqlstr(alt_teile(p[3], p[1], alt_max)[1]) + ',NULL,'
             + "'" + geohash(lat, lon) + "','" + esc((p[18] if len(p) > 18 else '').strip()) + "')")
 
 
-COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod'
+COLS = 'name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, alt2, iata, gh, lastmod'
 
 
 def main():

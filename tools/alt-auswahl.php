@@ -61,6 +61,66 @@ if (!function_exists('nf_alt_norm')) {
     }
 }
 
+if (!function_exists('nf_alt_kandidaten')) {
+    /* Bereinigte Namensliste (Hauptname, Dubletten, reine Zahlen und ueberlange Namen
+       raus), Reihenfolge wie im Feld. Grundlage fuer nf_alt_auswahl() und nf_alt_teile(). */
+    function nf_alt_kandidaten($feld, $hauptname, $maxName = 60, $maxNamen = 24)
+    {
+        $maxName = max(8, (int) $maxName);
+        $maxNamen = max(1, (int) $maxNamen);
+        $eigennorm = nf_alt_norm($hauptname);
+        $out = [];
+        $gesehen = [];
+        foreach (explode(',', (string) $feld) as $roh) {
+            if (count($out) >= $maxNamen) {
+                break;
+            }
+            $name = preg_replace('/\s+/u', ' ', str_replace(['|', "\t", "\n", "\r"], ' ', (string) $roh));
+            $name = trim($name === null ? '' : $name);
+            if ($name === '' || nf_alt_laenge($name) > $maxName) {
+                continue;
+            }
+            if (preg_match('/^[\d\s.,-]+$/', $name)) {
+                continue;
+            }
+            $n = nf_alt_norm($name);
+            if ($n === '' || $n === $eigennorm || isset($gesehen[$n])) {
+                continue;
+            }
+            $gesehen[$n] = true;
+            $out[] = $name;
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('nf_alt_teile')) {
+    /* Alternativnamen auf ZWEI Spalten verteilen (orte.alt + orte.alt2, je VARCHAR(255)):
+       jeder Name kommt in die erste Spalte, in der er noch ganz Platz hat, sonst faellt er weg.
+       Rueckgabe: ['alt' => ..., 'alt2' => ...]. */
+    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 24)
+    {
+        $budget = max(0, (int) $budget);
+        $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen);
+        $spalten = ['', ''];
+        $laengen = [0, 0];
+        $anzahl = [0, 0];
+        foreach ($kandidaten as $name) {
+            for ($k = 0; $k <= 1; $k++) {
+                $laenge = nf_alt_laenge($name) + ($anzahl[$k] > 0 ? 1 : 0);
+                if ($laengen[$k] + $laenge > $budget) {
+                    continue;
+                }
+                $spalten[$k] .= ($anzahl[$k] > 0 ? ',' : '') . $name;
+                $laengen[$k] += $laenge;
+                $anzahl[$k]++;
+                break;
+            }
+        }
+        return ['alt' => $spalten[0], 'alt2' => $spalten[1]];
+    }
+}
+
 if (!function_exists('nf_alt_auswahl')) {
     /* $feld     = GeoNames-Feld alternatenames (kommagetrennt)
        $hauptname= primaerer Ortsname (faellt aus der Liste weg)

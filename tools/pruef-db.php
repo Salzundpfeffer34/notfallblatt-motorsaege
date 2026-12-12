@@ -2,14 +2,15 @@
 <?php
 /*
  * pruef-db.php – prueft die Datenbank-Verbindung und die Schreibrechte fuer den
- * alt/alt2-Nachlauf, OHNE etwas zu aendern.
+ * alt/alt2/alt3-Nachlauf, OHNE etwas zu aendern.
  *
  * Aufruf:  php tools/pruef-db.php
  *
  * Was geprueft wird:
  *   1. Zugangsdatei wird gefunden (import.local.php = Schreib-User, sonst Rueckfall)
  *   2. Verbindung zur Datenbank (PDO/mysql)
- *   3. Tabelle `orte` vorhanden, Spalten `alt` und `alt2` vorhanden
+ *   3. Tabelle `orte` vorhanden, Spalte `alt` vorhanden – `alt2`/`alt3` sind
+ *      optional und werden beim Import nachgezogen (nur Hinweis, kein Hindernis)
  *   4. Schreibrechte: DELETE und UPDATE auf `orte` in einer Transaktion,
  *      danach rollBack – es bleibt nichts zurueck
  *
@@ -135,15 +136,15 @@ try {
     $spalten = [];
 }
 $spalten = array_map('strtolower', is_array($spalten) ? $spalten : []);
-$fehlend = [];
-foreach (['alt', 'alt2'] as $c) {
-    if (!in_array($c, $spalten, true)) { $fehlend[] = $c; }
-}
 /*
  * Fehlende Spalten sind kein Blocker, solange der User ALTER darf: der Import
- * legt `alt`, `alt2` und `iata` beim Start selbst an (import-geonames.php, $addCols).
+ * legt `alt`, `alt2`, `alt3` und `iata` beim Start selbst an (import-geonames.php, $addCols).
  * Nur ohne ALTER-Recht muss das vorher von Hand passieren.
  */
+$fehlend = [];
+foreach (['alt', 'alt2', 'alt3'] as $c) {
+    if (!in_array($c, $spalten, true)) { $fehlend[] = $c; }
+}
 if ($fehlend) {
     $darfAlter = false;
     try {
@@ -171,7 +172,7 @@ if ($fehlend) {
         exit(1);
     }
 }
-if (!$stumm) { sagen('Spalten: OK (alt, alt2)'); }
+if (!$stumm) { sagen('Spalten: OK (alt, alt2, alt3)'); }
 
 try {
     $pdo->beginTransaction();

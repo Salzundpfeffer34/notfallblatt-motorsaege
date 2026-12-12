@@ -12,17 +12,17 @@
  * Optionen: --features P,S,H,PASS,PK   --min-pop 1   --batch 500   --alt-max 240   --dry-run
  *           --nur-alt   --state PFAD   --reset   --offset N   --maxlines N   --maxtime S
  *
- * alt/alt2: `alternatenames` aus allCountries ist unbegrenzt, `orte.alt`/`orte.alt2`
- * sind VARCHAR(255). tools/alt-auswahl.php waehlt deshalb die brauchbaren Namen aus
- * (ohne Hauptname, Dubletten, reine Zahlen, ueberlange Namen; je Spalte hoechstens
- * --alt-max Zeichen bzw. die echte Spaltenbreite) und verteilt sie auf beide Spalten
- * – frueher landete das Feld roh in der Spalte, MySQL hat dann mitten im Namen
- * abgeschnitten.
+ * alt/alt2/alt3: `alternatenames` aus allCountries ist unbegrenzt, `orte.alt`,
+ * `orte.alt2` und `orte.alt3` sind VARCHAR(255). tools/alt-auswahl.php waehlt deshalb
+ * die brauchbaren Namen aus (ohne Hauptname, Dubletten, reine Zahlen, Kennungen,
+ * ueberlange Namen; je Spalte hoechstens --alt-max Zeichen bzw. die echte
+ * Spaltenbreite) und verteilt sie auf die drei Spalten – frueher landete das Feld roh
+ * in der Spalte, MySQL hat dann mitten im Namen abgeschnitten.
  *
  * Nachlauf fuer BESTEHENDE Zeilen (der normale Import ueberspringt sie per INSERT IGNORE):
  *   php tools/import-geonames.php --geonames allCountries.txt --nur-alt \
  *       --state /var/www/vhosts/<domain>/private/.alt-state --maxtime 40
- *   -> setzt nur alt/alt2 per UPDATE (kein INSERT, kein TRUNCATE), merkt sich den
+ *   -> setzt nur alt/alt2/alt3 per UPDATE (kein INSERT, kein TRUNCATE), merkt sich den
  *      Byte-Offset in der State-Datei und macht beim naechsten Lauf dort weiter.
  *      Am Ende steht 'FERTIG' in der State-Datei; --reset startet neu.
  *
@@ -87,7 +87,7 @@ if ($nurAlt && $statePfad !== '') {
     if (is_file($statePfad)) {
         $inhalt = trim((string) @file_get_contents($statePfad));
         if ($inhalt === 'FERTIG') {
-            echo 'FERTIG: alt/alt2 sind bereits nachgezogen (' . $statePfad . '). Neu starten mit --reset.' . "\n";
+            echo 'FERTIG: alt/alt2/alt3 sind bereits nachgezogen (' . $statePfad . '). Neu starten mit --reset.' . "\n";
             exit(0);
         }
         if ($inhalt !== '' && ctype_digit($inhalt)) {
@@ -137,11 +137,11 @@ $pdo->exec('SET SESSION group_concat_max_len = 4096');
 $cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
 if (!is_array($cols)) { $cols = []; }
 $have = array_flip(array_map('strtolower', $cols));
-$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'alt2', 'iata', 'gh', 'lastmod'];
+$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'alt2', 'alt3', 'iata', 'gh', 'lastmod'];
 $addCols = [
     'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL', 'admin3' => 'VARCHAR(20) NULL', 'admin4' => 'VARCHAR(20) NULL',
     'geonameid' => 'INT NULL', 'feat' => 'VARCHAR(7) NULL', 'admin2' => 'VARCHAR(80) NULL',
-    'alt' => 'VARCHAR(255) NULL', 'alt2' => 'VARCHAR(255) NULL', 'iata' => 'CHAR(3) NULL',
+    'alt' => 'VARCHAR(255) NULL', 'alt2' => 'VARCHAR(255) NULL', 'alt3' => 'VARCHAR(255) NULL', 'iata' => 'CHAR(3) NULL',
 ];
 foreach ($addCols as $c => $def) {
     if (!isset($have[$c])) {
@@ -160,6 +160,7 @@ $pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
 try { $pdo->exec("ALTER TABLE orte ADD UNIQUE KEY uq_geonameid (geonameid)"); echo "UNIQUE uq_geonameid angelegt\n"; } catch (Throwable $e) {}
 try { $pdo->exec("ALTER TABLE orte MODIFY alt VARCHAR(255) NULL"); } catch (Throwable $e) { echo "alt bleibt wie sie ist: " . $e->getMessage() . "\n"; }
 try { $pdo->exec("ALTER TABLE orte MODIFY alt2 VARCHAR(255) NULL"); } catch (Throwable $e) { echo "alt2 bleibt wie sie ist: " . $e->getMessage() . "\n"; }
+try { $pdo->exec("ALTER TABLE orte MODIFY alt3 VARCHAR(255) NULL"); } catch (Throwable $e) { echo "alt3 bleibt wie sie ist: " . $e->getMessage() . "\n"; }
 $altSpalte = 0;
 try {
     $q = $pdo->prepare("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte' AND COLUMN_NAME = 'alt'");
@@ -174,8 +175,8 @@ $insertCols = array_values(array_intersect($wanted, array_keys($have)));
 echo 'Spalten in orte: ' . implode(',', $insertCols) . "\n";
 
 if ($nurAlt) {
-    echo 'Modus: --nur-alt (nur alt/alt2 per UPDATE nachziehen, kein INSERT, kein TRUNCATE)' . "\n";
-    $stmt = $pdo->prepare('UPDATE orte SET alt = ?, alt2 = ? WHERE geonameid = ?');
+    echo 'Modus: --nur-alt (nur alt/alt2/alt3 per UPDATE nachziehen, kein INSERT, kein TRUNCATE)' . "\n";
+    $stmt = $pdo->prepare('UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?');
 } else {
     echo 'Duplikat-Schutz: INSERT IGNORE + uq_geonameid' . "\n";
     $ph = implode(',', array_fill(0, count($insertCols), '?'));
@@ -214,8 +215,9 @@ while (($line = fgets($fh)) !== false) {
     $altTeile = nf_alt_teile($p[3], $p[1], $altBudget);
     $map['alt'] = $altTeile['alt'];
     $map['alt2'] = $altTeile['alt2'];
+    $map['alt3'] = $altTeile['alt3'];
     if ($nurAlt) {
-        $buf[] = [$map['alt'], $map['alt2'], $map['geonameid']];
+        $buf[] = [$map['alt'], $map['alt2'], $map['alt3'], $map['geonameid']];
     } else {
         $row = [];
         foreach ($insertCols as $c) { $row[] = $map[$c]; }

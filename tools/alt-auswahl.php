@@ -1,8 +1,9 @@
 <?php
 /*
- * alt-auswahl.php – Auswahl der Alternativnamen fuer die Spalte `orte.alt`.
+ * alt-auswahl.php – Auswahl der Alternativnamen fuer die Spalten `orte.alt`,
+ * `orte.alt2` und `orte.alt3`.
  *
- * Die Spalte ist VARCHAR(255) (siehe tools/upgrade-ort-db.py), das GeoNames-Feld
+ * Die Spalten sind VARCHAR(255) (siehe tools/upgrade-ort-db.py), das GeoNames-Feld
  * `alternatenames` ist dagegen unbegrenzt und mit Dubletten, PLZ-Codes und
  * historischen Namen gefuellt. Diese Datei waehlt daraus die brauchbaren Namen
  * aus und haelt das Zeichenbudget ein:
@@ -10,8 +11,17 @@
  *   - Hauptname selbst faellt weg (Akzente/Gross-Kleinschreibung egal)
  *   - Dubletten fallen weg (gleiche Regel)
  *   - rein numerische Namen (PLZ, Codes) und Namen ueber 60 Zeichen fallen weg
+ *   - reine Kennungen (IATA/ICAO/LOCODE wie "ZRH") fallen weg – sie stehen in
+ *     `orte.iata` und sind als Suchname wertlos
+ *   - Kleinschreib-Umschriften ("zyryk") fallen weg – sie enthalten keinen
+ *     Grossbuchstaben und werden als Suchbegriff nie benutzt
+ *   - vor dem Kappen wird priorisiert: gleicher Anfangsbuchstabe wie der
+ *     Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
+ *     kurz vor lang, dann alphabetisch (Details bei nf_alt_kandidaten())
  *   - | und Steuerzeichen werden zu Leerzeichen (sonst kaputte Trennspalten)
  *   - hoechstens `$budget` Zeichen (inkl. Kommas) und `$maxNamen` Namen
+ *   - verteilt auf drei Spalten (alt, alt2, alt3), jede mit eigenem Budget - so
+ *     bleibt auch bei Orten mit vielen Namen nichts ungenutzt liegen
  *
  * Kein Name wird mitten im Wort abgeschnitten: was nicht mehr ganz hineinpasst,
  * faellt weg – dafuer rutschen kuerzere spaetere Namen nach, damit das Budget
@@ -87,6 +97,7 @@ if (!function_exists('nf_alt_kandidaten')) {
         $maxName = max(8, (int) $maxName);
         $maxNamen = max(1, (int) $maxNamen);
         $eigennorm = nf_alt_norm($hauptname);
+        $eigenanfang = $eigennorm === '' ? '' : $eigennorm[0];
         $alle = [];
         $gesehen = [];
         foreach (explode(',', (string) $feld) as $roh) {
@@ -101,6 +112,18 @@ if (!function_exists('nf_alt_kandidaten')) {
             if (preg_match('/^[\d\s.,-]+$/', $name)) {
                 continue;
             }
+            /* Kennungen raus: IATA/ICAO/UN-LOCODE/Abkuerzungen stehen in eigenen
+               Spalten (iata) und sind als Suchname wertlos ("ZRH" bei Zuerich). */
+            if (preg_match('/^[A-Z]{2,5}$/', $name)) {
+                continue;
+            }
+            /* Kleinschreib-Umschriften raus ("zyryk"/"zywrh" bei Zuerich): kein
+               Mensch tippt sie, und in der Trefferliste ("auch: ...") stehen sie
+               nur im Weg. Namen wie "al-Qahira" haben einen Grossbuchstaben und
+               bleiben. */
+            if (preg_match('/\p{Lu}/u', $name) !== 1) {
+                continue;
+            }
             $n = nf_alt_norm($name);
             if ($n === '' || $n === $eigennorm || isset($gesehen[$n])) {
                 continue;
@@ -111,9 +134,26 @@ if (!function_exists('nf_alt_kandidaten')) {
         /* Vor dem Kappen priorisieren, nicht die Feldreihenfolge (alphabetisch) nehmen:
            sonst schneidet das Budget bei langen Listen genau die kurzen, tippbaren
            Exonyme weg (z. B. "Zurich"/"Zurigo" hinter "Lago de Zurigo"/"Cirishko Ezero",
-           die alphabetisch vorher kommen). Reihenfolge: lateinische Schrift zuerst,
+           die alphabetisch vorher kommen). Reihenfolge: gleicher Anfangsbuchstabe wie
+           der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
            dann kurz vor lang, dann alphabetisch. */
-        usort($alle, function ($a, $b) {
+        usort($alle, function ($a, $b) use ($eigenanfang) {
+            /* 1. gleicher Anfangsbuchstabe wie der Hauptname («Zurigo»/«Zirik» zu
+                  «Zürich»), damit die Nachbarschreibweisen vorne stehen,
+               2. natuerliche Gross-/Kleinschreibung vor GROSSBUCHSTABEN-Umschriften
+                  und Kleinschreib-Romanisierungen ("Zirik"/"Zuric" sind Namen,
+                  "ZUERICH"/"zyryk"/"zywrh" sind Umschriften),
+               3. lateinische Schrift, 4. kurz vor lang, 5. alphabetisch. */
+            $ga = $eigenanfang !== '' && nf_alt_norm($a)[0] === $eigenanfang ? 0 : 1;
+            $gb = $eigenanfang !== '' && nf_alt_norm($b)[0] === $eigenanfang ? 0 : 1;
+            if ($ga !== $gb) {
+                return $ga <=> $gb;
+            }
+            $ka = preg_match('/^\p{Lu}\p{Ll}/u', $a) === 1 ? 0 : 1;
+            $kb = preg_match('/^\p{Lu}\p{Ll}/u', $b) === 1 ? 0 : 1;
+            if ($ka !== $kb) {
+                return $ka <=> $kb;
+            }
             $la = nf_alt_latein_anteil($a);
             $lb = nf_alt_latein_anteil($b);
             if ($la !== $lb) {
@@ -131,18 +171,19 @@ if (!function_exists('nf_alt_kandidaten')) {
 }
 
 if (!function_exists('nf_alt_teile')) {
-    /* Alternativnamen auf ZWEI Spalten verteilen (orte.alt + orte.alt2, je VARCHAR(255)):
-       jeder Name kommt in die erste Spalte, in der er noch ganz Platz hat, sonst faellt er weg.
-       Rueckgabe: ['alt' => ..., 'alt2' => ...]. */
-    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 24)
+    /* Alternativnamen auf DREI Spalten verteilen (orte.alt, orte.alt2, orte.alt3, je
+       VARCHAR(255) = 240 Zeichen Budget): jeder Name kommt in die erste Spalte, in der
+       er noch ganz Platz hat, sonst faellt er weg.
+       Rueckgabe: ['alt' => ..., 'alt2' => ..., 'alt3' => ...]. */
+    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 36)
     {
         $budget = max(0, (int) $budget);
         $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen);
-        $spalten = ['', ''];
-        $laengen = [0, 0];
-        $anzahl = [0, 0];
+        $spalten = ['', '', ''];
+        $laengen = [0, 0, 0];
+        $anzahl = [0, 0, 0];
         foreach ($kandidaten as $name) {
-            for ($k = 0; $k <= 1; $k++) {
+            for ($k = 0; $k <= 2; $k++) {
                 $laenge = nf_alt_laenge($name) + ($anzahl[$k] > 0 ? 1 : 0);
                 if ($laengen[$k] + $laenge > $budget) {
                     continue;
@@ -153,7 +194,7 @@ if (!function_exists('nf_alt_teile')) {
                 break;
             }
         }
-        return ['alt' => $spalten[0], 'alt2' => $spalten[1]];
+        return ['alt' => $spalten[0], 'alt2' => $spalten[1], 'alt3' => $spalten[2]];
     }
 }
 

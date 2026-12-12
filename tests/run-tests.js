@@ -1952,10 +1952,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('PHP:     NICHT GEFUNDEN') >= 0
       && b.indexOf('Quelle:  FEHLT') >= 0
       && b.indexOf('Zugang:  FEHLT') >= 0
-      && b.indexOf('Inhalt wird hier nicht angezeigt') >= 0
+      && b.indexOf('Inhalt wird nicht angezeigt') >= 0
       && b.indexOf('Bereit:  ja') >= 0 && b.indexOf('Bereit:  NEIN') >= 0
       && b.indexOf('exit "$ok"') >= 0
       && b.indexOf('mkdir -p "$PRIV" 2>/dev/null') >= 0
+      && b.indexOf('Ext:     pdo_mysql OK') >= 0
+      && b.indexOf('Ext:     pdo_mysql FEHLT') >= 0
+      && b.indexOf('ergebnis="Bereit:  NEIN - Details darunter"') >= 0
       && r.indexOf('--pruefen') >= 0 && r.indexOf('/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh') >= 0;
   })());
 

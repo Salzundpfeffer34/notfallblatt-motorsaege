@@ -131,67 +131,96 @@ zugang_datei() {
 
 if [ "$PRUEFEN" -eq 1 ]; then
     ok=0
-    echo "== $(date '+%Y-%m-%d %H:%M:%S') backfill-alt --pruefen (schreibt nichts)"
-    echo "Skript:  $ROOT/tools/backfill-alt.sh"
-    echo "Aufruf:  $0"
-    echo "Daten:   $PRIV"
+    det=""
+    zeile() {
+        det="$det$1
+"
+    }
+
+    zeile "Skript:  $ROOT/tools/backfill-alt.sh"
+    zeile "Daten:   $PRIV"
     if [ -d "$PRIV" ]; then
-        if [ -w "$PRIV" ]; then echo "         schreibbar: ja"; else echo "         schreibbar: NEIN – Rechte des Cron-Users pruefen"; ok=1; fi
+        if [ -w "$PRIV" ]; then
+            zeile "         schreibbar: ja"
+        else
+            zeile "         schreibbar: NEIN - Rechte des Cron-Users pruefen"
+            ok=1
+        fi
     elif [ -w "$(dirname -- "$PRIV")" ]; then
-        echo "         existiert noch nicht, wird angelegt (Elternverzeichnis schreibbar)"
+        zeile "         existiert noch nicht, wird angelegt (Elternverzeichnis schreibbar)"
     else
-        echo "         existiert nicht und Elternverzeichnis ist nicht schreibbar – mkdir -p '$PRIV' von Hand"; ok=1
+        zeile "         existiert nicht, Elternverzeichnis nicht schreibbar - mkdir -p von Hand"
+        ok=1
     fi
-    echo "Log:     $LOG (schreibt das Skript selbst, keine Umleitung im Cron noetig)"
+    zeile "Log:     $LOG"
+
     if [ -n "$PHP" ]; then
-        echo "PHP:     $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)}"
+        zeile "PHP:     $PHP${PHP_VERSION:+ (PHP $PHP_VERSION)}"
         n=$(php_kandidaten | wc -l | tr -d ' ') || n=0
         if [ "${n:-0}" -gt 1 ]; then
-            echo "         alle gefundenen Binaries (das Skript nimmt die hoechste Version):"
-            php_liste
+            zeile "         alle gefundenen Binaries (genommen wird die hoechste Version):"
+            for k in $(php_kandidaten); do
+                v=$(php_version "$k")
+                zeile "         $k${v:+ (PHP $v)}"
+            done
+        fi
+        if "$PHP" -m 2>/dev/null | grep -q '^pdo_mysql$'; then
+            zeile "Ext:     pdo_mysql OK"
+        else
+            zeile "Ext:     pdo_mysql FEHLT in $PHP - ohne dieses Modul keine DB-Verbindung"
+            ok=1
         fi
         for f in tools/import-geonames.php tools/alt-auswahl.php; do
             if php_prueft_syntax "$ROOT/$f"; then
-                echo "Syntax:  $f OK unter $PHP"
+                zeile "Syntax:  $f OK"
             else
-                echo "Syntax:  $f FEHLER unter $PHP – dieses Binary kann die Datei nicht auswerten:"
-                "$PHP" -l "$ROOT/$f" 2>&1 | sed 's/^/         /'
+                zeile "Syntax:  $f FEHLER unter $PHP"
+                zeile "         $("$PHP" -l "$ROOT/$f" 2>&1 | tr '\n' ' ')"
                 ok=1
             fi
         done
     else
-        echo "PHP:     NICHT GEFUNDEN – $PHP_FEHLT"
-        echo "         gefundene Binaries:"
-        php_liste
-        echo "         setzen mit PHP=/opt/plesk/php/8.2/bin/php (Pfad aus der Liste oben)"
+        zeile "PHP:     NICHT GEFUNDEN - $PHP_FEHLT"
+        for k in $(php_kandidaten); do
+            zeile "         $k"
+        done
+        zeile "         setzen mit PHP=/opt/plesk/php/8.2/bin/php"
         ok=1
     fi
+
     if [ -f "$GEONAMES" ]; then
         b=$(wc -c < "$GEONAMES" 2>/dev/null | tr -d ' ') || b="?"
-        echo "Quelle:  $GEONAMES ($b Bytes)"
-        [ "$b" = "?" ] || [ "$b" -gt 1000000 ] || { echo "         zu klein fuer allCountries.txt – Datei neu holen (siehe unten)"; ok=1; }
-    else
-        echo "Quelle:  FEHLT – $GEONAMES"
-        echo "         holen:  curl -fL -o '$PRIV/allCountries.zip' https://download.geonames.org/export/dump/allCountries.zip"
-        echo "                 unzip -o '$PRIV/allCountries.zip' -d '$PRIV'"
-        ok=1
-    fi
-    echo "State:   $STATE -> $(state_stand)"
-    if z=$(zugang_datei); then
-        echo "Zugang:  $z (existiert; Inhalt wird hier nicht angezeigt)"
-    else
-        echo "Zugang:  FEHLT – import.local.php (Schreib-User) in $PRIV anlegen, Vorlage tools/import.local.example.php"
-        ok=1
-    fi
-    if [ "$ok" -eq 0 ]; then
-        if [ -f "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "FERTIG" ]; then
-            echo "Bereit:  ja, aber nichts zu tun – Lauf ist fertig (neu: rm '$STATE')"
-        else
-            echo "Bereit:  ja – Start mit: /bin/sh $ROOT/tools/backfill-alt.sh"
+        zeile "Quelle:  $GEONAMES ($b Bytes)"
+        if [ "$b" != "?" ] && [ "$b" -lt 1000000 ]; then
+            zeile "         zu klein fuer allCountries.txt - Datei neu holen"
+            ok=1
         fi
     else
-        echo "Bereit:  NEIN – siehe Zeilen oben"
+        zeile "Quelle:  FEHLT - $GEONAMES"
+        zeile "         holen:  curl -fL -o '$PRIV/allCountries.zip' https://download.geonames.org/export/dump/allCountries.zip"
+        zeile "                 unzip -o '$PRIV/allCountries.zip' -d '$PRIV'"
+        ok=1
     fi
+    zeile "State:   $STATE -> $(state_stand)"
+    if zd=$(zugang_datei); then
+        zeile "Zugang:  $zd (existiert; Inhalt wird nicht angezeigt)"
+    else
+        zeile "Zugang:  FEHLT - import.local.php (Schreib-User) in $PRIV, Vorlage tools/import.local.example.php"
+        ok=1
+    fi
+
+    if [ "$ok" -eq 0 ]; then
+        if [ -f "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "FERTIG" ]; then
+            ergebnis="Bereit:  ja, aber nichts zu tun - Lauf ist fertig (neu: rm '$STATE')"
+        else
+            ergebnis="Bereit:  ja - Start mit: /bin/sh $ROOT/tools/backfill-alt.sh"
+        fi
+    else
+        ergebnis="Bereit:  NEIN - Details darunter"
+    fi
+    echo "== $(date '+%Y-%m-%d %H:%M:%S') backfill-alt --pruefen (schreibt nichts)"
+    echo "$ergebnis"
+    printf '%s' "$det"
     exit "$ok"
 fi
 

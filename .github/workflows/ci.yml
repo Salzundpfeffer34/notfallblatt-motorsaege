@@ -37,10 +37,16 @@ jobs:
           php -l ort-db.php
           php -l foto-konv.php
           php -l tools/alt-auswahl.php
+          php -l tools/geo-util.php
+          php -l tools/delta-parse.php
           php -l tools/import-geonames.php
+          php -l tools/import-delta.php
           php -l tools/test-alt-auswahl.php
+          php -l tools/test-import-delta.php
       - name: alt-Auswahl (VARCHAR(255)) pruefen
         run: php tools/test-alt-auswahl.php
+      - name: Tagesdelta-Import pruefen (geo-util, delta-parse)
+        run: php tools/test-import-delta.php
       - name: PHP-Smoke ueber eingebauten Webserver (ort-db.php ohne DB -> JSON-Fehler; counter.php?view=1 -> Key-Formular)
         run: |
           php -S 127.0.0.1:8099 >/dev/null 2>&1 &

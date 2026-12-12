@@ -62,6 +62,9 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
 ## Server-Setup (Hosttech/Plesk) – Volldump & Backup
 
 - **Live-DB:** `tools/import-geonames.php` per Plesk-Cron (täglich 03:00) aus `private/allCountries.txt` (Release-Asset `geonames-allcountries`).
+- **Tagesdelta (Cron):** `tools/import-delta.php` – reines PHP, also **kein** Python, kein `mysql`-Client und keine Zugangsdaten im Crontab (die kommen aus `ort-db.local.php`). Es sucht das neueste `modifications-<tag>.txt`/`deletes-<tag>.txt` der letzten 8 Tage (UTC-Tag, wie bei GeoNames), wendet es mit derselben Feature-Auswahl wie der Voll-Import an (DELETE + INSERT je `geonameid`, `alt` über `tools/alt-auswahl.php`), räumt die Dateien weg und respektiert `--maxtime`/`--dry-run`/`--keep`. Cron-Zeile:
+  `0 4 * * * /usr/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1`
+  Mehrfaches Ausführen ist unschädlich (idempotent), ein Abbruch holt der nächste Lauf nach. `tools/sync-ort-db-daily.py` bleibt für Offline-Rechner (erzeugt ein Patch-SQL für `mysql`).
 - **Backup/Neuinstallation:** Volldump `ort-db.sql` (~863 MB, >100 MB Git-Limit) als Release-Asset im Tag `ort-db-sql`:
   `sh tools/fetch-ort-db-asset.sh [Zielpfad]` (atomar, mit Retry; ohne Asset fällt der Cron-Import als Quelle ein).
 - **Höhen:** `tools/fill-dem-etopo1.php` erzeugt `dem-etopo1.patch.sql` aus dem ETOPO1-Gitter (`etopo1_ice_g_i2.bin`, Release-Tag `etopo1`).

@@ -1926,6 +1926,31 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('tools/import-delta.php (Cron-Ersatz fuer curl+python3+mysql): findet das neueste Delta der letzten 8 Tage, laedt modifications/deletes, DELETE + INSERT je geonameid, gleiche Feature-Auswahl wie der Voll-Import, alt ueber alt-auswahl.php, Zeitbudget und --dry-run; tools/geo-util.php + tools/delta-parse.php sind reine Helfer mit CI-Selbsttest', (function () {
+    const d = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-delta.php'), 'utf8');
+    const g = fs.readFileSync(path.join(__dirname, '..', 'tools', 'geo-util.php'), 'utf8');
+    const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'delta-parse.php'), 'utf8');
+    const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-import-delta.php'), 'utf8');
+    const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return d.indexOf("php_sapi_name() !== 'cli'") >= 0
+      && d.indexOf('download.geonames.org/export/dump/') >= 0
+      && d.indexOf('nf_delta_datum_kandidaten(') >= 0
+      && d.indexOf('nf_delta_gewuenscht($z, $features, $minPop)') >= 0
+      && d.indexOf('DELETE FROM orte WHERE geonameid = ?') >= 0
+      && d.indexOf('INSERT INTO orte (') >= 0
+      && d.indexOf('CHARACTER_MAXIMUM_LENGTH') >= 0
+      && d.indexOf('nf_alt_auswahl($z') >= 0
+      && d.indexOf('nf_gh_encode($lat, $lon)') >= 0
+      && d.indexOf('beginTransaction') >= 0 && d.indexOf('inTransaction()') >= 0
+      && d.indexOf('--maxtime') >= 0 && d.indexOf('--dry-run') >= 0 && d.indexOf('--keep') >= 0
+      && d.indexOf('ort-db.local.php') >= 0
+      && g.indexOf('function nf_gh_encode(') >= 0 && g.indexOf('function nf_norm_sql(') >= 0
+      && p.indexOf('function nf_delta_zeile(') >= 0 && p.indexOf('function nf_delta_loeschid(') >= 0
+      && p.indexOf('function nf_delta_gewuenscht(') >= 0 && p.indexOf('function nf_delta_datum_kandidaten(') >= 0
+      && t.indexOf("nf_gh_encode(47.5, 8.5) === 'u0qn1rje8'") >= 0
+      && ci.indexOf('php tools/test-import-delta.php') >= 0 && ci.indexOf('php -l tools/import-delta.php') >= 0;
+  })());
+
   ok('tools/build-orte-alt.py: pro Ort nur die besten Namen (Vorzugsname zuerst, dann de/fr/it/en/rm, dann Rest; kurz vor lang), ohne historische/rein numerische/ueberlange Namen und ohne Dubletten (Akzente/Gross-Kleinschreibung egal); --max-per-entry kappt', (function () {
     const os = require('os');
     const cp = require('child_process');

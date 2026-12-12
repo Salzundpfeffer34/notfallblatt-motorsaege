@@ -51,9 +51,10 @@ $tv = nf_alt_teile(implode(',', $viele2), 'Haupt', 25);
 ok('nf_alt_teile: jede Spalte bleibt im Budget, alt zuerst gefuellt, beide belegt', nf_alt_laenge($tv['alt']) <= 25 && nf_alt_laenge($tv['alt2']) <= 25 && $tv['alt'] !== '' && $tv['alt2'] !== '');
 
 $db = file_get_contents(__DIR__ . '/../ort-db.php');
-ok('ort-db.php: alt2 wird mitgelesen, in ?q= mitgesucht und in der Antwort an alt angehaengt', strpos($db, '$hasAlt2') !== false
+ok('ort-db.php: alt2 wird mitgelesen, in ?q= mitgesucht und in der Antwort an alt angehaengt', strpos($db, 'hasAlt2') !== false
+    && strpos($db, 'AS alt2') !== false
     && strpos($db, 'OR alt2 LIKE ? ESCAPE ?') !== false
-    && strpos($db, "(string) ($r['alt2'] ?? '')") !== false);
+    && strpos($db, '(string) ($r[\'alt2\'] ?? \'\')') !== false);
 
 $import = file_get_contents(__DIR__ . '/import-geonames.php');
 ok('import-geonames.php nutzt die Auswahl fuer die alt-Spalte', strpos($import, 'nf_alt_teile($p[3], $p[1], $altBudget)') !== false);

@@ -1959,6 +1959,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('--pruefen') >= 0 && r.indexOf('/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh') >= 0;
   })());
 
+  ok('tools/backfill-alt.sh: Cron-Fall ohne Umleitung – das Skript loggt selbst nach private/alt.log (nur wenn stdout kein TTY ist, per exec >>), weicht auf ./private aus, wenn ../private nicht anlegbar ist, und der README-Cron kommt ohne ">>" aus (Umleitung in ein fehlendes Verzeichnis bricht die Shell vor dem Skript ab: Fehler nach 1 Sekunde ohne Log)', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
+    const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    return b.indexOf('LOG="${LOG:-$PRIV/alt.log}"') >= 0
+      && b.indexOf('[ ! -t 1 ]') >= 0 && b.indexOf('BACKFILL_GELOGGT') >= 0
+      && b.indexOf('exec >>"$LOG" 2>&1') >= 0
+      && b.indexOf('Start (Log: $LOG)') >= 0
+      && b.indexOf('mkdir -p "$ROOT/private" 2>/dev/null') >= 0
+      && b.indexOf('weiche auf $ROOT/private aus') >= 0
+      && r.indexOf('0 2 * * *') >= 0 && r.indexOf('ohne Umleitung') >= 0
+      && r.indexOf('backfill-alt.sh >> /var/www') < 0
+      && r.indexOf('Fehler nach 1 Sekunde') >= 0;
+  })());
+
   ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');

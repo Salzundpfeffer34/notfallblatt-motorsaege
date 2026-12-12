@@ -7,22 +7,26 @@
 #     gekappt, macht der naechste Start dort weiter (mehrfach ausfuehrbar)
 #   * ist der Lauf durch, steht FERTIG in der State-Datei -> weitere Aufrufe
 #     melden das nur noch und aendern nichts (Job kann dann geloescht werden)
+#   * schreibt sein Log SELBST nach private/alt.log – der Cron-Eintrag braucht
+#     keine Umleitung. Eine Umleitung in ein Verzeichnis, das es nicht gibt,
+#     laesst die Shell namlich abbrechen, BEVOR das Skript startet (Fehler nach
+#     1 Sekunde, kein Log). Genau das umgeht dieser Aufruf.
 #
 # Aufruf (Plesk-Cron, einmalig – z. B. heute Nacht 02:00):
-#   0 2 * * * /bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh >> /var/www/vhosts/fotoweb.li/private/alt.log 2>&1
-#   (ueber /bin/sh aufgerufen, damit ein fehlendes x-Recht nicht stoert;
-#    direkt ./tools/backfill-alt.sh geht genauso, braucht aber chmod +x)
+#   0 2 * * * /bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/backfill-alt.sh
 #
 # Vorher pruefen, ohne etwas zu schreiben:
 #   /bin/sh tools/backfill-alt.sh --pruefen
 #
-# Aufruf (SSH, direkt):
+# Aufruf (SSH, direkt – Ausgabe im Terminal, keine Log-Datei):
 #   sh tools/backfill-alt.sh
 #
 # Optionen per Umgebung:
 #   PHP=/opt/plesk/php/8.3/bin/php   anderes PHP-Binary
 #   GEONAMES=/pfad/allCountries.txt  andere Quelldatei
-#   PRIV=/pfad/private               anderes Datenverzeichnis (Default: ../private)
+#   PRIV=/pfad/private               anderes Datenverzeichnis
+#                                    (Default: ../private, sonst ./private)
+#   LOG=/pfad/alt.log                anderes Logziel (Default: <PRIV>/alt.log)
 #   MAXTIME=5400                     Zeitlimit in Sekunden (Default: 0 = kein Limit)
 #   ALTMAX=240                       Zeichenbudget je Spalte
 # Zusaetzliche Argumente werden an tools/import-geonames.php durchgereicht.
@@ -54,17 +58,27 @@ if PHP_GEFUNDEN=$(php_finden); then PHP="$PHP_GEFUNDEN"; else PHP=""; fi
 PHP_FEHLT="gesucht: \$PHP, /usr/bin/php, /usr/bin/php8.*, /opt/plesk/php/*/bin/php, PATH"
 
 if [ -z "${PRIV:-}" ]; then
-    if [ -d "$ROOT/../private" ]; then PRIV="$ROOT/../private"; else PRIV="$ROOT/private"; fi
+    PRIV=""
+    for d in "$ROOT/../private" "$ROOT/private"; do
+        if [ -d "$d" ]; then
+            PRIV="$d"
+            if [ -w "$d" ]; then break; fi
+        fi
+    done
+    [ -n "$PRIV" ] || PRIV="$ROOT/../private"
 fi
 
+GEONAMES_UEBERGABEN="${GEONAMES:-}"
 GEONAMES="${GEONAMES:-$PRIV/allCountries.txt}"
-if [ ! -f "$GEONAMES" ] && [ -f "$ROOT/private/allCountries.txt" ]; then
+if [ -z "$GEONAMES_UEBERGABEN" ] && [ ! -f "$GEONAMES" ] && [ -f "$ROOT/private/allCountries.txt" ]; then
     GEONAMES="$ROOT/private/allCountries.txt"
 fi
 
 MAXTIME="${MAXTIME:-0}"
 ALTMAX="${ALTMAX:-240}"
 STATE="$PRIV/.alt-state"
+LOG_UEBERGABEN="${LOG:-}"
+LOG="${LOG:-$PRIV/alt.log}"
 
 state_stand() {
     if [ -f "$STATE" ]; then
@@ -95,6 +109,7 @@ if [ "$PRUEFEN" -eq 1 ]; then
     else
         echo "         existiert nicht und Elternverzeichnis ist nicht schreibbar – mkdir -p '$PRIV' von Hand"; ok=1
     fi
+    echo "Log:     $LOG (schreibt das Skript selbst, keine Umleitung im Cron noetig)"
     if [ -n "$PHP" ]; then
         v=$("$PHP" -r 'echo PHP_VERSION;' 2>/dev/null) || v="?"
         echo "PHP:     $PHP (PHP $v)"
@@ -132,14 +147,33 @@ if [ "$PRUEFEN" -eq 1 ]; then
     exit "$ok"
 fi
 
+if ! mkdir -p "$PRIV" 2>/dev/null; then
+    if mkdir -p "$ROOT/private" 2>/dev/null; then
+        echo "Hinweis: $PRIV nicht beschreibbar, weiche auf $ROOT/private aus" >&2
+        PRIV="$ROOT/private"
+        [ -n "$GEONAMES_UEBERGABEN" ] || GEONAMES="$PRIV/allCountries.txt"
+        STATE="$PRIV/.alt-state"
+        LOG="${LOG_UEBERGABEN:-$PRIV/alt.log}"
+    else
+        echo "FEHLER: weder $PRIV noch $ROOT/private laesst sich anlegen (Rechte des Cron-Users?)." >&2
+        exit 1
+    fi
+fi
+
+if [ ! -t 1 ] && [ "${BACKFILL_GELOGGT:-0}" != "1" ]; then
+    if : >>"$LOG" 2>/dev/null; then
+        BACKFILL_GELOGGT=1
+        export BACKFILL_GELOGGT
+        exec >>"$LOG" 2>&1
+        echo "== $(date '+%Y-%m-%d %H:%M:%S') Start (Log: $LOG)"
+    else
+        echo "Hinweis: Log $LOG nicht schreibbar, Ausgabe bleibt auf stdout" >&2
+    fi
+fi
+
 [ -n "$PHP" ] || {
     echo "FEHLER: kein PHP gefunden ($PHP_FEHLT)." >&2
     echo "        Fix: im Cron PHP=/usr/bin/php voranstellen oder /bin/sh tools/backfill-alt.sh --pruefen laufen lassen." >&2
-    exit 1
-}
-
-mkdir -p "$PRIV" 2>/dev/null || {
-    echo "FEHLER: Verzeichnis $PRIV laesst sich nicht anlegen (Rechte des Cron-Users?)." >&2
     exit 1
 }
 

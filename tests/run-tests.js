@@ -1944,6 +1944,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && d.indexOf('beginTransaction') >= 0 && d.indexOf('inTransaction()') >= 0
       && d.indexOf('--maxtime') >= 0 && d.indexOf('--dry-run') >= 0 && d.indexOf('--keep') >= 0
       && d.indexOf('ort-db.local.php') >= 0
+      && d.indexOf("is_file(__DIR__ . '/../import.local.php')") >= 0
+      && d.indexOf('keine Zugangsdatei gefunden') >= 0
+      && d.indexOf('keine Schreibrechte auf orte') >= 0
+      && d.indexOf('DELETE FROM orte WHERE geonameid = -1') >= 0
       && g.indexOf('function nf_gh_encode(') >= 0 && g.indexOf('function nf_norm_sql(') >= 0
       && p.indexOf('function nf_delta_zeile(') >= 0 && p.indexOf('function nf_delta_loeschid(') >= 0
       && p.indexOf('function nf_delta_gewuenscht(') >= 0 && p.indexOf('function nf_delta_datum_kandidaten(') >= 0

@@ -83,6 +83,13 @@ ok('import-delta.php: DELETE + INSERT je geonameid, alt ueber alt-auswahl.php, S
     && strpos($src, 'CHARACTER_MAXIMUM_LENGTH') !== false
     && strpos($src, 'nf_delta_gewuenscht(') !== false
     && strpos($src, 'inTransaction()') !== false);
+ok('import-delta.php: bevorzugt import.local.php (Schreib-User) und prueft die Schreibrechte vorab, statt mit SELECT-Rechten zu scheitern',
+    strpos($src, "is_file(__DIR__ . '/../import.local.php')") !== false
+    && strpos($src, 'keine Zugangsdatei gefunden') !== false
+    && strpos($src, 'keine Schreibrechte auf orte') !== false
+    && strpos($src, 'DELETE FROM orte WHERE geonameid = -1') !== false
+    && strpos($src, 'rollBack') !== false
+    && strpos($src, 'GRANT INSERT, DELETE ON ') !== false);
 ok('import-delta.php: laedt von download.geonames.org und raeumt ohne --keep auf',
     strpos($src, 'download.geonames.org/export/dump/') !== false && strpos($src, '@unlink(') !== false);
 

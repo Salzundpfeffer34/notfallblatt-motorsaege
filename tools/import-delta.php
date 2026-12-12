@@ -4,8 +4,12 @@
  * import-delta.php – GeoNames-Tagesdelta direkt in die Ort-DB einspielen (nur Kommandozeile).
  *
  * Ersetzt den bisherigen Shell-Einzeiler (curl + python3 + mysql): kein Python, kein
- * mysql-Client und keine Zugangsdaten im Crontab noetig – die DB-Zugangsdaten kommen
- * wie beim Voll-Import aus ort-db.local.php bzw. import.local.php.
+ * mysql-Client und keine Zugangsdaten im Crontab noetig.
+ *
+ * WICHTIG (Zugangsdaten): hier wird geschrieben, also braucht es den Schreib-User aus
+ * import.local.php – wie beim Voll-Import. ort-db.local.php enthaelt den gehaerteten
+ * SELECT-only-User von ort-db.php; damit bricht die Vorabpruefung mit einem klaren
+ * Hinweis ab, statt mitten im Delta mit "command denied" zu scheitern.
  *
  * Aufruf (Plesk-Cron, taeglich 04:00 – nach dem Voll-Import um 03:00):
  *   0 4 * * * /usr/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php \
@@ -33,12 +37,21 @@ if (php_sapi_name() !== 'cli') {
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
 
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+/* Schreib-User noetig: import.local.php (wie beim Voll-Import). ort-db.local.php ist der
+   gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
+   er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar). */
+$zusDatei = is_file(__DIR__ . '/../import.local.php') ? __DIR__ . '/../import.local.php'
+    : (is_file(__DIR__ . '/../ort-db.local.php') ? __DIR__ . '/../ort-db.local.php' : '');
+if ($zusDatei !== '') { require $zusDatei; }
+if ($zusDatei === '') {
+    fwrite(STDERR, "keine Zugangsdatei gefunden: import.local.php (Schreib-User) oder ort-db.local.php anlegen\n");
+    exit(1);
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
+echo 'Zugangsdatei: ' . basename($zusDatei) . ' (User ' . DB_USER . ")\n";
 
 require_once __DIR__ . '/alt-auswahl.php';
 require_once __DIR__ . '/delta-parse.php';
@@ -121,6 +134,24 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Datenbank nicht erreichbar: ' . $e->getMessage() . "\n");
     exit(1);
+}
+
+if (!$dryRun) {
+    $schreibOk = true;
+    try {
+        $pdo->beginTransaction();
+        $pdo->exec('DELETE FROM orte WHERE geonameid = -1');
+        $pdo->rollBack();
+    } catch (Throwable $e) {
+        $schreibOk = false;
+        try { if ($pdo->inTransaction()) { $pdo->rollBack(); } } catch (Throwable $e2) {}
+        fwrite(STDERR, 'keine Schreibrechte auf orte (User ' . DB_USER . ' in ' . basename($zusDatei) . '): '
+            . $e->getMessage() . "\n"
+            . "Der SELECT-only-User aus ort-db.local.php genuegt hier nicht. Entweder import.local.php mit dem\n"
+            . "Schreib-User anlegen (wie beim Voll-Import) oder einmalig: GRANT INSERT, DELETE ON " . DB_NAME
+            . ".orte TO '" . DB_USER . "'@'localhost';\n");
+    }
+    if (!$schreibOk) { exit(1); }
 }
 
 $altBudget = nf_alt_budget($altSpalte, $altMax);

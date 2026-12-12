@@ -1860,6 +1860,21 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     }
   })());
 
+  ok('Alternativnamen werden vor dem Kappen priorisiert (kurz vor lang statt Feldreihenfolge): sonst schneidet das 240-Zeichen-Budget genau die Exonyme weg. nf_alt_latein_anteil + usort in alt-auswahl.php, alt_latein_anteil + sort in sync-ort-db-daily.py, Regressionstest im PHP-Selbsttest', (function () {
+    const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
+    const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
+    const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
+    return a.indexOf('function nf_alt_latein_anteil(') >= 0
+      && a.indexOf('usort($alle') >= 0
+      && a.indexOf('array_slice($alle, 0, $maxNamen)') >= 0
+      && a.indexOf('count($alle) >= 500') >= 0
+      && py.indexOf('def alt_latein_anteil(') >= 0
+      && py.indexOf('alle.sort(') >= 0
+      && py.indexOf('return alle[:max_namen]') >= 0
+      && t.indexOf('lange alphabetische Liste: Zurich und Zurigo bleiben erhalten') >= 0
+      && t.indexOf('nf_alt_latein_anteil') >= 0;
+  })());
+
   ok('alt-Spalte (VARCHAR(255)): tools/alt-auswahl.php waehlt die Namen aus (Hauptname/Dubletten/reine Zahlen/ueberlange Namen raus, | und Zeilenumbruch entschaerft, Budget inkl. Kommas, max 12 Namen, kein Name zerteilt); import-geonames.php und sync-ort-db-daily.py nutzen dieselbe Auswahl, die CI fuehrt den Selbsttest aus', (function () {
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');

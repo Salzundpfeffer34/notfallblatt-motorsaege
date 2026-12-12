@@ -61,6 +61,24 @@ if (!function_exists('nf_alt_norm')) {
     }
 }
 
+if (!function_exists('nf_alt_latein_anteil')) {
+    /* Anteil druckbarer ASCII-Zeichen (0..1000). Heuristik fuer "in lateinischer
+       Schrift geschrieben": 0 bei Kyrillisch/CJK/Arabisch, hoch bei "Zürich"
+       (5 von 6 Zeichen ASCII). Damit verdraengen fremdschriftliche Namen die
+       kurzen, tippbaren Exonyme nicht mehr. */
+    function nf_alt_latein_anteil($s)
+    {
+        $s = (string) $s;
+        $bytes = strlen($s);
+        if ($bytes === 0) {
+            return 0;
+        }
+        $ascii = preg_replace('/[^\x20-\x7E]/', '', $s);
+        $ascii = $ascii === null ? '' : $ascii;
+        return (int) round(1000 * strlen($ascii) / $bytes);
+    }
+}
+
 if (!function_exists('nf_alt_kandidaten')) {
     /* Bereinigte Namensliste (Hauptname, Dubletten, reine Zahlen und ueberlange Namen
        raus), Reihenfolge wie im Feld. Grundlage fuer nf_alt_auswahl() und nf_alt_teile(). */
@@ -69,10 +87,10 @@ if (!function_exists('nf_alt_kandidaten')) {
         $maxName = max(8, (int) $maxName);
         $maxNamen = max(1, (int) $maxNamen);
         $eigennorm = nf_alt_norm($hauptname);
-        $out = [];
+        $alle = [];
         $gesehen = [];
         foreach (explode(',', (string) $feld) as $roh) {
-            if (count($out) >= $maxNamen) {
+            if (count($alle) >= 500) {
                 break;
             }
             $name = preg_replace('/\s+/u', ' ', str_replace(['|', "\t", "\n", "\r"], ' ', (string) $roh));
@@ -88,9 +106,27 @@ if (!function_exists('nf_alt_kandidaten')) {
                 continue;
             }
             $gesehen[$n] = true;
-            $out[] = $name;
+            $alle[] = $name;
         }
-        return $out;
+        /* Vor dem Kappen priorisieren, nicht die Feldreihenfolge (alphabetisch) nehmen:
+           sonst schneidet das Budget bei langen Listen genau die kurzen, tippbaren
+           Exonyme weg (z. B. "Zurich"/"Zurigo" hinter "Lago de Zurigo"/"Cirishko Ezero",
+           die alphabetisch vorher kommen). Reihenfolge: lateinische Schrift zuerst,
+           dann kurz vor lang, dann alphabetisch. */
+        usort($alle, function ($a, $b) {
+            $la = nf_alt_latein_anteil($a);
+            $lb = nf_alt_latein_anteil($b);
+            if ($la !== $lb) {
+                return $lb <=> $la;
+            }
+            $sa = nf_alt_laenge($a);
+            $sb = nf_alt_laenge($b);
+            if ($sa !== $sb) {
+                return $sa <=> $sb;
+            }
+            return strcmp($a, $b);
+        });
+        return array_slice($alle, 0, $maxNamen);
     }
 }
 

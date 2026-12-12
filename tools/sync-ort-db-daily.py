@@ -46,6 +46,43 @@ def alt_norm(s):
     return re.sub(r'[^a-z0-9]+', '', s.lower())
 
 
+def alt_latein_anteil(s):
+    """Anteil druckbarer ASCII-Bytes (0..1000) – gleiche Heuristik wie
+    nf_alt_latein_anteil() in tools/alt-auswahl.php: 0 bei Kyrillisch/CJK,
+    hoch bei "Zürich". Fremdschriftliche Namen sollen die kurzen, tippbaren
+    Exonyme nicht aus dem Budget verdraengen."""
+    s = str(s or '')
+    if not s:
+        return 0
+    bytes_ = len(s.encode('utf-8'))
+    ascii_ = sum(1 for ch in s if ' ' <= ch <= '~')
+    return int(round(1000 * ascii_ / bytes_))
+
+
+def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
+    """Bereinigte, PRIORISIERTE Namensliste (Hauptname, Dubletten, reine Zahlen,
+    ueberlange raus) – gleiche Regeln und Reihenfolge wie nf_alt_kandidaten()
+    in tools/alt-auswahl.php: lateinische Schrift zuerst, dann kurz vor lang,
+    dann alphabetisch. Ohne diese Sortierung schneidet das Budget bei
+    alphabetischen Listen die kurzen Exonyme weg (Zurich/Zurigo hinter
+    "Lago de Zurigo"/"Cirishko Ezero", die alphabetisch vorher kommen)."""
+    eigen = alt_norm(hauptname)
+    alle, seen = [], set()
+    for roh in str(feld or '').split(','):
+        if len(alle) >= 500:
+            break
+        name = ' '.join(str(roh).replace('|', ' ').split())
+        if not name or len(name) > max_name or ALT_NUM.match(name):
+            continue
+        n = alt_norm(name)
+        if not n or n == eigen or n in seen:
+            continue
+        seen.add(n)
+        alle.append(name)
+    alle.sort(key=lambda n: (-alt_latein_anteil(n), len(n), n))
+    return alle[:max_namen]
+
+
 def alt_auswahl(feld, hauptname, budget=240, max_name=60, max_namen=12):
     """Alternativnamen fuer die Spalte orte.alt (VARCHAR(255)) auswaehlen:
     ohne Hauptname selbst, ohne Dubletten, ohne rein numerische und ohne
@@ -53,43 +90,14 @@ def alt_auswahl(feld, hauptname, budget=240, max_name=60, max_namen=12):
     Namen. Kein Name wird zerteilt – was nicht mehr ganz passt, faellt weg."""
     if budget <= 0:
         return ''
-    eigen = alt_norm(hauptname)
-    out, seen, total = [], set(), 0
-    for roh in str(feld or '').split(','):
-        if len(out) >= max_namen:
-            break
-        name = ' '.join(str(roh).replace('|', ' ').split())
-        if not name or len(name) > max_name or ALT_NUM.match(name):
-            continue
-        n = alt_norm(name)
-        if not n or n == eigen or n in seen:
-            continue
+    out, total = [], 0
+    for name in alt_kandidaten(feld, hauptname, max_name, max_namen):
         laenge = len(name) + (1 if out else 0)
         if total + laenge > budget:
             continue
-        seen.add(n)
         out.append(name)
         total += laenge
     return ','.join(out)
-
-
-def alt_kandidaten(feld, hauptname, max_name=60, max_namen=24):
-    """Bereinigte Namensliste (Hauptname, Dubletten, reine Zahlen, ueberlange raus) –
-    gleiche Regeln wie nf_alt_kandidaten() in tools/alt-auswahl.php."""
-    eigen = alt_norm(hauptname)
-    out, seen = [], set()
-    for roh in str(feld or '').split(','):
-        if len(out) >= max_namen:
-            break
-        name = ' '.join(str(roh).replace('|', ' ').split())
-        if not name or len(name) > max_name or ALT_NUM.match(name):
-            continue
-        n = alt_norm(name)
-        if not n or n == eigen or n in seen:
-            continue
-        seen.add(n)
-        out.append(name)
-    return out
 
 
 def alt_teile(feld, hauptname, budget=240, max_name=60, max_namen=24):

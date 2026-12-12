@@ -31,10 +31,10 @@ ok('nf_alt_laenge zaehlt Zeichen, nicht Bytes (Zuerich mit Umlaut = 6)', nf_alt_
 ok('leeres Feld -> leerer String', nf_alt_auswahl('', 'Zuerich') === '');
 ok('Budget 0 schaltet die Auswahl ab', nf_alt_auswahl('A,B', 'Haupt', 0) === '');
 ok('der Hauptname selbst faellt weg (Akzente/Gross-Kleinschreibung egal)', nf_alt_auswahl('Zurich,Zurigo', 'Zürich') === 'Zurigo');
-ok('Dubletten fallen weg (auch ueber Akzente hinweg)', nf_alt_auswahl('Zuerich,ZUERICH,zurich,Zurigo', 'Zürich') === 'Zuerich,Zurigo');
+ok('Dubletten fallen weg (auch ueber Akzente hinweg)', nf_alt_auswahl('Zuerich,ZUERICH,zurich,Zurigo', 'Zürich') === 'Zurigo,Zuerich');
 ok('reine Zahlen (PLZ/Codes) und ueberlange Namen fallen weg', nf_alt_auswahl('8001,12345,' . $zuLang . ',Bern', 'Zuerich') === 'Bern');
 ok('| und Zeilenumbruch werden zu Leerzeichen', nf_alt_auswahl("Alt|Ort\nNeu", 'Haupt') === 'Alt Ort Neu');
-ok('Budget wird eingehalten und mit kuerzeren spaeteren Namen aufgefuellt (der Rest wird gekuerzt)', nf_alt_auswahl('aaaaaaaaaa,bbbbbbbbbb,cccccccccccc,dd', 'Haupt', 26) === 'aaaaaaaaaa,bbbbbbbbbb,dd');
+ok('Budget wird eingehalten, kurze Namen zuerst (der Rest wird gekuerzt)', nf_alt_auswahl('aaaaaaaaaa,bbbbbbbbbb,cccccccccccc,dd', 'Haupt', 26) === 'dd,aaaaaaaaaa,bbbbbbbbbb');
 ok('nie mehr Zeichen als das Budget (40 Namen, Budget 240)', nf_alt_laenge($voll) <= 240 && $voll !== '');
 ok('hoechstens N Namen (--max-Namen)', nf_alt_auswahl('A1,A2,A3,A4', 'Haupt', 240, 60, 2) === 'A1,A2');
 ok('nf_alt_budget: echte Spaltenbreite gilt, aber nie mehr als --alt-max', nf_alt_budget(100, 240) === 100 && nf_alt_budget(255, 240) === 240 && nf_alt_budget(0, 240) === 240 && nf_alt_budget(65535, 240) === 240);
@@ -44,11 +44,28 @@ ok('nf_alt_teile verteilt auf zwei Spalten (Budget 7: alt = n01,n02 / alt2 = n03
 $t0 = nf_alt_teile('n01,n02', 'Haupt', 0);
 ok('nf_alt_teile mit Budget 0 -> beide Spalten leer', $t0['alt'] === '' && $t0['alt2'] === '');
 $tf = nf_alt_teile('Zürich,8001,Zurich,ZUERICH,Zurigo', 'Zürich', 240);
-ok('nf_alt_teile filtert auch beim Verteilen (Hauptname akzent-tolerant raus, reine Zahlen raus)', $tf['alt'] === 'ZUERICH,Zurigo' && $tf['alt2'] === '');
+ok('nf_alt_teile filtert auch beim Verteilen (Hauptname akzent-tolerant raus, reine Zahlen raus)', $tf['alt'] === 'Zurigo,ZUERICH' && $tf['alt2'] === '');
 $viele2 = [];
 for ($i = 1; $i <= 30; $i++) { $viele2[] = 'A' . str_pad((string) $i, 9, 'x'); }
 $tv = nf_alt_teile(implode(',', $viele2), 'Haupt', 25);
 ok('nf_alt_teile: jede Spalte bleibt im Budget, alt zuerst gefuellt, beide belegt', nf_alt_laenge($tv['alt']) <= 25 && nf_alt_laenge($tv['alt2']) <= 25 && $tv['alt'] !== '' && $tv['alt2'] !== '');
+
+/* Regression: lange alphabetische Listen duerfen die Exonyme nicht wegkuerzen.
+   GeoNames liefert die Alternativnamen alphabetisch; ohne Priorisierung faellt
+   "Zurich"/"Zurigo" hinter "Цюрих"/"苏黎世" aus dem Budget. */
+$lang = [];
+for ($i = 1; $i <= 30; $i++) {
+    $lang[] = 'Aaa' . str_pad((string) $i, 7, 'y');
+}
+$lang[] = 'Zurich';
+$lang[] = 'Zurigo';
+$tl = nf_alt_teile(implode(',', $lang), 'Beispielstadt', 240);
+$beide = $tl['alt'] . ',' . $tl['alt2'];
+ok('lange alphabetische Liste: Zurich und Zurigo bleiben erhalten', strpos($beide, 'Zurich') !== false && strpos($beide, 'Zurigo') !== false);
+
+ok('lateinische Schreibweise verdraengt fremdschriftliche Namen (max 1 Name)', nf_alt_auswahl("Цюрих,Zurigo", 'Zürich', 240, 60, 1) === 'Zurigo');
+ok('nf_alt_latein_anteil: ASCII hoch, Kyrillisch/CJK 0', nf_alt_latein_anteil('Zurich') === 1000 && nf_alt_latein_anteil("Цюрих") === 0 && nf_alt_latein_anteil("苏黎世") === 0);
+ok('nf_alt_latein_anteil: Umlaut zaehlt als ueberwiegend lateinisch (5 von 7 Bytes ASCII)', nf_alt_latein_anteil('Zürich') >= 700);
 
 $db = file_get_contents(__DIR__ . '/../ort-db.php');
 ok('ort-db.php: alt2 wird mitgelesen, in ?q= mitgesucht und in der Antwort an alt angehaengt', strpos($db, 'hasAlt2') !== false

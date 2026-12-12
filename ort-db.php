@@ -21,9 +21,9 @@ declare(strict_types=1);
  * liegt in .gitignore und wird bei Git-Deploys weder überschrieben noch committet):
  *   <?php
  *   define('DB_HOST', 'localhost');
- *   define('DB_NAME', 'fmueller_notfallblatt');
- *   define('DB_USER', 'fmueller_notfallblatt');
- *   define('DB_PASS', 'passwort');
+ *   define('DB_NAME', 'DATENBANKNAME');
+ *   define('DB_USER', 'DB_BENUTZER');
+ *   define('DB_PASS', 'DB_PASSWORT');
  * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
  * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *

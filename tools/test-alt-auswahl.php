@@ -1,0 +1,64 @@
+<?php
+/*
+ * test-alt-auswahl.php – Selbsttest fuer tools/alt-auswahl.php (alt-Spalte, VARCHAR(255)).
+ *
+ * Aufruf:  php tools/test-alt-auswahl.php
+ * Exit 0 = alle Pruefungen ok (laeuft in der CI im Job «php»).
+ */
+require_once __DIR__ . '/alt-auswahl.php';
+
+$failures = 0;
+
+function ok($name, $cond)
+{
+    global $failures;
+    if ($cond) {
+        echo "PASS  $name\n";
+    } else {
+        $failures++;
+        echo "FAIL  $name\n";
+    }
+}
+
+$zuLang = str_repeat('A', 61);
+$viele = [];
+for ($i = 1; $i <= 40; $i++) {
+    $viele[] = 'Ort' . str_pad((string) $i, 9, 'x');
+}
+$voll = nf_alt_auswahl(implode(',', $viele), 'Hauptort', 240);
+
+ok('nf_alt_laenge zaehlt Zeichen, nicht Bytes (Zuerich mit Umlaut = 6)', nf_alt_laenge('Zürich') === 6);
+ok('leeres Feld -> leerer String', nf_alt_auswahl('', 'Zuerich') === '');
+ok('Budget 0 schaltet die Auswahl ab', nf_alt_auswahl('A,B', 'Haupt', 0) === '');
+ok('der Hauptname selbst faellt weg (Akzente/Gross-Kleinschreibung egal)', nf_alt_auswahl('Zurich,Zurigo', 'Zürich') === 'Zurigo');
+ok('Dubletten fallen weg (auch ueber Akzente hinweg)', nf_alt_auswahl('Zuerich,ZUERICH,zurich,Zurigo', 'Zürich') === 'Zuerich,Zurigo');
+ok('reine Zahlen (PLZ/Codes) und ueberlange Namen fallen weg', nf_alt_auswahl('8001,12345,' . $zuLang . ',Bern', 'Zuerich') === 'Bern');
+ok('| und Zeilenumbruch werden zu Leerzeichen', nf_alt_auswahl("Alt|Ort\nNeu", 'Haupt') === 'Alt Ort Neu');
+ok('Budget wird eingehalten und mit kuerzeren spaeteren Namen aufgefuellt (der Rest wird gekuerzt)', nf_alt_auswahl('aaaaaaaaaa,bbbbbbbbbb,cccccccccccc,dd', 'Haupt', 26) === 'aaaaaaaaaa,bbbbbbbbbb,dd');
+ok('nie mehr Zeichen als das Budget (40 Namen, Budget 240)', nf_alt_laenge($voll) <= 240 && $voll !== '');
+ok('hoechstens N Namen (--max-Namen)', nf_alt_auswahl('A1,A2,A3,A4', 'Haupt', 240, 60, 2) === 'A1,A2');
+ok('nf_alt_budget: echte Spaltenbreite gilt, aber nie mehr als --alt-max', nf_alt_budget(100, 240) === 100 && nf_alt_budget(255, 240) === 240 && nf_alt_budget(0, 240) === 240 && nf_alt_budget(65535, 240) === 240);
+
+$t = nf_alt_teile('n01,n02,n03,n04,n05', 'Haupt', 7);
+ok('nf_alt_teile verteilt auf zwei Spalten (Budget 7: alt = n01,n02 / alt2 = n03,n04, n05 passt nirgends)', $t['alt'] === 'n01,n02' && $t['alt2'] === 'n03,n04');
+$t0 = nf_alt_teile('n01,n02', 'Haupt', 0);
+ok('nf_alt_teile mit Budget 0 -> beide Spalten leer', $t0['alt'] === '' && $t0['alt2'] === '');
+$tf = nf_alt_teile('Zürich,8001,Zurich,ZUERICH,Zurigo', 'Zürich', 240);
+ok('nf_alt_teile filtert auch beim Verteilen (Hauptname akzent-tolerant raus, reine Zahlen raus)', $tf['alt'] === 'ZUERICH,Zurigo' && $tf['alt2'] === '');
+$viele2 = [];
+for ($i = 1; $i <= 30; $i++) { $viele2[] = 'A' . str_pad((string) $i, 9, 'x'); }
+$tv = nf_alt_teile(implode(',', $viele2), 'Haupt', 25);
+ok('nf_alt_teile: jede Spalte bleibt im Budget, alt zuerst gefuellt, beide belegt', nf_alt_laenge($tv['alt']) <= 25 && nf_alt_laenge($tv['alt2']) <= 25 && $tv['alt'] !== '' && $tv['alt2'] !== '');
+
+$db = file_get_contents(__DIR__ . '/../ort-db.php');
+ok('ort-db.php: alt2 wird mitgelesen, in ?q= mitgesucht und in der Antwort an alt angehaengt', strpos($db, 'hasAlt2') !== false
+    && strpos($db, 'AS alt2') !== false
+    && strpos($db, 'OR alt2 LIKE ? ESCAPE ?') !== false
+    && strpos($db, '(string) ($r[\'alt2\'] ?? \'\')') !== false);
+
+$import = file_get_contents(__DIR__ . '/import-geonames.php');
+ok('import-geonames.php nutzt die Auswahl fuer die alt-Spalte', strpos($import, 'nf_alt_teile($p[3], $p[1], $altBudget)') !== false);
+ok('import-geonames.php liest die echte Spaltenbreite (INFORMATION_SCHEMA) und legt alt als VARCHAR(255) an', strpos($import, 'CHARACTER_MAXIMUM_LENGTH') !== false && strpos($import, "'alt' => 'VARCHAR(255) NULL'") !== false);
+
+echo $failures === 0 ? "\nALLE PRUEFUNGEN OK\n" : "\n" . $failures . " PRUEFUNG(EN) FEHLGESCHLAGEN\n";
+exit($failures === 0 ? 0 : 1);

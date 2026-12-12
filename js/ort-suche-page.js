@@ -60,14 +60,25 @@
     if (/^\d{4,6}$/.test(q)) { api('ort-db.php?plz=' + encodeURIComponent(q)).then(render); return; }             // PLZ
     api('ort-db.php?q=' + encodeURIComponent(q)).then(render);                                                  // Name/alt
   }
+  // andere Namen (alt) fuer die Trefferliste: ohne den Hauptnamen selbst, hoechstens zwei
+  function altKurz(alt, name) {
+    var own = String(name || '').toLowerCase();
+    var l = String(alt || '').split(',').filter(function (a) {
+      a = a.trim();
+      return a && a.toLowerCase() !== own;
+    });
+    return l.slice(0, 2).join(', ');
+  }
   function render(list) {
     resEl.innerHTML = '';
     if (!list || !list.length) { resEl.innerHTML = '<li>keine Treffer</li>'; return; }
     list.forEach(function (r) {
       var li = document.createElement('li');
+      var auch = altKurz(r.alt, r.name);
       li.innerHTML = '<span class="pl">' + esc(r.name) + '</span> <span class="meta">' +
         (r.plz ? esc(r.plz) + ' ' : '') + esc(r.cc || '') + (r.iata ? ' · IATA ' + esc(r.iata) : '') +
-        ' · ' + (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4) + (r.dem != null ? ' · ' + r.dem + ' m' : '') + '</span>';
+        ' · ' + (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4) + (r.dem != null ? ' · ' + r.dem + ' m' : '') +
+        (auch ? ' · auch: ' + esc(auch) : '') + '</span>';
       li.onclick = function () { showDetail(r); };
       resEl.appendChild(li);
     });

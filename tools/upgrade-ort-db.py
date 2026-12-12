@@ -93,7 +93,36 @@ def parse_sql_entries(path):
     return out
 
 
-def load_geonames(path, features, min_pop):
+ALT_NUM = re.compile(r'^[\d\s.,-]+$')
+
+
+def alt_names(field, primary, max_n, max_len=60, max_total=240):
+    """Alternativnamen aus dem convenience-Feld 'alternatenames' aufbereiten:
+    ohne den Hauptnamen selbst (auch akzent-/gross-klein-tolerant), ohne Dubletten,
+    ohne reine Zahlen und ohne ueberlange Namen; hoechstens max_n Stueck und
+    zusammen hoechstens max_total Zeichen (Spalte alt ist VARCHAR(255)).
+    Kein Name wird zerteilt – was nicht mehr ganz passt, faellt weg."""
+    out, seen, total = [], set(), 0
+    own = norm(primary)
+    for a in str(field or '').split(','):
+        a = ' '.join(a.split()).replace('|', ' ')
+        if not a or len(a) > max_len or ALT_NUM.match(a):
+            continue
+        n = norm(a)
+        if not n or n == own or n in seen:
+            continue
+        laenge = len(a) + (1 if out else 0)
+        if total + laenge > max_total:
+            continue
+        seen.add(n)
+        out.append(a)
+        total += laenge
+        if len(out) >= max_n:
+            break
+    return ','.join(out)
+
+
+def load_geonames(path, features, min_pop, max_alt=8):
     """allCountries.txt: nur gewünschte Feature-Codes (p[7]); bei Klasse P zusätzlich min. Population.
     Index nach (cc, norm(name)) sowie nach cc für den Koordinaten-Fallback."""
     feats = {f.strip().upper() for f in features.split(',') if f.strip()}
@@ -127,8 +156,7 @@ def load_geonames(path, features, min_pop):
                     pop = int(p[14])
                 except ValueError:
                     pass
-            alts = [a.strip() for a in p[3].split(',') if a.strip()][:3]
-            alt = ','.join(a[:40] for a in alts)
+            alt = alt_names(p[3], p[1], max_alt)
             rec = {'name': p[1], 'lat': lat, 'lon': lon, 'dem': dem, 'feat': p[7].upper(),
                    'pop': pop, 'tz': p[17].strip() if len(p) > 17 else '', 'admin1': p[10].strip(),
                    'geonameid': p[0], 'admin2': p[11].strip() if len(p) > 11 else '', 'alt': alt,
@@ -155,10 +183,12 @@ def main():
                     help='GeoNames-Feature-Codes, kommasepariert (Default: P = Siedlungen; z. B. P,FRST,PEAK,PASS)')
     ap.add_argument('--min-pop', type=int, default=10,
                     help='min. Einwohner für Feature-Klasse P (Default: 10)')
+    ap.add_argument('--max-alt', type=int, default=8,
+                    help='max. Alternativnamen pro Ort im alt-Feld (Default: 8)')
     args = ap.parse_args()
 
     entries = parse_sql_entries(args.sql)
-    by_name, by_cc, per_feat = load_geonames(args.geonames, args.features, args.min_pop)
+    by_name, by_cc, per_feat = load_geonames(args.geonames, args.features, args.min_pop, args.max_alt)
     print(f'DB-Einträge: {len(entries)} | GeoNames-Treffer pro Feature: {per_feat}')
 
     matched = upgraded = dem_filled = 0

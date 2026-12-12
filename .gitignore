@@ -3,3 +3,5 @@ __pycache__/
 etopo1_ice_g_i2.bin
 ort-db.local.php
 import.local.php
+private/*
+!private/.htaccess

@@ -9,7 +9,13 @@
  *
  * Aufruf (SSH):        php tools/import-geonames.php --geonames /tmp/allCountries.txt
  * Aufruf (Plesk-Cron): php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-geonames.php --geonames /tmp/allCountries.txt
- * Optionen: --features P,S,H,PASS,PK   --min-pop 1   --batch 500   --dry-run
+ * Optionen: --features P,S,H,PASS,PK   --min-pop 1   --batch 500   --alt-max 240   --dry-run
+ *
+ * alt-Spalte: `alternatenames` aus allCountries ist unbegrenzt, `orte.alt` ist
+ * VARCHAR(255). tools/alt-auswahl.php waehlt deshalb die brauchbaren Namen aus
+ * (ohne Hauptname, Dubletten, reine Zahlen, ueberlange Namen; hoechstens
+ * --alt-max Zeichen bzw. die echte Spaltenbreite) – frueher landete das Feld
+ * roh in der Spalte, MySQL hat dann mitten im Namen abgeschnitten.
  *
  * DB-Zugangsdaten: aus ort-db.local.php (empfohlen, in .gitignore), sonst Defaults.
  * allCountries.txt holen: https://download.geonames.org/export/dump/allCountries.zip
@@ -26,15 +32,27 @@ if (php_sapi_name() !== 'cli') {
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
 
-// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+// Import-/Admin-Credentials: private/import.local.php (ausserhalb des Web-Roots, .gitignore),
+// dann httpdocs/private (per .htaccess gesperrt), dann import.local.php im Docroot, zuletzt
+// die SELECT-Datei von ort-db.php als Rueckfall.
+$zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { require $k; break; }
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
-$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'dry-run', 'fresh', 'offset:', 'maxlines:', 'maxtime:', 'help']);
+$opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'alt-max:', 'dry-run', 'fresh', 'offset:', 'maxlines:', 'maxtime:', 'help']);
+require_once __DIR__ . '/alt-auswahl.php';
 // Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
 foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
@@ -44,6 +62,7 @@ if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geoname
 $geonames = $opts['geonames'];
 $features = array_filter(array_map('trim', explode(',', strtoupper($opts['features'] ?? 'P,S,H,PASS,PK'))));
 $minPop = (int) ($opts['min-pop'] ?? 1);
+$altMax = max(0, (int) ($opts['alt-max'] ?? 240));
 $batchSize = max(1, (int) ($opts['batch'] ?? 500));
 $dryRun = isset($opts['dry-run']);
 $offset = max(0, (int) ($opts['offset'] ?? 0));
@@ -91,11 +110,11 @@ $pdo->exec('SET SESSION group_concat_max_len = 4096');
 $cols = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'")->fetchAll(PDO::FETCH_COLUMN);
 if (!is_array($cols)) { $cols = []; }
 $have = array_flip(array_map('strtolower', $cols));
-$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'iata', 'gh', 'lastmod'];
+$wanted = ['name', 'norm', 'lat', 'lon', 'cc', 'dem', 'pop', 'tz', 'admin1', 'admin3', 'admin4', 'geonameid', 'feat', 'admin2', 'alt', 'alt2', 'iata', 'gh', 'lastmod'];
 $addCols = [
     'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL', 'admin3' => 'VARCHAR(20) NULL', 'admin4' => 'VARCHAR(20) NULL',
     'geonameid' => 'INT NULL', 'feat' => 'VARCHAR(7) NULL', 'admin2' => 'VARCHAR(80) NULL',
-    'alt' => 'TEXT NULL', 'iata' => 'CHAR(3) NULL',
+    'alt' => 'VARCHAR(255) NULL', 'alt2' => 'VARCHAR(255) NULL', 'iata' => 'CHAR(3) NULL',
 ];
 foreach ($addCols as $c => $def) {
     if (!isset($have[$c])) {
@@ -112,6 +131,16 @@ $pdo->exec("ALTER TABLE orte MODIFY gh VARCHAR(12) NULL");
 $pdo->exec("ALTER TABLE orte MODIFY lastmod DATE NULL");
 $pdo->exec("ALTER TABLE orte MODIFY feat VARCHAR(7) NULL");
 try { $pdo->exec("ALTER TABLE orte ADD UNIQUE KEY uq_geonameid (geonameid)"); echo "UNIQUE uq_geonameid angelegt\n"; } catch (Throwable $e) {}
+try { $pdo->exec("ALTER TABLE orte MODIFY alt VARCHAR(255) NULL"); } catch (Throwable $e) { echo "alt bleibt wie sie ist: " . $e->getMessage() . "\n"; }
+try { $pdo->exec("ALTER TABLE orte MODIFY alt2 VARCHAR(255) NULL"); } catch (Throwable $e) { echo "alt2 bleibt wie sie ist: " . $e->getMessage() . "\n"; }
+$altSpalte = 0;
+try {
+    $q = $pdo->prepare("SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte' AND COLUMN_NAME = 'alt'");
+    $q->execute();
+    $altSpalte = (int) $q->fetchColumn();
+} catch (Throwable $e) { $altSpalte = 0; }
+$altBudget = nf_alt_budget($altSpalte, $altMax);
+echo 'alt-Budget: ' . $altBudget . ' Zeichen (Spalte ' . ($altSpalte > 0 ? $altSpalte : 'unbekannt') . ', --alt-max ' . $altMax . ")\n";
 $fresh = isset($opts['fresh']);
 if ($fresh && !$dryRun) { $pdo->exec('TRUNCATE TABLE orte'); echo "Tabelle orte geleert (--fresh)\n"; flush(); }
 $insertCols = array_values(array_intersect($wanted, array_keys($have)));
@@ -144,8 +173,11 @@ while (($line = fgets($fh)) !== false) {
         'name' => $p[1], 'norm' => norm_sql($p[1]), 'lat' => $lat, 'lon' => $lon, 'cc' => $p[8],
         'dem' => ($p[16] !== '' ? max(-11000, min(9000, (int) $p[16])) : null), 'pop' => ($p[14] !== '' ? max(0, min(2147483647, (int) $p[14])) : null),
         'tz' => $p[17], 'admin1' => $p[10], 'admin3' => $p[12], 'admin4' => $p[13], 'geonameid' => (int) $p[0], 'feat' => substr($code, 0, 7),
-        'admin2' => $p[11], 'alt' => $p[3], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
+        'admin2' => $p[11], 'iata' => null, 'gh' => gh_encode($lat, $lon), 'lastmod' => $p[18],
     ];
+    $altTeile = nf_alt_teile($p[3], $p[1], $altBudget);
+    $map['alt'] = $altTeile['alt'];
+    $map['alt2'] = $altTeile['alt2'];
     $row = [];
     foreach ($insertCols as $c) { $row[] = $map[$c]; }
     $buf[] = $row;

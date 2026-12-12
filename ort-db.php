@@ -9,9 +9,10 @@ declare(strict_types=1);
  *   -> 200 JSON {"name":"Zuerich","lat":47.377,"lon":8.542,"cc":"CH","distKm":0.16,"dem":457}
  *      (dem = Meereshoehe in m; null wenn unbekannt / ältere Schemas ohne dem-Spalte)
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
- *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt = Alternativnamen)
+ *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt/alt2 = Alternativnamen)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
- *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt nur wenn die Spalten existieren)
+ *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2 nur wenn die Spalten existieren;
+ *       alt2 (zweite Namensspalte, wieder max. 240 Zeichen) wird in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
@@ -190,35 +191,39 @@ if (isset($_GET['q'])) {
     $cols = ortDbColumns($pdo);
     $hasDem = isset($cols['dem']);
     $hasAlt = isset($cols['alt']);
+    $hasAlt2 = isset($cols['alt2']);
     $hasNorm = isset($cols['norm']);
 $hasIata = isset($cols['iata']);
 $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
+    $alt2Sel = $hasAlt2 ? 'alt2' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
     if ($hasNorm) {
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $iotaSel . ' AS iata
                 FROM orte
-                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
+                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
+        if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         $params[] = $nq;
         $params[] = $q;
         if ($hasIata) { $params[] = strtoupper($q); }
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $iotaSel . ' AS iata
                 FROM orte
-                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
+                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
                 ORDER BY (name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
+        if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
         $params[] = $q;
         $params[] = $q . '%';
         if ($hasIata) { $params[] = strtoupper($q); }
@@ -238,7 +243,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
             'lon' => (float) $r['lon'],
             'cc' => (string) $r['cc'],
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
-            'alt' => (string) ($r['alt'] ?? ''),
+            'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? ''), ','),
             'iata' => isset($r['iata']) ? (string) $r['iata'] : null,
         ];
     }
@@ -286,6 +291,21 @@ try {
 } catch (Throwable $e) {}
 $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
 $lastmodSel = isset($cols['lastmod']) ? 'lastmod' : 'CAST(NULL AS DATE)';
+// Zusatzspalten (aeltere Schemas kennen sie nicht): feat = Feature-Code (PPL/PPLX/PEAK/FRST ...),
+// admin1/admin2 = Verwaltungseinheit, pop = Einwohner, tz = Zeitzone.
+$featSel = isset($cols['feat']) ? 'feat' : "CAST('' AS CHAR(7))";
+$admin1Sel = isset($cols['admin1']) ? 'admin1' : "CAST('' AS CHAR(20))";
+$admin2Sel = isset($cols['admin2']) ? 'admin2' : "CAST('' AS CHAR(80))";
+$popSel = isset($cols['pop']) ? 'pop' : 'CAST(NULL AS SIGNED)';
+$tzSel = isset($cols['tz']) ? 'tz' : "CAST('' AS CHAR(40))";
+$felder = 'name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod, '
+    . $featSel . ' AS feat, ' . $admin1Sel . ' AS admin1, ' . $admin2Sel . ' AS admin2, '
+    . $popSel . ' AS pop, ' . $tzSel . ' AS tz, ';
+// Siedlungen zuerst (PPL/PPLA/PPLX ...), danach Gipfel, Wald, Bach & Co.: sonst gewinnt im
+// Wald der naechste Bach statt des Ortsnamens. Innerhalb der Gruppe gewinnt der naechste.
+$sortierung = "
+        ORDER BY (COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC
+        LIMIT 25";
 
 $haversine = '6371.0 * ACOS(LEAST(1.0,
             COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
@@ -296,34 +316,38 @@ if ($hasGh) {
     // Zellgroessen: gh4 ~ 39 km, gh3 ~ 156 km – passend zu maxkm waehlen.
     $prec = $maxkm <= 40 ? 5 : ($maxkm <= 150 ? 4 : 3);
     $prefix = geohashOf($lat, $lon, $prec);
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
+    $sql = 'SELECT ' . $felder . $haversine . '
         FROM orte
-        WHERE gh LIKE ? ESCAPE ?
-        ORDER BY distKm
-        LIMIT 1';
+        WHERE gh LIKE ? ESCAPE ?' . $sortierung;
     $params = [$lat, $lon, $lat, $prefix . '%', '!'];
 } else {
     // Bounding-Box als Vorfilter (Index auf lat/lon), dann Haversine (6371 km Erdradius)
     $dLat = $maxkm / 111.0;
     $dLon = $maxkm / (111.0 * max(0.01, cos(deg2rad($lat))));
-    $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod,
-          ' . $haversine . '
+    $sql = 'SELECT ' . $felder . $haversine . '
         FROM orte
-        WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
-        ORDER BY distKm
-        LIMIT 1';
+        WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?' . $sortierung;
     $params = [$lat, $lon, $lat, $lat - $dLat, $lat + $dLat, $lon - $dLon, $lon + $dLon];
 }
 try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
     ortDbFail(500, 'Abfrage fehlgeschlagen.');
 }
 
-if (!$row || (float) $row['distKm'] > $maxkm) {
+// Aus den naechsten 25: bevorzugt eine Siedlung im Umkreis, sonst irgendeinen Treffer im Umkreis.
+$row = null;
+$ersatz = null;
+foreach ($rows as $r) {
+    if ((float) $r['distKm'] > $maxkm) { continue; }
+    if ($ersatz === null) { $ersatz = $r; }
+    if ($row === null && strpos((string) $r['feat'], 'PPL') === 0) { $row = $r; }
+}
+if ($row === null) { $row = $ersatz; }
+
+if (!$row) {
     ortDbFail(404, 'Kein Ort im Umkreis von ' . $maxkm . ' km.');
 }
 
@@ -334,5 +358,10 @@ ortDbOut(200, [
     'cc' => (string) $row['cc'],
     'distKm' => round((float) $row['distKm'], 2),
     'dem' => $row['dem'] === null ? null : (int) $row['dem'],
+    'feat' => (string) ($row['feat'] ?? ''),
+    'admin1' => (string) ($row['admin1'] ?? ''),
+    'admin2' => (string) ($row['admin2'] ?? ''),
+    'pop' => $row['pop'] === null ? null : (int) $row['pop'],
+    'tz' => (string) ($row['tz'] ?? ''),
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
 ]);

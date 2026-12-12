@@ -1,0 +1,11 @@
+# Sperrt dieses Verzeichnis komplett gegen Web-Zugriff.
+# Reserve-Ebene: Zugangsdaten und Rohdaten (allCountries.txt) gehoeren NACH
+# /var/www/vhosts/<domain>/private (ausserhalb von httpdocs) – dort kommt kein
+# Webserver heran, auch wenn .htaccess einmal nicht gelesen wird.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

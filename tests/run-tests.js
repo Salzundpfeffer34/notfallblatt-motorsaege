@@ -1977,6 +1977,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('cron-db-aktualisierung.md') >= 0;
   })());
 
+  ok('tools/rebuild-orte.sh: Neuaufbau der Tabelle mit Nacharbeit – Sicherheitsabfrage ohne --ja, --pruefen ohne Schreibzugriff, --fresh-Import, danach fill-iata.php und fill-dem-etopo1.php (Patch), Selbst-Logging nach private/rebuild.log, Hinweis auf Backup und Ausfallzeit; Runbook beschreibt Variante B inkl. offener Patch-Nacharbeit', (function () {
+    const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'rebuild-orte.sh'), 'utf8');
+    const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
+    return b.indexOf('--fresh') >= 0 && b.indexOf('--ja') >= 0
+      && b.indexOf('--pruefen|--check') >= 0
+      && b.indexOf('Wirklich starten?') >= 0 && b.indexOf('abgebrochen - nichts geaendert') >= 0
+      && b.indexOf('fill-iata.php') >= 0 && b.indexOf('fill-dem-etopo1.php') >= 0
+      && b.indexOf('rebuild.log') >= 0
+      && b.indexOf('Vorher Backup machen') >= 0
+      && b.indexOf('TRUNCATE orte') >= 0
+      && d.indexOf('Variante B') >= 0 && d.indexOf('rebuild-orte.sh') >= 0
+      && d.indexOf('dem-etopo1.patch.sql') >= 0;
+  })());
+
   ok('tools/backfill-alt.sh: Cron-Fall ohne Umleitung – das Skript loggt selbst nach private/alt.log (nur wenn stdout kein TTY ist, per exec >>), weicht auf ./private aus, wenn ../private nicht anlegbar ist, und der README-Cron kommt ohne ">>" aus (Umleitung in ein fehlendes Verzeichnis bricht die Shell vor dem Skript ab: Fehler nach 1 Sekunde ohne Log)', (function () {
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');

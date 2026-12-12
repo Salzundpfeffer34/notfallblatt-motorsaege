@@ -191,6 +191,44 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 - `private/alt.log`, `delta.log`, `import.log` wachsen langsam; bei Bedarf leeren:
   `: > /var/www/vhosts/fotoweb.li/private/alt.log`
 
+## Variante B – Tabelle komplett neu aufbauen (inkl. Nacharbeit)
+
+Nur nötig, wenn das Schema geändert werden soll oder die Tabelle bewusst «sauber» neu entstehen soll. **Nicht als Cronjob** – jeder Lauf bedeutet Stunden ohne Ortssuche.
+
+Der Schalter dafür ist eingebaut: `--fresh` leert `orte` und liest alles neu ein. Weil der Import die Nacharbeit nicht selbst macht, gibt es dafür ein Skript, das alle drei Schritte hintereinander ausführt:
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/rebuild-orte.sh --pruefen
+```
+
+Das zeigt nur den Plan (nichts wird geschrieben): PHP, `allCountries.txt`, ETOPO1-Gitter, `private/` und ob `iata` nachgefüllt wird.
+
+**Vorher: Backup** (phpMyAdmin → DB `notfallblatt` → Tabelle `orte` → Export, SQL/gzip). Ohne Backup gibt es keinen Rückweg.
+
+Dann starten, entweder mit Rückfrage oder mit `--ja`:
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/rebuild-orte.sh
+```
+
+```
+/bin/sh /var/www/vhosts/fotoweb.li/httpdocs/tools/rebuild-orte.sh --ja
+```
+
+Was das Skript tut:
+
+1. `import-geonames.php --fresh` → `TRUNCATE orte`, dann Vollimport (`alt`/`alt2` kommen dabei gleich mit)
+2. `fill-iata.php` → IATA-Codes, weil der Import `iata` auf `NULL` setzt
+3. `fill-dem-etopo1.php` → schreibt `private/dem-etopo1.patch.sql` (Höhen aus ETOPO1)
+
+**Offene Nacharbeit danach:** den Höhen-Patch einspielen – phpMyAdmin → DB wählen → Tab «SQL»/«Import» → `private/dem-etopo1.patch.sql`. Erst danach sind die verfeinerten Höhen wieder drin.
+
+Optionen: `--ohne-iata`, `--ohne-dem`, `--grid PFAD`, `--ja`; Umgebung `PHP=…`, `GEONAMES=…`, `PRIV=…`, `FEATURES=…`, `MINPOP=…`. Log: `private/rebuild.log`.
+
+Kontrolle wie in Schritt 5 (`SELECT COUNT(*)`, Suche nach `Zurigo`).
+
+Was diese Variante **nicht** löst: sie ersetzt `backfill-alt.sh` nur, indem sie die ganze Tabelle abwirft. Für den reinen `alt`/`alt2`-Nachlauf ist der Weg in Schritt 3 kürzer, ohne Ausfallzeit und ohne Verlust von `iata`/Höhen.
+
 ## Warum kein reiner SQL-Befehl genügt
 
 Die Alternativnamen stehen nicht in der Datenbank, sondern nur im GeoNames-Volldump (`allCountries.txt`, ~1,6 GB). Ein `UPDATE orte SET alt = …` kann sie nicht selbst beschaffen – es braucht einen Lauf, der die Datei liest und daraus `UPDATE`-Statements ableitet. Genau das machen die Befehle oben; der Nachlauf setzt dabei ausschliesslich die beiden Spalten und fasst keine anderen Daten an.

@@ -34,6 +34,45 @@ def norm_sql(s):
     return re.sub(r'\s+', ' ', s).strip()[:140]
 
 
+ALT_NUM = re.compile(r'^[\d\s.,-]+$')
+
+
+def alt_norm(s):
+    """Vergleichsform fuer Alternativnamen: Akzente strippen, klein, nur a-z0-9
+    (wie nf_alt_norm() in tools/alt-auswahl.php, damit dieselben Schreibweisen
+    als Dublette gelten)."""
+    s = unicodedata.normalize('NFD', str(s or '')).replace('\u00df', 'ss')
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r'[^a-z0-9]+', '', s.lower())
+
+
+def alt_auswahl(feld, hauptname, budget=240, max_name=60, max_namen=12):
+    """Alternativnamen fuer die Spalte orte.alt (VARCHAR(255)) auswaehlen:
+    ohne Hauptname selbst, ohne Dubletten, ohne rein numerische und ohne
+    ueberlange Namen; hoechstens `budget` Zeichen inkl. Kommas und `max_namen`
+    Namen. Kein Name wird zerteilt – was nicht mehr ganz passt, faellt weg."""
+    if budget <= 0:
+        return ''
+    eigen = alt_norm(hauptname)
+    out, seen, total = [], set(), 0
+    for roh in str(feld or '').split(','):
+        if len(out) >= max_namen:
+            break
+        name = ' '.join(str(roh).replace('|', ' ').split())
+        if not name or len(name) > max_name or ALT_NUM.match(name):
+            continue
+        n = alt_norm(name)
+        if not n or n == eigen or n in seen:
+            continue
+        laenge = len(name) + (1 if out else 0)
+        if total + laenge > budget:
+            continue
+        seen.add(n)
+        out.append(name)
+        total += laenge
+    return ','.join(out)
+
+
 _BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'
 
 
@@ -77,7 +116,7 @@ def sqlint(s):
     return s if s.lstrip('-').isdigit() else 'NULL'
 
 
-def geoname_row(p):
+def geoname_row(p, alt_max=240):
     """19-Felder-Zeile (allCountries-Format) -> 16-Spalten-Tupel (name, norm, lat, lon, cc, dem, pop, tz, admin1, geonameid, feat, admin2, alt, iata, gh, lastmod)."""
     lat = float(p[4])
     lon = float(p[5])
@@ -85,7 +124,7 @@ def geoname_row(p):
     return ("(" + sqlstr(p[1]) + ',' + sqlstr(norm_sql(p[1])) +
             f',{lat:.6f},{lon:.6f},' + sqlstr(p[8]) + ',' + dem + ',' + sqlint(p[14]) + ','
             + sqlstr(p[17] if len(p) > 17 else '') + ',' + sqlstr(p[10]) + ',' + sqlint(p[0]) + ','
-            + sqlstr(p[7]) + ',' + sqlstr(p[11]) + ',' + sqlstr(p[3]) + ',NULL,'
+            + sqlstr(p[7]) + ',' + sqlstr(p[11]) + ',' + sqlstr(alt_auswahl(p[3], p[1], alt_max)) + ',NULL,'
             + "'" + geohash(lat, lon) + "','" + esc((p[18] if len(p) > 18 else '').strip()) + "')")
 
 
@@ -96,6 +135,8 @@ def main():
     ap = argparse.ArgumentParser(description='Tagesdelta-Patch (GeoNames modifications/deletes) erzeugen')
     ap.add_argument('--mod', help='modifications-<date>.txt')
     ap.add_argument('--del', dest='delfile', help='deletes-<date>.txt')
+    ap.add_argument('--alt-max', type=int, default=240,
+                    help='max. Zeichen im alt-Feld (Spalte orte.alt VARCHAR(255); Default 240)')
     ap.add_argument('--altmod', help='alternateNamesModifications-<date>.txt')
     ap.add_argument('--altdel', dest='altdelfile', help='alternateNamesDeletes-<date>.txt')
     ap.add_argument('--out', required=True)
@@ -155,7 +196,7 @@ def main():
         for p in mods:
             f.write('DELETE FROM orte WHERE geonameid = ' + p[0].strip() + ';\n')
         for i in range(0, len(mods), args.batch):
-            vals = ','.join(geoname_row(p) for p in mods[i:i + args.batch])
+            vals = ','.join(geoname_row(p, args.alt_max) for p in mods[i:i + args.batch])
             f.write(f'INSERT INTO orte ({COLS}) VALUES\n{vals};\n')
         if altdels or altmods:
             f.write('SET SESSION group_concat_max_len = 4096;\n')

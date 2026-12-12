@@ -96,21 +96,27 @@ def parse_sql_entries(path):
 ALT_NUM = re.compile(r'^[\d\s.,-]+$')
 
 
-def alt_names(field, primary, max_n, max_len=60):
+def alt_names(field, primary, max_n, max_len=60, max_total=240):
     """Alternativnamen aus dem convenience-Feld 'alternatenames' aufbereiten:
     ohne den Hauptnamen selbst (auch akzent-/gross-klein-tolerant), ohne Dubletten,
-    ohne reine Zahlen und ohne ueberlange Namen; hoechstens max_n Stueck."""
-    out, seen = [], set()
+    ohne reine Zahlen und ohne ueberlange Namen; hoechstens max_n Stueck und
+    zusammen hoechstens max_total Zeichen (Spalte alt ist VARCHAR(255)).
+    Kein Name wird zerteilt – was nicht mehr ganz passt, faellt weg."""
+    out, seen, total = [], set(), 0
     own = norm(primary)
     for a in str(field or '').split(','):
-        a = ' '.join(a.split())
+        a = ' '.join(a.split()).replace('|', ' ')
         if not a or len(a) > max_len or ALT_NUM.match(a):
             continue
         n = norm(a)
         if not n or n == own or n in seen:
             continue
+        laenge = len(a) + (1 if out else 0)
+        if total + laenge > max_total:
+            continue
         seen.add(n)
         out.append(a)
+        total += laenge
         if len(out) >= max_n:
             break
     return ','.join(out)

@@ -1805,7 +1805,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       const ps = fs.readFileSync(outSync, 'utf8');
       const r2 = ps.indexOf('DELETE FROM orte WHERE geonameid IN (8888888);') >= 0
         && ps.indexOf('DELETE FROM orte WHERE geonameid = 9999999;') >= 0
-        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Test Ort,Testdörfli',NULL,'") >= 0
+        && ps.indexOf("('Testort','testort',47.500000,8.500000,'CH',512,123,'Europe/Zurich','ZH',9999999,'PPL','','Testdörfli',NULL,'") >= 0
         && /'[0-9bcdefghjkmnpqrstuvwxyz]{9}','2026-12-05'\)/.test(ps);
       return r1 && r2;
     } finally {
@@ -1857,6 +1857,72 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       return r1 && r2;
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })());
+
+  ok('alt-Spalte (VARCHAR(255)): tools/alt-auswahl.php waehlt die Namen aus (Hauptname/Dubletten/reine Zahlen/ueberlange Namen raus, | und Zeilenumbruch entschaerft, Budget inkl. Kommas, max 12 Namen, kein Name zerteilt); import-geonames.php und sync-ort-db-daily.py nutzen dieselbe Auswahl, die CI fuehrt den Selbsttest aus', (function () {
+    const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
+    const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    const sy = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
+    const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    const test = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
+    return a.indexOf('function nf_alt_auswahl(') >= 0
+      && a.indexOf('function nf_alt_budget(') >= 0
+      && a.indexOf('function nf_alt_norm(') >= 0
+      && a.indexOf('function nf_alt_laenge(') >= 0
+      && a.indexOf("preg_match('/^[\\d\\s.,-]+$/', $name)") >= 0
+      && a.indexOf('if ($outLen + $laenge > $budget)') >= 0
+      && a.indexOf('isset($gesehen[$n])') >= 0
+      && a.indexOf('$n === $eigennorm') >= 0
+      && a.indexOf('nf_alt_laenge($name) > $maxName') >= 0
+      && a.indexOf('mb_strlen($s, \'UTF-8\')') >= 0
+      && i.indexOf("require_once __DIR__ . '/alt-auswahl.php'") >= 0
+      && i.indexOf('nf_alt_auswahl($p[3], $p[1], $altBudget)') >= 0
+      && i.indexOf('CHARACTER_MAXIMUM_LENGTH') >= 0
+      && i.indexOf("'alt' => 'VARCHAR(255) NULL'") >= 0
+      && i.indexOf("'alt-max:'") >= 0
+      && sy.indexOf('def alt_auswahl(') >= 0 && sy.indexOf('alt_auswahl(p[3], p[1], alt_max)') >= 0
+      && sy.indexOf("'--alt-max'") >= 0
+      && ci.indexOf('php tools/test-alt-auswahl.php') >= 0
+      && ci.indexOf('php -l tools/alt-auswahl.php') >= 0
+      && test.indexOf('nf_alt_auswahl(') >= 0;
+  })());
+
+  ok('funktional: sync-ort-db-daily.py kuerzt das alt-Feld auf das Budget (VARCHAR(255)): Hauptname, reine Zahlen und Dubletten raus, kein Name zerteilt, --alt-max steuert die Grenze', (function () {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ortaltsync2-'));
+    try {
+      const namen = [];
+      for (let i = 1; i <= 40; i++) { namen.push('Ort' + String(i).padStart(2, '0') + 'xxxxxxx'); }
+      const feld = ['Langort', '8001', namen[0], 'LANGORT'].concat(namen.slice(0, 39)).join(',');
+      const mod = (altMax) => path.join(tmp, 'mod-' + altMax + '.txt');
+      const zeile = (alt) => ['9999999', 'Langort', 'Langort', alt, '47.5', '8.5', 'P', 'PPL', 'CH', '', 'ZH', '', '', '', '123', '500', '512', 'Europe/Zurich', '2026-12-05'].join('\t') + '\n';
+      fs.writeFileSync(mod(240), zeile(feld));
+      fs.writeFileSync(mod(60), zeile(feld));
+      const lauf = (altMax) => {
+        const out = path.join(tmp, 'sync-' + altMax + '.patch.sql');
+        cp.execFileSync('python3', [path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), '--mod', mod(altMax), '--alt-max', String(altMax), '--out', out], { stdio: 'pipe' });
+        return fs.readFileSync(out, 'utf8');
+      };
+      const ps240 = lauf(240);
+      const ps60 = lauf(60);
+      const lang = namen.slice(0, 12).join(',');
+      const kurz = namen.slice(0, 4).join(',');
+      return ps240.indexOf(",'" + lang + "',NULL,'") >= 0
+        && ps60.indexOf(",'" + kurz + "',NULL,'") >= 0
+        && ps240.indexOf('8001') < 0
+        && ps240.indexOf('LANGORT') < 0
+        && ps240.indexOf(",'Langort") < 0
+        && laengenOk(ps240, 240) && laengenOk(ps60, 60);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    function laengenOk(sql, budget) {
+      const m = sql.match(/,'(Ort[^']*)',NULL,/);
+      if (!m) { return false; }
+      const alt = m[1];
+      return alt.length <= budget && alt.split(',').every((n) => n.length === 12);
     }
   })());
 

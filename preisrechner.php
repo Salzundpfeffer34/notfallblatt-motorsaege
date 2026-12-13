@@ -34,11 +34,14 @@ function e(?string $wert): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
+// Unterstützte Zielwährungen
+const WAehrungen = ['CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
+
 // Wechselkurse: 1 EUR = X Zielwährung. Quelle: js/kurse.json (Cron-Job tools/update-kurse.php),
 // Fallback: feste Standardwerte.
 function lade_kurse(): array
 {
-    $default = ['stand' => 'Standardwerte', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86]];
+    $default = ['stand' => 'Standardwerte', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
     $pfad = __DIR__ . '/js/kurse.json';
     if (!is_readable($pfad)) {
         return $default;
@@ -48,7 +51,7 @@ function lade_kurse(): array
         return $default;
     }
     $rates = [];
-    foreach (['CHF', 'USD', 'GBP'] as $code) {
+    foreach (WAehrungen as $code) {
         $v = filter_var($json['rates'][$code] ?? null, FILTER_VALIDATE_FLOAT);
         if ($v !== false && $v !== null && $v > 0) {
             $rates[$code] = $v;
@@ -71,18 +74,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'waehrung' => ''];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'waehrung' => '', 'zollfrei' => '1'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 4) {
+    if (count($teile) === 5) {
         $letzter = [
             'preis'     => e($teile[0]),
             'rabatt1'   => e($teile[1]),
             'rabatt2'   => e($teile[2]),
             'waehrung'  => e($teile[3]),
+            'zollfrei'  => e($teile[4]),
         ];
     }
 }
+
+// Jackbox: Zollfreigrenze anwenden? Abgewählt = null (keine Freigrenze, immer MwSt)
+$zollfrei_anwenden = true;
 
 if ($post_ok) {
     $preis     = post_float('preis', 0.0);
@@ -90,8 +97,9 @@ if ($post_ok) {
     $rabatt2   = post_float('rabatt2', 0.0);
     $transport = post_float('transport', 0.0);
     $waehrung  = post_str('waehrung', $waehrungen, 'CHF');
+    $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $waehrung]), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $waehrung, $zollfrei_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -103,14 +111,18 @@ if ($post_ok) {
     $rabatt2   = cookie_float($letzter['rabatt2'] ?? '', 0.0);
     $transport = 0.0;
     $waehrung  = in_array($letzter['waehrung'] ?? '', $waehrungen, true) ? $letzter['waehrung'] : 'CHF';
+    $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
 }
 
 $notenkurs = $kurse['rates'][$waehrung];
-$symbol = ['CHF' => 'CHF', 'USD' => 'USD', 'GBP' => 'GBP'][$waehrung] ?? $waehrung;
+$symbol = $waehrung;
 
 define('d_satz1_mwst', 19);
 define('ch_mwst', 8.1);
-define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an
+define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
+
+// Jackbox abgewählt -> Freigrenze null (ausgeschaltet)
+$grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
 
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
@@ -120,8 +132,8 @@ $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2);
 $d_mwst = ($bruttopreis * d_satz1_mwst) / (100 + d_satz1_mwst);
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
 $brutto_ziel = $einstandspreis * $notenkurs;
-// Schweizer MwSt nur bei CHF, sonst 0
-$chf_mwst = ($waehrung === 'CHF') ? $brutto_ziel * ch_mwst / 100 : 0.0;
+// Schweizer MwSt nur bei CHF; Freigrenze nur wenn Jackbox aktiv ($grenze !== null)
+$chf_mwst = ($waehrung === 'CHF' && ($grenze === null || $brutto_ziel > $grenze)) ? $brutto_ziel * ch_mwst / 100 : 0.0;
 $nettopreis_ziel = $brutto_ziel + $chf_mwst;
 $steuer_label = ($waehrung === 'CHF') ? 'MwSt Schweiz' : 'MwSt Zielland';
 $fehler = 'Fehler: ';
@@ -190,6 +202,8 @@ input[type="reset"]:hover, input[type="reset"]:focus {
 	border-color: #f55;
 	color: red;
 }
+label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
+input[type="checkbox"] { width:auto; height:auto; }
 </style>
 
 <form method="post">
@@ -288,9 +302,9 @@ input[type="reset"]:hover, input[type="reset"]:focus {
     <td>&nbsp;</td>
     <td>
 	<?php
-	if ($waehrung === 'CHF' && $brutto_ziel <= zollfrei_grenze)
+	if ($waehrung === 'CHF' && $grenze !== null && $brutto_ziel <= $grenze)
 	{
-		echo ' Es sind keine Steuern f&auml;llig';
+		echo ' Es sind keine Steuern f&auml;llig (Zollfreigrenze ' . e((string) $grenze) . ' CHF)';
 	}
 	else
 	{
@@ -306,12 +320,16 @@ input[type="reset"]:hover, input[type="reset"]:focus {
 	<?php
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
-else if ($waehrung === 'CHF' && $brutto_ziel <= zollfrei_grenze)
+else if ($waehrung === 'CHF' && $grenze !== null && $brutto_ziel <= $grenze)
 { echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); }
 else
 { echo '' . e((string) round($nettopreis_ziel, 2)) . ' ' . e($symbol); }
  ?></td>
  </tr>
+  <tr>
+  <td>&nbsp;</td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden (abwählen = Freigrenze null / MwSt immer fällig)</label></td>
+   </tr>
   <tr>
   <td>&nbsp;</td>
     <td>&nbsp;</td>

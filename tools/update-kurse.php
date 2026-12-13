@@ -14,7 +14,7 @@
 
 $dryRun = in_array('--dry-run', $argv ?? [], true);
 $ziel = __DIR__ . '/../js/kurse.json';
-$symbole = 'CHF,USD,GBP';
+$symbole = 'CHF,USD,GBP,PLN,CZK,DKK,SEK,NOK,JPY';
 $url = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=' . $symbole;
 
 $ctx = stream_context_create(['http' => ['timeout' => 10], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);

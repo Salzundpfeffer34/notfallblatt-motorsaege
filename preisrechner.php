@@ -262,9 +262,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td width="189" class="dt1">Quellland</td>
     <td width="92">&nbsp;</td>
     <td width="468"><select name="land" id="land" title="Quellland wählen">
-      <?php foreach ($laender as $l): $w = LAENDER[$l][1]; ?>
-      <option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?> data-w="<?php echo e($w); ?>" data-sym="<?php echo e(SYMBOLE[$w] ?? $w); ?>" data-mwst="<?php echo e((string) LAENDER[$l][2]); ?>" data-kurs="<?php echo e((string) round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$w] ?? 1.0), 4)); ?>"><?php echo e(LAENDER[$l][0]); ?></option>
-      <?php endforeach; ?>
+      <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>
     </select>
     <br><small id="landinfo"></small><br><small>Ziel immer CHF · Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
   </tr>
@@ -387,16 +385,41 @@ else
 </table>
 <input type="submit" value="senden"><input type="reset" value="zuruecksetzen">
 </form>
+<?php
+// Ein zentrales Array: alle Länder mit Währung, Zeichen, MwSt-Satz und CHF-Kurs.
+// Wird per JSON ins JS geladen und befüllt die Auswahl dynamisch.
+$laenderDaten = [];
+foreach ($laender as $l) {
+    $w = LAENDER[$l][1];
+    $laenderDaten[] = [
+        'code' => $l,
+        'name' => LAENDER[$l][0],
+        'w'    => $w,
+        'sym'  => SYMBOLE[$w] ?? $w,
+        'mwst' => LAENDER[$l][2],
+        'kurs' => round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$w] ?? 1.0), 4),
+    ];
+}
+?>
 <script>
 (function () {
+  // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
+  var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  var AKTUELL = <?php echo json_encode($land); ?>;
   var sel = document.getElementById('land');
   var info = document.getElementById('landinfo');
+  // Auswahl aus dem Array befüllen
+  LAENDER.forEach(function (l) {
+    var o = document.createElement('option');
+    o.value = l.code;
+    o.textContent = l.name; // nur der Ländername
+    if (l.code === AKTUELL) { o.selected = true; }
+    sel.appendChild(o);
+  });
   function update() {
-    var o = sel.options[sel.selectedIndex];
-    if (!o) return;
-    info.textContent = o.getAttribute('data-w') + ' ' + o.getAttribute('data-sym') +
-      ' · MwSt ' + o.getAttribute('data-mwst') + '% · 1 ' + o.getAttribute('data-w') +
-      ' = ' + o.getAttribute('data-kurs') + ' CHF';
+    var l = LAENDER[sel.selectedIndex];
+    if (!l) return;
+    info.textContent = l.w + ' ' + l.sym + ' · MwSt ' + l.mwst + '% · 1 ' + l.w + ' = ' + l.kurs + ' CHF';
   }
   sel.addEventListener('change', update);
   update();

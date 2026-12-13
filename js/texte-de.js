@@ -1,6 +1,30 @@
 window.NOTFALL_TEXTE = window.NOTFALL_TEXTE || {};
 window.NOTFALL_TEXTE.de = {
   texte: {
+  // Preisrechner
+  prTitel: "Einstandspreis",
+  prQuellland: "Quellland",
+  prPreisIn: "Preis in",
+  prRabatt: "Rabatt fix",
+  prTotalrabatt: "Totalrabatt",
+  prBruttopreis: "Bruttopreis (inkl. ausl. MwSt)",
+  prTransport: "Transport in",
+  prEinstand: "Einstandspreis",
+  prWechselkurs: "Wechselkurs",
+  prBruttoChf: "Bruttopreis CHF",
+  prNetto: "Nettopreis CHF",
+  prVerzHint: "Verzollungsgebühr:",
+  prVerzPost: "Verzollungsgebühr Post",
+  prZollfrei: "Zollfreigrenze",
+  prZollfrei2: "anwenden",
+  prVerzollen: "Paket per Post verzollen",
+  prSenden: "senden",
+  prReset: "zurücksetzen",
+  prWrTitel: "Währungsrechner",
+  prWrHint: "Standard ist immer Schweizer Franken (CHF).",
+  prFehler: "Fehler:",
+  prRabattZuGross: "Der Rabatt ist grösser als 100%",
+
   naviLabel: "Hauptnavigation",
   naviMarke: "Notfallblatt & Werkzeuge",
   naviNotfallblatt: "Notfallblatt",

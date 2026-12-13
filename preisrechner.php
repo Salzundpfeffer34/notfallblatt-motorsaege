@@ -182,7 +182,7 @@ define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
 // Jackbox abgewählt -> Freigrenze null (ausgeschaltet)
 $grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
 
-// 1) Rabatte auf den ausländischen Bruttopreis (inkl. ausl. MwSt)
+// 1) Rabatte auf den ausländischen data-i18n="prBruttopreis">Bruttopreis (inkl. ausl. MwSt)
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
 $totalrabatt_prozent = $rabatt1 + $rabatt2;
@@ -207,7 +207,7 @@ $verzollung_grund = in_array($land, ['DE', 'AT', 'FR'], true) ? verzollung_grund
 $verzollung = $verzollung_anwenden ? min($verzollung_grund + $brutto_chf * verzollung_zuschlag_prozent / 100, verzollung_max) : 0.0;
 $nettopreis_chf = $brutto_chf + $chf_mwst + $verzollung;
 $steuer_label = 'MwSt ' . e((string) ch_mwst) . '% (CH)';
-$fehler = 'Fehler: ';
+$fehler = '<span data-i18n="prFehler">Fehler:</span> ';
 // Kompakter Kursstand-Text: Datum als TT.MM.JJ, Uhrzeit nur wenn vorhanden
 $kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
 $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
@@ -217,6 +217,7 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="js/framebust.js"></script>
+<script src="js/polylingo.js" defer></script>
 <script src="js/texte-de.js" defer></script>
 <script src="js/navi.js" defer></script>
 <style type="text/css">
@@ -313,13 +314,13 @@ input[type="checkbox"] { width:auto; height:auto; }
 
 <main class="wrap" id="main">
 <section class="card">
-<h1>Einstandspreis</h1>
+<h1 data-i18n="prTitel">Einstandspreis</h1>
 <form method="post" class="preis" id="preisform">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="260" style="text-align:left;">Quellland</td>
+    <td width="260" style="text-align:left;" data-i18n="prQuellland">Quellland</td>
     <td width="92">&nbsp;</td>
     <td width="468"><select name="land" id="land" title="Quellland wählen">
       <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>
@@ -328,13 +329,13 @@ input[type="checkbox"] { width:auto; height:auto; }
   </tr>
   <tr>
   <td></td>
-    <td>Preis in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
+    <td><span data-i18n="prPreisIn">Preis in</span> <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
     <td><?php echo '<span class="betrag">' . e((string) $preis) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
     <td><input  type="text" name="preis" placeholder="Preis" value="<?php echo e((string) $preis); ?>" maxlength="12"></td>
   </tr>
   <tr>
  <td></td>
-    <td>Rabatt fix</td>
+    <td data-i18n="prRabatt">Rabatt fix</td>
     <td>&nbsp;</td>
     <td><input  type="text" name="rabatt1" placeholder="Rabatt %" value="<?php echo e((string) $rabatt1); ?>" maxlength="7">
   <input  type="text" name="rabatt2" placeholder="Rabatt %" value="<?php echo e((string) $rabatt2); ?>" maxlength="7"> %
@@ -342,16 +343,16 @@ input[type="checkbox"] { width:auto; height:auto; }
   </tr>
    <tr>
     <td>-</td>
-    <td>Totalrabatt</td>
+    <td data-i18n="prTotalrabatt">Totalrabatt</td>
     <td><?php if ($totalrabatt_prozent > 100) echo '<p class="error">' . e($fehler) . '</p>'; ?></td>
     <td><?php if ($totalrabatt_prozent > 100)
-	{ echo 'Der Rabatt ist gr&ouml;sser als 100%'; }
+	{ echo '<span data-i18n="prRabattZuGross">Der Rabatt ist gr&ouml;sser als 100%</span>'; }
 	else
 	{ echo '<span class="betrag">' . e((string) round($totalrabatt, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; } ?></td>
     </tr>
   <tr>
   <td>=</td>
-    <td><p> Bruttopreis (inkl. ausl. MwSt) </p></td>
+    <td><p> data-i18n="prBruttopreis">Bruttopreis (inkl. ausl. MwSt) </p></td>
     <td>&nbsp;</td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  <span class="betrag">' . e((string) round($bruttopreis, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; } ?> </td>
  </tr>
@@ -369,13 +370,13 @@ input[type="checkbox"] { width:auto; height:auto; }
  </tr>
   <tr>
   <td>+</td>
-    <td>Transport in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
+    <td><span data-i18n="prTransport">Transport in</span> <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
     <td>&nbsp;</td>
     <td><input type="text" name="transport" placeholder="0" value="<?php echo e((string) $transport); ?>" maxlength="12"></td>
  </tr>
   <tr>
   <td>=</td>
-    <td><b><p>Einstandspreis </p></b></td>
+    <td><b><p data-i18n="prEinstand">Einstandspreis </p></b></td>
     <td>&nbsp;</td>
     <td><?php echo '  <span class="betrag">' . e((string) round($einstandspreis, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
   </tr>
@@ -387,13 +388,13 @@ input[type="checkbox"] { width:auto; height:auto; }
    </tr>
    <tr>
    <td>*</td>
-    <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
+    <td><p><span data-i18n="prWechselkurs">Wechselkurs</span> <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
   </tr>
    <tr>
    <td>=</td>
-    <td><p>Bruttopreis CHF </p></td>
+    <td><p data-i18n="prBruttoChf">Bruttopreis CHF </p></td>
     <td>&nbsp;</td>
     <td><?php echo '<span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span> CHF'; ?></td>
  </tr>
@@ -421,21 +422,21 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
    <tr>
    <td>&nbsp;</td>
-    <td colspan="3"><small class="hint">Verzollungsgebühr: <span class="vz-grund"><?php echo e((string) $verzollung_grund); ?></span> CHF + <span class="vz-anteil"><?php echo e((string) round($brutto_chf * verzollung_zuschlag_prozent / 100, 2)); ?></span> CHF (<?php echo e((string) verzollung_zuschlag_prozent); ?>%)</small></td>
+    <td colspan="3"><small class="hint"><span data-i18n="prVerzHint">Verzollungsgebühr:</span> <span class="vz-grund"><?php echo e((string) $verzollung_grund); ?></span> CHF + <span class="vz-anteil"><?php echo e((string) round($brutto_chf * verzollung_zuschlag_prozent / 100, 2)); ?></span> CHF (<?php echo e((string) verzollung_zuschlag_prozent); ?>%)</small></td>
    </tr>
    <tr>
    <td>+</td>
-    <td><p>Verzollungsgebühr Post</p></td>
+    <td><p data-i18n="prVerzPost">Verzollungsgebühr Post</p></td>
     <td>&nbsp;</td>
     <td><?php echo '<span class="betrag">' . e((string) round($verzollung, 2)) . '</span> CHF'; ?></td>
    </tr>
    <tr>
    <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?>> Paket per Post verzollen</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?> data-i18n="prVerzollen"> Paket per Post verzollen</label></td>
    </tr>
    <tr>
    <td>=</td>
-    <td><p><b> Nettopreis CHF</b> </p></td>
+    <td><p><b data-i18n="prNetto"> Nettopreis CHF</b> </p></td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '<p class="error">' . e($fehler) . '</p>'; } ?></td>
     <td>
 	<?php
@@ -449,7 +450,7 @@ else
  </tr>
   <tr>
   <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>><span data-i18n="prZollfrei">Zollfreigrenze</span> <?php echo e((string) zollfrei_grenze); ?> CHF <span data-i18n="prZollfrei2">anwenden</span></label></td>
    </tr>
   <tr>
   <td>&nbsp;</td>
@@ -458,13 +459,13 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<input type="submit" value="senden"><input type="reset" value="zuruecksetzen" id="resetBtn">
+<input type="submit" value="senden" data-i18n="prSenden"><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button>
 </form>
 </section>
 
 <section class="card" style="margin-top:1.5em;">
-<h1>Währungsrechner</h1>
-<p class="hint">Standard ist immer Schweizer Franken (CHF). Betrag und beide Währungen frei wählbar – Umrechnung live, Kurse wie oben.</p>
+<h1 data-i18n="prWrTitel">Währungsrechner</h1>
+<p class="hint">data-i18n="prWrHint">Standard ist immer Schweizer Franken (CHF). Betrag und beide Währungen frei wählbar – Umrechnung live, Kurse wie oben.</p>
 <div class="wr-zeile">
   <input type="text" id="wr-betrag" inputmode="decimal" placeholder="Betrag" style="width:10em;">
   <select id="wr-von" title="Von"></select>

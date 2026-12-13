@@ -63,8 +63,8 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
 
 ## Server-Setup (Hosttech/Plesk) – Volldump & Backup
 
-- **Wechselkurse für `preisrechner.php` (Cron):** `tools/update-kurse.php` holt täglich die EZB-Kurse (via frankfurter.dev, ohne API-Key) und schreibt sie atomar nach `kurse.json` (Root; `js/` darf laut CI nur `*.js` enthalten). Ohne Cron-Lauf greift der Fallback in `kurse.json` (Standardwerte). Cron-Zeile (täglich 06:00) – **ohne Umleitung** eintragen, das Skript loggt selbst nach `private/kurse.log`:
-  `0 6 * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php`
+- **Wechselkurse für `preisrechner.php` (Cron):** `tools/update-kurse.php` holt stündlich die EZB-Kurse (via frankfurter.dev, ohne API-Key) und schreibt sie atomar nach `kurse.json` (Root; `js/` darf laut CI nur `*.js` enthalten). Ohne Cron-Lauf greift der Fallback in `kurse.json` (Standardwerte). Cron-Zeile (stündlich zur vollen Stunde) – **ohne Umleitung** eintragen, das Skript loggt selbst nach `private/kurse.log`:
+  `0 * * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php`
   Endet der Job nach 1 Sekunde ohne Log, brach die Shell wegen einer Umleitung `>> …/private/…` in ein fehlendes Verzeichnis ab (`private/` liegt dann unter `httpdocs/`, nicht daneben) – Umleitung ganz weglassen.
   Test ohne Schreiben: `php tools/update-kurse.php --dry-run`
 

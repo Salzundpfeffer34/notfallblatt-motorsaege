@@ -39,6 +39,13 @@
   }
 
   // ---------- Suche ----------
+  /* Oberflaechensprache mitschicken: ort-db.php sucht dann zuerst in der
+     Sprachspalte (name_fr ...) und findet den Exonym-Namen ueber den Index. */
+  function sprachParam() {
+    var l = '';
+    try { l = String(document.documentElement.lang || '').slice(0, 2).toLowerCase(); } catch (e) { l = ''; }
+    return /^[a-z]{2}$/.test(l) ? '&lang=' + l : '';
+  }
   function api(url) {
     return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
@@ -56,9 +63,9 @@
       return;
     }
     var up = q.toUpperCase();
-    if (/^[A-Z]{3}$/.test(up)) { api('ort-db.php?q=' + encodeURIComponent(up)).then(render); return; }       // IATA
+    if (/^[A-Z]{3}$/.test(up)) { api('ort-db.php?q=' + encodeURIComponent(up) + sprachParam()).then(render); return; }       // IATA
     if (/^\d{4,6}$/.test(q)) { api('ort-db.php?plz=' + encodeURIComponent(q)).then(render); return; }             // PLZ
-    api('ort-db.php?q=' + encodeURIComponent(q)).then(render);                                                  // Name/alt
+    api('ort-db.php?q=' + encodeURIComponent(q) + sprachParam()).then(render);                                                  // Name/alt
   }
   // andere Namen (alt) fuer die Trefferliste: ohne den Hauptnamen selbst, hoechstens zwei
   function altKurz(alt, name) {

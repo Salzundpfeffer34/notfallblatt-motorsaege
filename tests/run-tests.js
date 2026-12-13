@@ -2508,6 +2508,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && smSrc.indexOf('function ortDbSql') < 0 && smSrc.indexOf('function ortDbFallback') < 0;
   })());
 
+  ok('Sprachspalten (name_de/fr/it/en/es/rm): tools/sprachnamen-v2.php legt sie an und fuellt sie aus alternateNamesV2 (nur Vorzugs-/Kurznamen, historische und Code-Eintraege raus, Stream ohne Entpacken, paketweise UPDATE); ort-db.php nimmt ?lang=fr und sucht zuerst in name_fr (indexiert), der Treffer kommt als nameLang zurueck; die Ortssuche schickt die Oberflaechensprache mit; der Import legt die Spalten an; CI lintet', (function () {
+    const sp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sprachnamen-v2.php'), 'utf8');
+    const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    const gi = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
+    const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return sp.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && sp.indexOf('$zip->getStream($name)') >= 0
+      && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
+      && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
+      && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
+      && sp.indexOf("echo 'FERTIG: '") >= 0
+      && odb.indexOf("$sprachSpalte = 'name_' . $langWunsch;") >= 0
+      && odb.indexOf("AS nameLang") >= 0
+      && odb.indexOf("($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '')") >= 0
+      && odb.indexOf("'nameLang' => isset($r['nameLang'])") >= 0
+      && gi.indexOf("'name_fr' => 'VARCHAR(120) NULL'") >= 0
+      && os.indexOf('function sprachParam()') >= 0 && os.indexOf("+ sprachParam()") >= 0
+      && smSrc.indexOf('function uiSprachParam()') >= 0
+      && smSrc.indexOf("+ uiSprachParam();") >= 0
+      && c.indexOf('php -l tools/sprachnamen-v2.php') >= 0;
+  })());
+
   ok('tools/alt-v2-nachziehen.php: einmaliger Qualitaetslauf aus alternateNamesV2 (ZipArchive-Stream, kein Entpacken; nur Orte ueber --min-zeichen; Rang Vorzugsname 0 / Sprache 1 / Rest 5 / historisch 9; nf_alt_teile mit Vorrang; --dry-run; FERTIG-Zeile; CI lintet)', (function () {
     const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
@@ -2539,13 +2562,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const sm = smSrc;
     return odb.indexOf("(iata = ?) DESC, ") >= 0
       && odb.split("if ($hasIata) { $params[] = strtoupper($q); }").length >= 3
-      && odb.indexOf("if ($hasIata) { $params[] = strtoupper($q); }\n        $params[] = $nq;") >= 0
+      && odb.indexOf("if ($sprachSpalte !== '') { $params[] = $q; }\n        $params[] = $nq;") >= 0
       && alt.indexOf('function nf_alt_iata(') >= 0
       && gi.indexOf("'iata' => ($code === 'AIRP' ? nf_alt_iata($p[3]) : null)") >= 0
       && gd.indexOf("'iata' => ($z['code'] === 'AIRP' ? nf_alt_iata($z['alt']) : null)") >= 0
       && fi.indexOf('Reparatur fuer Altbestaende') >= 0
       && sm.indexOf('function buildDbSearchUrl(q)') >= 0
-      && sm.indexOf("return 'ort-db.php?q=' + encodeURIComponent(q);") >= 0
+      && sm.indexOf("return 'ort-db.php?q=' + encodeURIComponent(q) + uiSprachParam();") >= 0
       && sm.indexOf('function dbOrtEintrag(x)') >= 0
       && sm.indexOf('var dbJobs = dbUrls.map(') >= 0
       && sm.indexOf('var jobs = dbJobs.concat(allUrls.map(') >= 0

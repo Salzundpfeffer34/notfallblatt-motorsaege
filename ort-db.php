@@ -9,7 +9,8 @@ declare(strict_types=1);
  *   -> 200 JSON {"name":"Zuerich","lat":47.377,"lon":8.542,"cc":"CH","distKm":0.16,"dem":457}
  *      (dem = Meereshoehe in m; null wenn unbekannt / ältere Schemas ohne dem-Spalte)
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
- *   ort-db.php?q=zurich           -> Namenssuche (sucht auch in alt/alt2/alt3 = Alternativnamen)
+ *   ort-db.php?q=zurich&lang=fr   -> Namenssuche (alt/alt2/alt3 = Alternativnamen; mit lang=
+ *                                    zuerst in der Sprachspalte name_fr, indexiert)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
@@ -196,6 +197,15 @@ if (isset($_GET['q'])) {
     $hasNorm = isset($cols['norm']);
 $hasIata = isset($cols['iata']);
 $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
+    /* Sprache aus ?lang=fr: die passende Sprachspalte (name_fr) wird indexiert
+       als Praefix gesucht und vorne einsortiert. Fehlt die Spalte, bleibt alles
+       wie bisher. */
+    $sprachSpalte = '';
+    $langWunsch = strtolower((string) ($_GET['lang'] ?? ''));
+    if (preg_match('/^[a-z]{2}$/', $langWunsch) === 1 && isset($cols['name_' . $langWunsch])) {
+        $sprachSpalte = 'name_' . $langWunsch;
+    }
+    $langSel = $sprachSpalte !== '' ? $sprachSpalte : 'CAST(NULL AS CHAR(120))';
     $demSel = $hasDem ? 'dem' : 'CAST(NULL AS SIGNED)';
     $altSel = $hasAlt ? 'alt' : "CAST('' AS CHAR(255))";
     $alt2Sel = $hasAlt2 ? 'alt2' : "CAST('' AS CHAR(255))";
@@ -205,34 +215,38 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
         $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
-                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . '(norm = ?) DESC, (name = ?) DESC, name
+                WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
+                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(norm = ?) DESC, (name = ?) DESC, name
                 LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt3) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasIata) { $params[] = strtoupper($q); }
+        if ($sprachSpalte !== '') { $params[] = $esc($q) . '%'; $params[] = '!'; }
+        if ($hasIata) { $params[] = strtoupper($q); }
+        if ($sprachSpalte !== '') { $params[] = $q; }
         $params[] = $nq;
         $params[] = $q;
-        if ($hasIata) { $params[] = strtoupper($q); }
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata
+        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
-                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . '(name = ?) DESC, (name LIKE ?) DESC, name
+                WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
+                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(name = ?) DESC, (name LIKE ?) DESC, name
                 LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt3) { $params[] = $like; $params[] = '!'; }
         if ($hasIata) { $params[] = strtoupper($q); }
+        if ($sprachSpalte !== '') { $params[] = $esc($q) . '%'; $params[] = '!'; }
+        if ($hasIata) { $params[] = strtoupper($q); }
+        if ($sprachSpalte !== '') { $params[] = $q; }
         $params[] = $q;
         $params[] = $q . '%';
-        if ($hasIata) { $params[] = strtoupper($q); }
     }
     try {
         $stmt = $pdo->prepare($sql);
@@ -251,6 +265,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
             'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''), ','),
             'iata' => isset($r['iata']) ? (string) $r['iata'] : null,
+            'nameLang' => isset($r['nameLang']) ? (string) $r['nameLang'] : null,
         ];
     }
     ortDbOut(200, $out);

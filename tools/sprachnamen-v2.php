@@ -1,0 +1,218 @@
+#!/usr/bin/env php
+<?php
+/*
+ * sprachnamen-v2.php – Sprachspalten (name_de, name_fr, name_it, name_en, name_es,
+ * name_rm) aus alternateNamesV2 fuellen.
+ *
+ * Warum: `allCountries.txt` kennt keine Sprachen, `alternateNamesV2.txt` schon
+ * (isolanguage + isPreferredName). Mit einer Spalte pro Sprache steht der
+ * franzoesische Name («Zurich») direkt in `name_fr` – die Suche kann ihn dann
+ * indexiert als Praefix finden, statt dreimal `alt` mit %..% zu durchlaufen.
+ *
+ * Aufruf (SSH/Cron, einmalig):
+ *   php tools/sprachnamen-v2.php --altnames /var/www/vhosts/<domain>/private/alternateNamesV2.zip
+ *   php tools/sprachnamen-v2.php --altnames ... --dry-run
+ *   php tools/sprachnamen-v2.php --altnames ... --index      (legt auch Indizes an)
+ *
+ * Ablauf:
+ *   1. fehlende Spalten anlegen (name_<lang> VARCHAR(120) NULL), mit --index auch
+ *      einen Index je Sprache (macht die Praefix-Suche in ort-db.php schnell)
+ *   2. alternateNamesV2 im Stream lesen (ZipArchive::getStream, kein Entpacken)
+ *   3. nur Vorzugs-/Kurznamen der gewuenschten Sprachen, historische und
+ *      link/post/wkdt/Code-Eintraege ueberspringen
+ *   4. paketweise `UPDATE orte SET name_<lang> = ? WHERE geonameid = ?`
+ *      (mehrere Sprachen zu einem Ort sind getrennte UPDATEs – kein Puffern
+ *      noetig, der Speicher bleibt konstant)
+ *
+ * Lizenz: (c) GeoNames, https://www.geonames.org – CC BY 4.0
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require_once __DIR__ . '/alt-auswahl.php';
+
+$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'help']);
+if (isset($opts['help']) || !isset($opts['altnames'])) {
+    echo "Aufruf: php tools/sprachnamen-v2.php --altnames alternateNamesV2.zip\n"
+        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run]\n";
+    exit(isset($opts['help']) ? 0 : 1);
+}
+
+$altDatei = (string) $opts['altnames'];
+$dryRun = isset($opts['dry-run']);
+$mitIndex = isset($opts['index']);
+$paket = max(200, (int) ($opts['paket'] ?? 5000));
+$langs = [];
+foreach (explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,es,rm')) as $l) {
+    $l = strtolower(preg_replace('/[^a-z]/', '', $l));
+    if ($l !== '') { $langs[] = $l; }
+}
+$skipIso = ['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr'];
+
+if (!is_file($altDatei)) {
+    fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
+        . "  holen: curl -fL -o '$altDatei' https://download.geonames.org/export/dump/alternateNamesV2.zip\n");
+    exit(1);
+}
+
+$zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+$zusDatei = '';
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { $zusDatei = $k; require $k; break; }
+}
+if ($zusDatei === '') {
+    fwrite(STDERR, "FEHLER: keine Zugangsdatei (private/import.local.php anlegen, Vorlage tools/import.local.example.php)\n");
+    exit(1);
+}
+if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
+if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
+if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
+if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
+
+echo 'Zugangsdatei: ' . basename($zusDatei) . "\n";
+echo 'Quelle: ' . $altDatei . ' (' . filesize($altDatei) . " Bytes)\n";
+echo 'Sprachen: ' . implode(',', $langs) . "\n";
+echo $dryRun ? "Modus: --dry-run (nichts wird geschrieben)\n" : "Modus: schreiben\n";
+flush();
+
+try {
+    $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_TIMEOUT => 20,
+    ]);
+} catch (Throwable $e) {
+    fwrite(STDERR, 'FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
+    exit(1);
+}
+
+function spalten(PDO $pdo): array
+{
+    try {
+        $q = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orte'");
+        return array_map('strtolower', $q ? $q->fetchAll(PDO::FETCH_COLUMN) : []);
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+$spalten = spalten($pdo);
+if (!in_array('geonameid', $spalten, true)) {
+    fwrite(STDERR, "FEHLER: Spalte `geonameid` fehlt - zuerst import-geonames.php laufen lassen\n");
+    exit(1);
+}
+
+foreach ($langs as $l) {
+    $c = 'name_' . $l;
+    if (!in_array($c, $spalten, true)) {
+        if ($dryRun) {
+            echo 'Spalte `' . $c . "` fehlt (--dry-run, wird nicht angelegt)\n";
+            continue;
+        }
+        $pdo->exec('ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL');
+        echo 'Spalte `' . $c . "` hinzugefuegt\n";
+        if ($mitIndex) {
+            try {
+                $pdo->exec('ALTER TABLE orte ADD KEY `idx_' . $c . '` (`' . $c . '`)');
+                echo 'Index `idx_' . $c . "` angelegt\n";
+            } catch (Throwable $e) {
+                echo 'Index `idx_' . $c . '` nicht angelegt: ' . $e->getMessage() . "\n";
+            }
+        }
+        $spalten[] = $c;
+    }
+    flush();
+}
+
+$stmts = [];
+$zaehler = array_fill_keys($langs, 0);
+foreach ($langs as $l) {
+    if (in_array('name_' . $l, $spalten, true)) {
+        $stmts[$l] = $pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?');
+    }
+}
+if (!$stmts) {
+    fwrite(STDERR, "FEHLER: keine Sprachspalte vorhanden\n");
+    exit(1);
+}
+
+function v2_stream(string $datei)
+{
+    if (strtolower(substr($datei, -4)) === '.txt') {
+        $fh = @fopen($datei, 'rb');
+        return $fh === false ? null : $fh;
+    }
+    if (!class_exists('ZipArchive')) {
+        fwrite(STDERR, "FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
+        return null;
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($datei) !== true) {
+        fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
+        return null;
+    }
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (substr($name, -4) === '.txt') {
+            $fh = $zip->getStream($name);
+            return $fh === false ? null : $fh;
+        }
+    }
+    fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+    return null;
+}
+
+$fh = v2_stream($altDatei);
+if ($fh === null) {
+    exit(1);
+}
+
+$zeilen = 0;
+$geschrieben = 0;
+$t0 = microtime(true);
+if (!$dryRun) { $pdo->beginTransaction(); }
+while (($line = fgets($fh)) !== false) {
+    $zeilen++;
+    $p = explode("\t", rtrim($line, "\n"));
+    if (count($p) < 4 || !ctype_digit($p[0])) { continue; }
+    $iso = strtolower(trim((string) $p[2]));
+    if ($iso === '' || in_array($iso, $skipIso, true) || !isset($stmts[$iso])) { continue; }
+    $vorzug = (isset($p[4]) && $p[4] === '1') || (isset($p[5]) && $p[5] === '1');
+    if (!$vorzug) { continue; }
+    if (isset($p[7]) && $p[7] === '1') { continue; }
+    $name = trim(str_replace(['|', "\t", "\r"], ' ', (string) $p[3]));
+    if ($name === '' || nf_alt_laenge($name) > 120) { continue; }
+    if ($dryRun) {
+        if ($geschrieben < 5) { echo '  z. B. ' . $p[0] . ' ' . $iso . ' -> ' . $name . "\n"; }
+    } else {
+        $stmts[$iso]->execute([$name, (int) $p[0]]);
+    }
+    $zaehler[$iso]++;
+    $geschrieben++;
+    if (!$dryRun && $geschrieben % $paket === 0) {
+        $pdo->commit();
+        $pdo->beginTransaction();
+        if ($geschrieben % ($paket * 20) === 0) {
+            echo 'Fortschritt: ' . $zeilen . ' Zeilen, ' . $geschrieben . ' Namen, '
+                . round(microtime(true) - $t0) . " s\n";
+            flush();
+        }
+    }
+}
+if (!$dryRun && $pdo->inTransaction()) { $pdo->commit(); }
+fclose($fh);
+
+foreach ($zaehler as $l => $n) {
+    echo '  ' . $l . ': ' . $n . " Namen\n";
+}
+echo 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
+    . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - '
+    . round(microtime(true) - $t0) . " s\n";

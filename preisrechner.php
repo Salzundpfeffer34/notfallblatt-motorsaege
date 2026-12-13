@@ -302,7 +302,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
   <tr>
   <td>-</td>
-    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($land); ?>) </p></td>
+    <td><p>MwSt <span class="mwst-q"><?php echo e((string) $mwst_quelle); ?></span>% (<span class="land-q"><?php echo e($land); ?></span>) </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
  </tr>
@@ -328,7 +328,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <td>*</td>
     <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($notenkurs, 4)) . ' CHF'; ?> </td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?> </td>
   </tr>
    <tr>
    <td>=</td>
@@ -423,6 +423,14 @@ foreach ($laender as $l) {
     // Währungszeichen in allen Betrags-Zeilen live aus dem Array holen
     var syms = document.querySelectorAll('.sym-q');
     for (var i = 0; i < syms.length; i++) { syms[i].textContent = l.sym; }
+    // MwSt-Satz und Ländercode in der MwSt-Zeile live aus dem Array
+    var mw = document.querySelectorAll('.mwst-q');
+    for (var j = 0; j < mw.length; j++) { mw[j].textContent = l.mwst; }
+    var lc = document.querySelectorAll('.land-q');
+    for (var k = 0; k < lc.length; k++) { lc[k].textContent = l.code; }
+    // Wechselkurs-Wert live aus dem Array
+    var kz = document.querySelectorAll('.kurs-q');
+    for (var m = 0; m < kz.length; m++) { kz[m].textContent = l.kurs; }
   }
   sel.addEventListener('change', update);
   update();

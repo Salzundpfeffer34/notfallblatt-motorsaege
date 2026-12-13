@@ -341,6 +341,10 @@ input[type="checkbox"] { width:auto; height:auto; }
 	?></td>
     </tr>
    <tr>
+    <td>&nbsp;</td>
+    <td colspan="3"><small class="hint">MwSt Schweiz: <?php echo e((string) ch_mwst); ?>% auf den Bruttopreis in CHF – bis <?php echo e((string) zollfrei_grenze); ?> CHF keine Steuer (Zollfreigrenze, per Jackbox unten steuerbar)</small></td>
+   </tr>
+   <tr>
    <td>=</td>
     <td><p><b> Nettopreis CHF</b> </p></td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '<p class="error">' . e($fehler) . '</p>'; } ?></td>

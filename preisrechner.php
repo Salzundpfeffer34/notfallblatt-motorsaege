@@ -90,10 +90,10 @@ function lade_kurse(): array
         return $default;
     }
     $rates = ['EUR' => 1.0];
-    foreach (WAehrungen as $code) {
+    foreach (array_merge(['CHF'], WAehrungen) as $code) { // CHF als Ziel immer dabei
         if ($code === 'EUR') { continue; }
         $v = filter_var($json['rates'][$code] ?? null, FILTER_VALIDATE_FLOAT);
-        $rates[$code] = ($v !== false && $v !== null && $v > 0) ? $v : $default['rates'][$code];
+        $rates[$code] = ($v !== false && $v !== null && $v > 0) ? $v : ($default['rates'][$code] ?? 0.93);
     }
     return ['stand' => (string) ($json['stand'] ?? $default['stand']), 'abgerufen' => (string) ($json['abgerufen'] ?? ''), 'rates' => $rates];
 }
@@ -156,7 +156,7 @@ $symbol_z = SYMBOLE['CHF'];
 $symbol_q = SYMBOLE[$quelle] ?? $quelle;
 
 // Kreuzkurs: 1 Quellwährung = X CHF
-$notenkurs = $kurse['rates']['CHF'] / $kurse['rates'][$quelle];
+$notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$quelle] ?? 1.0);
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 define('ch_mwst', 8.1);         // Schweizer MwSt-Satz

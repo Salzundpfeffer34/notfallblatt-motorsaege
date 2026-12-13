@@ -1,0 +1,9 @@
+{
+    "stand": "Standardwerte (noch kein Cron-Lauf)",
+    "quelle": "Fallback",
+    "rates": {
+        "CHF": 0.93,
+        "USD": 1.08,
+        "GBP": 0.86
+    }
+}

@@ -14,6 +14,12 @@ function post_float(string $feld, float $default): float
     return $roh;
 }
 
+function post_str(string $feld, array $erlaubt, string $default): string
+{
+    $roh = (string) (filter_input(INPUT_POST, $feld) ?? '');
+    return in_array($roh, $erlaubt, true) ? $roh : $default;
+}
+
 function cookie_float(string $wert, float $default): float
 {
     $roh = filter_var($wert, FILTER_VALIDATE_FLOAT);
@@ -28,53 +34,82 @@ function e(?string $wert): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
-$csfr_ok = false;
+// Wechselkurse: 1 EUR = X Zielwährung. Quelle: js/kurse.json (Cron-Job tools/update-kurse.php),
+// Fallback: feste Standardwerte.
+function lade_kurse(): array
+{
+    $default = ['stand' => 'Standardwerte', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86]];
+    $pfad = __DIR__ . '/js/kurse.json';
+    if (!is_readable($pfad)) {
+        return $default;
+    }
+    $json = json_decode((string) file_get_contents($pfad), true);
+    if (!is_array($json) || empty($json['rates']) || !is_array($json['rates'])) {
+        return $default;
+    }
+    $rates = [];
+    foreach (['CHF', 'USD', 'GBP'] as $code) {
+        $v = filter_var($json['rates'][$code] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($v !== false && $v !== null && $v > 0) {
+            $rates[$code] = $v;
+        } else {
+            $rates[$code] = $default['rates'][$code];
+        }
+    }
+    return ['stand' => (string) ($json['stand'] ?? $default['stand']), 'rates' => $rates];
+}
+
+$kurse = lade_kurse();
+$waehrungen = array_keys($kurse['rates']);
+
+$post_ok = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         http_response_code(403);
         exit('Ungültige Anfrage.');
     }
-    $csfr_ok = true;
+    $post_ok = true;
 }
 
-$letzter = ['notenkurs' => '', 'preis' => '', 'rabatt1' => '', 'rabatt2' => ''];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'waehrung' => ''];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
     if (count($teile) === 4) {
         $letzter = [
-            'notenkurs' => e($teile[0]),
-            'preis'     => e($teile[1]),
-            'rabatt1'   => e($teile[2]),
-            'rabatt2'   => e($teile[3]),
+            'preis'     => e($teile[0]),
+            'rabatt1'   => e($teile[1]),
+            'rabatt2'   => e($teile[2]),
+            'waehrung'  => e($teile[3]),
         ];
     }
 }
 
-if ($csfr_ok) {
-    $notenkurs = post_float('notenkurs', 0.93);
+if ($post_ok) {
     $preis     = post_float('preis', 0.0);
     $rabatt1   = post_float('rabatt1', 0.0);
     $rabatt2   = post_float('rabatt2', 0.0);
     $transport = post_float('transport', 0.0);
+    $waehrung  = post_str('waehrung', $waehrungen, 'CHF');
 
-    $cookie_wert = implode('|', [$notenkurs, $preis, $rabatt1, $rabatt2]);
-    setcookie('handel_cookie', $cookie_wert, [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $waehrung]), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
 } else {
-    $notenkurs = cookie_float($letzter['notenkurs'] ?? '', 0.93);
     $preis     = cookie_float($letzter['preis'] ?? '', 0.0);
     $rabatt1   = cookie_float($letzter['rabatt1'] ?? '', 0.0);
     $rabatt2   = cookie_float($letzter['rabatt2'] ?? '', 0.0);
     $transport = 0.0;
+    $waehrung  = in_array($letzter['waehrung'] ?? '', $waehrungen, true) ? $letzter['waehrung'] : 'CHF';
 }
+
+$notenkurs = $kurse['rates'][$waehrung];
+$symbol = ['CHF' => 'CHF', 'USD' => 'USD', 'GBP' => 'GBP'][$waehrung] ?? $waehrung;
 
 define('d_satz1_mwst', 19);
 define('ch_mwst', 8.1);
-define('wechselkurs', 0.93);
 
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
@@ -83,27 +118,19 @@ $totalrabatt = $bruttoprabatt2 + $bruttoprabatt1;
 $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2);
 $d_mwst = ($bruttopreis * d_satz1_mwst) / (100 + d_satz1_mwst);
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
-$brutto_chf = $einstandspreis * $notenkurs;
-$chf_mwst = $brutto_chf * ch_mwst / 100;
-$nettopreis_chf = $brutto_chf + $chf_mwst;
+$brutto_ziel = $einstandspreis * $notenkurs;
+// Schweizer MwSt nur bei CHF, sonst 0
+$chf_mwst = ($waehrung === 'CHF') ? $brutto_ziel * ch_mwst / 100 : 0.0;
+$nettopreis_ziel = $brutto_ziel + $chf_mwst;
+$steuer_label = ($waehrung === 'CHF') ? 'MwSt Schweiz' : 'MwSt Zielland';
 $fehler = 'Fehler: ';
 $euro = ' &euro;';
-$chf = ' CHF';
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <style type="text/css">
-.jahreszeit
-{
-	width:280px;
-	 height:210px;
-	 border: groove;
-	 display:block;
-	margin: 1px auto;
-}
 table{
 	width:450px;
-	 height:495px;
-	 border: hidden;
+	border: hidden;
 	margin:  0 auto;
 }
 .dt1{
@@ -113,18 +140,7 @@ table{
 th, dt {
 	border: hidden;
 }
-#1{ margin: 0 1em;}
-#2{ margin: 0 1em;}
-
-@-webkit-keyframes error {
-   0% { -webkit-box-shadow: 0px 0px 2.5px rgba(255,0,0,0.1);  }
-   50% { -webkit-box-shadow: 0px 0px 5px rgba(255,0,0,1);  }
-   100% { -webkit-box-shadow: 0px 0px 10px rgba(255,0,0,0.1);  }
-}
-.error { color: red; 
--webkit-animation-duration: 2s;
-		-webkit-animation: error ;
-		 }
+.error { color: red; }
 form{ 
 	border:3px outset #000000;
 	padding:1em;
@@ -134,56 +150,29 @@ form{
 	font-family: Verdana, Geneva, sans-serif;
 	margin: 1em auto 0 auto;
 }
-legend{ display: inline;
-	padding: 0.3em;
-	margin: 0.5 0.5 0 0.5em;
- }
-input{
-	border:solid 1px #000000;
-	width: 6em;
+input, select{
+	border: 1px solid lightgray;
 	height:2.4em;
 	padding:0.3em;
 	margin: 0 0 0 0.5em;
-	border: 1px solid lightgray;
-	-webkit-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);  
-    -moz-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1); 
-    box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1); 
-	-webkit-border-radius: 3px;
-	-moz-border-radius: 3px;
 	border-radius: 3px;
+	box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);
 }
 input:hover,select:hover{
 	background: #ffc;
 	border: 1px solid #555;
-	-webkit-box-shadow: 0 1px 10px rgba(0,0,0,0.2);  
-    -moz-box-shadow: 0 1px 10px rgba(0,0,0,0.2); 
-    -box-shadow: 0 1px 10px rgba(0,0,0,0.2); 
 }
-input:focus,select:focus,textarea:focus {
+input:focus,select:focus {
 	border: 1px solid lightgray;
-	-webkit-box-shadow: 0 0 10px rgba(32,204,255,0.7);  
-    -moz-box-shadow: 0 0 10px rgba(32,204,255,0.7); 
-    box-shadow: 0 0 10px rgba(32,204,255,0.7); 
+	box-shadow: 0 0 10px rgba(32,204,255,0.7); 
 	outline: none;
 }
-label[for^="anruf"] { display: inline; }
-
-.form_check input { margin-left: 7em; }
-label {
-  display: block;
-  cursor: pointer;
-}
-input#anruf_ja, input#anruf_nein { margin-left: 7em; }
 input[type="submit"], input[type="reset"] {
 	width: 11.2em;
 	padding: 0.6em;
 	background: #fafafa;
-	-webkit-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4);  
-    -moz-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4); 
-    box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4);
+	box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4);
 	border-radius: 15px;
-	-moz-border-radius: 15px;
-	-webkit-border-radius: 15px;
 	display: inline-block;
 	margin: 1px auto;
 }
@@ -193,30 +182,12 @@ input[type="submit"] {
 	font-weight:bold;
 }
 input[type="submit"]:hover, input[type="submit"]:focus {
-	background: #afa url(../img/grafiken/icon_ok.png) no-repeat 10px center;
+	background: #afa;
 	border-color: #3d3;
-	-webkit-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4);  
-    -moz-box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4); 
-    box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4); 
 }
 input[type="reset"]:hover, input[type="reset"]:focus {
 	border-color: #f55;
 	color: red;
-	background: #fff url(../img/grafiken/icon_falsch.png) no-repeat 10px center;
-}
-
-input[type="submit"]:active {
-	-webkit-box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4);  
-    -moz-box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4); 
-    box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4);
-	border-top: 1px solid rgba(0,0,0,0.4);
-	border-left: 1px solid rgba(0,0,0,0.4);
-}
-input[type="reset"]:active {
-	-webkit-box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4);  
-    -moz-box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4); 
-    box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4);
-	border-top: 1px solid #900; border-left: 1px solid #900;
 }
 </style>
 
@@ -225,16 +196,21 @@ input[type="reset"]:active {
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" class="td1">Wechselkurs in CHF</td>
+    <td width="189" class="dt1">Zielwährung</td>
     <td width="92">&nbsp;</td>
-    <td class="td2" width="468"><input  type="text" onFocus="this.value=''" name="notenkurs"  maxlength="6" value= "<?php echo e((string) wechselkurs); ?>" title="geben sie den Wechselkurs an !" alt="geben Sie den Wechselkurs an!"></td>
+    <td width="468"><select name="waehrung" title="Zielwährung wählen">
+      <?php foreach ($waehrungen as $w): ?>
+      <option value="<?php echo e($w); ?>" <?php if ($w === $waehrung) echo 'selected'; ?>><?php echo e($w); ?> (1 € = <?php echo e((string) $kurse['rates'][$w]); ?>)</option>
+      <?php endforeach; ?>
+    </select>
+    <small>Kurse Stand: <?php echo e($kurse['stand']); ?></small></td>
   </tr>
   <tr>
   <td></td>
     <td>Preis in &euro;</td>
     <td><?php echo e((string) $preis) . $euro; ?></td>
-    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="7"><?php echo 'Letzter Wert &euro;' . $letzter['preis']; ?></td
-  ></tr>
+    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="10"><?php echo 'Letzter Wert &euro;' . $letzter['preis']; ?></td>
+  </tr>
   <tr>
  <td></td>
     <td>Rabatt</td>
@@ -273,7 +249,7 @@ input[type="reset"]:active {
   <td>+</td>
     <td>Transport in &euro;</td>
     <td>&nbsp;</td>
-    <td><input type="text" name="transport" onFocus="this.value=''" value="0 &euro;" maxlength="7"></td>
+    <td><input type="text" name="transport" onFocus="this.value=''" value="0 &euro;" maxlength="10"></td>
  </tr>
   <tr>
   <td>=</td>
@@ -289,15 +265,15 @@ input[type="reset"]:active {
    </tr>
    <tr>
    <td>*</td>
-    <td><p>Wechselkurs CHF. </p></td>
+    <td><p>Wechselkurs <?php echo e($symbol); ?> </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) $notenkurs) . $chf; ?> </td>
+    <td><?php echo '  ' . e((string) $notenkurs) . ' ' . e($symbol); ?> </td>
   </tr>
    <tr>
    <td>=</td>
-    <td><p>Bruttopreis CHF. </p></td>
+    <td><p>Bruttopreis <?php echo e($symbol); ?> </p></td>
     <td>&nbsp;</td>
-    <td><?php echo e((string) round($brutto_chf, 2)) . $chf; ?></td>
+    <td><?php echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); ?></td>
  </tr>
  <tr>
   <td>&nbsp;</td>
@@ -307,32 +283,32 @@ input[type="reset"]:active {
    </tr>
    <tr>
    <td>+</td>
-    <td>MwSt Schweiz </td>
+    <td><?php echo e($steuer_label); ?> </td>
     <td>&nbsp;</td>
     <td>
 	<?php
-	if ($brutto_chf <= 300)
+	if ($waehrung === 'CHF' && $brutto_ziel <= 300)
 	{
-	echo ' Es sind keine Steuern f&auml;llig';
+		echo ' Es sind keine Steuern f&auml;llig';
 	}
 	else
 	{
-	echo '' . e((string) round($chf_mwst, 2)) . $chf;
+		echo '' . e((string) round($chf_mwst, 2)) . ' ' . e($symbol);
 	}
 	?></td>
     </tr>
    <tr>
    <td>=</td>
-    <td><p><b> Nettopreis CHF.</b> </p></td>
+    <td><p><b> Nettopreis <?php echo e($symbol); ?></b> </p></td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '<p class="error">' . e($fehler) . '</p>'; } ?></td>
     <td>
 	<?php
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
-else if ($brutto_chf <= 300)
-{ echo e((string) round($brutto_chf, 2)) . $chf; }
+else if ($waehrung === 'CHF' && $brutto_ziel <= 300)
+{ echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); }
 else
-{ echo '' . e((string) round($nettopreis_chf, 2)) . $chf; }
+{ echo '' . e((string) round($nettopreis_ziel, 2)) . ' ' . e($symbol); }
  ?></td>
  </tr>
   <tr>
@@ -343,7 +319,5 @@ else
    </tr>
 </table>
 <input type="submit" value="senden"><input type="reset" value="zuruecksetzen">
-<div>
-
 </form>
 <br>

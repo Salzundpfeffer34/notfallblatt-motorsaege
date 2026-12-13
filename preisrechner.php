@@ -6,6 +6,8 @@ session_start();
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+// CSP-Nonce fuer das eine Inline-Script am Seitenende (alles andere: script-src 'self')
+$csp_nonce = bin2hex(random_bytes(16));
 
 function post_float(string $feld, float $default): float
 {
@@ -213,16 +215,33 @@ $kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
 $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
 ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-i18n-title="prTitel">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6db3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'nonce-<?php echo $csp_nonce; ?>'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
+<script src="js/theme.js"></script>
+<script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
+<title>Einstandspreis · Notfallblatt &amp; Werkzeuge</title>
+<link rel="icon" type="image/svg+xml" href="img/kompassrose.svg">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32" href="img/favicon.ico">
+<meta name="description" content="Einstandspreis-Rechner: Quellland, Währung, Rabatte, MwSt, Transport, Wechselkurs → CHF – inkl. Zollfreigrenze, Post-Verzollung und Währungsrechner.">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/buttons.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
-<script src="js/framebust.js"></script>
 <script src="js/texte-de.js" defer></script>
 <script src="js/polylingo.js" defer></script>
 <script src="js/navi.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest">
 <style type="text/css">
 /* Seiten-spezifisch, an site variables (css/style.css) angelehnt */
 .wrap { max-width: 46em; margin: 1em auto; padding: 0 1em; }
@@ -276,7 +295,7 @@ tr.rabatt-zeile input { height: 2em; }
 <navi navi>
 <nav class="navi-bar" aria-label="Hauptnavigation">
   <div class="navi-inner">
-    <a class="navi-brand" class="aktiv" aria-current="page" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <a class="navi-brand aktiv" aria-current="page" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
     <ul class="navi-links">
       <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
         <ul class="navi-untermenu">
@@ -310,6 +329,16 @@ tr.rabatt-zeile input { height: 2em; }
         </ul>
       </details></li>
     </ul>
+    <div class="navi-sprache">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
     <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
       <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
       <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
@@ -508,7 +537,7 @@ foreach ($laender as $l) {
     ];
 }
 ?>
-<script>
+<script nonce="<?php echo $csp_nonce; ?>">
 (function () {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
@@ -598,7 +627,7 @@ foreach ($kurse['rates'] as $code => $kurs) {
     $wrDaten[] = ['code' => $code, 'sym' => SYMBOLE[$code] ?? $code, 'rate' => $kurs];
 }
 ?>
-<script>
+<script nonce="<?php echo $csp_nonce; ?>">
 (function () {
   // Array aller Währungen: Code, Zeichen, Kurs (1 EUR = rate)
   var WR = <?php echo json_encode($wrDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
@@ -639,6 +668,7 @@ foreach ($kurse['rates'] as $code => $kurs) {
   rechne();
 })();
 </script>
+<script src="js/sw-register.js" defer></script>
 <br>
 </body>
 </html>

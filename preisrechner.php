@@ -366,7 +366,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
    <tr>
    <td>&nbsp;</td>
-    <td colspan="3"><small class="hint">Bei Paket per Post: Verzollungsgebühr = Grundgebühr (<?php echo e((string) verzollung_grund_eu); ?> CHF EU / <?php echo e((string) verzollung_grund_nicht_eu); ?> CHF Nicht-EU) + <?php echo e((string) verzollung_zuschlag_prozent); ?>% Warenwert, max. <?php echo e((string) verzollung_max); ?> CHF (post.ch)</small></td>
+    <td colspan="3"><small class="hint">Verzollungsgebühr: <span class="vz-grund"><?php echo e((string) $verzollung_grund); ?></span> CHF + <span class="vz-anteil"><?php echo e((string) round($brutto_chf * verzollung_zuschlag_prozent / 100, 2)); ?></span> CHF (<?php echo e((string) verzollung_zuschlag_prozent); ?>%)</small></td>
    </tr>
    <tr>
    <td>+</td>
@@ -433,6 +433,7 @@ foreach ($laender as $l) {
         'sym'  => SYMBOLE[$w] ?? $w,
         'mwst' => LAENDER[$l][2],
         'kurs' => round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$w] ?? 1.0), 4),
+        'eu'   => in_array($l, ['DE', 'AT', 'FR'], true),
     ];
 }
 ?>
@@ -468,6 +469,10 @@ foreach ($laender as $l) {
     // EZB-Aktualisierungstext in der Wechselkurs-Zeile
     var ks = document.querySelectorAll('.kurs-stand');
     for (var n = 0; n < ks.length; n++) { ks[n].textContent = KURS_STAND; }
+    // Verzollungs-Grundgebühr live (EU 13 / Nicht-EU 16)
+    var vz = document.querySelectorAll('.vz-grund');
+    var grund = l.eu ? 13 : 16;
+    for (var q = 0; q < vz.length; q++) { vz[q].textContent = grund; }
   }
   sel.addEventListener('change', update);
   update();

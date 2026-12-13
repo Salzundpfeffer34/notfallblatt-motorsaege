@@ -11,12 +11,18 @@ function post_float(string $feld, float $default): float
     if ($roh === '') {
         return $default;
     }
-    // Deutsches/Schweizer Format normalisieren: "1.000,50" / "1'000,50" / "99,90" -> "1000.50" / "99.90"
-    if (preg_match('/^-?\d{1,3}([.\' ]\d{3})+(,\d+)?$/', $roh)) {
-        $roh = str_replace(["'", ' ', '.'], '', $roh); // Tausendertrennzeichen weg
-        $roh = str_replace(',', '.', $roh);             // Dezimalkomma -> Punkt
-    } elseif (strpos($roh, ',') !== false && strpos($roh, '.') === false) {
-        $roh = str_replace(',', '.', $roh);             // nur Dezimalkomma: "99,90" -> "99.90"
+    // Deutsches/Schweizer Format normalisieren: "1.000,50" / "1'000.50" / "99,90" -> "1000.50" / "99.90"
+    // Regel: das rechteste Trennzeichen (. oder ,) ist das Dezimalzeichen, alle anderen sind Tausendertrenner
+    $roh = str_replace([' ', "'"], '', $roh);
+    if (strpos($roh, '.') !== false && strpos($roh, ',') !== false) {
+        if (strrpos($roh, ',') > strrpos($roh, '.')) {
+            $roh = str_replace('.', '', $roh);  // "1.000,50" -> "1000,50"
+            $roh = str_replace(',', '.', $roh);
+        } else {
+            $roh = str_replace(',', '', $roh); // "1,000.50" -> "1000.50"
+        }
+    } elseif (strpos($roh, ',') !== false) {
+        $roh = str_replace(',', '.', $roh);      // nur Komma: "99,90" -> "99.90"
     }
     $val = filter_var($roh, FILTER_VALIDATE_FLOAT);
     if ($val === false || $val === null || $val < 0) {

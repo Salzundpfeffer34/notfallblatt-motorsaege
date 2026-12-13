@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.es = {
   texte: {
   // Preisrechner
   prTitel: "Precio de coste",
+  naviPreisrechner: "Precio de coste",
+  naviPreisrechnerD: "Precio → descuentos → IVA → CHF, incl. conversor de divisas",
   prQuellland: "País de origen",
   prPreisIn: "Precio en",
   prRabatt: "Descuento fijo",

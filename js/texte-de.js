@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.de = {
   texte: {
   // Preisrechner
   prTitel: "Einstandspreis",
+  naviPreisrechner: "Einstandspreis",
+  naviPreisrechnerD: "Preis → Rabatte → MwSt → CHF, inkl. Währungsrechner",
   prQuellland: "Quellland",
   prPreisIn: "Preis in",
   prRabatt: "Rabatt fix",

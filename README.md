@@ -4,6 +4,8 @@ Digitales Formular für **Arbeitsauftrag und Notfallorganisation im Forst** (nac
 
 ## Starten
 
+**Live-Version:** <https://salzundpfeffer34.github.io/notfallblatt-motorsaege/> (GitHub Pages)
+
 `index.html` öffnen – das ist die **Übersicht (Hub)** aller Tools (Doppelklick genügt). Das Notfallblatt-Formular liegt in `notfallblatt.html`. Für Handy: Dateien auf einen beliebigen statischen Webspace legen oder lokal über das Netzwerk öffnen.
 
 ## Funktionen

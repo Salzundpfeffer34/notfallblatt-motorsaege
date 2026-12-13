@@ -229,6 +229,8 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 .card h1 { border-bottom: 2px solid var(--rot); padding-bottom: 6px; }
 table.calc{
 	width:100%;
+table.calc td { vertical-align: middle; }
+table.calc td:nth-child(4) { padding-left: 0.5em; }
 	border: hidden;
 	margin:  0 auto;
 }
@@ -247,7 +249,7 @@ input, select{
 }
 input:hover,select:hover{ border-color: var(--grau-dunkel); }
 input:focus,select:focus { outline: 2px solid var(--rot); outline-offset: 0; border-color: var(--rot); }
-input[type="submit"], input[type="reset"] {
+input[type="submit"], input[type="reset"], button[type="submit"], button[type="reset"] {
 	width: 11.2em;
 	padding: 0.6em;
 	border: 1px solid var(--linie);
@@ -256,9 +258,9 @@ input[type="submit"], input[type="reset"] {
 	cursor: pointer;
 	margin: 1px auto;
 }
-input[type="submit"] { background: var(--rot); border-color: var(--rot-dunkel); color:#fff; font-weight:bold; }
-input[type="submit"]:hover, input[type="submit"]:focus { background: var(--rot-dunkel); }
-input[type="reset"]:hover, input[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
+input[type="submit"], button[type="submit"] { background: var(--rot); border-color: var(--rot-dunkel); color:#fff; font-weight:bold; }
+input[type="submit"]:hover, input[type="submit"]:focus, button[type="submit"]:hover, button[type="submit"]:focus { background: var(--rot-dunkel); }
+input[type="reset"]:hover, input[type="reset"]:focus, button[type="reset"]:hover, button[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
 label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
 input[type="checkbox"] { width:auto; height:auto; }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
@@ -449,9 +451,9 @@ tr.rabatt-zeile input { height: 2em; }
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
 else if ($grenze !== null && $brutto_chf <= $grenze)
-{ echo '<span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span> CHF'; }
+{ echo '<b><span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span></b> CHF'; }
 else
-{ echo '<span class="betrag">' . e((string) round($nettopreis_chf, 2)) . '</span> CHF'; }
+{ echo '<b><span class="betrag">' . e((string) round($nettopreis_chf, 2)) . '</span></b> CHF'; }
  ?></td>
  </tr>
   <tr>

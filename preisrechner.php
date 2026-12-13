@@ -241,7 +241,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" class="dt1">Quellland</td>
+    <td width="189" style="text-align:left;">Quellland</td>
     <td width="92">&nbsp;</td>
     <td width="468"><select name="land" id="land" title="Quellland wählen">
       <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>
@@ -309,7 +309,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <tr>
    <td>*</td>
     <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
-    <td>&nbsp;</td>
+    <td><small class="kurs-stand">Letzte Aktualisierung (EZB): <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
     <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?> </td>
   </tr>
    <tr>
@@ -402,6 +402,7 @@ foreach ($laender as $l) {
 (function () {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  var KURS_STAND = <?php echo json_encode('Letzte Aktualisierung (EZB): ' . $kurse['stand'] . (!empty($kurse['abgerufen']) ? ', ' . $kurse['abgerufen'] . ' Uhr' : ''), JSON_UNESCAPED_UNICODE); ?>;
   var AKTUELL = <?php echo json_encode($land); ?>;
   var sel = document.getElementById('land');
   // Auswahl aus dem Array befüllen
@@ -426,6 +427,9 @@ foreach ($laender as $l) {
     // Wechselkurs-Wert live aus dem Array
     var kz = document.querySelectorAll('.kurs-q');
     for (var m = 0; m < kz.length; m++) { kz[m].textContent = l.kurs; }
+    // EZB-Aktualisierungstext in der Wechselkurs-Zeile
+    var ks = document.querySelectorAll('.kurs-stand');
+    for (var n = 0; n < ks.length; n++) { ks[n].textContent = KURS_STAND; }
   }
   sel.addEventListener('change', update);
   update();

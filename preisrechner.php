@@ -143,6 +143,7 @@ if ($post_ok) {
     $land      = post_str('land', $laender, 'DE');
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
     $verzollung_anwenden = isset($_POST['verzollung']) && $_POST['verzollung'] === '1';
+    if ($verzollung_anwenden) { $zollfrei_anwenden = true; } // Paket-Verzollung nur mit Zollfreigrenze
 
     setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
@@ -486,6 +487,17 @@ foreach ($laender as $l) {
   update();
   // Reset-Button: Felder wirklich leeren (statt auf value-Attribut zurückzusetzen) + Land auf DE
   var form = document.getElementById('preisform');
+  // Kopplung: "Paket per Post verzollen" an -> Zollfreigrenze an und gesperrt
+  var vzBox = form.querySelector('input[name="verzollung"]');
+  var zollBox = form.querySelector('input[name="zollfrei"]');
+  function syncJackboxen() {
+    if (vzBox && zollBox) {
+      if (vzBox.checked) { zollBox.checked = true; zollBox.disabled = true; }
+      else { zollBox.disabled = false; }
+    }
+  }
+  if (vzBox) { vzBox.addEventListener('change', syncJackboxen); }
+  syncJackboxen();
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();
     var inputs = form.querySelectorAll('input[type="text"]');

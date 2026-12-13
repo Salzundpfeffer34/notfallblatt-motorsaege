@@ -246,7 +246,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td width="468"><select name="land" id="land" title="Quellland wählen">
       <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>
     </select>
-    <br><small id="landinfo"></small></td>
+    </td>
   </tr>
   <tr>
   <td></td>
@@ -404,7 +404,6 @@ foreach ($laender as $l) {
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
   var AKTUELL = <?php echo json_encode($land); ?>;
   var sel = document.getElementById('land');
-  var info = document.getElementById('landinfo');
   // Auswahl aus dem Array befüllen
   LAENDER.forEach(function (l) {
     var o = document.createElement('option');
@@ -416,7 +415,6 @@ foreach ($laender as $l) {
   function update() {
     var l = LAENDER[sel.selectedIndex];
     if (!l) return;
-    info.textContent = l.w + ' ' + l.sym + ' · MwSt ' + l.mwst + '% · 1 ' + l.w + ' = ' + l.kurs + ' CHF';
     // Währungszeichen in allen Betrags-Zeilen live aus dem Array holen
     var syms = document.querySelectorAll('.sym-q');
     for (var i = 0; i < syms.length; i++) { syms[i].textContent = l.sym; }

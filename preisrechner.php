@@ -261,6 +261,8 @@ input[type="checkbox"] { width:auto; height:auto; }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
 .wr-zeile { display:flex; gap:0.5em; align-items:center; flex-wrap:wrap; margin: 0.5em 0; }
 .wr-zeile input, .wr-zeile select { margin-left: 0; }
+tr.rabatt-zeile td { font-size: 0.85em; }
+tr.rabatt-zeile input { height: 2em; }
 </style>
 
 <a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
@@ -333,7 +335,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td><?php echo '<span class="betrag">' . e((string) $preis) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
     <td><input  type="text" name="preis" placeholder="Preis" value="<?php echo e((string) $preis); ?>" maxlength="12"></td>
   </tr>
-  <tr>
+  <tr class="rabatt-zeile">
  <td></td>
     <td data-i18n="prRabatt">Rabatt fix</td>
     <td>&nbsp;</td>

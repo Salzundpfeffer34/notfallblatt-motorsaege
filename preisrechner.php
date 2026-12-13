@@ -182,7 +182,7 @@ define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
 // Jackbox abgewählt -> Freigrenze null (ausgeschaltet)
 $grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
 
-// 1) Rabatte auf den ausländischen data-i18n="prBruttopreis">Bruttopreis (inkl. ausl. MwSt)
+// 1) Rabatte auf den ausländischen Bruttopreis (inkl. ausl. MwSt)
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
 $totalrabatt_prozent = $rabatt1 + $rabatt2;
@@ -354,7 +354,7 @@ tr.rabatt-zeile input { height: 2em; }
     </tr>
   <tr>
   <td>=</td>
-    <td><p> data-i18n="prBruttopreis">Bruttopreis (inkl. ausl. MwSt) </p></td>
+    <td><p><span data-i18n="prBruttopreis">Bruttopreis (inkl. ausl. MwSt) </span></p></td>
     <td>&nbsp;</td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  <span class="betrag">' . e((string) round($bruttopreis, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; } ?> </td>
  </tr>
@@ -434,7 +434,7 @@ tr.rabatt-zeile input { height: 2em; }
    </tr>
    <tr>
    <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?> data-i18n="prVerzollen"> Paket per Post verzollen</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?>><span data-i18n="prVerzollen">Paket per Post verzollen</span></label></td>
    </tr>
    <tr>
    <td>=</td>
@@ -461,13 +461,13 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<input type="submit" value="senden" data-i18n="prSenden"><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button>
+<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button>
 </form>
 </section>
 
 <section class="card" style="margin-top:1.5em;">
 <h1 data-i18n="prWrTitel">Währungsrechner</h1>
-<p class="hint">data-i18n="prWrHint">Standard ist immer Schweizer Franken (CHF). Betrag und beide Währungen frei wählbar – Umrechnung live, Kurse wie oben.</p>
+<p class="hint"><span data-i18n="prWrHint">Standard ist immer Schweizer Franken (CHF).</span> Betrag und beide Währungen frei wählbar – Umrechnung live, Kurse wie oben.</p>
 <div class="wr-zeile">
   <input type="text" id="wr-betrag" inputmode="decimal" placeholder="Betrag" style="width:10em;">
   <select id="wr-von" title="Von"></select>

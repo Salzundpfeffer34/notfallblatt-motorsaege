@@ -328,7 +328,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <td>*</td>
     <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($notenkurs, 4)) . ' CHF'; ?> </td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?> </td>
   </tr>
    <tr>
    <td>=</td>
@@ -428,6 +428,9 @@ foreach ($laender as $l) {
     for (var j = 0; j < mw.length; j++) { mw[j].textContent = l.mwst; }
     var lc = document.querySelectorAll('.land-q');
     for (var k = 0; k < lc.length; k++) { lc[k].textContent = l.code; }
+    // Wechselkurs-Wert live aus dem Array
+    var kz = document.querySelectorAll('.kurs-q');
+    for (var m = 0; m < kz.length; m++) { kz[m].textContent = l.kurs; }
   }
   sel.addEventListener('change', update);
   update();

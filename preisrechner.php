@@ -236,7 +236,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 <main class="wrap">
 <section class="card">
 <h1>Preisrechner (Einstandspreis → CHF)</h1>
-<form method="post" class="preis">
+<form method="post" class="preis" id="preisform">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
   <tr>
@@ -365,7 +365,7 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<input type="submit" value="senden"><input type="reset" value="zuruecksetzen">
+<input type="submit" value="senden"><input type="reset" value="zuruecksetzen" id="resetBtn">
 </form>
 </section>
 
@@ -433,6 +433,17 @@ foreach ($laender as $l) {
   }
   sel.addEventListener('change', update);
   update();
+  // Reset-Button: Felder wirklich leeren (statt auf value-Attribut zurückzusetzen) + Land auf DE
+  var form = document.getElementById('preisform');
+  form.addEventListener('reset', function (ev) {
+    ev.preventDefault();
+    var inputs = form.querySelectorAll('input[type="text"]');
+    for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
+    var zoll = form.querySelector('input[name="zollfrei"]');
+    if (zoll) { zoll.checked = true; }
+    sel.selectedIndex = 0; // erstes Land (DE)
+    update();
+  });
 })();
 </script>
 <?php

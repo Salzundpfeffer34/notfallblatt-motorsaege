@@ -110,6 +110,7 @@ $symbol = ['CHF' => 'CHF', 'USD' => 'USD', 'GBP' => 'GBP'][$waehrung] ?? $waehru
 
 define('d_satz1_mwst', 19);
 define('ch_mwst', 8.1);
+define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an
 
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
@@ -287,7 +288,7 @@ input[type="reset"]:hover, input[type="reset"]:focus {
     <td>&nbsp;</td>
     <td>
 	<?php
-	if ($waehrung === 'CHF' && $brutto_ziel <= 300)
+	if ($waehrung === 'CHF' && $brutto_ziel <= zollfrei_grenze)
 	{
 		echo ' Es sind keine Steuern f&auml;llig';
 	}
@@ -305,7 +306,7 @@ input[type="reset"]:hover, input[type="reset"]:focus {
 	<?php
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
-else if ($waehrung === 'CHF' && $brutto_ziel <= 300)
+else if ($waehrung === 'CHF' && $brutto_ziel <= zollfrei_grenze)
 { echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); }
 else
 { echo '' . e((string) round($nettopreis_ziel, 2)) . ' ' . e($symbol); }

@@ -37,6 +37,7 @@ ok('| und Zeilenumbruch werden zu Leerzeichen', nf_alt_auswahl("Alt|Ort\nNeu", '
 ok('Budget wird eingehalten, kurze Namen zuerst (der Rest wird gekuerzt)', nf_alt_auswahl('Aaaaaaaaaa,Bbbbbbbbbb,Cccccccccccc,Dd', 'Haupt', 26) === 'Dd,Aaaaaaaaaa,Bbbbbbbbbb');
 ok('nie mehr Zeichen als das Budget (40 Namen, Budget 240)', nf_alt_laenge($voll) <= 240 && $voll !== '');
 ok('hoechstens N Namen (--max-Namen)', nf_alt_auswahl('A1,A2,A3,A4', 'Haupt', 240, 60, 2) === 'A1,A2');
+ok('externer Vorrang (Sprach-Vorzugsname aus alternateNamesV2) schlaegt die Heuristik', nf_alt_teile('Zirik,Zurigo,Zuerich', 'Zürich', 240, 60, 72, ['Zuerich' => 0, 'Zurigo' => 1])['alt'] === 'Zuerich,Zurigo,Zirik');
 ok('nf_alt_iata zieht den Code aus den Alternativnamen (nur 3 Grossbuchstaben), sonst null', nf_alt_iata('Kloten Airport,ZRH,Flughafen Zuerich') === 'ZRH'
     && nf_alt_iata('Flughafen Zuerich,Kloten') === null && nf_alt_iata('') === null && nf_alt_iata('ZRHH,AB') === null);
 ok('nf_alt_budget: echte Spaltenbreite gilt, aber nie mehr als --alt-max', nf_alt_budget(100, 240) === 100 && nf_alt_budget(255, 240) === 240 && nf_alt_budget(0, 240) === 240 && nf_alt_budget(65535, 240) === 240);

@@ -42,6 +42,8 @@ jobs:
           php -l tools/import-geonames.php
           php -l tools/pruef-db.php
           php -l tools/import-delta.php
+          php -l tools/alt-v2-nachziehen.php
+          php -l tools/sprachnamen-v2.php
           php -l tools/test-alt-auswahl.php
           php -l tools/test-import-delta.php
       - name: alt-Auswahl (VARCHAR(255)) pruefen

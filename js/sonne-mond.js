@@ -398,8 +398,13 @@ function buildSearchUrls(q, lat, lon) {
    Alternativnamen aus alt/alt2/alt3. Ohne PHP (GitHub Pages) kommt HTML statt
    JSON - fetchOrtJson wirft dann, der Zweig faellt weg und es bleibt bei
    Nominatim/Photon bzw. der lokalen js/ort-db.js. */
+function uiSprachParam() {
+  var l = '';
+  try { l = String(document.documentElement.lang || '').slice(0, 2).toLowerCase(); } catch (e) { l = ''; }
+  return /^[a-z]{2}$/.test(l) ? '&lang=' + l : '';
+}
 function buildDbSearchUrl(q) {
-  return 'ort-db.php?q=' + encodeURIComponent(q);
+  return 'ort-db.php?q=' + encodeURIComponent(q) + uiSprachParam();
 }
 function dbOrtEintrag(x) {
   var alt = String(x.alt || '').split(',').slice(0, 2).join(', ');

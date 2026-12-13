@@ -12,6 +12,10 @@
  * Optionen: --features P,S,H,PASS,PK   --min-pop 1   --batch 500   --alt-max 240   --dry-run
  *           --nur-alt   --state PFAD   --reset   --offset N   --maxlines N   --maxtime S
  *
+ * Sprachspalten: name_de/name_fr/name_it/name_en/name_es/name_rm werden beim Import
+ * nur ANGELEGT (VARCHAR(120) NULL); gefuellt werden sie von
+ * tools/sprachnamen-v2.php aus alternateNamesV2 (allCountries kennt keine Sprachen).
+ *
  * alt/alt2/alt3: `alternatenames` aus allCountries ist unbegrenzt, `orte.alt`,
  * `orte.alt2` und `orte.alt3` sind VARCHAR(255). tools/alt-auswahl.php waehlt deshalb
  * die brauchbaren Namen aus (ohne Hauptname, Dubletten, reine Zahlen, Kennungen,
@@ -142,6 +146,8 @@ $addCols = [
     'pop' => 'INT NULL', 'tz' => 'VARCHAR(40) NULL', 'admin1' => 'VARCHAR(20) NULL', 'admin3' => 'VARCHAR(20) NULL', 'admin4' => 'VARCHAR(20) NULL',
     'geonameid' => 'INT NULL', 'feat' => 'VARCHAR(7) NULL', 'admin2' => 'VARCHAR(80) NULL',
     'alt' => 'VARCHAR(255) NULL', 'alt2' => 'VARCHAR(255) NULL', 'alt3' => 'VARCHAR(255) NULL', 'iata' => 'CHAR(3) NULL',
+    'name_de' => 'VARCHAR(120) NULL', 'name_fr' => 'VARCHAR(120) NULL', 'name_it' => 'VARCHAR(120) NULL',
+    'name_en' => 'VARCHAR(120) NULL', 'name_es' => 'VARCHAR(120) NULL', 'name_rm' => 'VARCHAR(120) NULL',
 ];
 foreach ($addCols as $c => $def) {
     if (!isset($have[$c])) {

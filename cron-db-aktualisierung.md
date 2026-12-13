@@ -19,6 +19,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 | `tools/fill-dem-etopo1.php` | Docroot | Höhen aus dem ETOPO1-Gitter | schreibt **Patch-Datei** (kein DB-Zugriff) | nach Neuaufbau |
 | `tools/rebuild-orte.sh` | Docroot | Neuaufbau inkl. Nacharbeit: `--fresh`, dann `fill-iata`, dann `fill-dem` | `TRUNCATE` + alles oben | **nur Wartungsfenster** |
 | `tools/alt-auswahl.php` | Docroot | Hilfsmodul: wählt Alternativnamen, wirft reine Kennungen (`ZRH`) weg, priorisiert gleicher Anfangsbuchstabe → natürliche Schreibweise → lateinische Schrift → kurz vor lang (damit `Zurigo`/`Zirik` nicht dem 240-Zeichen-Budget zum Opfer fallen), hält das Budget ein | – (wird eingebunden) | immer, wenn importiert wird |
+| `tools/alt-v2-nachziehen.php` | Docroot | einmaliger Qualitätslauf: Vorzugsnamen je Sprache aus `alternateNamesV2` nach vorne holen | `UPDATE` auf `alt`, `alt2`, `alt3` | **einmalig**, danach nicht mehr |
 | `private/import.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
 | `private/allCountries.txt` | ausserhalb | GeoNames-Volldump (~1,6 GB) | – | Voraussetzung |
 | `private/alt.log`, `delta.log`, `import.log`, `rebuild.log` | ausserhalb | Protokolle | – | entstehen beim Laufen |

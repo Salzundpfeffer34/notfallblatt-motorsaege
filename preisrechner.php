@@ -259,7 +259,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 
 <main class="wrap">
 <section class="card">
-<h1>Preisrechner (Einstandspreis → CHF)</h1>
+<h1>Einstandspreis</h1>
 <form method="post" class="preis" id="preisform">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">

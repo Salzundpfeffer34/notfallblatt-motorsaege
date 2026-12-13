@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.fr = {
   texte: {
   // Preisrechner
   prTitel: "Prix de revient",
+  naviPreisrechner: "Prix de revient",
+  naviPreisrechnerD: "Prix → remises → TVA → CHF, convertisseur de devises inclus",
   prQuellland: "Pays d'origine",
   prPreisIn: "Prix en",
   prRabatt: "Remise fixe",

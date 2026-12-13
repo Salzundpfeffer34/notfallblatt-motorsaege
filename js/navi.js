@@ -28,6 +28,7 @@
       { href: 'raw-jpeg.html', key: 'naviRaw', desc: 'naviRawD', icon: '\ud83d\udcbe' }
     ]},
     { key: 'hubGrpSonst', items: [
+      { href: 'preisrechner.php', key: 'naviPreisrechner', desc: 'naviPreisrechnerD', icon: '🧮' },
       { href: 'ort-db-editor.html', key: 'naviOrtDb', desc: 'hubC6d', icon: '🗄️' },
       { href: 'koordinaten/datenschutz.html', key: 'naviDatenschutz', desc: 'hubC7d', icon: '🔒' }
     ]}
@@ -68,6 +69,8 @@
     btnUebersicht: '⌂ Übersicht',
     datenschutzLink: 'Datenschutz',
     suvaHinweis: 'Dieses Blatt ersetzt keine Ausbildung bzw. Sicherheitsunterweisung nach Suva-Vorgaben.',
+    naviPreisrechner: 'Einstandspreis',
+    naviPreisrechnerD: 'Preis → Rabatte → MwSt → CHF, inkl. Währungsrechner',
     naviOrtDb: 'Ort-DB',
     naviDatenschutz: 'Datenschutz',
     naviNotfallblattD: 'Arbeitsauftrag & Notfallkarte – drucken / PDF',

@@ -114,7 +114,8 @@ foreach ($langs as $l) {
     $c = 'name_' . $l;
     if (!in_array($c, $spalten, true)) {
         if ($dryRun) {
-            echo 'Spalte `' . $c . "` fehlt (--dry-run, wird nicht angelegt)\n";
+            echo 'Spalte `' . $c . "` fehlt (--dry-run, wuerde angelegt und gefuellt)\n";
+            $spalten[] = $c;
             continue;
         }
         $pdo->exec('ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL');
@@ -134,14 +135,14 @@ foreach ($langs as $l) {
 
 $stmts = [];
 $zaehler = array_fill_keys($langs, 0);
-foreach ($langs as $l) {
-    if (in_array('name_' . $l, $spalten, true)) {
+if (!$zaehler) {
+    fwrite(STDERR, "FEHLER: keine Sprache in --langs\n");
+    exit(1);
+}
+if (!$dryRun) {
+    foreach ($langs as $l) {
         $stmts[$l] = $pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?');
     }
-}
-if (!$stmts) {
-    fwrite(STDERR, "FEHLER: keine Sprachspalte vorhanden\n");
-    exit(1);
 }
 
 function v2_stream(string $datei)
@@ -184,7 +185,7 @@ while (($line = fgets($fh)) !== false) {
     $p = explode("\t", rtrim($line, "\n"));
     if (count($p) < 4 || !ctype_digit($p[0])) { continue; }
     $iso = strtolower(trim((string) $p[2]));
-    if ($iso === '' || in_array($iso, $skipIso, true) || !isset($stmts[$iso])) { continue; }
+    if ($iso === '' || in_array($iso, $skipIso, true) || !isset($zaehler[$iso])) { continue; }
     $vorzug = (isset($p[4]) && $p[4] === '1') || (isset($p[5]) && $p[5] === '1');
     if (!$vorzug) { continue; }
     if (isset($p[7]) && $p[7] === '1') { continue; }

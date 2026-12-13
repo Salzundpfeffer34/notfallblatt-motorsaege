@@ -2518,6 +2518,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('$zip->getStream($name)') >= 0
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
+      && sp.indexOf('wuerde angelegt und gefuellt') >= 0
+      && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
       && sp.indexOf("echo 'FERTIG: '") >= 0
       && odb.indexOf("$sprachSpalte = 'name_' . $langWunsch;") >= 0

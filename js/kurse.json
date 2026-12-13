@@ -1,0 +1,15 @@
+{
+    "stand": "Standardwerte (noch kein Cron-Lauf)",
+    "quelle": "Fallback",
+    "rates": {
+        "CHF": 0.93,
+        "USD": 1.08,
+        "GBP": 0.86,
+        "PLN": 4.30,
+        "CZK": 25.20,
+        "DKK": 7.46,
+        "SEK": 11.40,
+        "NOK": 11.80,
+        "JPY": 160.0
+    }
+}

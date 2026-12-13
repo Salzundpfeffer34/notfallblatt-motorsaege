@@ -63,6 +63,10 @@ Das Blatt orientiert sich am Suva-Formular 88216.d («Arbeitsauftrag und Notfall
 
 ## Server-Setup (Hosttech/Plesk) – Volldump & Backup
 
+- **Wechselkurse für `preisrechner.php` (Cron):** `tools/update-kurse.php` holt täglich die EZB-Kurse (via frankfurter.dev, ohne API-Key) und schreibt sie atomar nach `js/kurse.json`. Ohne Cron-Lauf greift der Fallback in `js/kurse.json` (Standardwerte). Cron-Zeile (täglich 06:00):
+  `0 6 * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php >> /var/www/vhosts/fotoweb.li/private/kurse.log 2>&1`
+  Test ohne Schreiben: `php tools/update-kurse.php --dry-run`
+
 - **Live-DB:** `tools/import-geonames.php` per Plesk-Cron (**1. des Monats, 03:00**) aus `private/allCountries.txt` (Release-Asset `geonames-allcountries`); die laufenden Änderungen bringt das Tagesdelta (nächster Punkt), damit die 1,6-GB-Datei nicht nightly gelesen werden muss.
 - **Tagesdelta (Cron):** `tools/import-delta.php` – reines PHP, also **kein** Python, kein `mysql`-Client und keine Zugangsdaten im Crontab – die kommen aus `import.local.php` (Schreib-User, wie beim Voll-Import); der gehärtete SELECT-only-User in `ort-db.local.php` genügt hier nicht, eine Vorabprüfung meldet fehlende Rechte vor dem ersten Schreibzugriff. Es sucht das neueste `modifications-<tag>.txt`/`deletes-<tag>.txt` der letzten 8 Tage (UTC-Tag, wie bei GeoNames), wendet es mit derselben Feature-Auswahl wie der Voll-Import an (DELETE + INSERT je `geonameid`, `alt` über `tools/alt-auswahl.php`), räumt die Dateien weg und respektiert `--maxtime`/`--dry-run`/`--keep`. Cron-Zeile:
   `0 4 * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/import-delta.php >> /var/www/vhosts/fotoweb.li/private/delta.log 2>&1` (laeuft der Job heute schon mit `/usr/bin/php`, ist das 7.2.24 – auf den 8.5-Pfad umstellen, sobald er existiert)

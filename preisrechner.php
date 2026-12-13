@@ -265,7 +265,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" style="text-align:left;">Quellland</td>
+    <td width="260" style="text-align:left;">Quellland</td>
     <td width="92">&nbsp;</td>
     <td width="468"><select name="land" id="land" title="Quellland wählen">
       <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>

@@ -363,7 +363,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    </tr>
    <tr>
    <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?>> Paket per Post verzollen (Verzollungsgebühr dazurechnen)</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?>> Paket per Post verzollen</label></td>
    </tr>
    <tr>
    <td>=</td>

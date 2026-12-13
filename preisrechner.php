@@ -480,7 +480,7 @@ foreach ($laender as $l) {
     var form = document.getElementById('preisform');
     var inputs = form.querySelectorAll('input[type="text"]');
     for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
-    var betraege = form.querySelectorAll('.betrag');
+    var betraege = form.querySelectorAll('.betrag, .vz-anteil');
     for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
   });
   update();
@@ -494,8 +494,8 @@ foreach ($laender as $l) {
     if (zoll) { zoll.checked = true; }
     var vz = form.querySelector('input[name="verzollung"]');
     if (vz) { vz.checked = false; }
-    // berechnete Beträge auf 0 setzen
-    var betraege = form.querySelectorAll('.betrag');
+    // berechnete Beträge auf 0 setzen (inkl. Verzollungs-Anteil)
+    var betraege = form.querySelectorAll('.betrag, .vz-anteil');
     for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
     sel.selectedIndex = 0; // erstes Land (DE)
     update();

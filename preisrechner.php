@@ -212,6 +212,9 @@ $fehler = '<span data-i18n="prFehler">Fehler:</span> ';
 $kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
 $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
 ?>
+<!DOCTYPE html>
+<html lang="de">
+<head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/navi.css">
@@ -264,7 +267,8 @@ input[type="checkbox"] { width:auto; height:auto; }
 tr.rabatt-zeile td { font-size: 0.85em; padding-top: 0.15em; padding-bottom: 0.15em; }
 tr.rabatt-zeile input { height: 2em; }
 </style>
-
+</head>
+<body>
 <a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 
 <navi navi>
@@ -634,3 +638,5 @@ foreach ($kurse['rates'] as $code => $kurs) {
 })();
 </script>
 <br>
+</body>
+</html>

@@ -71,6 +71,7 @@ foreach (explode(',', $symbole) as $code) {
 
 $payload = [
     'stand' => (string) ($data['date'] ?? date('Y-m-d')),
+    'abgerufen' => date('Y-m-d H:i:s'), // wann der Cron-Job die Kurse geholt hat
     'quelle' => 'EZB via frankfurter.dev',
     'rates' => $rates,
 ];
@@ -93,5 +94,5 @@ if (!@rename($tmp, $ziel)) {
     exit(1);
 }
 
-out('Kurse aktualisiert (Stand ' . $payload['stand'] . '): '
+out('Kurse aktualisiert (Stand ' . $payload['stand'] . ', abgerufen ' . $payload['abgerufen'] . '): '
     . implode(', ', array_map(fn($c) => "$c=" . $rates[$c], array_keys($rates))));

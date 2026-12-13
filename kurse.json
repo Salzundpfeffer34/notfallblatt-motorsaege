@@ -1,5 +1,6 @@
 {
     "stand": "Standardwerte (noch kein Cron-Lauf)",
+    "abgerufen": "-",
     "quelle": "Fallback",
     "rates": {
         "CHF": 0.93,

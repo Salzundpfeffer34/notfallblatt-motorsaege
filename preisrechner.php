@@ -41,7 +41,7 @@ const WAehrungen = ['CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY
 // Fallback: feste Standardwerte.
 function lade_kurse(): array
 {
-    $default = ['stand' => 'Standardwerte', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
+    $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
     $pfad = __DIR__ . '/kurse.json';
     if (!is_readable($pfad)) {
         return $default;
@@ -59,7 +59,7 @@ function lade_kurse(): array
             $rates[$code] = $default['rates'][$code];
         }
     }
-    return ['stand' => (string) ($json['stand'] ?? $default['stand']), 'rates' => $rates];
+    return ['stand' => (string) ($json['stand'] ?? $default['stand']), 'abgerufen' => (string) ($json['abgerufen'] ?? ''), 'rates' => $rates];
 }
 
 $kurse = lade_kurse();
@@ -218,7 +218,7 @@ input[type="checkbox"] { width:auto; height:auto; }
       <option value="<?php echo e($w); ?>" <?php if ($w === $waehrung) echo 'selected'; ?>><?php echo e($w); ?> (1 € = <?php echo e((string) $kurse['rates'][$w]); ?>)</option>
       <?php endforeach; ?>
     </select>
-    <small>Kurse Stand: <?php echo e($kurse['stand']); ?></small></td>
+    <small>Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
   </tr>
   <tr>
   <td></td>

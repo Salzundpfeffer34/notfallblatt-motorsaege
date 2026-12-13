@@ -43,7 +43,7 @@ function out(string $msg, bool $fehler = false): void
 }
 
 $ziel = __DIR__ . '/../kurse.json';
-$symbole = 'CHF,USD,GBP,PLN,CZK,DKK,SEK,NOK,JPY';
+$symbole = 'CHF,USD,GBP,PLN,CZK,DKK,SEK,NOK,JPY,ISK';
 $url = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=' . $symbole;
 
 $ctx = stream_context_create(['http' => ['timeout' => 10], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);

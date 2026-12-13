@@ -68,18 +68,19 @@ const LAENDER = [
     'SE' => ['Schweden',              'SEK', 25.0],
     'NO' => ['Norwegen',              'NOK', 25.0],
     'JP' => ['Japan',                 'JPY', 10.0],
+    'IS' => ['Island',                'ISK', 24.0],
 ];
 
 // Währungszeichen pro Währung
 const SYMBOLE = [
     'EUR' => '€', 'CHF' => 'CHF', 'USD' => '$', 'GBP' => '£',
     'PLN' => 'zł', 'CZK' => 'Kč', 'DKK' => 'kr', 'SEK' => 'kr',
-    'NOK' => 'kr', 'JPY' => '¥',
+    'NOK' => 'kr', 'JPY' => '¥', 'ISK' => 'kr',
 ];
 
 function lade_kurse(): array
 {
-    $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
+    $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0, 'ISK' => 150.0]];
     $pfad = __DIR__ . '/kurse.json';
     if (!is_readable($pfad)) {
         return $default;
@@ -88,7 +89,7 @@ function lade_kurse(): array
     if (!is_array($json) || empty($json['rates']) || !is_array($json['rates'])) {
         return $default;
     }
-    $codes = ['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
+    $codes = ['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY', 'ISK'];
     $rates = ['EUR' => 1.0];
     foreach ($codes as $code) {
         if ($code === 'EUR') { continue; }

@@ -261,12 +261,12 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td width="20" align="center">&nbsp;</td>
     <td width="189" class="dt1">Quellland</td>
     <td width="92">&nbsp;</td>
-    <td width="468"><select name="land" title="Quellland wählen">
-      <?php foreach ($laender as $l): ?>
-      <option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?> (<?php echo e(LAENDER[$l][1]); ?> <?php echo e(SYMBOLE[LAENDER[$l][1]] ?? ''); ?>, MwSt <?php echo e((string) LAENDER[$l][2]); ?>%, 1 <?php echo e(LAENDER[$l][1]); ?> = <?php echo e((string) round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][LAENDER[$l][1]] ?? 1.0), 4)); ?> CHF)</option>
+    <td width="468"><select name="land" id="land" title="Quellland wählen">
+      <?php foreach ($laender as $l): $w = LAENDER[$l][1]; ?>
+      <option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?> data-w="<?php echo e($w); ?>" data-sym="<?php echo e(SYMBOLE[$w] ?? $w); ?>" data-mwst="<?php echo e((string) LAENDER[$l][2]); ?>" data-kurs="<?php echo e((string) round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$w] ?? 1.0), 4)); ?>"><?php echo e(LAENDER[$l][0]); ?></option>
       <?php endforeach; ?>
     </select>
-    <small>Ziel immer CHF · Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
+    <br><small id="landinfo"></small><br><small>Ziel immer CHF · Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
   </tr>
   <tr>
   <td></td>
@@ -387,4 +387,19 @@ else
 </table>
 <input type="submit" value="senden"><input type="reset" value="zuruecksetzen">
 </form>
+<script>
+(function () {
+  var sel = document.getElementById('land');
+  var info = document.getElementById('landinfo');
+  function update() {
+    var o = sel.options[sel.selectedIndex];
+    if (!o) return;
+    info.textContent = o.getAttribute('data-w') + ' ' + o.getAttribute('data-sym') +
+      ' · MwSt ' + o.getAttribute('data-mwst') + '% · 1 ' + o.getAttribute('data-w') +
+      ' = ' + o.getAttribute('data-kurs') + ' CHF';
+  }
+  sel.addEventListener('change', update);
+  update();
+})();
+</script>
 <br>

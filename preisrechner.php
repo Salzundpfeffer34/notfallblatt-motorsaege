@@ -264,7 +264,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
   <tr>
-  <td width="20" align="center">&nbsp;</td>
+  <td width="34" align="center">&nbsp;</td>
     <td width="189" style="text-align:left;">Quellland</td>
     <td width="92">&nbsp;</td>
     <td width="468"><select name="land" id="land" title="Quellland wählen">

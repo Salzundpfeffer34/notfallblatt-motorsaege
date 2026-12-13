@@ -214,6 +214,10 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/navi.css">
+<script src="js/framebust.js"></script>
+<script src="js/texte-de.js" defer></script>
+<script src="js/navi.js" defer></script>
 <style type="text/css">
 /* Seiten-spezifisch, an site variables (css/style.css) angelehnt */
 .wrap { max-width: 46em; margin: 1em auto; padding: 0 1em; }
@@ -257,7 +261,56 @@ input[type="checkbox"] { width:auto; height:auto; }
 .wr-zeile input, .wr-zeile select { margin-left: 0; }
 </style>
 
-<main class="wrap">
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
+
+<navi navi>
+<nav class="navi-bar" aria-label="Hauptnavigation">
+  <div class="navi-inner">
+    <a class="navi-brand" class="aktiv" aria-current="page" href="index.html"><img src="img/motorsaege.svg" alt="" width="26" height="26"><span data-navi="naviMarke">Notfallblatt &amp; Werkzeuge</span></a>
+    <ul class="navi-links">
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpEinsatz">Einsatz &amp; Rettung</summary>
+        <ul class="navi-untermenu">
+          <li><a href="notfallblatt.html"><span class="navi-ic"><img src="img/motorsaege.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviNotfallblatt">Notfallblatt</span><span class="navi-d" data-navi="naviNotfallblattD">Arbeitsauftrag &amp; Notfallkarte – drucken / PDF</span></span></a></li>
+          <li><a href="koordinaten/"><span class="navi-ic">📍</span><span class="navi-tx"><span class="navi-t" data-navi="naviKoordinaten">Koordinaten</span><span class="navi-d" data-navi="hubC2d">Umrechnen (LV95, GPS, UTM, MGRS …) + Foto-Stapel → GPX-Route</span></span></a></li>
+          <li><a href="gpx-reduce.html"><span class="navi-ic">🗺️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGpx">GPX reduzieren</span><span class="navi-d" data-navi="hubC3d">Zu viele Punkte fürs Garmin? Douglas-Peucker, GPX-Type wählbar, mit Karte</span></span></a></li>
+          <li><a href="koordinaten-lernen.html"><span class="navi-ic"><img src="img/koordinaten-lernen.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviKoLernen">Koordinaten lernen</span><span class="navi-d" data-navi="naviKoLernenD">Genauigkeit, Trainer, Plausi-Check, Deklination &amp; Vorlesen</span></span></a></li>
+          <li><a href="gefahrenermittlung.html"><span class="navi-ic">⚠️</span><span class="navi-tx"><span class="navi-t" data-navi="naviGefahr">Gefahrenermittlung</span><span class="navi-d" data-navi="naviGefahrD">Check vor Arbeitsbeginn – kritische Punkte müssen erfüllt sein</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpFoto">Planung &amp; Fotografie</summary>
+        <ul class="navi-untermenu">
+          <li><a href="sonne-mond.html"><span class="navi-ic"><img src="img/sonne-mond.svg" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviSonneMond">Sonne &amp; Mond</span><span class="navi-d" data-navi="hubC4d">Auf-/Untergang, Goldene &amp; Blaue Stunde, Mondphase – lokal gerechnet</span></span></a></li>
+          <li><a href="foto-konv.html"><span class="navi-ic">📷</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">Foto konvertieren</span><span class="navi-d" data-navi="naviFotoKonvD">Format &amp; Grösse ändern (JPEG/PNG/WebP), RAW via Vorschau-JPEG – lokal</span></span></a></li>
+          <li><a href="bokeh.html"><span class="navi-ic">🎯</span><span class="navi-tx"><span class="navi-t" data-navi="naviBokeh">Bokeh</span><span class="navi-d" data-navi="hubC5d">Blende &amp; Abstand → Schärfezone, Unschärfe, Bokeh – 45+ Objektive</span></span></a></li>
+          <li><a href="reitplatz.html"><span class="navi-ic"><img src="img/reithelm-icon.webp" alt=""></span><span class="navi-tx"><span class="navi-t" data-navi="naviReitplatz">Reitplatz</span><span class="navi-d" data-navi="naviReitplatzD">Dressurplatz-Foto mit interaktivem Blenden-Regler f/1.4–f/16</span></span></a></li>
+          <li><a href="foto-theorie.html"><span class="navi-ic">📖</span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoTheorie">Foto-Theorie</span><span class="navi-d" data-navi="naviFotoTheorieD">Belichtungsdreieck: Blende, Verschlusszeit &amp; ISO</span></span></a></li>
+          <li><a href="t-stop.html"><span class="navi-ic">🎬</span><span class="navi-tx"><span class="navi-t" data-navi="naviTStop">T-Stop</span><span class="navi-d" data-navi="naviTStopD">f-Nummer vs T-Stop (Film): Transmission &amp; Lichtverlust</span></span></a></li>
+          <li><a href="weissabgleich.html"><span class="navi-ic">🎨</span><span class="navi-tx"><span class="navi-t" data-navi="naviWeissabgleich">Weissabgleich</span><span class="navi-d" data-navi="naviWeissabgleichD">Farbtemperatur in Kelvin, WB-Modi &amp; Presets</span></span></a></li>
+          <li><a href="belichtungsmessung.html"><span class="navi-ic">⚖️</span><span class="navi-tx"><span class="navi-t" data-navi="naviBelMess">Belichtung messen</span><span class="navi-d" data-navi="naviBelMessD">Messmodi (Matrix/Spot) &amp; Belichtungskorrektur ±EV</span></span></a></li>
+          <li><a href="fokus.html"><span class="navi-ic">🔍</span><span class="navi-tx"><span class="navi-t" data-navi="naviFokus">Fokus</span><span class="navi-d" data-navi="naviFokusD">AF-S / AF-C / MF, Fokusfeld, Hyperfokus</span></span></a></li>
+          <li><a href="blitz-verschluss.html"><span class="navi-ic">⚡</span><span class="navi-tx"><span class="navi-t" data-navi="naviBlitz">Blitz &amp; Verschluss</span><span class="navi-d" data-navi="naviBlitzD">Leitzahl-Rechner, TTL, X-Sync, Stabilisierung 1/f</span></span></a></li>
+          <li><a href="komposition.html"><span class="navi-ic">🖼️</span><span class="navi-tx"><span class="navi-t" data-navi="naviKomp">Komposition</span><span class="navi-d" data-navi="naviKompD">Drittel-Regel, Führungslinien, Negativraum</span></span></a></li>
+          <li><a href="raw-jpeg.html"><span class="navi-ic">💾</span><span class="navi-tx"><span class="navi-t" data-navi="naviRaw">RAW vs JPEG</span><span class="navi-d" data-navi="naviRawD">Dynamikumfang, 8/16-bit, WB nachträglich</span></span></a></li>
+        </ul>
+      </details></li>
+      <li class="navi-gruppe"><details><summary data-navi="hubGrpSonst">Werkzeuge &amp; Info</summary>
+        <ul class="navi-untermenu">
+          <li><a href="ort-db-editor.html"><span class="navi-ic">🗄️</span><span class="navi-tx"><span class="navi-t" data-navi="naviOrtDb">Ort-DB</span><span class="navi-d" data-navi="hubC6d">Offline-Ortsnamen (GeoNames) suchen, bearbeiten, exportieren</span></span></a></li>
+          <li><a href="koordinaten/datenschutz.html"><span class="navi-ic">🔒</span><span class="navi-tx"><span class="navi-t" data-navi="naviDatenschutz">Datenschutz</span><span class="navi-d" data-navi="hubC7d">Was lokal gespeichert wird – und was nicht</span></span></a></li>
+        </ul>
+      </details></li>
+    </ul>
+    <div class="navi-schrift" role="group" aria-label="Schriftgrösse">
+      <button type="button" data-font="-1" aria-label="Schrift verkleinern" title="Schrift verkleinern">A−</button>
+      <button type="button" data-font="0" class="aktiv" aria-label="Schrift zurücksetzen" title="Schrift zurücksetzen">A</button>
+      <button type="button" data-font="1" aria-label="Schrift vergrössern" title="Schrift vergrössern">A+</button>
+    </div>
+    <button type="button" class="navi-thema" data-theme-schalter hidden aria-pressed="true" aria-label="Dark Mode ausschalten" title="Dark Mode ausschalten">&#127769;</button>
+  </div>
+</nav>
+</navi>
+
+<main class="wrap" id="main">
 <section class="card">
 <h1>Einstandspreis</h1>
 <form method="post" class="preis" id="preisform">

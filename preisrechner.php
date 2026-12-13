@@ -451,9 +451,9 @@ tr.rabatt-zeile input { height: 2em; }
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
 else if ($grenze !== null && $brutto_chf <= $grenze)
-{ echo '<span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span> CHF'; }
+{ echo '<b><span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span></b> CHF'; }
 else
-{ echo '<span class="betrag">' . e((string) round($nettopreis_chf, 2)) . '</span> CHF'; }
+{ echo '<b><span class="betrag">' . e((string) round($nettopreis_chf, 2)) . '</span></b> CHF'; }
  ?></td>
  </tr>
   <tr>

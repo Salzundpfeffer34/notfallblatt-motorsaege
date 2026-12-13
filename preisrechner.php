@@ -114,17 +114,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 6) {
+    if (count($teile) === 7) {
         $letzter = [
             'preis'       => e($teile[0]),
             'rabatt1'     => e($teile[1]),
             'rabatt2'     => e($teile[2]),
-            'land'        => e($teile[3]),
-            'zollfrei'    => e($teile[4]),
-            'verzollung'  => e($teile[5]),
+            'rabatt_fix'  => e($teile[3]),
+            'land'        => e($teile[4]),
+            'zollfrei'    => e($teile[5]),
+            'verzollung'  => e($teile[6]),
         ];
     }
 }
@@ -137,12 +138,13 @@ if ($post_ok) {
     $preis     = post_float('preis', 0.0);
     $rabatt1   = post_float('rabatt1', 0.0);
     $rabatt2   = post_float('rabatt2', 0.0);
+    $rabatt_fix = post_float('rabatt_fix', 0.0);
     $transport = post_float('transport', 0.0);
     $land      = post_str('land', $laender, 'DE');
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
     $verzollung_anwenden = isset($_POST['verzollung']) && $_POST['verzollung'] === '1';
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -153,6 +155,7 @@ if ($post_ok) {
     $preis     = cookie_float($letzter['preis'] ?? '', 0.0);
     $rabatt1   = cookie_float($letzter['rabatt1'] ?? '', 0.0);
     $rabatt2   = cookie_float($letzter['rabatt2'] ?? '', 0.0);
+    $rabatt_fix = cookie_float($letzter['rabatt_fix'] ?? '', 0.0);
     $transport = 0.0;
     $land      = in_array($letzter['land'] ?? '', $laender, true) ? $letzter['land'] : 'DE';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
@@ -182,8 +185,10 @@ $grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
 $totalrabatt_prozent = $rabatt1 + $rabatt2;
-$totalrabatt = $bruttoprabatt2 + $bruttoprabatt1;
-$bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2);
+// fixer Rabatt (absoluter Betrag), nie mehr als der Preis
+$rabatt_fix = min($rabatt_fix, max($preis - $bruttoprabatt1 - $bruttoprabatt2, 0.0));
+$totalrabatt = $bruttoprabatt2 + $bruttoprabatt1 + $rabatt_fix;
+$bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2) - $rabatt_fix;
 // 2) Ausländische MwSt herausrechnen (aus Brutto: mwst = brutto * satz/(100+satz))
 $d_mwst = ($bruttopreis * $mwst_quelle) / (100 + $mwst_quelle);
 // 3) Transport dazu, Einstandspreis in Quellwährung
@@ -276,8 +281,9 @@ input[type="checkbox"] { width:auto; height:auto; }
  <td></td>
     <td>Rabatt</td>
     <td>&nbsp;</td>
-    <td><input  type="text" name="rabatt1" placeholder="Rabatt" value="<?php echo e((string) $rabatt1); ?>" maxlength="7">
-  <input  type="text" name="rabatt2" placeholder="Rabatt" value="<?php echo e((string) $rabatt2); ?>" maxlength="7"> %</td>
+    <td><input  type="text" name="rabatt1" placeholder="Rabatt %" value="<?php echo e((string) $rabatt1); ?>" maxlength="7">
+  <input  type="text" name="rabatt2" placeholder="Rabatt %" value="<?php echo e((string) $rabatt2); ?>" maxlength="7"> %
+  <input  type="text" name="rabatt_fix" placeholder="Rabatt fix" value="<?php echo e((string) $rabatt_fix); ?>" maxlength="10"> <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
   </tr>
    <tr>
     <td>-</td>

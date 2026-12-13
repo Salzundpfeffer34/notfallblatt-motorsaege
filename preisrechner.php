@@ -202,6 +202,9 @@ $verzollung = $verzollung_anwenden ? min($verzollung_grund + $brutto_chf * verzo
 $nettopreis_chf = $brutto_chf + $chf_mwst + $verzollung;
 $steuer_label = 'MwSt ' . e((string) ch_mwst) . '% (CH)';
 $fehler = 'Fehler: ';
+// Kompakter Kursstand-Text: Datum als TT.MM.JJ, Uhrzeit nur wenn vorhanden
+$kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
+$kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="stylesheet" href="css/style.css">
@@ -325,7 +328,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <td>*</td>
     <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand">Letzte Aktualisierung (EZB): <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
   </tr>
    <tr>
    <td>=</td>
@@ -431,7 +434,7 @@ foreach ($laender as $l) {
 (function () {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-  var KURS_STAND = <?php echo json_encode('Letzte Aktualisierung (EZB): ' . $kurse['stand'] . (!empty($kurse['abgerufen']) ? ', ' . $kurse['abgerufen'] . ' Uhr' : ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var KURS_STAND = <?php echo json_encode($kurs_text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var AKTUELL = <?php echo json_encode($land, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var sel = document.getElementById('land');
   // Auswahl aus dem Array befüllen

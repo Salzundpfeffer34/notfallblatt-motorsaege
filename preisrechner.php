@@ -34,14 +34,14 @@ function e(?string $wert): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
-// Unterstützte Zielwährungen
-const WAehrungen = ['CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
+// Unterstützte Währungen (alle Kurse: 1 EUR = X Währung)
+const WAehrungen = ['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
 
-// Wechselkurse: 1 EUR = X Zielwährung. Quelle: kurse.json im Root (Cron-Job tools/update-kurse.php),
+// Wechselkurse: 1 EUR = X Währung. Quelle: kurse.json im Root (Cron-Job tools/update-kurse.php),
 // Fallback: feste Standardwerte.
 function lade_kurse(): array
 {
-    $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
+    $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['EUR' => 1.0, 'CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
     $pfad = __DIR__ . '/kurse.json';
     if (!is_readable($pfad)) {
         return $default;
@@ -59,6 +59,7 @@ function lade_kurse(): array
             $rates[$code] = $default['rates'][$code];
         }
     }
+    $rates['EUR'] = 1.0; // EUR ist Basis
     return ['stand' => (string) ($json['stand'] ?? $default['stand']), 'abgerufen' => (string) ($json['abgerufen'] ?? ''), 'rates' => $rates];
 }
 
@@ -74,16 +75,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'waehrung' => '', 'zollfrei' => '1'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'quelle' => '', 'waehrung' => '', 'zollfrei' => '1'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 5) {
+    if (count($teile) === 6) {
         $letzter = [
             'preis'     => e($teile[0]),
             'rabatt1'   => e($teile[1]),
             'rabatt2'   => e($teile[2]),
-            'waehrung'  => e($teile[3]),
-            'zollfrei'  => e($teile[4]),
+            'quelle'    => e($teile[3]),
+            'waehrung'  => e($teile[4]),
+            'zollfrei'  => e($teile[5]),
         ];
     }
 }
@@ -96,10 +98,11 @@ if ($post_ok) {
     $rabatt1   = post_float('rabatt1', 0.0);
     $rabatt2   = post_float('rabatt2', 0.0);
     $transport = post_float('transport', 0.0);
+    $quelle    = post_str('quelle', $waehrungen, 'EUR');
     $waehrung  = post_str('waehrung', $waehrungen, 'CHF');
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $waehrung, $zollfrei_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $quelle, $waehrung, $zollfrei_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -110,12 +113,15 @@ if ($post_ok) {
     $rabatt1   = cookie_float($letzter['rabatt1'] ?? '', 0.0);
     $rabatt2   = cookie_float($letzter['rabatt2'] ?? '', 0.0);
     $transport = 0.0;
+    $quelle    = in_array($letzter['quelle'] ?? '', $waehrungen, true) ? $letzter['quelle'] : 'EUR';
     $waehrung  = in_array($letzter['waehrung'] ?? '', $waehrungen, true) ? $letzter['waehrung'] : 'CHF';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
 }
 
-$notenkurs = $kurse['rates'][$waehrung];
-$symbol = $waehrung;
+// Kreuzkurs: 1 Quelle = X Ziel
+$notenkurs = $kurse['rates'][$waehrung] / $kurse['rates'][$quelle];
+$symbol_q = $quelle;   // Quellwährung (Einkauf)
+$symbol_z = $waehrung; // Zielwährung (Verkauf)
 
 define('d_satz1_mwst', 19);
 define('ch_mwst', 8.1);
@@ -132,12 +138,11 @@ $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2);
 $d_mwst = ($bruttopreis * d_satz1_mwst) / (100 + d_satz1_mwst);
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
 $brutto_ziel = $einstandspreis * $notenkurs;
-// Schweizer MwSt nur bei CHF; Freigrenze nur wenn Jackbox aktiv ($grenze !== null)
+// Schweizer MwSt nur bei Ziel CHF; Freigrenze nur wenn Jackbox aktiv ($grenze !== null)
 $chf_mwst = ($waehrung === 'CHF' && ($grenze === null || $brutto_ziel > $grenze)) ? $brutto_ziel * ch_mwst / 100 : 0.0;
 $nettopreis_ziel = $brutto_ziel + $chf_mwst;
 $steuer_label = ($waehrung === 'CHF') ? 'MwSt Schweiz' : 'MwSt Zielland';
 $fehler = 'Fehler: ';
-$euro = ' &euro;';
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <style type="text/css">
@@ -211,20 +216,30 @@ input[type="checkbox"] { width:auto; height:auto; }
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" class="dt1">Zielwährung</td>
+    <td width="189" class="dt1">Quellwährung</td>
     <td width="92">&nbsp;</td>
-    <td width="468"><select name="waehrung" title="Zielwährung wählen">
+    <td width="468"><select name="quelle" title="Quellwährung wählen (Einkauf)">
       <?php foreach ($waehrungen as $w): ?>
-      <option value="<?php echo e($w); ?>" <?php if ($w === $waehrung) echo 'selected'; ?>><?php echo e($w); ?> (1 € = <?php echo e((string) $kurse['rates'][$w]); ?>)</option>
+      <option value="<?php echo e($w); ?>" <?php if ($w === $quelle) echo 'selected'; ?>><?php echo e($w); ?></option>
+      <?php endforeach; ?>
+    </select></td>
+  </tr>
+  <tr>
+  <td></td>
+    <td class="dt1">Zielwährung</td>
+    <td>&nbsp;</td>
+    <td><select name="waehrung" title="Zielwährung wählen (Verkauf)">
+      <?php foreach ($waehrungen as $w): ?>
+      <option value="<?php echo e($w); ?>" <?php if ($w === $waehrung) echo 'selected'; ?>><?php echo e($w); ?> (1 <?php echo e($quelle); ?> = <?php echo e((string) round($kurse['rates'][$w] / $kurse['rates'][$quelle], 4)); ?>)</option>
       <?php endforeach; ?>
     </select>
     <small>Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
   </tr>
   <tr>
   <td></td>
-    <td>Preis in &euro;</td>
-    <td><?php echo e((string) $preis) . $euro; ?></td>
-    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="10"><?php echo 'Letzter Wert &euro;' . $letzter['preis']; ?></td>
+    <td>Preis in <?php echo e($symbol_q); ?></td>
+    <td><?php echo e((string) $preis) . ' ' . e($symbol_q); ?></td>
+    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="10"><?php echo 'Letzter Wert ' . $letzter['preis'] . ' ' . e($symbol_q); ?></td>
   </tr>
   <tr>
  <td></td>
@@ -240,13 +255,13 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td><?php if ($totalrabatt_prozent > 100)
 	{ echo 'Der Rabatt ist gr&ouml;sser als 100%'; }
 	else
-	{ echo e((string) round($totalrabatt, 2)) . $euro; } ?></td>
+	{ echo e((string) round($totalrabatt, 2)) . ' ' . e($symbol_q); } ?></td>
     </tr>
   <tr>
   <td>=</td>
-    <td><p> Bruttopreis &euro; </p></td>
+    <td><p> Bruttopreis </p></td>
     <td>&nbsp;</td>
-    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  ' . e((string) round($bruttopreis, 2)) . $euro; } ?> </td>
+    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  ' . e((string) round($bruttopreis, 2)) . ' ' . e($symbol_q); } ?> </td>
  </tr>
   <tr>
     <td>&nbsp;</td>
@@ -256,21 +271,21 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
   <tr>
   <td>-</td>
-    <td><p>MwSt 19% &euro;</p></td>
+    <td><p>MwSt 19% </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($d_mwst, 2)) . $euro; ?></td>
+    <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' ' . e($symbol_q); ?></td>
  </tr>
   <tr>
   <td>+</td>
-    <td>Transport in &euro;</td>
+    <td>Transport in <?php echo e($symbol_q); ?></td>
     <td>&nbsp;</td>
-    <td><input type="text" name="transport" onFocus="this.value=''" value="0 &euro;" maxlength="10"></td>
+    <td><input type="text" name="transport" onFocus="this.value=''" value="0" maxlength="10"></td>
  </tr>
   <tr>
   <td>=</td>
-    <td><b><p>Einstandspreis &euro;</p></b></td>
+    <td><b><p>Einstandspreis </p></b></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($einstandspreis, 2)) . $euro; ?></td>
+    <td><?php echo '  ' . e((string) round($einstandspreis, 2)) . ' ' . e($symbol_q); ?></td>
   </tr>
   <tr>
   <td>&nbsp;</td>
@@ -280,15 +295,15 @@ input[type="checkbox"] { width:auto; height:auto; }
    </tr>
    <tr>
    <td>*</td>
-    <td><p>Wechselkurs <?php echo e($symbol); ?> </p></td>
+    <td><p>Wechselkurs <?php echo e($symbol_q); ?> → <?php echo e($symbol_z); ?> </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) $notenkurs) . ' ' . e($symbol); ?> </td>
+    <td><?php echo '  ' . e((string) round($notenkurs, 4)) . ' ' . e($symbol_z); ?> </td>
   </tr>
    <tr>
    <td>=</td>
-    <td><p>Bruttopreis <?php echo e($symbol); ?> </p></td>
+    <td><p>Bruttopreis <?php echo e($symbol_z); ?> </p></td>
     <td>&nbsp;</td>
-    <td><?php echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); ?></td>
+    <td><?php echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol_z); ?></td>
  </tr>
  <tr>
   <td>&nbsp;</td>
@@ -308,22 +323,22 @@ input[type="checkbox"] { width:auto; height:auto; }
 	}
 	else
 	{
-		echo '' . e((string) round($chf_mwst, 2)) . ' ' . e($symbol);
+		echo '' . e((string) round($chf_mwst, 2)) . ' ' . e($symbol_z);
 	}
 	?></td>
     </tr>
    <tr>
    <td>=</td>
-    <td><p><b> Nettopreis <?php echo e($symbol); ?></b> </p></td>
+    <td><p><b> Nettopreis <?php echo e($symbol_z); ?></b> </p></td>
     <td><?php if ($totalrabatt_prozent > 100) { echo '<p class="error">' . e($fehler) . '</p>'; } ?></td>
     <td>
 	<?php
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
 else if ($waehrung === 'CHF' && $grenze !== null && $brutto_ziel <= $grenze)
-{ echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol); }
+{ echo e((string) round($brutto_ziel, 2)) . ' ' . e($symbol_z); }
 else
-{ echo '' . e((string) round($nettopreis_ziel, 2)) . ' ' . e($symbol); }
+{ echo '' . e((string) round($nettopreis_ziel, 2)) . ' ' . e($symbol_z); }
  ?></td>
  </tr>
   <tr>

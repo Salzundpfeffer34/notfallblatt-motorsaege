@@ -134,8 +134,14 @@ if ($post_ok) {
 
 // Kreuzkurs: 1 Quelle = X Ziel
 $notenkurs = $kurse['rates'][$waehrung] / $kurse['rates'][$quelle];
-$symbol_q = $quelle;   // Quellwährung (Einkauf)
-$symbol_z = $waehrung; // Zielwährung (Verkauf)
+// Währungszeichen pro Währung
+const SYMBOLE = [
+    'EUR' => '€', 'CHF' => 'CHF', 'USD' => '$', 'GBP' => '£',
+    'PLN' => 'zł', 'CZK' => 'Kč', 'DKK' => 'kr', 'SEK' => 'kr',
+    'NOK' => 'kr', 'JPY' => '¥',
+];
+$symbol_q = SYMBOLE[$quelle] ?? $quelle;     // Quellwährung (Einkauf)
+$symbol_z = SYMBOLE[$waehrung] ?? $waehrung; // Zielwährung (Verkauf)
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 
@@ -156,7 +162,7 @@ $brutto_ziel = $einstandspreis * $notenkurs;
 // Zielland-MwSt nach Landessatz; bei CHF zusätzlich Zollfreigrenze (nur wenn Jackbox aktiv)
 $z_mwst = ($waehrung === 'CHF' && $grenze !== null && $brutto_ziel <= $grenze) ? 0.0 : $brutto_ziel * $mwst_ziel / 100;
 $nettopreis_ziel = $brutto_ziel + $z_mwst;
-$steuer_label = 'MwSt ' . e((string) $mwst_ziel) . '% (' . e($waehrung) . ')';
+$steuer_label = 'MwSt ' . e((string) $mwst_ziel) . '% (' . e($symbol_z) . ')';
 $fehler = 'Fehler: ';
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -286,7 +292,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
   <tr>
   <td>-</td>
-    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($quelle); ?>) </p></td>
+    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($symbol_q); ?>) </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' ' . e($symbol_q); ?></td>
  </tr>

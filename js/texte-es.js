@@ -1,6 +1,30 @@
 window.NOTFALL_TEXTE = window.NOTFALL_TEXTE || {};
 window.NOTFALL_TEXTE.es = {
   texte: {
+  // Preisrechner
+  prTitel: "Precio de coste",
+  prQuellland: "País de origen",
+  prPreisIn: "Precio en",
+  prRabatt: "Descuento fijo",
+  prTotalrabatt: "Descuento total",
+  prBruttopreis: "Precio bruto (IVA ext. incl.)",
+  prTransport: "Transporte en",
+  prEinstand: "Precio de coste",
+  prWechselkurs: "Tipo de cambio",
+  prBruttoChf: "Precio bruto CHF",
+  prNetto: "Precio neto CHF",
+  prVerzHint: "Tasa de aduana:",
+  prVerzPost: "Tasa de aduana Correos",
+  prZollfrei: "Franquicia aduanera",
+  prZollfrei2: "aplicar",
+  prVerzollen: "Aduanar el paquete por Correos",
+  prSenden: "enviar",
+  prReset: "restablecer",
+  prWrTitel: "Conversor de divisas",
+  prWrHint: "Siempre franco suizo (CHF) por defecto.",
+  prFehler: "Error:",
+  prRabattZuGross: "El descuento supera el 100%",
+
   naviLabel: "Navegaci\u00f3n principal",
   naviMarke: "Hoja de emergencia & herramientas",
   naviNotfallblatt: "Hoja de emergencia",

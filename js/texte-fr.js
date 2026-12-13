@@ -1,6 +1,30 @@
 window.NOTFALL_TEXTE = window.NOTFALL_TEXTE || {};
 window.NOTFALL_TEXTE.fr = {
   texte: {
+  // Preisrechner
+  prTitel: "Prix de revient",
+  prQuellland: "Pays d'origine",
+  prPreisIn: "Prix en",
+  prRabatt: "Remise fixe",
+  prTotalrabatt: "Remise totale",
+  prBruttopreis: "Prix brut (TVA étrangère incl.)",
+  prTransport: "Transport en",
+  prEinstand: "Prix de revient",
+  prWechselkurs: "Taux de change",
+  prBruttoChf: "Prix brut CHF",
+  prNetto: "Prix net CHF",
+  prVerzHint: "Frais de dédouanement :",
+  prVerzPost: "Frais de dédouanement Poste",
+  prZollfrei: "Franchise douanière",
+  prZollfrei2: "appliquer",
+  prVerzollen: "Dédouaner le colis par la Poste",
+  prSenden: "envoyer",
+  prReset: "réinitialiser",
+  prWrTitel: "Convertisseur de devises",
+  prWrHint: "Toujours en francs suisses (CHF) par défaut.",
+  prFehler: "Erreur :",
+  prRabattZuGross: "La remise dépasse 100 %",
+
   naviLabel: "Navigation principale",
   naviMarke: "Feuille d\u2019urgence & outils",
   naviNotfallblatt: "Feuille d\u2019urgence",

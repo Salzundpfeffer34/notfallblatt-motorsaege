@@ -395,7 +395,7 @@ else
  </tr>
   <tr>
   <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden (abwählen = Freigrenze null / MwSt immer fällig)</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden</label></td>
    </tr>
   <tr>
   <td>&nbsp;</td>

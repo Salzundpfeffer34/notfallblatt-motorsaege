@@ -6,12 +6,12 @@
  * und schreibt sie atomar nach kurse.json (Root; js/ darf nur *.js enthalten – siehe CI).
  * Bei Fehler bleibt die alte Datei stehen – der Rechner fällt auf Standardwerte zurück.
  *
- * Cron (Hosttech/Plesk) – WICHTIG: KEINE Umleitung (>> log) im Plesk-Feld eintragen!
- * Eine Umleitung in ein nicht existierendes Verzeichnis bricht die Shell ab, bevor
- * das Skript läuft (Job endet nach 1 Sekunde ohne Log). Das Skript loggt selbst
- * nach private/kurse.log (../private oder ./private), sobald stdout kein TTY ist.
+ * Cron (Hosttech/Plesk) – stündlich zur vollen Stunde; WICHTIG: KEINE Umleitung (>> log)
+ * im Plesk-Feld eintragen! Eine Umleitung in ein nicht existierendes Verzeichnis bricht
+ * die Shell ab, bevor das Skript läuft (Job endet nach 1 Sekunde ohne Log). Das Skript
+ * loggt selbst nach private/kurse.log (../private oder ./private), sobald stdout kein TTY ist.
  *
- *   0 6 * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php
+ *   0 * * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php
  *
  * Manuell testen:  php tools/update-kurse.php --dry-run
  */

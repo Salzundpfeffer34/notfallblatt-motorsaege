@@ -246,7 +246,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td width="468"><select name="land" id="land" title="Quellland wählen">
       <noscript><?php foreach ($laender as $l): ?><option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?></option><?php endforeach; ?></noscript>
     </select>
-    <br><small id="landinfo"></small><br><small>Ziel immer CHF · Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
+    <br><small id="landinfo"></small></td>
   </tr>
   <tr>
   <td></td>

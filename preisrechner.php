@@ -259,9 +259,9 @@ input[type="checkbox"] { width:auto; height:auto; }
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" class="dt1">Quellland (Einkauf)</td>
+    <td width="189" class="dt1">Quellland</td>
     <td width="92">&nbsp;</td>
-    <td width="468"><select name="land" title="Quellland wählen (Einkauf)">
+    <td width="468"><select name="land" title="Quellland wählen">
       <?php foreach ($laender as $l): ?>
       <option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?> (<?php echo e(LAENDER[$l][1]); ?> <?php echo e(SYMBOLE[LAENDER[$l][1]] ?? ''); ?>, MwSt <?php echo e((string) LAENDER[$l][2]); ?>%, 1 <?php echo e(LAENDER[$l][1]); ?> = <?php echo e((string) round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][LAENDER[$l][1]] ?? 1.0), 4)); ?> CHF)</option>
       <?php endforeach; ?>

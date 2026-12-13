@@ -229,6 +229,8 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 .card h1 { border-bottom: 2px solid var(--rot); padding-bottom: 6px; }
 table.calc{
 	width:100%;
+table.calc td { vertical-align: middle; }
+table.calc td:nth-child(4) { padding-left: 0.5em; }
 	border: hidden;
 	margin:  0 auto;
 }

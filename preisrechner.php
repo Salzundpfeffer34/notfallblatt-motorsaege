@@ -268,9 +268,9 @@ input[type="checkbox"] { width:auto; height:auto; }
   </tr>
   <tr>
   <td></td>
-    <td>Preis in <?php echo e($symbol_q); ?></td>
-    <td><?php echo e((string) $preis) . ' ' . e($symbol_q); ?></td>
-    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="12"><?php echo 'Letzter Wert ' . $letzter['preis'] . ' ' . e($symbol_q); ?></td>
+    <td>Preis in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
+    <td><?php echo e((string) $preis) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
+    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="12"><?php echo 'Letzter Wert ' . $letzter['preis'] . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
   </tr>
   <tr>
  <td></td>
@@ -286,13 +286,13 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td><?php if ($totalrabatt_prozent > 100)
 	{ echo 'Der Rabatt ist gr&ouml;sser als 100%'; }
 	else
-	{ echo e((string) round($totalrabatt, 2)) . ' ' . e($symbol_q); } ?></td>
+	{ echo e((string) round($totalrabatt, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; } ?></td>
     </tr>
   <tr>
   <td>=</td>
     <td><p> Bruttopreis (inkl. ausl. MwSt) </p></td>
     <td>&nbsp;</td>
-    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  ' . e((string) round($bruttopreis, 2)) . ' ' . e($symbol_q); } ?> </td>
+    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  ' . e((string) round($bruttopreis, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; } ?> </td>
  </tr>
   <tr>
     <td>&nbsp;</td>
@@ -304,11 +304,11 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td>-</td>
     <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($land); ?>) </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' ' . e($symbol_q); ?></td>
+    <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
  </tr>
   <tr>
   <td>+</td>
-    <td>Transport in <?php echo e($symbol_q); ?></td>
+    <td>Transport in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
     <td>&nbsp;</td>
     <td><input type="text" name="transport" onFocus="this.value=''" value="0" maxlength="12"></td>
  </tr>
@@ -316,7 +316,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td>=</td>
     <td><b><p>Einstandspreis </p></b></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($einstandspreis, 2)) . ' ' . e($symbol_q); ?></td>
+    <td><?php echo '  ' . e((string) round($einstandspreis, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
   </tr>
   <tr>
   <td>&nbsp;</td>
@@ -326,7 +326,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    </tr>
    <tr>
    <td>*</td>
-    <td><p>Wechselkurs <?php echo e($symbol_q); ?> → CHF </p></td>
+    <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  ' . e((string) round($notenkurs, 4)) . ' CHF'; ?> </td>
   </tr>
@@ -420,6 +420,9 @@ foreach ($laender as $l) {
     var l = LAENDER[sel.selectedIndex];
     if (!l) return;
     info.textContent = l.w + ' ' + l.sym + ' · MwSt ' + l.mwst + '% · 1 ' + l.w + ' = ' + l.kurs + ' CHF';
+    // Währungszeichen in allen Betrags-Zeilen live aus dem Array holen
+    var syms = document.querySelectorAll('.sym-q');
+    for (var i = 0; i < syms.length; i++) { syms[i].textContent = l.sym; }
   }
   sel.addEventListener('change', update);
   update();

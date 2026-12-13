@@ -1,4 +1,6 @@
 <?php
+// Session-Cookie härten (vor session_start, vor jeglicher Ausgabe)
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 
 if (empty($_SESSION['csrf_token'])) {
@@ -27,8 +29,8 @@ function post_float(string $feld, float $default): float
         $roh = str_replace('.', '', $roh);       // nur Punkte als Tausender: "1.000" -> "1000"
     }
     $val = filter_var($roh, FILTER_VALIDATE_FLOAT);
-    if ($val === false || $val === null || $val < 0) {
-        return $default; // ungültig oder negativ -> Standardwert (nie negativ rechnen)
+    if ($val === false || $val === null || $val < 0 || $val > 1e12) {
+        return $default; // ungültig, negativ oder absurd gross -> Standardwert (nie negativ/INF rechnen)
     }
     return $val;
 }
@@ -108,6 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         exit('Ungültige Anfrage.');
     }
+    session_regenerate_id(true); // Session-Fixation verhindern
     $post_ok = true;
 }
 
@@ -144,6 +147,7 @@ if ($post_ok) {
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
     ]);
 } else {
     $preis     = cookie_float($letzter['preis'] ?? '', 0.0);
@@ -426,9 +430,9 @@ foreach ($laender as $l) {
 <script>
 (function () {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
-  var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-  var KURS_STAND = <?php echo json_encode('Letzte Aktualisierung (EZB): ' . $kurse['stand'] . (!empty($kurse['abgerufen']) ? ', ' . $kurse['abgerufen'] . ' Uhr' : ''), JSON_UNESCAPED_UNICODE); ?>;
-  var AKTUELL = <?php echo json_encode($land); ?>;
+  var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var KURS_STAND = <?php echo json_encode('Letzte Aktualisierung (EZB): ' . $kurse['stand'] . (!empty($kurse['abgerufen']) ? ', ' . $kurse['abgerufen'] . ' Uhr' : ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var AKTUELL = <?php echo json_encode($land, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var sel = document.getElementById('land');
   // Auswahl aus dem Array befüllen
   LAENDER.forEach(function (l) {
@@ -486,7 +490,7 @@ foreach ($kurse['rates'] as $code => $kurs) {
 <script>
 (function () {
   // Array aller Währungen: Code, Zeichen, Kurs (1 EUR = rate)
-  var WR = <?php echo json_encode($wrDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  var WR = <?php echo json_encode($wrDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var von = document.getElementById('wr-von');
   var nach = document.getElementById('wr-nach');
   var betrag = document.getElementById('wr-betrag');

@@ -1880,7 +1880,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync-ort-db-daily.py'), 'utf8');
     const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
     return a.indexOf("preg_match('/^[A-Z]{2,5}$/', $name)") >= 0
-      && a.indexOf('use ($eigenanfang)') >= 0
+      && a.indexOf('use ($eigenanfang, $vorrang)') >= 0
       && a.indexOf("'/^\\p{Lu}\\p{Ll}/u'") >= 0
       && py.indexOf("ALT_CODE = re.compile(r'^[A-Z]{2,5}$')") >= 0
       && py.indexOf('if ALT_CODE.match(name):') >= 0
@@ -2506,6 +2506,28 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && smSrc.indexOf("fetch('ort-db.php?lat=' + la + '&lon=' + lo + '&maxkm=60'") >= 0
       && smSrc.indexOf('nominatim.openstreetmap.org/reverse') > smSrc.indexOf('function nameAusNominatim(cb)')
       && smSrc.indexOf('function ortDbSql') < 0 && smSrc.indexOf('function ortDbFallback') < 0;
+  })());
+
+  ok('tools/alt-v2-nachziehen.php: einmaliger Qualitaetslauf aus alternateNamesV2 (ZipArchive-Stream, kein Entpacken; nur Orte ueber --min-zeichen; Rang Vorzugsname 0 / Sprache 1 / Rest 5 / historisch 9; nf_alt_teile mit Vorrang; --dry-run; FERTIG-Zeile; CI lintet)', (function () {
+    const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
+    const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');
+    const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return v.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && v.indexOf("$zip->getStream($name)") >= 0
+      && v.indexOf("'/../../private/import.local.php'") >= 0
+      && v.indexOf("--min-zeichen") >= 0
+      && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0
+      && v.indexOf("['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr']") >= 0
+      && v.indexOf('$rang = 0;') >= 0 && v.indexOf('$rang = 1;') >= 0
+      && v.indexOf('$rang = 5;') >= 0 && v.indexOf('$rang = 9;') >= 0
+      && v.indexOf('$altMax, 60, $maxNamen, $vorrang)') >= 0
+      && v.indexOf("UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?") >= 0
+      && v.indexOf('--dry-run') >= 0 && v.indexOf("echo 'FERTIG: '") >= 0
+      && a.indexOf('function nf_alt_kandidaten($feld, $hauptname, $maxName = 60, $maxNamen = 24, $vorrang = [])') >= 0
+      && a.indexOf('$vorrang[$a] ?? 99') >= 0
+      && t.indexOf('externer Vorrang (Sprach-Vorzugsname aus alternateNamesV2)') >= 0
+      && c.indexOf('php -l tools/alt-v2-nachziehen.php') >= 0;
   })());
 
   ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {

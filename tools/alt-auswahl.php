@@ -15,9 +15,10 @@
  *     `orte.iata` und sind als Suchname wertlos
  *   - Kleinschreib-Umschriften ("zyryk") fallen weg – sie enthalten keinen
  *     Grossbuchstaben und werden als Suchbegriff nie benutzt
- *   - vor dem Kappen wird priorisiert: gleicher Anfangsbuchstabe wie der
- *     Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
- *     kurz vor lang, dann alphabetisch (Details bei nf_alt_kandidaten())
+ *   - vor dem Kappen wird priorisiert: optionaler externer Vorrang (z. B.
+ *     Vorzugsname der Sprache aus alternateNamesV2), gleicher Anfangsbuchstabe
+ *     wie der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische
+ *     Schrift, kurz vor lang, dann alphabetisch (nf_alt_kandidaten())
  *   - | und Steuerzeichen werden zu Leerzeichen (sonst kaputte Trennspalten)
  *   - hoechstens `$budget` Zeichen (inkl. Kommas) und `$maxNamen` Namen
  *   - verteilt auf drei Spalten (alt, alt2, alt3), jede mit eigenem Budget - so
@@ -92,7 +93,7 @@ if (!function_exists('nf_alt_latein_anteil')) {
 if (!function_exists('nf_alt_kandidaten')) {
     /* Bereinigte Namensliste (Hauptname, Dubletten, reine Zahlen und ueberlange Namen
        raus), Reihenfolge wie im Feld. Grundlage fuer nf_alt_auswahl() und nf_alt_teile(). */
-    function nf_alt_kandidaten($feld, $hauptname, $maxName = 60, $maxNamen = 24)
+    function nf_alt_kandidaten($feld, $hauptname, $maxName = 60, $maxNamen = 24, $vorrang = [])
     {
         $maxName = max(8, (int) $maxName);
         $maxNamen = max(1, (int) $maxNamen);
@@ -137,13 +138,21 @@ if (!function_exists('nf_alt_kandidaten')) {
            die alphabetisch vorher kommen). Reihenfolge: gleicher Anfangsbuchstabe wie
            der Hauptname, natuerliche Gross-/Kleinschreibung, lateinische Schrift,
            dann kurz vor lang, dann alphabetisch. */
-        usort($alle, function ($a, $b) use ($eigenanfang) {
-            /* 1. gleicher Anfangsbuchstabe wie der Hauptname («Zurigo»/«Zirik» zu
+        usort($alle, function ($a, $b) use ($eigenanfang, $vorrang) {
+            /* 0. externer Vorrang (z. B. Vorzugsname der Sprache aus alternateNamesV2),
+               1. gleicher Anfangsbuchstabe wie der Hauptname («Zurigo»/«Zirik» zu
                   «Zürich»), damit die Nachbarschreibweisen vorne stehen,
                2. natuerliche Gross-/Kleinschreibung vor GROSSBUCHSTABEN-Umschriften
                   und Kleinschreib-Romanisierungen ("Zirik"/"Zuric" sind Namen,
                   "ZUERICH"/"zyryk"/"zywrh" sind Umschriften),
                3. lateinische Schrift, 4. kurz vor lang, 5. alphabetisch. */
+            if ($vorrang) {
+                $va = $vorrang[$a] ?? 99;
+                $vb = $vorrang[$b] ?? 99;
+                if ($va !== $vb) {
+                    return $va <=> $vb;
+                }
+            }
             $ga = $eigenanfang !== '' && nf_alt_norm($a)[0] === $eigenanfang ? 0 : 1;
             $gb = $eigenanfang !== '' && nf_alt_norm($b)[0] === $eigenanfang ? 0 : 1;
             if ($ga !== $gb) {
@@ -175,10 +184,10 @@ if (!function_exists('nf_alt_teile')) {
        VARCHAR(255) = 240 Zeichen Budget): jeder Name kommt in die erste Spalte, in der
        er noch ganz Platz hat, sonst faellt er weg.
        Rueckgabe: ['alt' => ..., 'alt2' => ..., 'alt3' => ...]. */
-    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 72)
+    function nf_alt_teile($feld, $hauptname, $budget = 240, $maxName = 60, $maxNamen = 72, $vorrang = [])
     {
         $budget = max(0, (int) $budget);
-        $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen);
+        $kandidaten = nf_alt_kandidaten($feld, $hauptname, $maxName, $maxNamen, $vorrang);
         $spalten = ['', '', ''];
         $laengen = [0, 0, 0];
         $anzahl = [0, 0, 0];

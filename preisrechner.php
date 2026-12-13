@@ -270,14 +270,14 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td></td>
     <td>Preis in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
     <td><?php echo '<span class="betrag">' . e((string) $preis) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
-    <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="12"><?php echo 'Letzter Wert ' . $letzter['preis'] . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
+    <td><input  type="text" name="preis" placeholder="Preis" value="<?php echo e((string) $preis); ?>" maxlength="12"></td>
   </tr>
   <tr>
  <td></td>
     <td>Rabatt</td>
     <td>&nbsp;</td>
-    <td><input  type="text" name="rabatt1" onFocus="this.value=''" value="Rabatt" maxlength="7">
-  <input  type="text" name="rabatt2" onFocus="this.value=''" value="Rabatt"> %</td>
+    <td><input  type="text" name="rabatt1" placeholder="Rabatt" value="<?php echo e((string) $rabatt1); ?>" maxlength="7">
+  <input  type="text" name="rabatt2" placeholder="Rabatt" value="<?php echo e((string) $rabatt2); ?>" maxlength="7"> %</td>
   </tr>
    <tr>
     <td>-</td>
@@ -310,7 +310,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td>+</td>
     <td>Transport in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
     <td>&nbsp;</td>
-    <td><input type="text" name="transport" onFocus="this.value=''" value="0" maxlength="12"></td>
+    <td><input type="text" name="transport" placeholder="0" value="<?php echo e((string) $transport); ?>" maxlength="12"></td>
  </tr>
   <tr>
   <td>=</td>

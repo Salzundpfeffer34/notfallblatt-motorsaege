@@ -309,8 +309,8 @@ input[type="checkbox"] { width:auto; height:auto; }
    <tr>
    <td>*</td>
     <td><p>Wechselkurs <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
-    <td><small class="kurs-stand">Letzte Aktualisierung (EZB): <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
-    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?> </td>
+    <td>&nbsp;</td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand">Letzte Aktualisierung (EZB): <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
   </tr>
    <tr>
    <td>=</td>

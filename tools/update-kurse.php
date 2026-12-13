@@ -3,7 +3,7 @@
  * Wechselkurse aktualisieren (Cron-Job).
  *
  * Holt die aktuellen EZB-Kurse (über frankfurter.dev, gratis, ohne API-Key)
- * und schreibt sie atomar nach js/kurse.json.
+ * und schreibt sie atomar nach kurse.json (Root; js/ darf nur *.js enthalten – siehe CI).
  * Bei Fehler bleibt die alte Datei stehen – der Rechner fällt auf Standardwerte zurück.
  *
  * Cron (Hosttech/Plesk), z. B. täglich 06:00:
@@ -13,7 +13,7 @@
  */
 
 $dryRun = in_array('--dry-run', $argv ?? [], true);
-$ziel = __DIR__ . '/../js/kurse.json';
+$ziel = __DIR__ . '/../kurse.json';
 $symbole = 'CHF,USD,GBP,PLN,CZK,DKK,SEK,NOK,JPY';
 $url = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=' . $symbole;
 

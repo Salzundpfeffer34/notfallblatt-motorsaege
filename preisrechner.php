@@ -37,12 +37,12 @@ function e(?string $wert): string
 // Unterstützte Zielwährungen
 const WAehrungen = ['CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
 
-// Wechselkurse: 1 EUR = X Zielwährung. Quelle: js/kurse.json (Cron-Job tools/update-kurse.php),
+// Wechselkurse: 1 EUR = X Zielwährung. Quelle: kurse.json im Root (Cron-Job tools/update-kurse.php),
 // Fallback: feste Standardwerte.
 function lade_kurse(): array
 {
     $default = ['stand' => 'Standardwerte', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
-    $pfad = __DIR__ . '/js/kurse.json';
+    $pfad = __DIR__ . '/kurse.json';
     if (!is_readable($pfad)) {
         return $default;
     }

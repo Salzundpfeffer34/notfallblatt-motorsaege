@@ -279,7 +279,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   </tr>
   <tr>
  <td></td>
-    <td>Rabatt</td>
+    <td>Rabatt fix</td>
     <td>&nbsp;</td>
     <td><input  type="text" name="rabatt1" placeholder="Rabatt %" value="<?php echo e((string) $rabatt1); ?>" maxlength="7">
   <input  type="text" name="rabatt2" placeholder="Rabatt %" value="<?php echo e((string) $rabatt2); ?>" maxlength="7"> %

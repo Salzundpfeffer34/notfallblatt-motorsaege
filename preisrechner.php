@@ -259,7 +259,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 
 <main class="wrap">
 <section class="card">
-<h1>Preisrechner (Einstandspreis → CHF)</h1>
+<h1>Einstandspreis</h1>
 <form method="post" class="preis" id="preisform">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
@@ -395,7 +395,7 @@ else
  </tr>
   <tr>
   <td>&nbsp;</td>
-    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden (abwählen = Freigrenze null / MwSt immer fällig)</label></td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="zollfrei" value="1" <?php if ($zollfrei_anwenden) echo 'checked'; ?>> Zollfreigrenze <?php echo e((string) zollfrei_grenze); ?> CHF anwenden</label></td>
    </tr>
   <tr>
   <td>&nbsp;</td>

@@ -261,7 +261,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
 .wr-zeile { display:flex; gap:0.5em; align-items:center; flex-wrap:wrap; margin: 0.5em 0; }
 .wr-zeile input, .wr-zeile select { margin-left: 0; }
-tr.rabatt-zeile td { font-size: 0.85em; }
+tr.rabatt-zeile td { font-size: 0.85em; padding-top: 0.15em; padding-bottom: 0.15em; }
 tr.rabatt-zeile input { height: 2em; }
 </style>
 

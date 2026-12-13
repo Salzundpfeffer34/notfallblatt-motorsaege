@@ -217,9 +217,11 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/buttons.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="js/framebust.js"></script>
+<script src="js/counter.js" defer></script>
 <script src="js/texte-de.js" defer></script>
 <script src="js/polylingo.js" defer></script>
 <script src="js/navi.js" defer></script>
@@ -639,6 +641,7 @@ foreach ($kurse['rates'] as $code => $kurs) {
   rechne();
 })();
 </script>
+<script src="js/sw-register.js" defer></script>
 <br>
 </body>
 </html>

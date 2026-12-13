@@ -215,6 +215,7 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
 <script src="js/framebust.js"></script>
 <script src="js/texte-de.js" defer></script>
 <script src="js/navi.js" defer></script>
@@ -474,6 +475,13 @@ else
 <p class="hint" id="wr-info"></p>
 </section>
 </main>
+
+<fuss fuss>
+<footer class="seiten-fuss">
+  <p class="fuss-haftung" data-i18n="hubFooter">Alle Angaben ohne Gewähr – Verwendung auf eigene Gefahr. Alle Tools laufen lokal im Browser und sind offline nutzbar.</p>
+  <p class="fuss-links"><a href="index.html" data-i18n="btnUebersicht">⌂ Übersicht</a><a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a><a href="impressum.html">Impressum</a><a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a><!-- ZIP-Download ausgeblendet: <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege/archive/refs/heads/main.zip" target="_blank" rel="noopener">ZIP</a> --></p>
+</footer>
+</fuss>
 <?php
 // Ein zentrales Array: alle Länder mit Währung, Zeichen, MwSt-Satz und CHF-Kurs.
 // Wird per JSON ins JS geladen und befüllt die Auswahl dynamisch.

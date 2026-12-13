@@ -53,20 +53,21 @@ function e(?string $wert): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
-// Quellwährungen (Einkaufsländer); Ziel ist immer CHF (Schweiz). Kurse: 1 EUR = X Währung.
-const WAehrungen = ['EUR', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
-
-// MwSt-Sätze der Quellländer (ausländische MwSt wird herausgerechnet), in %
-const MWST_SAETZE = [
-    'EUR' => 19.0,  // DE (Standardfall)
-    'USD' => 0.0,   // US: keine bundesweite MwSt
-    'GBP' => 20.0,  // UK
-    'PLN' => 23.0,  // PL
-    'CZK' => 21.0,  // CZ
-    'DKK' => 25.0,  // DK
-    'SEK' => 25.0,  // SE
-    'NOK' => 25.0,  // NO
-    'JPY' => 10.0,  // JP
+// Quellländer: Code => [Name, Währung, MwSt-Satz in %]. Ziel ist immer CHF (Schweiz).
+// Kurse: 1 EUR = X Währung (kurse.json via Cron tools/update-kurse.php).
+const LAENDER = [
+    'DE' => ['Deutschland',          'EUR', 19.0],
+    'AT' => ['Österreich',            'EUR', 20.0],
+    'FR' => ['Frankreich',            'EUR', 20.0],
+    'CH' => ['Schweiz',               'CHF',  8.1],
+    'US' => ['USA',                   'USD',  0.0], // keine bundesweite MwSt
+    'GB' => ['Vereinigtes Königreich', 'GBP', 20.0],
+    'PL' => ['Polen',                 'PLN', 23.0],
+    'CZ' => ['Tschechien',            'CZK', 21.0],
+    'DK' => ['Dänemark',              'DKK', 25.0],
+    'SE' => ['Schweden',              'SEK', 25.0],
+    'NO' => ['Norwegen',              'NOK', 25.0],
+    'JP' => ['Japan',                 'JPY', 10.0],
 ];
 
 // Währungszeichen pro Währung
@@ -76,8 +77,6 @@ const SYMBOLE = [
     'NOK' => 'kr', 'JPY' => '¥',
 ];
 
-// Wechselkurse: 1 EUR = X Währung. Quelle: kurse.json im Root (Cron-Job tools/update-kurse.php),
-// Fallback: feste Standardwerte.
 function lade_kurse(): array
 {
     $default = ['stand' => 'Standardwerte', 'abgerufen' => '', 'rates' => ['CHF' => 0.93, 'USD' => 1.08, 'GBP' => 0.86, 'PLN' => 4.30, 'CZK' => 25.20, 'DKK' => 7.46, 'SEK' => 11.40, 'NOK' => 11.80, 'JPY' => 160.0]];
@@ -89,8 +88,9 @@ function lade_kurse(): array
     if (!is_array($json) || empty($json['rates']) || !is_array($json['rates'])) {
         return $default;
     }
+    $codes = ['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
     $rates = ['EUR' => 1.0];
-    foreach (array_merge(['CHF'], WAehrungen) as $code) { // CHF als Ziel immer dabei
+    foreach ($codes as $code) {
         if ($code === 'EUR') { continue; }
         $v = filter_var($json['rates'][$code] ?? null, FILTER_VALIDATE_FLOAT);
         $rates[$code] = ($v !== false && $v !== null && $v > 0) ? $v : ($default['rates'][$code] ?? 0.93);
@@ -99,7 +99,7 @@ function lade_kurse(): array
 }
 
 $kurse = lade_kurse();
-$waehrungen = array_merge(['EUR'], WAehrungen); // EUR als Basis immer wählbar
+$laender = array_keys(LAENDER);
 
 $post_ok = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'quelle' => '', 'zollfrei' => '1'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'land' => '', 'zollfrei' => '1'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
     if (count($teile) === 5) {
@@ -118,7 +118,7 @@ if (!empty($_COOKIE['handel_cookie'])) {
             'preis'    => e($teile[0]),
             'rabatt1'  => e($teile[1]),
             'rabatt2'  => e($teile[2]),
-            'quelle'   => e($teile[3]),
+            'land'     => e($teile[3]),
             'zollfrei' => e($teile[4]),
         ];
     }
@@ -132,10 +132,10 @@ if ($post_ok) {
     $rabatt1   = post_float('rabatt1', 0.0);
     $rabatt2   = post_float('rabatt2', 0.0);
     $transport = post_float('transport', 0.0);
-    $quelle    = post_str('quelle', $waehrungen, 'EUR');
+    $land      = post_str('land', $laender, 'DE');
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $quelle, $zollfrei_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $land, $zollfrei_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -146,27 +146,30 @@ if ($post_ok) {
     $rabatt1   = cookie_float($letzter['rabatt1'] ?? '', 0.0);
     $rabatt2   = cookie_float($letzter['rabatt2'] ?? '', 0.0);
     $transport = 0.0;
-    $quelle    = in_array($letzter['quelle'] ?? '', $waehrungen, true) ? $letzter['quelle'] : 'EUR';
+    $land      = in_array($letzter['land'] ?? '', $laender, true) ? $letzter['land'] : 'DE';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
 }
+
+// Quellland -> Währung, Zeichen und MwSt-Satz
+$q_w = LAENDER[$land][1] ?? 'EUR';       // Quellwährung
+$symbol_q = SYMBOLE[$q_w] ?? $q_w;          // Währungszeichen
+$mwst_quelle = LAENDER[$land][2] ?? 0.0;   // ausländische MwSt (wird herausgerechnet)
+$land_name = LAENDER[$land][0] ?? $land;
 
 // Ziel ist immer die Schweiz
 $waehrung = 'CHF';
 $symbol_z = SYMBOLE['CHF'];
-$symbol_q = SYMBOLE[$quelle] ?? $quelle;
 
 // Kreuzkurs: 1 Quellwährung = X CHF
-$notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$quelle] ?? 1.0);
+$notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$q_w] ?? 1.0);
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
 
-$mwst_quelle = MWST_SAETZE[$quelle] ?? 0.0; // ausländische MwSt (wird herausgerechnet)
-
 // Jackbox abgewählt -> Freigrenze null (ausgeschaltet)
 $grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
 
-// 1) Rabatte auf den Ausländischen Bruttopreis (inkl. ausl. MwSt)
+// 1) Rabatte auf den ausländischen Bruttopreis (inkl. ausl. MwSt)
 $bruttoprabatt1 = $preis * $rabatt1 / 100;
 $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
 $totalrabatt_prozent = $rabatt1 + $rabatt2;
@@ -256,11 +259,11 @@ input[type="checkbox"] { width:auto; height:auto; }
 <table cellpadding="0.5em">
   <tr>
   <td width="20" align="center">&nbsp;</td>
-    <td width="189" class="dt1">Quellwährung (Einkauf)</td>
+    <td width="189" class="dt1">Quellland (Einkauf)</td>
     <td width="92">&nbsp;</td>
-    <td width="468"><select name="quelle" title="Quellwährung wählen (Einkauf)">
-      <?php foreach ($waehrungen as $w): ?>
-      <option value="<?php echo e($w); ?>" <?php if ($w === $quelle) echo 'selected'; ?>><?php echo e($w); ?> (<?php echo e(SYMBOLE[$w] ?? $w); ?>, MwSt <?php echo e((string) (MWST_SAETZE[$w] ?? 0)); ?>%, 1 <?php echo e($w); ?> = <?php echo e((string) round($kurse['rates']['CHF'] / $kurse['rates'][$w], 4)); ?> CHF)</option>
+    <td width="468"><select name="land" title="Quellland wählen (Einkauf)">
+      <?php foreach ($laender as $l): ?>
+      <option value="<?php echo e($l); ?>" <?php if ($l === $land) echo 'selected'; ?>><?php echo e(LAENDER[$l][0]); ?> (<?php echo e(LAENDER[$l][1]); ?> <?php echo e(SYMBOLE[LAENDER[$l][1]] ?? ''); ?>, MwSt <?php echo e((string) LAENDER[$l][2]); ?>%, 1 <?php echo e(LAENDER[$l][1]); ?> = <?php echo e((string) round(($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][LAENDER[$l][1]] ?? 1.0), 4)); ?> CHF)</option>
       <?php endforeach; ?>
     </select>
     <small>Ziel immer CHF · Kurse Stand: <?php echo e($kurse['stand']); ?><?php if (!empty($kurse['abgerufen'])) echo ', abgerufen am ' . e($kurse['abgerufen']) . ' Uhr'; ?></small></td>
@@ -301,7 +304,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
   <tr>
   <td>-</td>
-    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($quelle); ?>) </p></td>
+    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($land); ?>) </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' ' . e($symbol_q); ?></td>
  </tr>

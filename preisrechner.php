@@ -111,22 +111,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'land' => '', 'zollfrei' => '1'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 5) {
+    if (count($teile) === 6) {
         $letzter = [
-            'preis'    => e($teile[0]),
-            'rabatt1'  => e($teile[1]),
-            'rabatt2'  => e($teile[2]),
-            'land'     => e($teile[3]),
-            'zollfrei' => e($teile[4]),
+            'preis'       => e($teile[0]),
+            'rabatt1'     => e($teile[1]),
+            'rabatt2'     => e($teile[2]),
+            'land'        => e($teile[3]),
+            'zollfrei'    => e($teile[4]),
+            'verzollung'  => e($teile[5]),
         ];
     }
 }
 
 // Jackbox: Zollfreigrenze anwenden? Abgewählt = null (keine Freigrenze, immer MwSt)
 $zollfrei_anwenden = true;
+$verzollung_anwenden = false;
 
 if ($post_ok) {
     $preis     = post_float('preis', 0.0);
@@ -135,8 +137,9 @@ if ($post_ok) {
     $transport = post_float('transport', 0.0);
     $land      = post_str('land', $laender, 'DE');
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
+    $verzollung_anwenden = isset($_POST['verzollung']) && $_POST['verzollung'] === '1';
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $land, $zollfrei_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -149,6 +152,7 @@ if ($post_ok) {
     $transport = 0.0;
     $land      = in_array($letzter['land'] ?? '', $laender, true) ? $letzter['land'] : 'DE';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
+    $verzollung_anwenden = ($letzter['verzollung'] ?? '0') === '1';
 }
 
 // Quellland -> Währung, Zeichen und MwSt-Satz
@@ -184,7 +188,14 @@ $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
 $brutto_chf = $einstandspreis * $notenkurs;
 // 5) Schweizer MwSt wieder dazu (8,1%), außer unter der Zollfreigrenze (nur wenn Jackbox aktiv)
 $chf_mwst = ($grenze !== null && $brutto_chf <= $grenze) ? 0.0 : $brutto_chf * ch_mwst / 100;
-$nettopreis_chf = $brutto_chf + $chf_mwst;
+// 6) Paket per Post: Verzollungsgebühr (post.ch: Grundgebühr EU 13 CHF / Nicht-EU 16 CHF + 3% Warenwert, max 70 CHF)
+define('verzollung_grund_eu', 13.0);
+define('verzollung_grund_nicht_eu', 16.0);
+define('verzollung_zuschlag_prozent', 3.0);
+define('verzollung_max', 70.0);
+$verzollung_grund = in_array($land, ['DE', 'AT', 'FR'], true) ? verzollung_grund_eu : verzollung_grund_nicht_eu;
+$verzollung = $verzollung_anwenden ? min($verzollung_grund + $brutto_chf * verzollung_zuschlag_prozent / 100, verzollung_max) : 0.0;
+$nettopreis_chf = $brutto_chf + $chf_mwst + $verzollung;
 $steuer_label = 'MwSt ' . e((string) ch_mwst) . '% (CH)';
 $fehler = 'Fehler: ';
 ?>
@@ -341,8 +352,18 @@ input[type="checkbox"] { width:auto; height:auto; }
 	?></td>
     </tr>
    <tr>
+   <td>&nbsp;</td>
+    <td colspan="3"><small class="hint">Bei Paket per Post: Verzollungsgebühr = Grundgebühr (<?php echo e((string) verzollung_grund_eu); ?> CHF EU / <?php echo e((string) verzollung_grund_nicht_eu); ?> CHF Nicht-EU) + <?php echo e((string) verzollung_zuschlag_prozent); ?>% Warenwert, max. <?php echo e((string) verzollung_max); ?> CHF (post.ch)</small></td>
+   </tr>
+   <tr>
+   <td>+</td>
+    <td><p>Verzollungsgebühr Post</p></td>
     <td>&nbsp;</td>
-    <td colspan="3"><small class="hint">MwSt Schweiz: <?php echo e((string) ch_mwst); ?>% auf den Bruttopreis in CHF – bis <?php echo e((string) zollfrei_grenze); ?> CHF keine Steuer (Zollfreigrenze, per Jackbox unten steuerbar)</small></td>
+    <td><?php echo e((string) round($verzollung, 2)) . ' CHF'; ?></td>
+   </tr>
+   <tr>
+   <td>&nbsp;</td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="verzollung" value="1" <?php if ($verzollung_anwenden) echo 'checked'; ?>> Paket per Post verzollen (Verzollungsgebühr dazurechnen)</label></td>
    </tr>
    <tr>
    <td>=</td>
@@ -445,6 +466,8 @@ foreach ($laender as $l) {
     for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
     var zoll = form.querySelector('input[name="zollfrei"]');
     if (zoll) { zoll.checked = true; }
+    var vz = form.querySelector('input[name="verzollung"]');
+    if (vz) { vz.checked = false; }
     sel.selectedIndex = 0; // erstes Land (DE)
     update();
   });

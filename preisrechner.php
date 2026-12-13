@@ -37,6 +37,20 @@ function e(?string $wert): string
 // Unterstützte Währungen (alle Kurse: 1 EUR = X Währung)
 const WAehrungen = ['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'DKK', 'SEK', 'NOK', 'JPY'];
 
+// MwSt-Sätze pro Land (an Währung gekoppelt), in %
+const MWST_SAETZE = [
+    'EUR' => 19.0,  // DE (Standardfall)
+    'CHF' => 8.1,   // CH
+    'USD' => 0.0,   // US: keine bundesweite MwSt (Sales Tax variiert) -> 0
+    'GBP' => 20.0,  // UK
+    'PLN' => 23.0,  // PL
+    'CZK' => 21.0,  // CZ
+    'DKK' => 25.0,  // DK
+    'SEK' => 25.0,  // SE
+    'NOK' => 25.0,  // NO
+    'JPY' => 10.0,  // JP (Konsumsteuer)
+];
+
 // Wechselkurse: 1 EUR = X Währung. Quelle: kurse.json im Root (Cron-Job tools/update-kurse.php),
 // Fallback: feste Standardwerte.
 function lade_kurse(): array
@@ -123,9 +137,10 @@ $notenkurs = $kurse['rates'][$waehrung] / $kurse['rates'][$quelle];
 $symbol_q = $quelle;   // Quellwährung (Einkauf)
 $symbol_z = $waehrung; // Zielwährung (Verkauf)
 
-define('d_satz1_mwst', 19);
-define('ch_mwst', 8.1);
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
+
+$mwst_quelle = MWST_SAETZE[$quelle] ?? 0.0;
+$mwst_ziel   = MWST_SAETZE[$waehrung] ?? 0.0;
 
 // Jackbox abgewählt -> Freigrenze null (ausgeschaltet)
 $grenze = $zollfrei_anwenden ? zollfrei_grenze : null;
@@ -135,13 +150,13 @@ $bruttoprabatt2 = ($preis - $bruttoprabatt1) * $rabatt2 / 100;
 $totalrabatt_prozent = $rabatt1 + $rabatt2;
 $totalrabatt = $bruttoprabatt2 + $bruttoprabatt1;
 $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2);
-$d_mwst = ($bruttopreis * d_satz1_mwst) / (100 + d_satz1_mwst);
+$d_mwst = ($bruttopreis * $mwst_quelle) / (100 + $mwst_quelle);
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
 $brutto_ziel = $einstandspreis * $notenkurs;
-// Schweizer MwSt nur bei Ziel CHF; Freigrenze nur wenn Jackbox aktiv ($grenze !== null)
-$chf_mwst = ($waehrung === 'CHF' && ($grenze === null || $brutto_ziel > $grenze)) ? $brutto_ziel * ch_mwst / 100 : 0.0;
-$nettopreis_ziel = $brutto_ziel + $chf_mwst;
-$steuer_label = ($waehrung === 'CHF') ? 'MwSt Schweiz' : 'MwSt Zielland';
+// Zielland-MwSt nach Landessatz; bei CHF zusätzlich Zollfreigrenze (nur wenn Jackbox aktiv)
+$z_mwst = ($waehrung === 'CHF' && $grenze !== null && $brutto_ziel <= $grenze) ? 0.0 : $brutto_ziel * $mwst_ziel / 100;
+$nettopreis_ziel = $brutto_ziel + $z_mwst;
+$steuer_label = 'MwSt ' . e((string) $mwst_ziel) . '% (' . e($waehrung) . ')';
 $fehler = 'Fehler: ';
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -271,7 +286,7 @@ input[type="checkbox"] { width:auto; height:auto; }
     </tr>
   <tr>
   <td>-</td>
-    <td><p>MwSt 19% </p></td>
+    <td><p>MwSt <?php echo e((string) $mwst_quelle); ?>% (<?php echo e($quelle); ?>) </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' ' . e($symbol_q); ?></td>
  </tr>
@@ -323,7 +338,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 	}
 	else
 	{
-		echo '' . e((string) round($chf_mwst, 2)) . ' ' . e($symbol_z);
+		echo '' . e((string) round($z_mwst, 2)) . ' ' . e($symbol_z);
 	}
 	?></td>
     </tr>

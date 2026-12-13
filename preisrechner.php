@@ -23,6 +23,8 @@ function post_float(string $feld, float $default): float
         }
     } elseif (strpos($roh, ',') !== false) {
         $roh = str_replace(',', '.', $roh);      // nur Komma: "99,90" -> "99.90"
+    } elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $roh)) {
+        $roh = str_replace('.', '', $roh);       // nur Punkte als Tausender: "1.000" -> "1000"
     }
     $val = filter_var($roh, FILTER_VALIDATE_FLOAT);
     if ($val === false || $val === null || $val < 0) {

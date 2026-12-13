@@ -7,11 +7,22 @@ if (empty($_SESSION['csrf_token'])) {
 
 function post_float(string $feld, float $default): float
 {
-    $roh = filter_input(INPUT_POST, $feld, FILTER_VALIDATE_FLOAT);
-    if ($roh === null || $roh === false) {
+    $roh = trim((string) (filter_input(INPUT_POST, $feld) ?? ''));
+    if ($roh === '') {
         return $default;
     }
-    return $roh;
+    // Deutsches/Schweizer Format normalisieren: "1.000,50" / "1'000,50" / "99,90" -> "1000.50" / "99.90"
+    if (preg_match('/^-?\d{1,3}([.\' ]\d{3})+(,\d+)?$/', $roh)) {
+        $roh = str_replace(["'", ' ', '.'], '', $roh); // Tausendertrennzeichen weg
+        $roh = str_replace(',', '.', $roh);             // Dezimalkomma -> Punkt
+    } elseif (strpos($roh, ',') !== false && strpos($roh, '.') === false) {
+        $roh = str_replace(',', '.', $roh);             // nur Dezimalkomma: "99,90" -> "99.90"
+    }
+    $val = filter_var($roh, FILTER_VALIDATE_FLOAT);
+    if ($val === false || $val === null || $val < 0) {
+        return $default; // ungültig oder negativ -> Standardwert (nie negativ rechnen)
+    }
+    return $val;
 }
 
 function post_str(string $feld, array $erlaubt, string $default): string

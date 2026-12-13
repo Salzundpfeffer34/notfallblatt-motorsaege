@@ -262,7 +262,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   <tr>
   <td></td>
     <td>Preis in <span class="sym-q"><?php echo e($symbol_q); ?></span></td>
-    <td><?php echo e((string) $preis) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
+    <td><?php echo '<span class="betrag">' . e((string) $preis) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
     <td><input  type="text" name="preis" onFocus="this.value=''" value="Preis" maxlength="12"><?php echo 'Letzter Wert ' . $letzter['preis'] . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
   </tr>
   <tr>
@@ -279,13 +279,13 @@ input[type="checkbox"] { width:auto; height:auto; }
     <td><?php if ($totalrabatt_prozent > 100)
 	{ echo 'Der Rabatt ist gr&ouml;sser als 100%'; }
 	else
-	{ echo e((string) round($totalrabatt, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; } ?></td>
+	{ echo '<span class="betrag">' . e((string) round($totalrabatt, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; } ?></td>
     </tr>
   <tr>
   <td>=</td>
     <td><p> Bruttopreis (inkl. ausl. MwSt) </p></td>
     <td>&nbsp;</td>
-    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  ' . e((string) round($bruttopreis, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; } ?> </td>
+    <td><?php if ($totalrabatt_prozent > 100) { echo '0'; } else { echo '  <span class="betrag">' . e((string) round($bruttopreis, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; } ?> </td>
  </tr>
   <tr>
     <td>&nbsp;</td>
@@ -297,7 +297,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td>-</td>
     <td><p>MwSt <span class="mwst-q"><?php echo e((string) $mwst_quelle); ?></span>% (<span class="land-q"><?php echo e($land); ?></span>) </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($d_mwst, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
+    <td><?php echo '  <span class="betrag">' . e((string) round($d_mwst, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
  </tr>
   <tr>
   <td>+</td>
@@ -309,7 +309,7 @@ input[type="checkbox"] { width:auto; height:auto; }
   <td>=</td>
     <td><b><p>Einstandspreis </p></b></td>
     <td>&nbsp;</td>
-    <td><?php echo '  ' . e((string) round($einstandspreis, 2)) . ' <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
+    <td><?php echo '  <span class="betrag">' . e((string) round($einstandspreis, 2)) . '</span> <span class="sym-q">' . e($symbol_q) . '</span>'; ?></td>
   </tr>
   <tr>
   <td>&nbsp;</td>
@@ -327,7 +327,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <td>=</td>
     <td><p>Bruttopreis CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo e((string) round($brutto_chf, 2)) . ' CHF'; ?></td>
+    <td><?php echo '<span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span> CHF'; ?></td>
  </tr>
  <tr>
   <td>&nbsp;</td>
@@ -347,7 +347,7 @@ input[type="checkbox"] { width:auto; height:auto; }
 	}
 	else
 	{
-		echo '' . e((string) round($chf_mwst, 2)) . ' CHF';
+		echo '<span class="betrag">' . e((string) round($chf_mwst, 2)) . '</span> CHF';
 	}
 	?></td>
     </tr>
@@ -359,7 +359,7 @@ input[type="checkbox"] { width:auto; height:auto; }
    <td>+</td>
     <td><p>Verzollungsgebühr Post</p></td>
     <td>&nbsp;</td>
-    <td><?php echo e((string) round($verzollung, 2)) . ' CHF'; ?></td>
+    <td><?php echo '<span class="betrag">' . e((string) round($verzollung, 2)) . '</span> CHF'; ?></td>
    </tr>
    <tr>
    <td>&nbsp;</td>
@@ -374,9 +374,9 @@ input[type="checkbox"] { width:auto; height:auto; }
 if ($totalrabatt_prozent > 100)
 { echo '<p class="error">0</p>'; }
 else if ($grenze !== null && $brutto_chf <= $grenze)
-{ echo e((string) round($brutto_chf, 2)) . ' CHF'; }
+{ echo '<span class="betrag">' . e((string) round($brutto_chf, 2)) . '</span> CHF'; }
 else
-{ echo '' . e((string) round($nettopreis_chf, 2)) . ' CHF'; }
+{ echo '<span class="betrag">' . e((string) round($nettopreis_chf, 2)) . '</span> CHF'; }
  ?></td>
  </tr>
   <tr>
@@ -468,6 +468,9 @@ foreach ($laender as $l) {
     if (zoll) { zoll.checked = true; }
     var vz = form.querySelector('input[name="verzollung"]');
     if (vz) { vz.checked = false; }
+    // berechnete Beträge auf 0 setzen
+    var betraege = form.querySelectorAll('.betrag');
+    for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
     sel.selectedIndex = 0; // erstes Land (DE)
     update();
   });

@@ -498,6 +498,13 @@ foreach ($laender as $l) {
   }
   if (vzBox) { vzBox.addEventListener('change', syncJackboxen); }
   syncJackboxen();
+  // Fokus: stehende "0" beim Klick ins Feld entfernen
+  var textInputs = form.querySelectorAll('input[type="text"]');
+  for (var t = 0; t < textInputs.length; t++) {
+    textInputs[t].addEventListener('focus', function () {
+      if (this.value === '0' || this.value === '0.0') { this.value = ''; }
+    });
+  }
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();
     var inputs = form.querySelectorAll('input[type="text"]');

@@ -220,8 +220,8 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="js/framebust.js"></script>
-<script src="js/polylingo.js" defer></script>
 <script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
 <script src="js/navi.js" defer></script>
 <style type="text/css">
 /* Seiten-spezifisch, an site variables (css/style.css) angelehnt */

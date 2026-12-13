@@ -474,7 +474,15 @@ foreach ($laender as $l) {
     var grund = l.eu ? 13 : 16;
     for (var q = 0; q < vz.length; q++) { vz[q].textContent = grund; }
   }
-  sel.addEventListener('change', update);
+  sel.addEventListener('change', function () {
+    update();
+    // Länderwechsel: Beträge sind in der alten Währung -> alles auf 0 zurücksetzen
+    var form = document.getElementById('preisform');
+    var inputs = form.querySelectorAll('input[type="text"]');
+    for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
+    var betraege = form.querySelectorAll('.betrag');
+    for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
+  });
   update();
   // Reset-Button: Felder wirklich leeren (statt auf value-Attribut zurückzusetzen) + Land auf DE
   var form = document.getElementById('preisform');

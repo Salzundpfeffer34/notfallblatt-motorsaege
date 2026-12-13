@@ -189,73 +189,54 @@ $steuer_label = 'MwSt ' . e((string) ch_mwst) . '% (CH)';
 $fehler = 'Fehler: ';
 ?>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<link rel="stylesheet" href="css/style.css">
 <style type="text/css">
-table{
-	width:450px;
+/* Seiten-spezifisch, an site variables (css/style.css) angelehnt */
+.wrap { max-width: 46em; margin: 1em auto; padding: 0 1em; }
+.card h1 { border-bottom: 2px solid var(--rot); padding-bottom: 6px; }
+table.calc{
+	width:100%;
 	border: hidden;
 	margin:  0 auto;
 }
-.dt1{
-	text-align:right;
-	width:300px;
-}
-th, dt {
-	border: hidden;
-}
-.error { color: red; }
-form{ 
-	border:3px outset #000000;
-	padding:1em;
-	width: 40em;
-	border-radius: 10px;
-	background-color: #F2F2F2;
-	font-family: Verdana, Geneva, sans-serif;
-	margin: 1em auto 0 auto;
-}
+.dt1{ text-align:right; }
+th, dt { border: hidden; }
+.error { color: var(--rot); font-weight: bold; }
+form.preis{ padding:1em; }
 input, select{
-	border: 1px solid lightgray;
+	border: 1px solid var(--linie);
 	height:2.4em;
 	padding:0.3em;
 	margin: 0 0 0 0.5em;
-	border-radius: 3px;
-	box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);
+	border-radius: 6px;
+	background:#fff;
+	font-family: inherit;
 }
-input:hover,select:hover{
-	background: #ffc;
-	border: 1px solid #555;
-}
-input:focus,select:focus {
-	border: 1px solid lightgray;
-	box-shadow: 0 0 10px rgba(32,204,255,0.7); 
-	outline: none;
-}
+input:hover,select:hover{ border-color: var(--grau-dunkel); }
+input:focus,select:focus { outline: 2px solid var(--rot); outline-offset: 0; border-color: var(--rot); }
 input[type="submit"], input[type="reset"] {
 	width: 11.2em;
 	padding: 0.6em;
-	background: #fafafa;
-	box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1), 2px 2px 3px rgba(0,0,0,0.4);
-	border-radius: 15px;
-	display: inline-block;
+	border: 1px solid var(--linie);
+	border-radius: 999px;
+	background: #fff;
+	cursor: pointer;
 	margin: 1px auto;
 }
-input[type="submit"] {
-	margin-left: 10em;
-	margin-right: 0.2em;
-	font-weight:bold;
-}
-input[type="submit"]:hover, input[type="submit"]:focus {
-	background: #afa;
-	border-color: #3d3;
-}
-input[type="reset"]:hover, input[type="reset"]:focus {
-	border-color: #f55;
-	color: red;
-}
+input[type="submit"] { background: var(--rot); border-color: var(--rot-dunkel); color:#fff; font-weight:bold; }
+input[type="submit"]:hover, input[type="submit"]:focus { background: var(--rot-dunkel); }
+input[type="reset"]:hover, input[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
 label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
 input[type="checkbox"] { width:auto; height:auto; }
+.wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
+.wr-zeile { display:flex; gap:0.5em; align-items:center; flex-wrap:wrap; margin: 0.5em 0; }
+.wr-zeile input, .wr-zeile select { margin-left: 0; }
 </style>
 
-<form method="post">
+<main class="wrap">
+<section class="card">
+<h1>Preisrechner (Einstandspreis → CHF)</h1>
+<form method="post" class="preis">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
   <tr>
@@ -386,6 +367,21 @@ else
 </table>
 <input type="submit" value="senden"><input type="reset" value="zuruecksetzen">
 </form>
+</section>
+
+<section class="card" style="margin-top:1.5em;">
+<h1>Währungsrechner</h1>
+<p class="hint">Standard ist immer Schweizer Franken (CHF). Betrag und beide Währungen frei wählbar – Umrechnung live, Kurse wie oben.</p>
+<div class="wr-zeile">
+  <input type="text" id="wr-betrag" inputmode="decimal" placeholder="Betrag" style="width:10em;">
+  <select id="wr-von" title="Von"></select>
+  <span aria-hidden="true">→</span>
+  <select id="wr-nach" title="Nach"></select>
+  <span class="wr-erg" id="wr-erg">–</span>
+</div>
+<p class="hint" id="wr-info"></p>
+</section>
+</main>
 <?php
 // Ein zentrales Array: alle Länder mit Währung, Zeichen, MwSt-Satz und CHF-Kurs.
 // Wird per JSON ins JS geladen und befüllt die Auswahl dynamisch.
@@ -435,6 +431,54 @@ foreach ($laender as $l) {
   }
   sel.addEventListener('change', update);
   update();
+})();
+</script>
+<?php
+// Währungsrechner: alle Währungen aus den Kursen + Symbolen, CHF als Standard
+$wrDaten = [];
+foreach ($kurse['rates'] as $code => $kurs) {
+    $wrDaten[] = ['code' => $code, 'sym' => SYMBOLE[$code] ?? $code, 'rate' => $kurs];
+}
+?>
+<script>
+(function () {
+  // Array aller Währungen: Code, Zeichen, Kurs (1 EUR = rate)
+  var WR = <?php echo json_encode($wrDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  var von = document.getElementById('wr-von');
+  var nach = document.getElementById('wr-nach');
+  var betrag = document.getElementById('wr-betrag');
+  var erg = document.getElementById('wr-erg');
+  var info = document.getElementById('wr-info');
+  function fill(sel, defaultCode) {
+    WR.forEach(function (w) {
+      var o = document.createElement('option');
+      o.value = w.code;
+      o.textContent = w.code + ' (' + w.sym + ')';
+      if (w.code === defaultCode) { o.selected = true; }
+      sel.appendChild(o);
+    });
+  }
+  fill(von, 'CHF');   // Standard: Schweizer Franken
+  fill(nach, 'EUR');
+  function rate(code) {
+    for (var i = 0; i < WR.length; i++) { if (WR[i].code === code) { return WR[i].rate; } }
+    return 1;
+  }
+  function sym(code) {
+    for (var i = 0; i < WR.length; i++) { if (WR[i].code === code) { return WR[i].sym; } }
+    return code;
+  }
+  function rechne() {
+    var b = parseFloat(String(betrag.value).replace(',', '.'));
+    if (isNaN(b) || b < 0) { erg.textContent = '–'; info.textContent = ''; return; }
+    var ergebnis = b * rate(nach.value) / rate(von.value);
+    erg.textContent = ergebnis.toFixed(2) + ' ' + sym(nach.value);
+    info.textContent = '1 ' + von.value + ' = ' + (rate(nach.value) / rate(von.value)).toFixed(4) + ' ' + nach.value;
+  }
+  betrag.addEventListener('input', rechne);
+  von.addEventListener('change', rechne);
+  nach.addEventListener('change', rechne);
+  rechne();
 })();
 </script>
 <br>

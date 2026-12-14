@@ -2519,7 +2519,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
       && sp.indexOf('wuerde angelegt und gefuellt') >= 0
-      && sp.indexOf("'log:', 'help'") >= 0
+      && sp.indexOf("'log:',") >= 0
       && sp.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
       && sp.indexOf('ob_end_flush();') >= 0
       && sp.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0

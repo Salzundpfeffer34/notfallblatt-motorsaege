@@ -186,6 +186,28 @@ if ($gesamt === 0) {
  * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
  * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
  */
+/**
+ * Waehlt die richtige .txt im Archiv. alternateNamesV2.zip enthaelt auch
+ * iso-languagecodes.txt (~7900 Zeilen) - wird die zuerst gefunden, liest das
+ * Skript lauter Sprachcode-Zeilen und findet null Namen. Darum: Eintrag mit
+ * "alternatenames" im Namen bevorzugen, sonst die groesste .txt nehmen.
+ */
+function v2_txt_im_zip(ZipArchive $zip): string
+{
+    $treffer = '';
+    $groesster = '';
+    $groesste = -1;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (strtolower(substr($name, -4)) !== '.txt') { continue; }
+        if ($treffer === '' && stripos($name, 'alternatenames') !== false) { $treffer = $name; }
+        $stat = $zip->statIndex($i);
+        $groesse = is_array($stat) ? (int) $stat['size'] : 0;
+        if ($groesse > $groesste) { $groesste = $groesse; $groesster = $name; }
+    }
+    return $treffer !== '' ? $treffer : $groesster;
+}
+
 function v2_stream(string $datei): array {
     if (strtolower(substr($datei, -4)) === '.txt') {
         $fh = @fopen($datei, 'rb');
@@ -200,12 +222,10 @@ function v2_stream(string $datei): array {
         fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
         return [null, null];
     }
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.txt') {
-            $fh = $zip->getStream($name);
-            return [$fh === false ? null : $fh, $zip];
-        }
+    $treffer = v2_txt_im_zip($zip);
+    if ($treffer !== '') {
+        $fh = $zip->getStream($treffer);
+        return [$fh === false ? null : $fh, $zip];
     }
     fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
     return [null, $zip];

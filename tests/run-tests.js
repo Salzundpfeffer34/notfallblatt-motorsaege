@@ -2515,7 +2515,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
     return sp.indexOf("if (PHP_SAPI !== 'cli')") >= 0
-      && sp.indexOf('$zip->getStream($name)') >= 0
+      && sp.indexOf('$zip->getStream($treffer)') >= 0
+      && sp.indexOf('function v2_txt_im_zip(ZipArchive $zip): string') >= 0
+      && sp.indexOf("stripos($name, 'alternatenames')") >= 0
+      && sp.indexOf('Datei im Archiv: ') >= 0
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
       && sp.indexOf('wuerde angelegt und gefuellt') >= 0
@@ -2622,7 +2625,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-alt-auswahl.php'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
     return v.indexOf("if (PHP_SAPI !== 'cli')") >= 0
-      && v.indexOf("$zip->getStream($name)") >= 0
+      && v.indexOf("$zip->getStream($treffer)") >= 0
+      && v.indexOf("function v2_txt_im_zip(ZipArchive $zip): string") >= 0
       && v.indexOf("'/../../private/import.local.php'") >= 0
       && v.indexOf("--min-zeichen") >= 0
       && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0

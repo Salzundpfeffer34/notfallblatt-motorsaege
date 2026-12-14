@@ -230,6 +230,28 @@ if (!$dryRun) {
  * manchen PHP-Builds nach wenigen tausend Zeilen (GH-17787), extractTo nicht.
  * Ohne --behalten wird die .txt am Ende des Laufs wieder geloescht.
  */
+/**
+ * Waehlt die richtige .txt im Archiv. alternateNamesV2.zip enthaelt auch
+ * iso-languagecodes.txt (~7900 Zeilen) - wird die zuerst gefunden, liest das
+ * Skript lauter Sprachcode-Zeilen und findet null Namen. Darum: Eintrag mit
+ * "alternatenames" im Namen bevorzugen, sonst die groesste .txt nehmen.
+ */
+function v2_txt_im_zip(ZipArchive $zip): string
+{
+    $treffer = '';
+    $groesster = '';
+    $groesste = -1;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (strtolower(substr($name, -4)) !== '.txt') { continue; }
+        if ($treffer === '' && stripos($name, 'alternatenames') !== false) { $treffer = $name; }
+        $stat = $zip->statIndex($i);
+        $groesse = is_array($stat) ? (int) $stat['size'] : 0;
+        if ($groesse > $groesste) { $groesste = $groesse; $groesster = $name; }
+    }
+    return $treffer !== '' ? $treffer : $groesster;
+}
+
 function v2_entpacken(string $zipDatei, bool $behalten): string
 {
     if (!class_exists('ZipArchive')) {
@@ -243,15 +265,15 @@ function v2_entpacken(string $zipDatei, bool $behalten): string
         exit(1);
     }
     $treffer = '';
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.txt') { $treffer = $name; break; }
-    }
+    $treffer = v2_txt_im_zip($zip);
     if ($treffer === '') {
         fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
         exit(1);
     }
-    echo 'Entpacke ' . $treffer . ' nach ' . $ziel . " ...\n";
+    $stat = $zip->statIndex($zip->getIndexFromName($treffer));
+    echo 'Datei im Archiv: ' . $treffer . ' (' . (is_array($stat) ? (int) $stat['size'] : '?') . " Bytes unkomprimiert, "
+        . $zip->numFiles . " Eintraege)\n";
+    echo 'Entpacke nach ' . $ziel . " ...\n";
     flush();
     $tStart = microtime(true);
     if (!$zip->extractTo($ziel, $treffer)) {
@@ -289,12 +311,10 @@ function v2_stream(string $datei): array
         fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
         return [null, null];
     }
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.txt') {
-            $fh = $zip->getStream($name);
-            return [$fh === false ? null : $fh, $zip];
-        }
+    $treffer = v2_txt_im_zip($zip);
+    if ($treffer !== '') {
+        $fh = $zip->getStream($treffer);
+        return [$fh === false ? null : $fh, $zip];
     }
     fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
     return [null, $zip];

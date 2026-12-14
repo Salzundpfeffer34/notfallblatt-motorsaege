@@ -2566,6 +2566,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('$fuellStmts[$iso]->execute([$name, (int) $p[1]]);') >= 0
       && sp.indexOf('$gefuellt[$iso]++') >= 0
       && sp.indexOf('aus nicht bevorzugten Namen') >= 0
+      && sp.indexOf('$vorzugVersuche = array_sum($zaehler);') >= 0
+      && sp.indexOf('$treffer * 2 < $vorzugVersuche') >= 0
       && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
       && sp.indexOf("echo 'FERTIG: '") >= 0
@@ -2701,6 +2703,29 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("defined('PDO::MYSQL_ATTR_FOUND_ROWS')") >= 0
       && sp.indexOf("$trefferWarnung !== ''") >= 0
       && v.indexOf("$leerWarnung !== ''") >= 0;
+  })());
+
+  ok('tools/pruef-sprachspalten.php: liest nur (kein INSERT/UPDATE/DELETE) und berichtet die Sprachspalten - Zugangsdatei an den sechs Stellen, gefuellte Zeilen je Sprache, leere Zeichenketten als Fehler, Indizes idx_name_xx, sechs Stichproben ueber norm (zurich, rome, milan, lisbon, munich, geneva) mit dem groessten Ort je Name, Fazit mit naechstem Schritt; Ausgabe zusaetzlich in private/sprachspalten.txt; CI lintet', (function () {
+    const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-sprachspalten.php'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return p.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && p.indexOf("const SKRIPT_VERSION = '") >= 0
+      && (function () {
+        const m1 = p.match(/const SKRIPT_VERSION = '([^']+)'/);
+        const m2 = p.match(/^ \* pruef-sprachspalten\.php \u2013 Version (\S+)/m);
+        return m1 !== null && m2 !== null && m1[1] === m2[1];
+      })()
+      && p.indexOf("['geonameid', 'name', 'cc', 'pop']") >= 0
+      && p.indexOf('WHERE norm = ? ORDER BY pop DESC LIMIT 1') >= 0
+      && p.indexOf("['zurich', 'rome', 'milan', 'lisbon', 'munich', 'geneva']") >= 0
+      && p.indexOf('SHOW INDEX FROM orte') >= 0
+      && p.indexOf('SUM(') >= 0
+      && p.indexOf('leere Zeichenkette') >= 0
+      && p.indexOf("/../../private/import.local.php'") >= 0
+      && p.indexOf('/sprachspalten.txt') >= 0
+      && p.indexOf('FERTIG: Sprachspalten geprueft (nichts geaendert)') >= 0
+      && p.indexOf('INSERT') < 0 && p.indexOf('UPDATE orte') < 0 && p.indexOf('DELETE') < 0
+      && c.indexOf('php -l tools/pruef-sprachspalten.php') >= 0;
   })());
 
   ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {

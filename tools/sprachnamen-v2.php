@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-14.10
+ * sprachnamen-v2.php – Version 2026-12-14.11
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -48,7 +48,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.10';
+const SKRIPT_VERSION = '2026-12-14.11';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -264,6 +264,7 @@ $stmts = [];
 $fuellStmts = [];
 $zaehler = array_fill_keys($langs, 0);
 $gefuellt = array_fill_keys($langs, 0);
+$gefuelltTreffer = array_fill_keys($langs, 0);
 if (!$zaehler) {
     v2_fehler("FEHLER: keine Sprache in --langs\n");
     exit(1);
@@ -435,7 +436,9 @@ while (($line = fgets($fh)) !== false) {
         $treffer += $stmts[$iso]->rowCount();
     } else {
         $fuellStmts[$iso]->execute([$name, (int) $p[1]]);
-        $trefferGefuellt += $fuellStmts[$iso]->rowCount();
+        $g = $fuellStmts[$iso]->rowCount();
+        $trefferGefuellt += $g;
+        $gefuelltTreffer[$iso] += $g;
     }
     if ($vorzug) { $zaehler[$iso]++; } else { $gefuellt[$iso]++; }
     $geschrieben++;
@@ -461,21 +464,29 @@ if ($zeilen < 100000) {
 $hitsGesamt = $treffer + $trefferGefuellt;
 $trefferText = $dryRun ? '' : ' - ' . $hitsGesamt . ' Treffer in orte'
     . ($trefferGefuellt > 0 ? ' (davon ' . $trefferGefuellt . ' aus nicht bevorzugten Namen)' : '');
+// Nur die Vorzugsnamen beurteilen: sie werden fuer jeden Ort im Dump versucht.
+// Die Namen ohne Kennzeichen treffen zwangslaeufig selten - sie gelten auch fuer
+// Objekte, die gar nicht in `orte` stehen, und nur fuer leere Zellen.
 $trefferWarnung = '';
-if (!$dryRun && $hitsGesamt * 2 < $geschrieben) {
-    $trefferWarnung = 'Hinweis: nur ' . $hitsGesamt . ' von ' . $geschrieben . " UPDATEs haben eine Zeile getroffen.\n"
+$vorzugVersuche = array_sum($zaehler);
+if (!$dryRun && $vorzugVersuche > 0 && $treffer * 2 < $vorzugVersuche) {
+    $trefferWarnung = 'Hinweis: nur ' . $treffer . ' von ' . $vorzugVersuche . " Vorzugsnamen haben eine Zeile getroffen.\n"
         . "  Stimmt die geonameid-Spalte im Dump? Sie ist Spalte 1 (Spalte 0 ist alternateNameId).\n";
     echo $trefferWarnung;
 }
 
 foreach ($zaehler as $l => $n) {
     echo '  ' . $l . ': ' . $n . ' Namen'
-        . ($gefuellt[$l] > 0 ? ' + ' . $gefuellt[$l] . ' nachgefuellt' : '') . "\n";
+        . ($gefuellt[$l] > 0
+            ? ' + ' . $gefuellt[$l] . ' ohne Kennzeichen (' . $gefuelltTreffer[$l] . ' geschrieben)'
+            : '') . "\n";
 }
 if (isset($statusHandle) && is_resource($statusHandle)) {
     foreach ($zaehler as $l => $n) {
         fwrite($statusHandle, '  ' . $l . ': ' . $n . ' Namen'
-            . ($gefuellt[$l] > 0 ? ' + ' . $gefuellt[$l] . ' nachgefuellt' : '') . "\n");
+            . ($gefuellt[$l] > 0
+                ? ' + ' . $gefuellt[$l] . ' ohne Kennzeichen (' . $gefuelltTreffer[$l] . ' geschrieben)'
+                : '') . "\n");
     }
     fwrite($statusHandle, 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
         . ($dryRun ? ' (--dry-run)' : $trefferText) . ' - ' . round(microtime(true) - $t0) . " s\n");

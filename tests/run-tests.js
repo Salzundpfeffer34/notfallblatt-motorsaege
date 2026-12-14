@@ -2524,6 +2524,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('ob_end_flush();') >= 0
       && sp.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
       && sp.indexOf('$statusDatei = $logDatei . \'-status.txt\';') >= 0
+      && sp.indexOf("'log:', 'entpacken', 'behalten', 'help'") >= 0
+      && sp.indexOf('function v2_entpacken(string $zipDatei, bool $behalten): string') >= 0
+      && sp.indexOf('$altDatei = v2_entpacken($altDatei, isset($opts[\'behalten\']));') >= 0
+      && sp.indexOf('$zip->extractTo($ziel, $treffer)') >= 0
       && sp.indexOf('register_shutdown_function(function () use ($statusHandle) {') >= 0
       && sp.indexOf('$zipArchiv = null;') >= 0
       && sp.indexOf('das ZipArchive-Objekt MUSS am Leben bleiben') >= 0

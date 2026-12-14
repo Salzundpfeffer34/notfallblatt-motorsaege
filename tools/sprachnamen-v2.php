@@ -34,10 +34,11 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'help']);
+$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'help']);
 if (isset($opts['help']) || !isset($opts['altnames'])) {
     echo "Aufruf: php tools/sprachnamen-v2.php --altnames alternateNamesV2.zip\n"
-        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run] [--log datei]\n";
+        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run] [--log datei]\n"
+        . "        [--entpacken [--behalten]]   (ZIP vorher entpacken, Stream umgehen)\n";
     exit(isset($opts['help']) ? 0 : 1);
 }
 
@@ -77,6 +78,10 @@ if ($logDatei !== '') {
             fclose($statusHandle);
         });
     }
+}
+
+if (isset($opts['entpacken']) && strtolower(substr($altDatei, -4)) !== '.txt') {
+    $altDatei = v2_entpacken($altDatei, isset($opts['behalten']));
 }
 
 if (!is_file($altDatei)) {
@@ -185,6 +190,56 @@ if (!$dryRun) {
  * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
  * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
  */
+/**
+ * Entpackt den Dump neben das Archiv (ZipArchive::extractTo) und gibt den Pfad der
+ * .txt zurueck. Das umgeht den Stream-Pfad vollstaendig: getStream() endet auf
+ * manchen PHP-Builds nach wenigen tausend Zeilen (GH-17787), extractTo nicht.
+ * Ohne --behalten wird die .txt am Ende des Laufs wieder geloescht.
+ */
+function v2_entpacken(string $zipDatei, bool $behalten): string
+{
+    if (!class_exists('ZipArchive')) {
+        fwrite(STDERR, "FEHLER: ZipArchive fehlt - bitte von Hand entpacken und die .txt mit --altnames uebergeben\n");
+        exit(1);
+    }
+    $ziel = dirname($zipDatei);
+    $zip = new ZipArchive();
+    if ($zip->open($zipDatei) !== true) {
+        fwrite(STDERR, 'FEHLER: kann ' . $zipDatei . " nicht oeffnen\n");
+        exit(1);
+    }
+    $treffer = '';
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (substr($name, -4) === '.txt') { $treffer = $name; break; }
+    }
+    if ($treffer === '') {
+        fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+        exit(1);
+    }
+    echo 'Entpacke ' . $treffer . ' nach ' . $ziel . " ...\n";
+    flush();
+    $tStart = microtime(true);
+    if (!$zip->extractTo($ziel, $treffer)) {
+        fwrite(STDERR, "FEHLER: entpacken fehlgeschlagen ($treffer)\n");
+        exit(1);
+    }
+    $zip->close();
+    $txt = rtrim($ziel, '/') . '/' . basename($treffer);
+    if (!is_file($txt)) {
+        fwrite(STDERR, 'FEHLER: ' . $txt . " wurde nicht angelegt\n");
+        exit(1);
+    }
+    echo 'Entpackt: ' . $txt . ' (' . filesize($txt) . ' Bytes, ' . round(microtime(true) - $tStart) . " s)\n";
+    flush();
+    if (!$behalten) {
+        register_shutdown_function(function () use ($txt) {
+            @unlink($txt);
+        });
+    }
+    return $txt;
+}
+
 function v2_stream(string $datei): array
 {
     if (strtolower(substr($datei, -4)) === '.txt') {

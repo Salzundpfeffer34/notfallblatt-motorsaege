@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-14.9
+ * sprachnamen-v2.php – Version 2026-12-14.10
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -28,8 +28,13 @@
  *      Spalten der Zeile: 0 alternateNameId, 1 geonameid, 2 isolanguage,
  *      3 Name, 4 isPreferredName, 5 isShortName, 6 isColloquial, 7 isHistoric -
  *      das geonameid steht also in Spalte 1, nicht in Spalte 0
- *   3. nur Vorzugs-/Kurznamen der gewuenschten Sprachen, historische und
- *      link/post/wkdt/Code-Eintraege ueberspringen
+ *   3. Vorzugs-/Kurznamen der gewuenschten Sprachen zuerst - sie duerfen eine
+ *      vorhandene Zelle ueberschreiben. Historische und link/post/wkdt/Code-
+ *      Eintraege fallen weg. Namen OHNE Vorzugskennzeichen fuellen nur leere
+ *      Zellen: GeoNames markiert zum Beispiel bei Zuerich nur `en` (Zurich)
+ *      und `de` (Zuerich) als "official" - `fr` (Zurich), `it` (Zurigo) und
+ *      `rm` (Turitg) tragen kein Kennzeichen und kaemen sonst nie in die
+ *      Spalte. Mit --nur-vorzug bleibt es beim strengen Verhalten.
  *   4. paketweise `UPDATE orte SET name_<lang> = ? WHERE geonameid = ?`
  *      (mehrere Sprachen zu einem Ort sind getrennte UPDATEs – kein Puffern
  *      noetig, der Speicher bleibt konstant)
@@ -43,7 +48,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.9';
+const SKRIPT_VERSION = '2026-12-14.10';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -60,13 +65,13 @@ function v2_fehler(string $text): void
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'schreiben', 'help']);
+$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'schreiben', 'nur-vorzug', 'help']);
 // getopt() gibt false zurueck, sobald ein Schalter unbekannt ist (z. B. ein
 // Bindestrich zu wenig) - und bricht dann ab: alles danach ist verloren. Darum
 // hier eine klare Meldung statt der Aufrufhilfe.
 if ($opts === false) {
     v2_fehler("FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
-        . "  Erlaubt: --altnames --langs --paket --index --log --entpacken --behalten --schreiben --dry-run --help\n"
+        . "  Erlaubt: --altnames --langs --paket --index --log --entpacken --behalten --schreiben --nur-vorzug --dry-run --help\n"
         . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
     exit(1);
 }
@@ -74,6 +79,7 @@ if (isset($opts['help'])) {
     echo "Aufruf: php tools/sprachnamen-v2.php [--altnames alternateNamesV2.zip]\n"
         . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--log datei]\n"
         . "        [--entpacken [--behalten]]   (ZIP vorher entpacken, Stream umgehen)\n"
+        . "        [--nur-vorzug]               (nur Vorzugs-/Kurznamen, keine Luecken fuellen)\n"
         . "        [--schreiben]                (ohne diesen Schalter wird NICHTS geschrieben)\n";
     exit(0);
 }
@@ -101,6 +107,9 @@ if ($altDatei === '') {
 $schreiben = isset($opts['schreiben']) && !isset($opts['dry-run']);
 $dryRun = !$schreiben;
 $mitIndex = isset($opts['index']);
+// Ohne --nur-vorzug werden auch Namen ohne Vorzugskennzeichen geschrieben, aber
+// nur in leere Zellen (siehe v2_brauchbar und den UPDATE mit IS NULL).
+$fuellen = !isset($opts['nur-vorzug']);
 $paket = max(200, (int) ($opts['paket'] ?? 5000));
 $langs = [];
 foreach (explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,es,rm')) as $l) {
@@ -183,6 +192,9 @@ if ($dryRun) {
 } else {
     echo "Modus: SCHREIBEN - Spalten anlegen, UPDATEs ausfuehren\n";
 }
+echo $fuellen
+    ? "Luecken: Namen ohne Vorzugskennzeichen fuellen leere Zellen\n"
+    : "Luecken: nur Vorzugs-/Kurznamen (--nur-vorzug)\n";
 flush();
 
 /**
@@ -249,7 +261,9 @@ foreach ($langs as $l) {
 }
 
 $stmts = [];
+$fuellStmts = [];
 $zaehler = array_fill_keys($langs, 0);
+$gefuellt = array_fill_keys($langs, 0);
 if (!$zaehler) {
     v2_fehler("FEHLER: keine Sprache in --langs\n");
     exit(1);
@@ -257,7 +271,25 @@ if (!$zaehler) {
 if (!$dryRun) {
     foreach ($langs as $l) {
         $stmts[$l] = $pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?');
+        if ($fuellen) {
+            $fuellStmts[$l] = $pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ? AND `name_' . $l . '` IS NULL');
+        }
     }
+}
+
+/**
+ * Prueft einen Namen, der kein Vorzugskennzeichen hat, bevor er eine leere Zelle
+ * fuellt. Ohne diese Filter landen Codes (ZRH, CHZRH), reine Zahlen, Romanisierungen
+ * in Kleinschreibung (zyryk, zywrh) und ganze Saetze in den Sprachspalten.
+ */
+function v2_brauchbar(string $name): bool
+{
+    if (nf_alt_laenge($name) < 2 || nf_alt_laenge($name) > 60) { return false; }
+    if (preg_match('/^\d+$/', $name) === 1) { return false; }
+    if (preg_match('/^[A-Z]{2,5}$/', $name) === 1) { return false; }
+    if (preg_match('/\p{L}/u', $name) !== 1) { return false; }
+    if (preg_match('/\p{Lu}/u', $name) !== 1) { return false; }
+    return true;
 }
 
 /**
@@ -375,6 +407,7 @@ if ($fh === null) {
 $zeilen = 0;
 $geschrieben = 0;
 $treffer = 0;
+$trefferGefuellt = 0;
 $t0 = microtime(true);
 if (!$dryRun) { $pdo->beginTransaction(); }
 while (($line = fgets($fh)) !== false) {
@@ -383,18 +416,28 @@ while (($line = fgets($fh)) !== false) {
     if (count($p) < 4 || !ctype_digit($p[1])) { continue; }
     $iso = strtolower(trim((string) $p[2]));
     if ($iso === '' || in_array($iso, $skipIso, true) || !isset($zaehler[$iso])) { continue; }
+    // Vorzugsname (4) oder Kurzname (5): darf eine vorhandene Zelle ueberschreiben.
+    // Alle anderen fuellen nur, wo noch nichts steht - darum gewinnt der Vorzugsname
+    // unabhaengig von der Reihenfolge in der Datei.
     $vorzug = (isset($p[4]) && $p[4] === '1') || (isset($p[5]) && $p[5] === '1');
-    if (!$vorzug) { continue; }
+    if (!$vorzug && !$fuellen) { continue; }
     if (isset($p[7]) && $p[7] === '1') { continue; }
     $name = trim(str_replace(['|', "\t", "\r"], ' ', (string) $p[3]));
     if ($name === '' || nf_alt_laenge($name) > 120) { continue; }
+    if (!$vorzug && !v2_brauchbar($name)) { continue; }
     if ($dryRun) {
-        if ($geschrieben < 5) { echo '  z. B. ' . $p[1] . ' ' . $iso . ' -> ' . $name . "\n"; }
-    } else {
+        if ($geschrieben < 5) {
+            echo '  z. B. ' . $p[1] . ' ' . $iso . ' -> ' . $name
+                . ($vorzug ? '' : ' (nicht bevorzugt)') . "\n";
+        }
+    } elseif ($vorzug) {
         $stmts[$iso]->execute([$name, (int) $p[1]]);
         $treffer += $stmts[$iso]->rowCount();
+    } else {
+        $fuellStmts[$iso]->execute([$name, (int) $p[1]]);
+        $trefferGefuellt += $fuellStmts[$iso]->rowCount();
     }
-    $zaehler[$iso]++;
+    if ($vorzug) { $zaehler[$iso]++; } else { $gefuellt[$iso]++; }
     $geschrieben++;
     if (!$dryRun && $geschrieben % $paket === 0) {
         $pdo->commit();
@@ -415,20 +458,24 @@ if ($zeilen < 100000) {
 
 // Trefferzahl: ohne sie sieht ein Lauf mit falscher geonameid-Spalte wie ein
 // Erfolg aus (Zaehler stimmen, nur in der Tabelle steht nichts).
-$trefferText = $dryRun ? '' : ' - ' . $treffer . ' Treffer in orte';
+$hitsGesamt = $treffer + $trefferGefuellt;
+$trefferText = $dryRun ? '' : ' - ' . $hitsGesamt . ' Treffer in orte'
+    . ($trefferGefuellt > 0 ? ' (davon ' . $trefferGefuellt . ' aus nicht bevorzugten Namen)' : '');
 $trefferWarnung = '';
-if (!$dryRun && $treffer * 2 < $geschrieben) {
-    $trefferWarnung = 'Hinweis: nur ' . $treffer . ' von ' . $geschrieben . " UPDATEs haben eine Zeile getroffen.\n"
+if (!$dryRun && $hitsGesamt * 2 < $geschrieben) {
+    $trefferWarnung = 'Hinweis: nur ' . $hitsGesamt . ' von ' . $geschrieben . " UPDATEs haben eine Zeile getroffen.\n"
         . "  Stimmt die geonameid-Spalte im Dump? Sie ist Spalte 1 (Spalte 0 ist alternateNameId).\n";
     echo $trefferWarnung;
 }
 
 foreach ($zaehler as $l => $n) {
-    echo '  ' . $l . ': ' . $n . " Namen\n";
+    echo '  ' . $l . ': ' . $n . ' Namen'
+        . ($gefuellt[$l] > 0 ? ' + ' . $gefuellt[$l] . ' nachgefuellt' : '') . "\n";
 }
 if (isset($statusHandle) && is_resource($statusHandle)) {
     foreach ($zaehler as $l => $n) {
-        fwrite($statusHandle, '  ' . $l . ': ' . $n . " Namen\n");
+        fwrite($statusHandle, '  ' . $l . ': ' . $n . ' Namen'
+            . ($gefuellt[$l] > 0 ? ' + ' . $gefuellt[$l] . ' nachgefuellt' : '') . "\n");
     }
     fwrite($statusHandle, 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
         . ($dryRun ? ' (--dry-run)' : $trefferText) . ' - ' . round(microtime(true) - $t0) . " s\n");

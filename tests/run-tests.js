@@ -2508,7 +2508,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && smSrc.indexOf('function ortDbSql') < 0 && smSrc.indexOf('function ortDbFallback') < 0;
   })());
 
-  ok('Sprachspalten (name_de/fr/it/en/es/rm): tools/sprachnamen-v2.php legt sie an und fuellt sie aus alternateNamesV2 (nur Vorzugs-/Kurznamen, historische und Code-Eintraege raus, Stream ohne Entpacken, paketweise UPDATE); ort-db.php nimmt ?lang=fr und sucht zuerst in name_fr (indexiert), der Treffer kommt als nameLang zurueck; die Ortssuche schickt die Oberflaechensprache mit; der Import legt die Spalten an; CI lintet', (function () {
+  ok('Sprachspalten (name_de/fr/it/en/es/rm): tools/sprachnamen-v2.php legt sie an und fuellt sie aus alternateNamesV2 (Vorzugs-/Kurznamen ueberschreiben, Namen ohne Kennzeichen fuellen nur leere Zellen, historische und Code-Eintraege raus, Stream ohne Entpacken, paketweise UPDATE); ort-db.php nimmt ?lang=fr und sucht zuerst in name_fr (indexiert), der Treffer kommt als nameLang zurueck; die Ortssuche schickt die Oberflaechensprache mit; der Import legt die Spalten an; CI lintet', (function () {
     const sp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sprachnamen-v2.php'), 'utf8');
     const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
     const gi = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
@@ -2540,7 +2540,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('ob_end_flush();') >= 0
       && sp.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
       && sp.indexOf('$statusDatei = $logDatei . \'-status.txt\';') >= 0
-      && sp.indexOf("'behalten', 'schreiben', 'help'") >= 0
+      && sp.indexOf("'behalten', 'schreiben', 'nur-vorzug', 'help'") >= 0
       && sp.indexOf('$schreiben = isset($opts[\'schreiben\']) && !isset($opts[\'dry-run\']);') >= 0
       && sp.indexOf('$dryRun = !$schreiben;') >= 0
       && sp.indexOf('$opts === false') >= 0
@@ -2560,6 +2560,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('$treffer += $stmts[$iso]->rowCount();') >= 0
       && sp.indexOf('Treffer in orte') >= 0
       && sp.indexOf('das geonameid steht also in Spalte 1, nicht in Spalte 0') >= 0
+      && sp.indexOf('function v2_brauchbar(string $name): bool') >= 0
+      && sp.indexOf('--nur-vorzug') >= 0
+      && sp.indexOf("AND `name_' . $l . '` IS NULL") >= 0
+      && sp.indexOf('$fuellStmts[$iso]->execute([$name, (int) $p[1]]);') >= 0
+      && sp.indexOf('$gefuellt[$iso]++') >= 0
+      && sp.indexOf('aus nicht bevorzugten Namen') >= 0
       && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
       && sp.indexOf("echo 'FERTIG: '") >= 0

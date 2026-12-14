@@ -32,6 +32,12 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
+// Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
+// <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
+const SKRIPT_VERSION = '2026-12-14.6';
+
+echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
+
 require_once __DIR__ . '/alt-auswahl.php';
 
 $opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'schreiben', 'help']);
@@ -95,14 +101,14 @@ if ($logDatei !== '') {
         fwrite($logHandle, $puffer);
         return $puffer;
     });
-    echo '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+    echo '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
     // Kurzfassung in eine eigene, kleine Datei: dort stehen nur die Zaehler und die
     // FERTIG-Zeile. Damit muss man im Plesk-Panel (das lange Ausgaben kuerzt) nie
     // im Log scrollen, sondern oeffnet einfach <log>-status.txt.
     $statusDatei = $logDatei . '-status.txt';
     $statusHandle = @fopen($statusDatei, 'wb');
     if ($statusHandle !== false) {
-        fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
+        fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
         register_shutdown_function(function () use ($statusHandle) {
             fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
             fclose($statusHandle);

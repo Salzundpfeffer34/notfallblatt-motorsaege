@@ -42,6 +42,9 @@ jobs:
           php -l tools/import-geonames.php
           php -l tools/pruef-db.php
           php -l tools/pruef-umgebung.php
+          php -l tools/import-postal.php
+          php -l tools/fill-iata.php
+          php -l tools/fill-dem-etopo1.php
           php -l tools/import-delta.php
           php -l tools/alt-v2-nachziehen.php
           php -l tools/sprachnamen-v2.php

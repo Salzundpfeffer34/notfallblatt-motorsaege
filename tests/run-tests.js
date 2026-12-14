@@ -2581,6 +2581,24 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     });
   })());
 
+  ok('tools/import-postal.php: --holen laedt allCountries.zip selbst (curl, sonst allow_url_fopen, Groessenpruefung gegen abgebrochene Downloads), entpackt per ZipArchive::extractTo und importiert; Ziel ../../private, ../private, System-Temp; --behalten laesst die Dateien liegen, sonst Aufraeumen per register_shutdown_function; CI lintet', (function () {
+    const s = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-postal.php'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return s.indexOf("['file:', 'holen', 'behalten', 'help']") >= 0
+      && s.indexOf('function postal_holen(bool $behalten): string') >= 0
+      && s.indexOf('curl_setopt($ch, CURLOPT_FILE, $fh)') >= 0
+      && s.indexOf('stream_copy_to_stream($in, $aus)') >= 0
+      && s.indexOf('$groesse < 1000000') >= 0
+      && s.indexOf('$zip->extractTo($ziel, $treffer)') >= 0
+      && s.indexOf('register_shutdown_function') >= 0
+      && s.indexOf("sys_get_temp_dir()") >= 0
+      && s.indexOf('INSERT IGNORE INTO plz') >= 0
+      && s.indexOf('FERTIG: ') >= 0
+      && c.indexOf('php -l tools/import-postal.php') >= 0
+      && c.indexOf('php -l tools/fill-iata.php') >= 0
+      && c.indexOf('php -l tools/fill-dem-etopo1.php') >= 0;
+  })());
+
   ok('tools/alt-v2-nachziehen.php: einmaliger Qualitaetslauf aus alternateNamesV2 (ZipArchive-Stream, kein Entpacken; nur Orte ueber --min-zeichen; Rang Vorzugsname 0 / Sprache 1 / Rest 5 / historisch 9; nf_alt_teile mit Vorrang; --dry-run; FERTIG-Zeile; CI lintet)', (function () {
     const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');

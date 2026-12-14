@@ -71,15 +71,33 @@ $fh = fopen($file, 'r');
 if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); exit(1); }
 $pdo->beginTransaction();
 $n = 0;
+$neu = 0;
 while (($line = fgets($fh)) !== false) {
     $p = explode("\t", rtrim($line, "\n"));
-    if (count($p) < 10) { continue; }
-    $stmt->execute([$p[0], strtoupper($p[1]), $p[2], $p[5] ?: null, (float) $p[9], (float) $p[10]]);
+    // GeoNames Postal-Codes-Spalten: 0 Land, 1 PLZ, 2 Ort, 3 admin1, 4 admin1-Code,
+    // 5 admin2, 6 admin2-Code, 7 admin3, 8 admin3-Code, 9 lat, 10 lon, 11 Genauigkeit.
+    // Reihenfolge muss zur Spaltenliste oben passen (plz, cc, name, admin1, lat, lon) -
+    // vertauscht landet der Ländercode in `plz` und die PLZ abgeschnitten in `cc CHAR(2)`,
+    // dann kollabiert der Primaerschluessel (plz, cc) auf wenige Zeilen.
+    if (count($p) < 11) { continue; }
+    $admin1 = trim((string) ($p[3] ?? ''));
+    $stmt->execute([
+        strtoupper(trim((string) $p[1])),
+        strtoupper(trim((string) $p[0])),
+        trim((string) $p[2]),
+        $admin1 === '' ? null : $admin1,
+        (float) $p[9],
+        (float) $p[10],
+    ]);
+    $neu += $stmt->rowCount();
     if (++$n % 10000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; }
 }
 $pdo->commit();
 fclose($fh);
-echo "FERTIG: $n PLZ importiert\n";
+echo 'FERTIG: ' . $neu . ' PLZ importiert (' . $n . " Zeilen gelesen, Rest Dubletten je PLZ/Land)\n";
+if ($neu < 100000) {
+    echo "Hinweis: das sind zu wenige Zeilen - Zieldatei und Spaltenzuordnung pruefen.\n";
+}
 
 /**
  * Laedt allCountries.zip von GeoNames, entpackt die .txt und gibt deren Pfad zurueck.

@@ -2593,6 +2593,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && s.indexOf('register_shutdown_function') >= 0
       && s.indexOf("sys_get_temp_dir()") >= 0
       && s.indexOf('INSERT IGNORE INTO plz') >= 0
+      && s.indexOf('count($p) < 11') >= 0
+      && s.indexOf('strtoupper(trim((string) $p[1])),') >= 0
+      && s.indexOf('$admin1 = trim((string) ($p[3] ?? \'\'));') >= 0
+      && s.indexOf('$neu += $stmt->rowCount();') >= 0
+      && s.indexOf('[$p[0], strtoupper($p[1])') < 0
       && s.indexOf('FERTIG: ') >= 0
       && c.indexOf('php -l tools/import-postal.php') >= 0
       && c.indexOf('php -l tools/fill-iata.php') >= 0

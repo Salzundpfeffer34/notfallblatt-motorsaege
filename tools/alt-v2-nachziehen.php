@@ -13,6 +13,7 @@
  *   php tools/alt-v2-nachziehen.php --altnames /var/www/vhosts/<domain>/private/alternateNamesV2.zip
  *   php tools/alt-v2-nachziehen.php --altnames ... --dry-run        (nichts schreiben)
  *   php tools/alt-v2-nachziehen.php --altnames ... --min-zeichen 200
+ *   php tools/alt-v2-nachziehen.php --altnames ... --log private/v2.log  (Ausgabe zusaetzlich in eine Datei)
  *
  * Ablauf:
  *   1. aus `orte` die geonameids holen, deren drei Spalten schon (fast) voll sind
@@ -35,11 +36,11 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'help']);
+$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'help']);
 if (isset($opts['help']) || !isset($opts['altnames'])) {
     echo "Aufruf: php tools/alt-v2-nachziehen.php --altnames alternateNamesV2.zip\n"
         . "        [--min-zeichen 300] [--paket 5000] [--langs de,fr,it,en,rm,gsw]\n"
-        . "        [--alt-max 240] [--max-namen 72] [--dry-run]\n";
+        . "        [--alt-max 240] [--max-namen 72] [--dry-run] [--log datei]\n";
     exit(isset($opts['help']) ? 0 : 1);
 }
 
@@ -51,6 +52,21 @@ $maxNamen = max(1, (int) ($opts['max-namen'] ?? 72));
 $dryRun = isset($opts['dry-run']);
 $langs = array_filter(array_map('strtolower', array_map('trim', explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,rm,gsw,als,bar')))));
 $skipIso = ['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr'];
+
+$logDatei = (string) ($opts['log'] ?? '');
+$logHandle = null;
+if ($logDatei !== '') {
+    $logHandle = @fopen($logDatei, 'ab');
+    if ($logHandle === false) {
+        fwrite(STDERR, 'FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        exit(1);
+    }
+    ob_start(function (string $puffer) use ($logHandle): string {
+        fwrite($logHandle, $puffer);
+        return $puffer;
+    });
+    echo '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+}
 
 if (!is_file($altDatei)) {
     fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
@@ -238,3 +254,10 @@ foreach ($pakete as $nr => $paket) {
 
 echo 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n";
+
+if ($logHandle !== null) {
+    echo '== Ende ' . date('Y-m-d H:i:s') . "\n";
+    ob_end_flush();
+    fclose($logHandle);
+}
+

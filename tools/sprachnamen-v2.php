@@ -13,6 +13,7 @@
  *   php tools/sprachnamen-v2.php --altnames /var/www/vhosts/<domain>/private/alternateNamesV2.zip
  *   php tools/sprachnamen-v2.php --altnames ... --dry-run
  *   php tools/sprachnamen-v2.php --altnames ... --index      (legt auch Indizes an)
+ *   php tools/sprachnamen-v2.php --altnames ... --log private/v2.log  (Ausgabe zusaetzlich in eine Datei)
  *
  * Ablauf:
  *   1. fehlende Spalten anlegen (name_<lang> VARCHAR(120) NULL), mit --index auch
@@ -33,10 +34,10 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'help']);
+$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'help']);
 if (isset($opts['help']) || !isset($opts['altnames'])) {
     echo "Aufruf: php tools/sprachnamen-v2.php --altnames alternateNamesV2.zip\n"
-        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run]\n";
+        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run] [--log datei]\n";
     exit(isset($opts['help']) ? 0 : 1);
 }
 
@@ -50,6 +51,21 @@ foreach (explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,es,rm')) as $l) {
     if ($l !== '') { $langs[] = $l; }
 }
 $skipIso = ['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr'];
+
+$logDatei = (string) ($opts['log'] ?? '');
+$logHandle = null;
+if ($logDatei !== '') {
+    $logHandle = @fopen($logDatei, 'ab');
+    if ($logHandle === false) {
+        fwrite(STDERR, 'FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        exit(1);
+    }
+    ob_start(function (string $puffer) use ($logHandle): string {
+        fwrite($logHandle, $puffer);
+        return $puffer;
+    });
+    echo '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+}
 
 if (!is_file($altDatei)) {
     fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
@@ -222,3 +238,10 @@ foreach ($zaehler as $l => $n) {
 echo 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - '
     . round(microtime(true) - $t0) . " s\n";
+
+if ($logHandle !== null) {
+    echo '== Ende ' . date('Y-m-d H:i:s') . "\n";
+    ob_end_flush();
+    fclose($logHandle);
+}
+

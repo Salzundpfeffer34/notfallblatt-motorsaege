@@ -2519,6 +2519,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
       && sp.indexOf('wuerde angelegt und gefuellt') >= 0
+      && sp.indexOf("'log:', 'help'") >= 0
+      && sp.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
+      && sp.indexOf('ob_end_flush();') >= 0
+      && sp.indexOf('--log datei') >= 0
       && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
       && sp.indexOf("echo 'FERTIG: '") >= 0
@@ -2571,6 +2575,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0
       && v.indexOf("['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr']") >= 0
       && v.indexOf('$rang = 0;') >= 0 && v.indexOf('$rang = 1;') >= 0
+      && v.indexOf("'log:', 'help'") >= 0
+      && v.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
+      && v.indexOf('--log datei') >= 0
       && v.indexOf('$rang = 5;') >= 0 && v.indexOf('$rang = 9;') >= 0
       && v.indexOf('$altMax, 60, $maxNamen, $vorrang)') >= 0
       && v.indexOf("UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?") >= 0

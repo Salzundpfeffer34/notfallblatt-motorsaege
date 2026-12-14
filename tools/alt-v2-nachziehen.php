@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * alt-v2-nachziehen.php – Version 2026-12-14.8
+ * alt-v2-nachziehen.php – Version 2026-12-14.9
  * alternatenamen aus alternateNamesV2 neu ordnen.
  *
  * Die Versionsnummer steht in dieser ersten Kommentarzeile und in der Konstante
@@ -24,7 +24,10 @@
  *      (--min-zeichen, Standard 300 Zeichen zusammen) – nur dort bringt eine
  *      bessere Reihenfolge etwas
  *   2. diese Liste in Pakete (--paket, Standard 5000) teilen; je Paket wird die
- *      Datei einmal gelesen und nur die Namen der gesuchten Orte gesammelt
+ *      Datei einmal gelesen und nur die Namen der gesuchten Orte gesammelt -
+ *      Spalten der Zeile: 0 alternateNameId, 1 geonameid, 2 isolanguage,
+ *      3 Name, 4 isPreferredName, 5 isShortName, 7 isHistoric - das geonameid
+ *      steht also in Spalte 1, nicht in Spalte 0
  *   3. Rang je Name: Vorzugsname 0, Sprache aus --langs 1, sonst 5, historisch 9
  *   4. nf_alt_teile() mit diesem Vorrang -> alt, alt2, alt3 per UPDATE
  *
@@ -40,7 +43,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.8';
+const SKRIPT_VERSION = '2026-12-14.9';
 
 echo 'alt-v2-nachziehen.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -274,8 +277,8 @@ foreach ($pakete as $nr => $paket) {
     while (($line = fgets($fh)) !== false) {
         $zeilen++;
         $p = explode("\t", rtrim($line, "\n"));
-        if (count($p) < 4 || !ctype_digit($p[0])) { continue; }
-        $gid = (int) $p[0];
+        if (count($p) < 4 || !ctype_digit($p[1])) { continue; }
+        $gid = (int) $p[1];
         if (!isset($ziele[$gid])) { continue; }
         $iso = strtolower(trim((string) $p[2]));
         if ($iso === '' || in_array($iso, $skipIso, true)) { continue; }
@@ -341,11 +344,24 @@ foreach ($pakete as $nr => $paket) {
     flush();
 }
 
+// Waeren die geonameids aus der falschen Spalte gelesen worden (Spalte 0 statt 1),
+// blieben fast alle Orte ohne V2-Namen - darum hier eine Warnung statt einer
+// stillen Erfolgsmeldung.
+$leerWarnung = '';
+if (!$dryRun && $geaendert > 0 && $leer > $geaendert) {
+    $leerWarnung = 'Hinweis: ' . $leer . ' Orte ohne V2-Namen gegen ' . $geaendert . " mit Namen.\n"
+        . "  Stimmt die geonameid-Spalte im Dump? Sie ist Spalte 1 (Spalte 0 ist alternateNameId).\n";
+    echo $leerWarnung;
+}
+
 echo 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n";
 if (isset($statusHandle) && is_resource($statusHandle)) {
     fwrite($statusHandle, 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
         . ($dryRun ? ' (--dry-run)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n");
+    if ($leerWarnung !== '') {
+        fwrite($statusHandle, $leerWarnung);
+    }
 }
 
 if ($logHandle !== null) {

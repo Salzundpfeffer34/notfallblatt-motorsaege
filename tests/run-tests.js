@@ -2555,6 +2555,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('das ZipArchive-Objekt MUSS am Leben bleiben') >= 0
       && sp.indexOf('function v2_stream(string $datei): array') >= 0
       && sp.indexOf('--log datei') >= 0
+      && sp.indexOf('$stmts[$iso]->execute([$name, (int) $p[1]]);') >= 0
+      && sp.indexOf('execute([$name, (int) $p[0]])') < 0
+      && sp.indexOf('$treffer += $stmts[$iso]->rowCount();') >= 0
+      && sp.indexOf('Treffer in orte') >= 0
+      && sp.indexOf('das geonameid steht also in Spalte 1, nicht in Spalte 0') >= 0
       && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
       && sp.indexOf("echo 'FERTIG: '") >= 0
@@ -2666,6 +2671,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf('function v2_stream(string $datei): array {') >= 0
       && v.indexOf('--log datei') >= 0
       && v.indexOf('$rang = 5;') >= 0 && v.indexOf('$rang = 9;') >= 0
+      && v.indexOf('$gid = (int) $p[1];') >= 0
+      && v.indexOf('$gid = (int) $p[0];') < 0
+      && v.indexOf('Stimmt die geonameid-Spalte im Dump?') >= 0
       && v.indexOf('$altMax, 60, $maxNamen, $vorrang)') >= 0
       && v.indexOf("UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?") >= 0
       && v.indexOf('--dry-run') >= 0 && v.indexOf("echo 'FERTIG: '") >= 0
@@ -2673,6 +2681,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && a.indexOf('$vorrang[$a] ?? 99') >= 0
       && t.indexOf('externer Vorrang (Sprach-Vorzugsname aus alternateNamesV2)') >= 0
       && c.indexOf('php -l tools/alt-v2-nachziehen.php') >= 0;
+  })());
+
+  ok('alternateNamesV2-Spalten: das geonameid steht in Spalte 1 (Spalte 0 ist alternateNameId) - beide V2-Werkzeuge lesen es dort, pruefen ctype_digit auf dieser Spalte und melden eine unplausible Trefferquote als Hinweis; der Lauf mit $p[0] schrieb 1958 statt 33901 name_fr-Werte', (function () {
+    const sp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sprachnamen-v2.php'), 'utf8');
+    const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
+    return sp.indexOf('!ctype_digit($p[1])') >= 0
+      && v.indexOf('!ctype_digit($p[1])') >= 0
+      && sp.indexOf('!ctype_digit($p[0])') < 0
+      && v.indexOf('!ctype_digit($p[0])') < 0
+      && sp.indexOf("echo '  z. B. ' . $p[1] ") >= 0
+      && sp.indexOf('v2_pdo_optionen()') >= 0
+      && sp.indexOf("defined('PDO::MYSQL_ATTR_FOUND_ROWS')") >= 0
+      && sp.indexOf("$trefferWarnung !== ''") >= 0
+      && v.indexOf("$leerWarnung !== ''") >= 0;
   })());
 
   ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {

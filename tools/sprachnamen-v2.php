@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-14.8
+ * sprachnamen-v2.php – Version 2026-12-14.9
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -24,7 +24,10 @@
  * Ablauf:
  *   1. fehlende Spalten anlegen (name_<lang> VARCHAR(120) NULL), mit --index auch
  *      einen Index je Sprache (macht die Praefix-Suche in ort-db.php schnell)
- *   2. alternateNamesV2 im Stream lesen (ZipArchive::getStream, kein Entpacken)
+ *   2. alternateNamesV2 im Stream lesen (ZipArchive::getStream, kein Entpacken);
+ *      Spalten der Zeile: 0 alternateNameId, 1 geonameid, 2 isolanguage,
+ *      3 Name, 4 isPreferredName, 5 isShortName, 6 isColloquial, 7 isHistoric -
+ *      das geonameid steht also in Spalte 1, nicht in Spalte 0
  *   3. nur Vorzugs-/Kurznamen der gewuenschten Sprachen, historische und
  *      link/post/wkdt/Code-Eintraege ueberspringen
  *   4. paketweise `UPDATE orte SET name_<lang> = ? WHERE geonameid = ?`
@@ -40,7 +43,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.8';
+const SKRIPT_VERSION = '2026-12-14.9';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -182,11 +185,25 @@ if ($dryRun) {
 }
 flush();
 
-try {
-    $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
+/**
+ * Verbindungsoptionen. MYSQL_ATTR_FOUND_ROWS laesst rowCount() bei UPDATE die
+ * getroffenen Zeilen zaehlen statt nur die geaenderten - sonst meldet ein
+ * zweiter Lauf "0 Treffer", obwohl alle UPDATEs eine Zeile gefunden haben.
+ */
+function v2_pdo_optionen(): array
+{
+    $optionen = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_TIMEOUT => 20,
-    ]);
+    ];
+    if (defined('PDO::MYSQL_ATTR_FOUND_ROWS')) {
+        $optionen[PDO::MYSQL_ATTR_FOUND_ROWS] = true;
+    }
+    return $optionen;
+}
+
+try {
+    $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, v2_pdo_optionen());
 } catch (Throwable $e) {
     v2_fehler('FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
     exit(1);
@@ -357,12 +374,13 @@ if ($fh === null) {
 
 $zeilen = 0;
 $geschrieben = 0;
+$treffer = 0;
 $t0 = microtime(true);
 if (!$dryRun) { $pdo->beginTransaction(); }
 while (($line = fgets($fh)) !== false) {
     $zeilen++;
     $p = explode("\t", rtrim($line, "\n"));
-    if (count($p) < 4 || !ctype_digit($p[0])) { continue; }
+    if (count($p) < 4 || !ctype_digit($p[1])) { continue; }
     $iso = strtolower(trim((string) $p[2]));
     if ($iso === '' || in_array($iso, $skipIso, true) || !isset($zaehler[$iso])) { continue; }
     $vorzug = (isset($p[4]) && $p[4] === '1') || (isset($p[5]) && $p[5] === '1');
@@ -371,9 +389,10 @@ while (($line = fgets($fh)) !== false) {
     $name = trim(str_replace(['|', "\t", "\r"], ' ', (string) $p[3]));
     if ($name === '' || nf_alt_laenge($name) > 120) { continue; }
     if ($dryRun) {
-        if ($geschrieben < 5) { echo '  z. B. ' . $p[0] . ' ' . $iso . ' -> ' . $name . "\n"; }
+        if ($geschrieben < 5) { echo '  z. B. ' . $p[1] . ' ' . $iso . ' -> ' . $name . "\n"; }
     } else {
-        $stmts[$iso]->execute([$name, (int) $p[0]]);
+        $stmts[$iso]->execute([$name, (int) $p[1]]);
+        $treffer += $stmts[$iso]->rowCount();
     }
     $zaehler[$iso]++;
     $geschrieben++;
@@ -394,6 +413,16 @@ if ($zeilen < 100000) {
     echo 'Hinweis: nur ' . $zeilen . " Zeilen gelesen - fuer alternateNamesV2 ist das zu wenig (Stream zu frueh zu Ende?).\n";
 }
 
+// Trefferzahl: ohne sie sieht ein Lauf mit falscher geonameid-Spalte wie ein
+// Erfolg aus (Zaehler stimmen, nur in der Tabelle steht nichts).
+$trefferText = $dryRun ? '' : ' - ' . $treffer . ' Treffer in orte';
+$trefferWarnung = '';
+if (!$dryRun && $treffer * 2 < $geschrieben) {
+    $trefferWarnung = 'Hinweis: nur ' . $treffer . ' von ' . $geschrieben . " UPDATEs haben eine Zeile getroffen.\n"
+        . "  Stimmt die geonameid-Spalte im Dump? Sie ist Spalte 1 (Spalte 0 ist alternateNameId).\n";
+    echo $trefferWarnung;
+}
+
 foreach ($zaehler as $l => $n) {
     echo '  ' . $l . ': ' . $n . " Namen\n";
 }
@@ -402,10 +431,13 @@ if (isset($statusHandle) && is_resource($statusHandle)) {
         fwrite($statusHandle, '  ' . $l . ': ' . $n . " Namen\n");
     }
     fwrite($statusHandle, 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
-        . ($dryRun ? ' (--dry-run)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n");
+        . ($dryRun ? ' (--dry-run)' : $trefferText) . ' - ' . round(microtime(true) - $t0) . " s\n");
+    if ($trefferWarnung !== '') {
+        fwrite($statusHandle, $trefferWarnung);
+    }
 }
 echo 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
-    . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - '
+    . ($dryRun ? ' (--dry-run, nichts geschrieben)' : $trefferText) . ' - '
     . round(microtime(true) - $t0) . " s\n";
 
 if ($logHandle !== null) {

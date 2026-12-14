@@ -36,20 +36,38 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'help']);
-if (isset($opts['help']) || !isset($opts['altnames'])) {
-    echo "Aufruf: php tools/alt-v2-nachziehen.php --altnames alternateNamesV2.zip\n"
+$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'schreiben', 'help']);
+if (isset($opts['help'])) {
+    echo "Aufruf: php tools/alt-v2-nachziehen.php [--altnames alternateNamesV2.zip]\n"
         . "        [--min-zeichen 300] [--paket 5000] [--langs de,fr,it,en,rm,gsw]\n"
-        . "        [--alt-max 240] [--max-namen 72] [--dry-run] [--log datei]\n";
-    exit(isset($opts['help']) ? 0 : 1);
+        . "        [--alt-max 240] [--max-namen 72] [--log datei]\n"
+        . "        [--schreiben]   (ohne diesen Schalter wird NICHTS geschrieben)\n";
+    exit(0);
 }
 
-$altDatei = (string) $opts['altnames'];
+$altDatei = (string) ($opts['altnames'] ?? '');
+if ($altDatei === '') {
+    foreach ([
+        __DIR__ . '/../../private/alternateNamesV2.zip',
+        __DIR__ . '/../../private/alternateNamesV2.txt',
+        __DIR__ . '/../private/alternateNamesV2.zip',
+        __DIR__ . '/../private/alternateNamesV2.txt',
+    ] as $k) {
+        if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
+    }
+    if ($altDatei === '') {
+        fwrite(STDERR, "FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
+            . "  erwartet: private/alternateNamesV2.zip (neben httpdocs)\n");
+        exit(1);
+    }
+}
 $minZeichen = max(0, (int) ($opts['min-zeichen'] ?? 300));
 $paketGroesse = max(100, (int) ($opts['paket'] ?? 5000));
 $altMax = max(0, (int) ($opts['alt-max'] ?? 240));
 $maxNamen = max(1, (int) ($opts['max-namen'] ?? 72));
-$dryRun = isset($opts['dry-run']);
+// Geschrieben wird NUR mit --schreiben (und ohne --dry-run), Standard ist der Trockenlauf.
+$schreiben = isset($opts['schreiben']) && !isset($opts['dry-run']);
+$dryRun = !$schreiben;
 $langs = array_filter(array_map('strtolower', array_map('trim', explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,rm,gsw,als,bar')))));
 $skipIso = ['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr'];
 

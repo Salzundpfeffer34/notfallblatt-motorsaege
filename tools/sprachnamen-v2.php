@@ -34,16 +34,37 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/alt-auswahl.php';
 
-$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'help']);
+$opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'schreiben', 'help']);
 if (isset($opts['help']) || !isset($opts['altnames'])) {
-    echo "Aufruf: php tools/sprachnamen-v2.php --altnames alternateNamesV2.zip\n"
-        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--dry-run] [--log datei]\n"
-        . "        [--entpacken [--behalten]]   (ZIP vorher entpacken, Stream umgehen)\n";
+    echo "Aufruf: php tools/sprachnamen-v2.php [--altnames alternateNamesV2.zip]\n"
+        . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--log datei]\n"
+        . "        [--entpacken [--behalten]]   (ZIP vorher entpacken, Stream umgehen)\n"
+        . "        [--schreiben]                (ohne diesen Schalter wird NICHTS geschrieben)\n";
     exit(isset($opts['help']) ? 0 : 1);
 }
 
-$altDatei = (string) $opts['altnames'];
-$dryRun = isset($opts['dry-run']);
+$altDatei = (string) ($opts['altnames'] ?? '');
+if ($altDatei === '') {
+    foreach ([
+        __DIR__ . '/../../private/alternateNamesV2.zip',
+        __DIR__ . '/../../private/alternateNamesV2.txt',
+        __DIR__ . '/../private/alternateNamesV2.zip',
+        __DIR__ . '/../private/alternateNamesV2.txt',
+        __DIR__ . '/../../private/postal/allCountries.txt',
+    ] as $k) {
+        if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
+    }
+    if ($altDatei === '') {
+        fwrite(STDERR, "FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
+            . "  erwartet: private/alternateNamesV2.zip (neben httpdocs)\n");
+        exit(1);
+    }
+}
+// Geschrieben wird NUR mit --schreiben (und ohne --dry-run). Standard ist der
+// Trockenlauf: faellt in der Aufgabenzeile ein Zeichen weg, ist der Schalter
+// unbekannt, getopt bricht ab - dann bleibt es beim harmlosen Trockenlauf.
+$schreiben = isset($opts['schreiben']) && !isset($opts['dry-run']);
+$dryRun = !$schreiben;
 $mitIndex = isset($opts['index']);
 $paket = max(200, (int) ($opts['paket'] ?? 5000));
 $langs = [];
@@ -119,7 +140,11 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 echo 'Zugangsdatei: ' . basename($zusDatei) . "\n";
 echo 'Quelle: ' . $altDatei . ' (' . filesize($altDatei) . " Bytes)\n";
 echo 'Sprachen: ' . implode(',', $langs) . "\n";
-echo $dryRun ? "Modus: --dry-run (nichts wird geschrieben)\n" : "Modus: schreiben\n";
+if ($dryRun) {
+    echo "Modus: Trockenlauf (nichts wird geschrieben)\n";
+} else {
+    echo "Modus: SCHREIBEN - Spalten anlegen, UPDATEs ausfuehren\n";
+}
 flush();
 
 try {

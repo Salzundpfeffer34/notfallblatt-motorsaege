@@ -2524,7 +2524,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('ob_end_flush();') >= 0
       && sp.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
       && sp.indexOf('$statusDatei = $logDatei . \'-status.txt\';') >= 0
-      && sp.indexOf("'log:', 'entpacken', 'behalten', 'help'") >= 0
+      && sp.indexOf("'behalten', 'schreiben', 'help'") >= 0
+      && sp.indexOf('$schreiben = isset($opts[\'schreiben\']) && !isset($opts[\'dry-run\']);') >= 0
+      && sp.indexOf('$dryRun = !$schreiben;') >= 0
+      && sp.indexOf("Quelle (Standard): ") >= 0
       && sp.indexOf('function v2_entpacken(string $zipDatei, bool $behalten): string') >= 0
       && sp.indexOf('$altDatei = v2_entpacken($altDatei, isset($opts[\'behalten\']));') >= 0
       && sp.indexOf('$zip->extractTo($ziel, $treffer)') >= 0
@@ -2622,7 +2625,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0
       && v.indexOf("['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr']") >= 0
       && v.indexOf('$rang = 0;') >= 0 && v.indexOf('$rang = 1;') >= 0
-      && v.indexOf("'log:', 'help'") >= 0
+      && v.indexOf("'log:', 'schreiben', 'help'") >= 0
+      && v.indexOf('$schreiben = isset($opts[\'schreiben\']) && !isset($opts[\'dry-run\']);') >= 0
+      && v.indexOf('$dryRun = !$schreiben;') >= 0
       && v.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
       && v.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
       && v.indexOf('$statusDatei = $logDatei . \'-status.txt\';') >= 0

@@ -173,17 +173,32 @@ if (isset($_GET['selftest'])) {
     try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar.'); }
 }
 
-// PLZ-Suche: ort-db.php?plz=8000 -> [{plz,name,cc,lat,lon}, ...] (Tabelle plz, via tools/import-postal.php)
+// PLZ-Suche: ort-db.php?plz=8000[&cc=DE] -> [{plz,name,cc,lat,lon}, ...]
+// (Tabelle plz, via tools/import-postal.php). Der Dump enthaelt alle Laender
+// (~1,1 Mio Zeilen) und PLZ sind nicht weltweit eindeutig - «8000» und «1000» gibt
+// es in mehreren Laendern. Deshalb: exakter Treffer zuerst, dann das Wunschland
+// (Standard CH, per ?cc= aenderbar), dann kurze vor langen Codes, dann alphabetisch.
 if (isset($_GET['plz'])) {
     $plz = preg_replace('/[^0-9A-Za-z -]/', '', (string) $_GET['plz']);
     if ($plz === '' || strlen($plz) > 12) { ortDbFail(400, 'Parameter plz ungueltig.'); }
+    $landWunsch = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) ($_GET['cc'] ?? '')), 0, 2));
+    $vorLand = $landWunsch !== '' ? $landWunsch : 'CH';
     try {
         $pdo = ortDbConnect();
-        $st = $pdo->prepare('SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ? ORDER BY plz LIMIT 20');
-        $st->execute([$plz . '%', '!']);
+        $sql = 'SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ?';
+        $args = [$plz . '%', '!'];
+        if ($landWunsch !== '') {
+            $sql .= ' AND cc = ?';
+            $args[] = $landWunsch;
+        }
+        $sql .= ' ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC, plz ASC, name ASC LIMIT 20';
+        $args[] = $plz;
+        $args[] = $vorLand;
+        $st = $pdo->prepare($sql);
+        $st->execute($args);
         ortDbOut(200, $st->fetchAll(PDO::FETCH_ASSOC));
     } catch (Throwable $e) {
-        ortDbFail(404, 'Tabelle plz fehlt – tools/import-postal.php ausfuehren.');
+        ortDbFail(404, 'Tabelle plz fehlt - tools/import-postal.php ausfuehren.');
     }
 }
 

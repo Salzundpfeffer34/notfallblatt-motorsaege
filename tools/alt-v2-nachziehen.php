@@ -1,7 +1,11 @@
 #!/usr/bin/env php
 <?php
 /*
- * alt-v2-nachziehen.php – alternatenamen aus alternateNamesV2 neu ordnen.
+ * alt-v2-nachziehen.php – Version 2026-12-14.7
+ * alternatenamen aus alternateNamesV2 neu ordnen.
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile und in der Konstante
+ * SKRIPT_VERSION (erste Ausgabezeile, Log-Kopf, <log>-status.txt).
  *
  * Warum: das Feld `alternatenames` in allCountries.txt kennt keine Sprachen. Die
  * Reihenfolge in alt/alt2/alt3 kommt dort also nur aus der Heuristik in
@@ -36,7 +40,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.6';
+const SKRIPT_VERSION = '2026-12-14.7';
 
 echo 'alt-v2-nachziehen.php Version ' . SKRIPT_VERSION . "\n";
 

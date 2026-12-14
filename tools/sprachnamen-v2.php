@@ -1,8 +1,14 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Sprachspalten (name_de, name_fr, name_it, name_en, name_es,
- * name_rm) aus alternateNamesV2 fuellen.
+ * sprachnamen-v2.php – Version 2026-12-14.7
+ * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
+ * alternateNamesV2 fuellen.
+ *
+ * Die Versionsnummer steht an drei Stellen: hier in der ersten Kommentarzeile,
+ * in der Konstante SKRIPT_VERSION (weiter unten) und damit in der ersten
+ * Ausgabezeile, im Log-Kopf und in <log>-status.txt. Zum Pruefen, ob der Upload
+ * gegriffen hat, genuegt ein Blick in die ersten Zeilen dieser Datei.
  *
  * Warum: `allCountries.txt` kennt keine Sprachen, `alternateNamesV2.txt` schon
  * (isolanguage + isPreferredName). Mit einer Spalte pro Sprache steht der
@@ -34,7 +40,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.6';
+const SKRIPT_VERSION = '2026-12-14.7';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 

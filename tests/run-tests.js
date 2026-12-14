@@ -2520,6 +2520,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("stripos($name, 'alternatenames')") >= 0
       && sp.indexOf('Datei im Archiv: ') >= 0
       && sp.indexOf('$zip->statName($treffer)') >= 0
+      && sp.indexOf("const SKRIPT_VERSION = '") >= 0
+      && sp.indexOf("echo 'sprachnamen-v2.php Version '") >= 0
       && sp.indexOf('getIndexFromName') < 0
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
@@ -2629,6 +2631,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return v.indexOf("if (PHP_SAPI !== 'cli')") >= 0
       && v.indexOf("$zip->getStream($treffer)") >= 0
       && v.indexOf("function v2_txt_im_zip(ZipArchive $zip): string") >= 0
+      && v.indexOf("const SKRIPT_VERSION = '") >= 0
+      && v.indexOf("echo 'alt-v2-nachziehen.php Version '") >= 0
       && v.indexOf("'/../../private/import.local.php'") >= 0
       && v.indexOf("--min-zeichen") >= 0
       && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0

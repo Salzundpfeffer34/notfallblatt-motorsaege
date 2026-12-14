@@ -2567,6 +2567,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-umgebung.php') >= 0;
   })());
 
+  ok('Zugangsdatei: alle schreibenden Werkzeuge suchen an denselben sechs Stellen (../../private, ../private, Docroot) - auch import-postal.php, fill-iata.php und fill-dem-etopo1.php; die alte Zwei-Stellen-Suche (nur Docroot) ist weg', (function () {
+    const dateien = ['tools/alt-v2-nachziehen.php', 'tools/fill-dem-etopo1.php', 'tools/fill-iata.php', 'tools/import-delta.php', 'tools/import-geonames.php', 'tools/import-postal.php', 'tools/sprachnamen-v2.php'];
+    const alt = "if (is_file(__DIR__ . '/../import.local.php')) { require";
+    return dateien.every(function (f) {
+      const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+      return s.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../private/import.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../import.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../ort-db.local.php'") >= 0
+        && s.indexOf('is_file($k)') >= 0
+        && s.indexOf(alt) < 0;
+    });
+  })());
+
   ok('tools/alt-v2-nachziehen.php: einmaliger Qualitaetslauf aus alternateNamesV2 (ZipArchive-Stream, kein Entpacken; nur Orte ueber --min-zeichen; Rang Vorzugsname 0 / Sprache 1 / Rest 5 / historisch 9; nf_alt_teile mit Vorrang; --dry-run; FERTIG-Zeile; CI lintet)', (function () {
     const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');

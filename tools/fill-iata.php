@@ -8,11 +8,32 @@
  * import-delta.php setzen `iata` bei AIRP direkt aus dem alternatenames-Feld
  * (nf_alt_iata()), weil die alt-Auswahl reine Kennungen inzwischen aussortiert.
  * Es bleibt als Reparatur fuer Altbestaende, in denen der Code noch in `alt` steht.
- * Aufruf (Cron/SSH): php tools/fill-iata.php   (DB-Zugang aus ort-db.local.php)
+ * Aufruf (Cron/SSH): php tools/fill-iata.php   (DB-Zugang: import.local.php oder ort-db.local.php)
  */
-// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+// Schreib-Zugang: import.local.php bevorzugt (Schreib-User), sonst ort-db.local.php (SELECT-only).
+// Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
+// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+$zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+$zusDatei = '';
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { $zusDatei = $k; require $k; break; }
+}
+if ($zusDatei === '') {
+    $gesucht = '';
+    foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
+    $bd = (string) ini_get('open_basedir');
+    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+        . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
+        . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
+    exit(1);
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }

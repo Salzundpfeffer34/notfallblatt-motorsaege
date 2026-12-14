@@ -12,7 +12,7 @@
  *        --out /var/www/vhosts/fotoweb.li/private/dem-etopo1.patch.sql
  * Optionen: --sea-null (Meerestiefe als NULL statt negativer Wert), --batch 1000
  *
- * DB-Zugang: aus ort-db.local.php (wie ort-db.php).
+ * DB-Zugang: import.local.php (Schreib-User) oder ort-db.local.php, gesucht an sechs Stellen.
  * Patch einspielen: phpMyAdmin (DB wählen, Tab SQL) oder mysql-CLI.
  */
 
@@ -27,9 +27,30 @@ $outFile = $opts['out'];
 $seaNull = isset($opts['sea-null']);
 $batch = max(1, (int) ($opts['batch'] ?? 1000));
 
-// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+// Schreib-Zugang: import.local.php bevorzugt (Schreib-User), sonst ort-db.local.php (SELECT-only).
+// Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
+// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+$zusKandidaten = [
+    __DIR__ . '/../../private/import.local.php',
+    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../import.local.php',
+    __DIR__ . '/../../private/ort-db.local.php',
+    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../ort-db.local.php',
+];
+$zusDatei = '';
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { $zusDatei = $k; require $k; break; }
+}
+if ($zusDatei === '') {
+    $gesucht = '';
+    foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
+    $bd = (string) ini_get('open_basedir');
+    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+        . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
+        . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
+    exit(1);
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }

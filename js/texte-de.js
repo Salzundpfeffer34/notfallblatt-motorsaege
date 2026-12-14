@@ -1153,6 +1153,7 @@ window.NOTFALL_TEXTE.de = {
   wbc41: "<strong>Mischlicht</strong> (Fenster + Lampe): Weiss stimmt nie \xfcberall \u2013 WB aufs Hauptlicht oder bewusst warm/kalt halten (Stimmung).",
   wbc42: "Weisses Objekt im Bild (Papier, Wand) als Referenz nutzen, wenn kein Preset passt.",
   wbc43: "<a class=\"btn btn-primary\" href=\"sonne-mond.html\">\ud83c\udf15 Sonne &amp; Mond (Stunden/Kelvin)</a>\n      <a class=\"btn\" href=\"foto-theorie.html\">\ud83d\udcd6 Foto-Theorie: Belichtung</a>\n      <a class=\"btn\" href=\"index.html\">\u2302 \xdcbersicht</a>",
+  wbc44: "Kelvin-Zellen einf\u00e4rben (Textfarbe wird automatisch angepasst)",
   bmc01: "\u2696\ufe0f Belichtung messen &amp; korrigieren",
   bmc02: "Messmodi (Matrix / mittenbetont / Spot) und Belichtungskorrektur \xb1EV \u2013 wann was. Mit Histogramm/ETTR-Link. Lokal, offline.",
   bmc03: "Messmodi",

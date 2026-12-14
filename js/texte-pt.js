@@ -1125,6 +1125,7 @@ window.NOTFALL_TEXTE.pt = {
   wbc41: "<strong>Luz mista</strong> (janela + candeeiro): o branco nunca est\xe1 certo em todo o lado \u2013 ajustar \xe0 luz principal ou manter propositadamente quente/frio (ambiente).",
   wbc42: "Usar um objeto branco na imagem (papel, parede) como refer\xeancia quando nenhuma predefini\xe7\xe3o serve.",
   wbc43: "<a class=\"btn btn-primary\" href=\"sonne-mond.html\">\ud83c\udf15 Sol e Lua (horas/Kelvin)</a>\n      <a class=\"btn\" href=\"foto-theorie.html\">\ud83d\udcd6 Teoria da fotografia: exposi\xe7\xe3o</a>\n      <a class=\"btn\" href=\"index.html\">\u2302 Vis\xe3o geral</a>",
+  wbc44: "Colorir as c\u00e9lulas por Kelvin (cor do texto ajustada automaticamente)",
   bmc01: "\u2696\ufe0f Medir a exposi\xe7\xe3o e corrigi-la",
   bmc02: "Modos de medi\xe7\xe3o (matriz / ponderado central / pontual) e corre\xe7\xe3o de exposi\xe7\xe3o \xb1EV \u2013 quando o qu\xea. Com liga\xe7\xe3o ao histograma/ETTR. Local, offline.",
   bmc03: "Modos de medi\xe7\xe3o",

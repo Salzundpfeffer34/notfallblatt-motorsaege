@@ -2522,6 +2522,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("'log:', 'help'") >= 0
       && sp.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
       && sp.indexOf('ob_end_flush();') >= 0
+      && sp.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
+      && sp.indexOf('$zipArchiv = null;') >= 0
+      && sp.indexOf('das ZipArchive-Objekt MUSS am Leben bleiben') >= 0
+      && sp.indexOf('function v2_stream(string $datei): array') >= 0
       && sp.indexOf('--log datei') >= 0
       && sp.indexOf('!isset($zaehler[$iso])') >= 0
       && sp.indexOf("$pdo->prepare('UPDATE orte SET `name_' . $l . '` = ? WHERE geonameid = ?')") >= 0
@@ -2577,6 +2581,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf('$rang = 0;') >= 0 && v.indexOf('$rang = 1;') >= 0
       && v.indexOf("'log:', 'help'") >= 0
       && v.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
+      && v.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
+      && v.indexOf('das ZipArchive-Objekt MUSS am Leben bleiben') >= 0
+      && v.indexOf('function v2_stream(string $datei): array {') >= 0
       && v.indexOf('--log datei') >= 0
       && v.indexOf('$rang = 5;') >= 0 && v.indexOf('$rang = 9;') >= 0
       && v.indexOf('$altMax, 60, $maxNamen, $vorrang)') >= 0

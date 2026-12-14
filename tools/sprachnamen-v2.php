@@ -166,33 +166,40 @@ if (!$dryRun) {
     }
 }
 
-function v2_stream(string $datei)
+/*
+ * Oeffnet den Dump als Stream. Rueckgabe: [handle, archiv].
+ * Wichtig: das ZipArchive-Objekt MUSS am Leben bleiben, solange gelesen wird.
+ * Kommt nur das Handle aus der Funktion zurueck, gibt PHP das Archiv frei und
+ * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
+ * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
+ */
+function v2_stream(string $datei): array
 {
     if (strtolower(substr($datei, -4)) === '.txt') {
         $fh = @fopen($datei, 'rb');
-        return $fh === false ? null : $fh;
+        return [$fh === false ? null : $fh, null];
     }
     if (!class_exists('ZipArchive')) {
         fwrite(STDERR, "FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
-        return null;
+        return [null, null];
     }
     $zip = new ZipArchive();
     if ($zip->open($datei) !== true) {
         fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
-        return null;
+        return [null, null];
     }
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = (string) $zip->getNameIndex($i);
         if (substr($name, -4) === '.txt') {
             $fh = $zip->getStream($name);
-            return $fh === false ? null : $fh;
+            return [$fh === false ? null : $fh, $zip];
         }
     }
     fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
-    return null;
+    return [null, $zip];
 }
 
-$fh = v2_stream($altDatei);
+[$fh, $zipArchiv] = v2_stream($altDatei);
 if ($fh === null) {
     exit(1);
 }
@@ -231,6 +238,10 @@ while (($line = fgets($fh)) !== false) {
 }
 if (!$dryRun && $pdo->inTransaction()) { $pdo->commit(); }
 fclose($fh);
+$zipArchiv = null;
+if ($zeilen < 100000) {
+    echo 'Hinweis: nur ' . $zeilen . " Zeilen gelesen - fuer alternateNamesV2 ist das zu wenig (Stream zu frueh zu Ende?).\n";
+}
 
 foreach ($zaehler as $l => $n) {
     echo '  ' . $l . ': ' . $n . " Namen\n";

@@ -2533,6 +2533,32 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/sprachnamen-v2.php') >= 0;
   })());
 
+  ok('tools/pruef-umgebung.php: Diagnose fuer geplante Aufgaben (PHP-Skript ausfuehren) - zeigt PHP/ini/Benutzer/__DIR__/getcwd/DOCUMENT_ROOT/open_basedir, die drei Verzeichnisse und die sechs Fundstellen der Zugangsdatei mit Rechten/Eigentuemer/realpath, danach ein Fazit mit dem naechsten Schritt; CLI-only, schreibt nichts, oeffnet keine DB; sprachnamen-v2.php und alt-v2-nachziehen.php nennen bei "keine Zugangsdatei" die geprueften Pfade und open_basedir; CI lintet', (function () {
+    const u = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-umgebung.php'), 'utf8');
+    const sp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sprachnamen-v2.php'), 'utf8');
+    const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return u.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && u.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
+      && u.indexOf("'vhost-private (Daten, import.local.php)' => __DIR__ . '/../../private'") >= 0
+      && u.indexOf("ini_get('open_basedir')") >= 0
+      && u.indexOf('posix_geteuid') >= 0
+      && u.indexOf('getcwd()') >= 0
+      && u.indexOf('DOCUMENT_ROOT') >= 0
+      && u.indexOf('function eigentuemer(') >= 0
+      && u.indexOf('function rechte(') >= 0
+      && u.indexOf('is_readable($pfad)') >= 0
+      && u.indexOf('Fazit: Zugangsdatei gefunden') >= 0
+      && u.indexOf('Fazit: Datei vorhanden, aber NICHT lesbar') >= 0
+      && u.indexOf('Fazit: an keiner der sechs Stellen eine Zugangsdatei') >= 0
+      && u.indexOf('FERTIG: Umgebungspruefung beendet (nichts geschrieben)') >= 0
+      && u.indexOf('new PDO') < 0 && u.indexOf('file_put_contents') < 0 && u.indexOf('fwrite(STDOUT') < 0
+      && sp.indexOf('Diagnose: php tools/pruef-umgebung.php') >= 0
+      && v.indexOf('Diagnose: php tools/pruef-umgebung.php') >= 0
+      && sp.indexOf('open_basedir: ') >= 0 && v.indexOf('open_basedir: ') >= 0
+      && c.indexOf('php -l tools/pruef-umgebung.php') >= 0;
+  })());
+
   ok('tools/alt-v2-nachziehen.php: einmaliger Qualitaetslauf aus alternateNamesV2 (ZipArchive-Stream, kein Entpacken; nur Orte ueber --min-zeichen; Rang Vorzugsname 0 / Sprache 1 / Rest 5 / historisch 9; nf_alt_teile mit Vorrang; --dry-run; FERTIG-Zeile; CI lintet)', (function () {
     const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
     const a = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');

@@ -71,7 +71,12 @@ foreach ($zusKandidaten as $k) {
     if (is_file($k)) { $zusDatei = $k; require $k; break; }
 }
 if ($zusDatei === '') {
-    fwrite(STDERR, "FEHLER: keine Zugangsdatei (private/import.local.php anlegen, Vorlage tools/import.local.example.php)\n");
+    $gesucht = '';
+    foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
+    $bd = (string) ini_get('open_basedir');
+    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+        . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
+        . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
 }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }

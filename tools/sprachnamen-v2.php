@@ -35,12 +35,21 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/alt-auswahl.php';
 
 $opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:', 'entpacken', 'behalten', 'schreiben', 'help']);
-if (isset($opts['help']) || !isset($opts['altnames'])) {
+// getopt() gibt false zurueck, sobald ein Schalter unbekannt ist (z. B. ein
+// Bindestrich zu wenig) - und bricht dann ab: alles danach ist verloren. Darum
+// hier eine klare Meldung statt der Aufrufhilfe.
+if ($opts === false) {
+    fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+        . "  Erlaubt: --altnames --langs --paket --index --log --entpacken --behalten --schreiben --dry-run --help\n"
+        . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
+    exit(1);
+}
+if (isset($opts['help'])) {
     echo "Aufruf: php tools/sprachnamen-v2.php [--altnames alternateNamesV2.zip]\n"
         . "        [--langs de,fr,it,en,es,rm] [--paket 5000] [--index] [--log datei]\n"
         . "        [--entpacken [--behalten]]   (ZIP vorher entpacken, Stream umgehen)\n"
         . "        [--schreiben]                (ohne diesen Schalter wird NICHTS geschrieben)\n";
-    exit(isset($opts['help']) ? 0 : 1);
+    exit(0);
 }
 
 $altDatei = (string) ($opts['altnames'] ?? '');

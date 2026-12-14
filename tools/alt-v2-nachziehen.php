@@ -37,6 +37,12 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/alt-auswahl.php';
 
 $opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'schreiben', 'help']);
+if ($opts === false) {
+    fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+        . "  Erlaubt: --altnames --min-zeichen --paket --langs --alt-max --max-namen --log --schreiben --dry-run --help\n"
+        . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
+    exit(1);
+}
 if (isset($opts['help'])) {
     echo "Aufruf: php tools/alt-v2-nachziehen.php [--altnames alternateNamesV2.zip]\n"
         . "        [--min-zeichen 300] [--paket 5000] [--langs de,fr,it,en,rm,gsw]\n"

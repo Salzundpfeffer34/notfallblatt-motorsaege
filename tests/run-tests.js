@@ -2527,6 +2527,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf("'behalten', 'schreiben', 'help'") >= 0
       && sp.indexOf('$schreiben = isset($opts[\'schreiben\']) && !isset($opts[\'dry-run\']);') >= 0
       && sp.indexOf('$dryRun = !$schreiben;') >= 0
+      && sp.indexOf('$opts === false') >= 0
+      && sp.indexOf('ein Argument ist unbekannt') >= 0
+      && sp.indexOf("if (isset($opts['help'])) {") >= 0
       && sp.indexOf("Quelle (Standard): ") >= 0
       && sp.indexOf('function v2_entpacken(string $zipDatei, bool $behalten): string') >= 0
       && sp.indexOf('$altDatei = v2_entpacken($altDatei, isset($opts[\'behalten\']));') >= 0
@@ -2628,6 +2631,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf("'log:', 'schreiben', 'help'") >= 0
       && v.indexOf('$schreiben = isset($opts[\'schreiben\']) && !isset($opts[\'dry-run\']);') >= 0
       && v.indexOf('$dryRun = !$schreiben;') >= 0
+      && v.indexOf('$opts === false') >= 0
+      && v.indexOf('ein Argument ist unbekannt') >= 0
       && v.indexOf('ob_start(function (string $puffer) use ($logHandle): string {') >= 0
       && v.indexOf('[$fh, $zipArchiv] = v2_stream($altDatei);') >= 0
       && v.indexOf('$statusDatei = $logDatei . \'-status.txt\';') >= 0

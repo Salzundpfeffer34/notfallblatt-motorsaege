@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-14.7
+ * sprachnamen-v2.php – Version 2026-12-14.8
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -40,9 +40,20 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.7';
+const SKRIPT_VERSION = '2026-12-14.8';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
+
+/**
+ * Schreibt eine Fehlermeldung nach STDERR UND merkt sie fuer die Statusdatei.
+ * Das Plesk-Panel kuerzt Ausgaben, und STDERR landet nicht im Log - ohne diesen
+ * Merker steht in <log>-status.txt bei einem Abbruch nur "- laeuft" und "== Ende".
+ */
+function v2_fehler(string $text): void
+{
+    $GLOBALS['v2_fehler_text'] = rtrim($text);
+    fwrite(STDERR, $text);
+}
 
 require_once __DIR__ . '/alt-auswahl.php';
 
@@ -51,7 +62,7 @@ $opts = getopt('', ['altnames:', 'langs:', 'dry-run', 'index', 'paket:', 'log:',
 // Bindestrich zu wenig) - und bricht dann ab: alles danach ist verloren. Darum
 // hier eine klare Meldung statt der Aufrufhilfe.
 if ($opts === false) {
-    fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+    v2_fehler("FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
         . "  Erlaubt: --altnames --langs --paket --index --log --entpacken --behalten --schreiben --dry-run --help\n"
         . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
     exit(1);
@@ -76,7 +87,7 @@ if ($altDatei === '') {
         if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
     }
     if ($altDatei === '') {
-        fwrite(STDERR, "FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
+        v2_fehler("FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
             . "  erwartet: private/alternateNamesV2.zip (neben httpdocs)\n");
         exit(1);
     }
@@ -100,7 +111,7 @@ $logHandle = null;
 if ($logDatei !== '') {
     $logHandle = @fopen($logDatei, 'ab');
     if ($logHandle === false) {
-        fwrite(STDERR, 'FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        v2_fehler('FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
         exit(1);
     }
     ob_start(function (string $puffer) use ($logHandle): string {
@@ -116,6 +127,9 @@ if ($logDatei !== '') {
     if ($statusHandle !== false) {
         fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
         register_shutdown_function(function () use ($statusHandle) {
+            if (($GLOBALS['v2_fehler_text'] ?? '') !== '') {
+                fwrite($statusHandle, 'FEHLER: ' . $GLOBALS['v2_fehler_text'] . "\n");
+            }
             fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
             fclose($statusHandle);
         });
@@ -127,7 +141,7 @@ if (isset($opts['entpacken']) && strtolower(substr($altDatei, -4)) !== '.txt') {
 }
 
 if (!is_file($altDatei)) {
-    fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
+    v2_fehler('Datei fehlt: ' . $altDatei . "\n"
         . "  holen: curl -fL -o '$altDatei' https://download.geonames.org/export/dump/alternateNamesV2.zip\n");
     exit(1);
 }
@@ -148,7 +162,7 @@ if ($zusDatei === '') {
     $gesucht = '';
     foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
     $bd = (string) ini_get('open_basedir');
-    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+    v2_fehler("FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
         . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
         . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
@@ -174,7 +188,7 @@ try {
         PDO::ATTR_TIMEOUT => 20,
     ]);
 } catch (Throwable $e) {
-    fwrite(STDERR, 'FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
+    v2_fehler('FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
     exit(1);
 }
 
@@ -190,7 +204,7 @@ function spalten(PDO $pdo): array
 
 $spalten = spalten($pdo);
 if (!in_array('geonameid', $spalten, true)) {
-    fwrite(STDERR, "FEHLER: Spalte `geonameid` fehlt - zuerst import-geonames.php laufen lassen\n");
+    v2_fehler("FEHLER: Spalte `geonameid` fehlt - zuerst import-geonames.php laufen lassen\n");
     exit(1);
 }
 
@@ -220,7 +234,7 @@ foreach ($langs as $l) {
 $stmts = [];
 $zaehler = array_fill_keys($langs, 0);
 if (!$zaehler) {
-    fwrite(STDERR, "FEHLER: keine Sprache in --langs\n");
+    v2_fehler("FEHLER: keine Sprache in --langs\n");
     exit(1);
 }
 if (!$dryRun) {
@@ -229,19 +243,6 @@ if (!$dryRun) {
     }
 }
 
-/*
- * Oeffnet den Dump als Stream. Rueckgabe: [handle, archiv].
- * Wichtig: das ZipArchive-Objekt MUSS am Leben bleiben, solange gelesen wird.
- * Kommt nur das Handle aus der Funktion zurueck, gibt PHP das Archiv frei und
- * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
- * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
- */
-/**
- * Entpackt den Dump neben das Archiv (ZipArchive::extractTo) und gibt den Pfad der
- * .txt zurueck. Das umgeht den Stream-Pfad vollstaendig: getStream() endet auf
- * manchen PHP-Builds nach wenigen tausend Zeilen (GH-17787), extractTo nicht.
- * Ohne --behalten wird die .txt am Ende des Laufs wieder geloescht.
- */
 /**
  * Waehlt die richtige .txt im Archiv. alternateNamesV2.zip enthaelt auch
  * iso-languagecodes.txt (~7900 Zeilen) - wird die zuerst gefunden, liest das
@@ -264,22 +265,27 @@ function v2_txt_im_zip(ZipArchive $zip): string
     return $treffer !== '' ? $treffer : $groesster;
 }
 
+/**
+ * Entpackt den Dump neben das Archiv (ZipArchive::extractTo) und gibt den Pfad der
+ * .txt zurueck. Das umgeht den Stream-Pfad vollstaendig: getStream() endet auf
+ * manchen PHP-Builds nach wenigen tausend Zeilen (GH-17787), extractTo nicht.
+ * Ohne --behalten wird die .txt am Ende des Laufs wieder geloescht.
+ */
 function v2_entpacken(string $zipDatei, bool $behalten): string
 {
     if (!class_exists('ZipArchive')) {
-        fwrite(STDERR, "FEHLER: ZipArchive fehlt - bitte von Hand entpacken und die .txt mit --altnames uebergeben\n");
+        v2_fehler("FEHLER: ZipArchive fehlt - bitte von Hand entpacken und die .txt mit --altnames uebergeben\n");
         exit(1);
     }
     $ziel = dirname($zipDatei);
     $zip = new ZipArchive();
     if ($zip->open($zipDatei) !== true) {
-        fwrite(STDERR, 'FEHLER: kann ' . $zipDatei . " nicht oeffnen\n");
+        v2_fehler('FEHLER: kann ' . $zipDatei . " nicht oeffnen\n");
         exit(1);
     }
-    $treffer = '';
     $treffer = v2_txt_im_zip($zip);
     if ($treffer === '') {
-        fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+        v2_fehler("FEHLER: keine .txt im Archiv\n");
         exit(1);
     }
     $stat = $zip->statName($treffer);
@@ -287,20 +293,20 @@ function v2_entpacken(string $zipDatei, bool $behalten): string
     echo 'Datei im Archiv: ' . $treffer . ' (' . $groesse . " Bytes unkomprimiert, "
         . $zip->numFiles . " Eintraege)\n";
     if ($groesse < 1000000) {
-        fwrite(STDERR, "FEHLER: diese .txt ist zu klein fuer alternateNamesV2 (" . $groesse . " Bytes)\n");
+        v2_fehler("FEHLER: diese .txt ist zu klein fuer alternateNamesV2 (" . $groesse . " Bytes)\n");
         exit(1);
     }
     echo 'Entpacke nach ' . $ziel . " ...\n";
     flush();
     $tStart = microtime(true);
     if (!$zip->extractTo($ziel, $treffer)) {
-        fwrite(STDERR, "FEHLER: entpacken fehlgeschlagen ($treffer)\n");
+        v2_fehler("FEHLER: entpacken fehlgeschlagen ($treffer)\n");
         exit(1);
     }
     $zip->close();
     $txt = rtrim($ziel, '/') . '/' . basename($treffer);
     if (!is_file($txt)) {
-        fwrite(STDERR, 'FEHLER: ' . $txt . " wurde nicht angelegt\n");
+        v2_fehler('FEHLER: ' . $txt . " wurde nicht angelegt\n");
         exit(1);
     }
     echo 'Entpackt: ' . $txt . ' (' . filesize($txt) . ' Bytes, ' . round(microtime(true) - $tStart) . " s)\n";
@@ -313,6 +319,13 @@ function v2_entpacken(string $zipDatei, bool $behalten): string
     return $txt;
 }
 
+/*
+ * Oeffnet den Dump als Stream. Rueckgabe: [handle, archiv].
+ * Wichtig: das ZipArchive-Objekt MUSS am Leben bleiben, solange gelesen wird.
+ * Kommt nur das Handle aus der Funktion zurueck, gibt PHP das Archiv frei und
+ * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
+ * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
+ */
 function v2_stream(string $datei): array
 {
     if (strtolower(substr($datei, -4)) === '.txt') {
@@ -320,12 +333,12 @@ function v2_stream(string $datei): array
         return [$fh === false ? null : $fh, null];
     }
     if (!class_exists('ZipArchive')) {
-        fwrite(STDERR, "FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
+        v2_fehler("FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
         return [null, null];
     }
     $zip = new ZipArchive();
     if ($zip->open($datei) !== true) {
-        fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
+        v2_fehler("FEHLER: kann $datei nicht oeffnen\n");
         return [null, null];
     }
     $treffer = v2_txt_im_zip($zip);
@@ -333,7 +346,7 @@ function v2_stream(string $datei): array
         $fh = $zip->getStream($treffer);
         return [$fh === false ? null : $fh, $zip];
     }
-    fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+    v2_fehler("FEHLER: keine .txt im Archiv\n");
     return [null, $zip];
 }
 

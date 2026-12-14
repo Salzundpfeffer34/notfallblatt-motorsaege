@@ -2522,6 +2522,10 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('$zip->statName($treffer)') >= 0
       && sp.indexOf("const SKRIPT_VERSION = '") >= 0
       && sp.indexOf("echo 'sprachnamen-v2.php Version '") >= 0
+      && sp.indexOf('function v2_fehler(string $text): void') >= 0
+      && sp.indexOf("$GLOBALS['v2_fehler_text']") >= 0
+      && sp.indexOf("'FEHLER: ' . $GLOBALS['v2_fehler_text']") >= 0
+      && sp.indexOf("    $treffer = '';\n    $treffer = v2_txt_im_zip") < 0
       && (function () {
         const m1 = sp.match(/const SKRIPT_VERSION = '([^']+)'/);
         const m2 = sp.match(/^ \* sprachnamen-v2\.php \u2013 Version (\S+)/m);
@@ -2638,6 +2642,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && v.indexOf("function v2_txt_im_zip(ZipArchive $zip): string") >= 0
       && v.indexOf("const SKRIPT_VERSION = '") >= 0
       && v.indexOf("echo 'alt-v2-nachziehen.php Version '") >= 0
+      && v.indexOf('function v2_fehler(string $text): void') >= 0
+      && v.indexOf("'FEHLER: ' . $GLOBALS['v2_fehler_text']") >= 0
       && (function () {
         const m1 = v.match(/const SKRIPT_VERSION = '([^']+)'/);
         const m2 = v.match(/^ \* alt-v2-nachziehen\.php \u2013 Version (\S+)/m);

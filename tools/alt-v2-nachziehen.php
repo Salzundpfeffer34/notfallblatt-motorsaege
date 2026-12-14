@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * alt-v2-nachziehen.php – Version 2026-12-14.7
+ * alt-v2-nachziehen.php – Version 2026-12-14.8
  * alternatenamen aus alternateNamesV2 neu ordnen.
  *
  * Die Versionsnummer steht in dieser ersten Kommentarzeile und in der Konstante
@@ -40,15 +40,26 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.7';
+const SKRIPT_VERSION = '2026-12-14.8';
 
 echo 'alt-v2-nachziehen.php Version ' . SKRIPT_VERSION . "\n";
+
+/**
+ * Schreibt eine Fehlermeldung nach STDERR UND merkt sie fuer die Statusdatei.
+ * Das Plesk-Panel kuerzt Ausgaben, und STDERR landet nicht im Log - ohne diesen
+ * Merker steht in <log>-status.txt bei einem Abbruch nur "- laeuft" und "== Ende".
+ */
+function v2_fehler(string $text): void
+{
+    $GLOBALS['v2_fehler_text'] = rtrim($text);
+    fwrite(STDERR, $text);
+}
 
 require_once __DIR__ . '/alt-auswahl.php';
 
 $opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'schreiben', 'help']);
 if ($opts === false) {
-    fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+    v2_fehler("FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
         . "  Erlaubt: --altnames --min-zeichen --paket --langs --alt-max --max-namen --log --schreiben --dry-run --help\n"
         . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
     exit(1);
@@ -72,7 +83,7 @@ if ($altDatei === '') {
         if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
     }
     if ($altDatei === '') {
-        fwrite(STDERR, "FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
+        v2_fehler("FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
             . "  erwartet: private/alternateNamesV2.zip (neben httpdocs)\n");
         exit(1);
     }
@@ -92,7 +103,7 @@ $logHandle = null;
 if ($logDatei !== '') {
     $logHandle = @fopen($logDatei, 'ab');
     if ($logHandle === false) {
-        fwrite(STDERR, 'FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        v2_fehler('FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
         exit(1);
     }
     ob_start(function (string $puffer) use ($logHandle): string {
@@ -106,6 +117,9 @@ if ($logDatei !== '') {
     if ($statusHandle !== false) {
         fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
         register_shutdown_function(function () use ($statusHandle) {
+            if (($GLOBALS['v2_fehler_text'] ?? '') !== '') {
+                fwrite($statusHandle, 'FEHLER: ' . $GLOBALS['v2_fehler_text'] . "\n");
+            }
             fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
             fclose($statusHandle);
         });
@@ -113,7 +127,7 @@ if ($logDatei !== '') {
 }
 
 if (!is_file($altDatei)) {
-    fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
+    v2_fehler('Datei fehlt: ' . $altDatei . "\n"
         . "  holen: curl -fL -o '$altDatei' https://download.geonames.org/export/dump/alternateNamesV2.zip\n");
     exit(1);
 }
@@ -134,7 +148,7 @@ if ($zusDatei === '') {
     $gesucht = '';
     foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
     $bd = (string) ini_get('open_basedir');
-    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+    v2_fehler("FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
         . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
         . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
@@ -158,7 +172,7 @@ try {
         PDO::ATTR_TIMEOUT => 20,
     ]);
 } catch (Throwable $e) {
-    fwrite(STDERR, 'FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
+    v2_fehler('FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
     exit(1);
 }
 
@@ -171,7 +185,7 @@ try {
 }
 foreach (['alt', 'alt2', 'alt3'] as $c) {
     if (!in_array($c, $spalten, true)) {
-        fwrite(STDERR, 'FEHLER: Spalte `' . $c . "` fehlt - zuerst import-geonames.php laufen lassen\n");
+        v2_fehler('FEHLER: Spalte `' . $c . "` fehlt - zuerst import-geonames.php laufen lassen\n");
         exit(1);
     }
 }
@@ -224,12 +238,12 @@ function v2_stream(string $datei): array {
         return [$fh === false ? null : $fh, null];
     }
     if (!class_exists('ZipArchive')) {
-        fwrite(STDERR, "FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
+        v2_fehler("FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
         return [null, null];
     }
     $zip = new ZipArchive();
     if ($zip->open($datei) !== true) {
-        fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
+        v2_fehler("FEHLER: kann $datei nicht oeffnen\n");
         return [null, null];
     }
     $treffer = v2_txt_im_zip($zip);
@@ -237,7 +251,7 @@ function v2_stream(string $datei): array {
         $fh = $zip->getStream($treffer);
         return [$fh === false ? null : $fh, $zip];
     }
-    fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+    v2_fehler("FEHLER: keine .txt im Archiv\n");
     return [null, $zip];
 }
 

@@ -65,6 +65,18 @@ if ($logDatei !== '') {
         return $puffer;
     });
     echo '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+    // Kurzfassung in eine eigene, kleine Datei: dort stehen nur die Zaehler und die
+    // FERTIG-Zeile. Damit muss man im Plesk-Panel (das lange Ausgaben kuerzt) nie
+    // im Log scrollen, sondern oeffnet einfach <log>-status.txt.
+    $statusDatei = $logDatei . '-status.txt';
+    $statusHandle = @fopen($statusDatei, 'wb');
+    if ($statusHandle !== false) {
+        fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
+        register_shutdown_function(function () use ($statusHandle) {
+            fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
+            fclose($statusHandle);
+        });
+    }
 }
 
 if (!is_file($altDatei)) {
@@ -245,6 +257,13 @@ if ($zeilen < 100000) {
 
 foreach ($zaehler as $l => $n) {
     echo '  ' . $l . ': ' . $n . " Namen\n";
+}
+if (isset($statusHandle) && is_resource($statusHandle)) {
+    foreach ($zaehler as $l => $n) {
+        fwrite($statusHandle, '  ' . $l . ': ' . $n . " Namen\n");
+    }
+    fwrite($statusHandle, 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
+        . ($dryRun ? ' (--dry-run)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n");
 }
 echo 'FERTIG: ' . $geschrieben . ' Sprachnamen aus ' . $zeilen . ' Zeilen'
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - '

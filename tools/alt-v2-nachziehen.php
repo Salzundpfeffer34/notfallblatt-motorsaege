@@ -66,6 +66,16 @@ if ($logDatei !== '') {
         return $puffer;
     });
     echo '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+    // Kurzfassung in eine eigene kleine Datei (siehe sprachnamen-v2.php).
+    $statusDatei = $logDatei . '-status.txt';
+    $statusHandle = @fopen($statusDatei, 'wb');
+    if ($statusHandle !== false) {
+        fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
+        register_shutdown_function(function () use ($statusHandle) {
+            fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
+            fclose($statusHandle);
+        });
+    }
 }
 
 if (!is_file($altDatei)) {
@@ -265,6 +275,10 @@ foreach ($pakete as $nr => $paket) {
 
 echo 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n";
+if (isset($statusHandle) && is_resource($statusHandle)) {
+    fwrite($statusHandle, 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
+        . ($dryRun ? ' (--dry-run)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n");
+}
 
 if ($logHandle !== null) {
     echo '== Ende ' . date('Y-m-d H:i:s') . "\n";

@@ -25,6 +25,12 @@ declare(strict_types=1);
  *   define('DB_NAME', 'DATENBANKNAME');
  *   define('DB_USER', 'DB_BENUTZER');
  *   define('DB_PASS', 'DB_PASSWORT');
+ * Gesucht wird an drei Stellen, die erste vorhandene Datei gewinnt:
+ *   <docroot>/ort-db.local.php
+ *   <docroot>/private/ort-db.local.php      (per .htaccess gesperrt, liegt aber im Git-Bereich)
+ *   <docroot>/../private/ort-db.local.php    (ausserhalb von httpdocs - ueberlebt jeden Deploy)
+ * Dieselben Stellen kennen die Werkzeuge in tools/ (dort zusaetzlich import.local.php
+ * fuer den Schreib-User), damit alle Zugangsdaten an einem Ort liegen koennen.
  * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
  * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *
@@ -32,9 +38,13 @@ declare(strict_types=1);
  * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
  */
 
-if (is_file(__DIR__ . '/ort-db.local.php')) {
-    require __DIR__ . '/ort-db.local.php';
+foreach ([__DIR__ . '/ort-db.local.php', __DIR__ . '/private/ort-db.local.php', __DIR__ . '/../private/ort-db.local.php'] as $nfZugang) {
+    if (is_file($nfZugang)) {
+        require $nfZugang;
+        break;
+    }
 }
+unset($nfZugang);
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }

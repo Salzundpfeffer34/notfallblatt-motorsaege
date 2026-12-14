@@ -270,9 +270,14 @@ function v2_entpacken(string $zipDatei, bool $behalten): string
         fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
         exit(1);
     }
-    $stat = $zip->statIndex($zip->getIndexFromName($treffer));
-    echo 'Datei im Archiv: ' . $treffer . ' (' . (is_array($stat) ? (int) $stat['size'] : '?') . " Bytes unkomprimiert, "
+    $stat = $zip->statName($treffer);
+    $groesse = is_array($stat) ? (int) $stat['size'] : 0;
+    echo 'Datei im Archiv: ' . $treffer . ' (' . $groesse . " Bytes unkomprimiert, "
         . $zip->numFiles . " Eintraege)\n";
+    if ($groesse < 1000000) {
+        fwrite(STDERR, "FEHLER: diese .txt ist zu klein fuer alternateNamesV2 (" . $groesse . " Bytes)\n");
+        exit(1);
+    }
     echo 'Entpacke nach ' . $ziel . " ...\n";
     flush();
     $tStart = microtime(true);

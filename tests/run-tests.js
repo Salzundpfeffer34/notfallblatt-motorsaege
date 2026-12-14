@@ -2519,6 +2519,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sp.indexOf('function v2_txt_im_zip(ZipArchive $zip): string') >= 0
       && sp.indexOf("stripos($name, 'alternatenames')") >= 0
       && sp.indexOf('Datei im Archiv: ') >= 0
+      && sp.indexOf('$zip->statName($treffer)') >= 0
+      && sp.indexOf('getIndexFromName') < 0
       && sp.indexOf("'ALTER TABLE orte ADD COLUMN `' . $c . '` VARCHAR(120) NULL'") >= 0
       && sp.indexOf('$vorzug = (isset($p[4]) && $p[4] === \'1\')') >= 0
       && sp.indexOf('wuerde angelegt und gefuellt') >= 0

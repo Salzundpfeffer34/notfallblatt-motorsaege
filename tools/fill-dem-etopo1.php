@@ -1,7 +1,8 @@
 #!/usr/bin/env php
 <?php
 /*
- * fill-dem-etopo1.php – dem = -9999 ("unbekannt") und NULL per ETOPO1-Gitter füllen (PHP/Cron-Version).
+ * fill-dem-etopo1.php – Version 2026-12-15.1
+ * dem = -9999 ("unbekannt") und NULL per ETOPO1-Gitter füllen (PHP/Cron-Version).
  *
  * Gleiche Gitter-Mathematik wie js/etopo1.js (int16 LE, 21601x10801, 1/60°, NODATA -32768).
  * Liest direkt aus der MySQL-Tabelle `orte` (dem <= -9999 oder NULL) und schreibt
@@ -15,6 +16,11 @@
  * DB-Zugang: db-schreiben.local.php (Schreib-User) oder db-lesen.local.php, gesucht an sechs Stellen.
  * Patch einspielen: phpMyAdmin (DB wählen, Tab SQL) oder mysql-CLI.
  */
+
+// Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
+// mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
+const SKRIPT_VERSION = '2026-12-15.1';
+echo 'fill-dem-etopo1.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['grid:', 'out:', 'sea-null', 'batch:', 'help']);
 foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }

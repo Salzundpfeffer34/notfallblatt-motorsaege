@@ -1,8 +1,13 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-umgebung.php - zeigt, unter welchen Bedingungen eine geplante Aufgabe
- * laeuft und wo sie die Zugangsdatei sieht (oder eben nicht).
+ * pruef-umgebung.php - Version 2026-12-15.1
+ * Zeigt, unter welchen Bedingungen eine geplante Aufgabe laeuft und wo sie die
+ * Zugangsdatei sieht (oder eben nicht).
+ *
+ * Die Versionsnummer steht hier in der ersten Kommentarzeile und in der
+ * Konstante SKRIPT_VERSION (erste Ausgabezeile). Damit laesst sich nach dem
+ * Upload pruefen, ob die neue Fassung laeuft.
  *
  * Warum: die Werkzeuge suchen `db-schreiben.local.php` (Schreib-User) und
  * `db-lesen.local.php` (SELECT-only) an sechs Stellen relativ zu ihrem eigenen
@@ -34,6 +39,8 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+
+const SKRIPT_VERSION = '2026-12-15.1';
 
 function sagen(string $text = ''): void
 {
@@ -70,7 +77,7 @@ function groesse(string $pfad): string
     return $s . ' Bytes' . ($s >= 1048576 ? ' (' . round($s / 1048576, 1) . ' MB)' : '');
 }
 
-sagen('pruef-umgebung.php - Stand ' . date('Y-m-d H:i:s') . ' (Serverzeit)');
+sagen('pruef-umgebung.php Version ' . SKRIPT_VERSION . ' - Stand ' . date('Y-m-d H:i:s') . ' (Serverzeit)');
 sagen(str_repeat('-', 72));
 sagen('PHP: ' . PHP_VERSION . ' | SAPI: ' . PHP_SAPI . ' | System: ' . PHP_OS);
 $ini = php_ini_loaded_file();

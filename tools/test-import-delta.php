@@ -1,6 +1,7 @@
 <?php
 /*
- * test-import-delta.php – Selbsttest fuer den Tagesdelta-Import (ohne DB, ohne Netz).
+ * test-import-delta.php – Version 2026-12-15.1
+ * Selbsttest fuer den Tagesdelta-Import (ohne DB, ohne Netz).
  *
  * Prueft tools/geo-util.php (Geohash/norm wie die Python-Werkzeuge) und
  * tools/delta-parse.php (19-Spalten-Zeilen, Datums-Kandidaten, Filter, Loeschzeilen).

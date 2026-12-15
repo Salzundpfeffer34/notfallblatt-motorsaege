@@ -1,7 +1,8 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-delta.php – GeoNames-Tagesdelta direkt in die Ort-DB einspielen (nur Kommandozeile).
+ * import-delta.php – Version 2026-12-15.1
+ * GeoNames-Tagesdelta direkt in die Ort-DB einspielen (nur Kommandozeile).
  *
  * Ersetzt den bisherigen Shell-Einzeiler (curl + python3 + mysql): kein Python, kein
  * mysql-Client und keine Zugangsdaten im Crontab noetig.
@@ -36,6 +37,11 @@ if (php_sapi_name() !== 'cli') {
     $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
+
+// Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
+// mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
+const SKRIPT_VERSION = '2026-12-15.1';
+echo 'import-delta.php Version ' . SKRIPT_VERSION . "\n";
 
 /* Schreib-User noetig: db-schreiben.local.php (wie beim Voll-Import). db-lesen.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,

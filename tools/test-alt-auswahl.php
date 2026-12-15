@@ -1,6 +1,7 @@
 <?php
 /*
- * test-alt-auswahl.php – Selbsttest fuer tools/alt-auswahl.php (alt-Spalte, VARCHAR(255)).
+ * test-alt-auswahl.php – Version 2026-12-15.1
+ * Selbsttest fuer tools/alt-auswahl.php (alt-Spalte, VARCHAR(255)).
  *
  * Aufruf:  php tools/test-alt-auswahl.php
  * Exit 0 = alle Pruefungen ok (laeuft in der CI im Job «php»).

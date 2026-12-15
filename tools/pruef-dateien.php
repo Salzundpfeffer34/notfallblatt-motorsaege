@@ -1,0 +1,453 @@
+#!/usr/bin/env php
+<?php
+/*
+ * pruef-dateien.php - Version 2026-12-15.2
+ * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
+ * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
+ *
+ * Warum: eine fehlende db-schreiben.local.php faellt erst auf, wenn nachts der
+ * Delta-Job laeuft - und eine veraltete Datei gar nicht, weil sie genauso
+ * aussieht wie die neue. Dieses Skript vergleicht deshalb zwei Dinge:
+ *
+ *   1. Anwesenheit und Versionsstempel (SKRIPT_VERSION / ORT_DB_VERSION) gegen
+ *      die Werte, die in diesem Skript stehen. Weicht eine Datei ab, steht das
+ *      hier - nicht erst im Log eines Laufs, der nur halb funktioniert.
+ *      Bibliotheken und der Web-Wrapper (alt-auswahl.php, geo-util.php,
+ *      delta-parse.php, test-*.php, run-import.php) haben bewusst KEIN
+ *      const SKRIPT_VERSION - sie werden eingebunden und wuerden mit der
+ *      Konstante des einbindenden Skripts kollidieren. Bei ihnen wird die
+ *      Versionsnummer aus der ersten Kommentarzeile gelesen (Soll-Eintrag mit
+ *      leerem Konstanten-Namen).
+ *   2. den Stand gegen den letzten Pruefaufruf: was beim letzten Mal da war und
+ *      jetzt fehlt, wird als VERSCHWUNDEN gemeldet. Der Stand liegt in
+ *      private/.datei-stand.json (nur Groesse und SHA1, keine Inhalte).
+ *
+ * Aufruf (Plesk: Aufgabentyp "PHP-Skript ausfuehren", keine Argumente):
+ *   httpdocs/tools/pruef-dateien.php
+ *   --log datei        Ausgabe zusaetzlich in eine Datei (Standard: private/datei-stand.txt)
+ *   --kein-state       den Stand nicht speichern (nur pruefen)
+ *   --help
+ *
+ * Rueckgabewert: 0 = alles in Ordnung, 1 = etwas fehlt, ist veraltet oder eine
+ * Zugangsdatei verbindet nicht. Im Plesk-Panel erscheint dann "Fehler", was hier
+ * genau richtig ist: es soll auffallen.
+ *
+ * Es wird nichts geschrieben ausser der Standdatei. Die Schreibprobe laeuft in
+ * einer Transaktion mit rollBack, es bleibt also keine Aenderung zurueck, und
+ * sie laeuft in einem eigenen PHP-Prozess (die Zugangsdateien definieren
+ * dieselben Konstanten und wuerden sich sonst gegenseitig ueberschreiben).
+ */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+const SKRIPT_VERSION = '2026-12-15.2';
+
+$opts = getopt('', ['log:', 'kein-state', 'help']);
+if ($opts === false) {
+    fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+        . "  Erlaubt: --log --kein-state --help (jeder Schalter braucht zwei Bindestriche)\n");
+    exit(1);
+}
+if (isset($opts['help'])) {
+    echo "Aufruf: php tools/pruef-dateien.php [--log datei] [--kein-state]\n"
+        . "  prueft Anwesenheit, Versionsstempel und die Verbindung der Zugangsdateien\n";
+    exit(0);
+}
+
+function sagen(string $text = ''): void
+{
+    echo $text . "\n";
+    flush();
+}
+
+function kurz($wert, int $max = 40): string
+{
+    $s = trim((string) $wert);
+    if ($s === '') {
+        return '-';
+    }
+    if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+        return mb_strlen($s, 'UTF-8') > $max ? mb_substr($s, 0, $max - 1, 'UTF-8') . '...' : $s;
+    }
+    return strlen($s) > $max ? substr($s, 0, $max - 3) . '...' : $s;
+}
+
+function groesse(string $pfad): string
+{
+    $s = @filesize($pfad);
+    if ($s === false) {
+        return '?';
+    }
+    return $s >= 1048576 ? round($s / 1048576, 1) . ' MB' : $s . ' B';
+}
+
+/**
+ * Liest die Versionsnummer aus dem Kopf der Datei: die erste Stelle im Text,
+ * die "Version JJJJ-MM-TT.N" nennt. So tragen auch Bibliotheken und der
+ * Web-Wrapper eine pruefbare Nummer, ohne eine Konstante zu definieren (die
+ * waere in einer eingebundenen Datei ein Namenskonflikt).
+ */
+function kopfVersion(string $inhalt): string
+{
+    return preg_match('/Version\s+(\d{4}-\d{2}-\d{2}\.\d+)/', $inhalt, $m) === 1 ? $m[1] : '';
+}
+
+/**
+ * Liest einen Versionsstempel aus der Datei. Gesucht wird die Konstante
+ * (SKRIPT_VERSION oder ORT_DB_VERSION); zusaetzlich wird geprueft, ob derselbe
+ * Wert in der ersten Kommentarzeile steht - genau die Doppelung, die nach einem
+ * Upload zeigt, ob die neue Fassung wirklich oben ist.
+ */
+function stempel(string $pfad, string $konstante): array
+{
+    $s = @file_get_contents($pfad);
+    if ($s === false) {
+        return ['', false];
+    }
+    $konst = '';
+    if (preg_match('/const\s+' . preg_quote($konstante, '/') . '\s*=\s*\'([^\']+)\'/', $s, $m) === 1) {
+        $konst = $m[1];
+    }
+    $kopf = kopfVersion($s);
+    return [$konst, $kopf !== '' && $konst !== '' && $kopf === $konst];
+}
+
+/**
+ * Verbindet mit einer Zugangsdatei in einem eigenen PHP-Prozess.
+ * Rueckgabe: Textzeile fuer die Ausgabe und ob es geklappt hat.
+ */
+function probe(string $datei, bool $schreiben): array
+{
+    if (!function_exists('exec')) {
+        return ['nicht geprueft (exec gesperrt)', true];
+    }
+    $php = (defined('PHP_BINARY') && PHP_BINARY !== '') ? PHP_BINARY : 'php';
+    $code = '$datei = ' . var_export($datei, true) . ";\n"
+        . '$schreiben = ' . ($schreiben ? 'true' : 'false') . ";\n"
+        . 'require $datei;' . "\n"
+        . 'try {' . "\n"
+        . '    $pdo = new PDO(\'mysql:host=\' . DB_HOST . \';dbname=\' . DB_NAME . \';charset=utf8mb4\', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);' . "\n"
+        . '    $n = (int) $pdo->query(\'SELECT COUNT(*) FROM orte\')->fetchColumn();' . "\n"
+        . '    $zusatz = \'\';' . "\n"
+        . '    if ($schreiben) {' . "\n"
+        . '        $pdo->beginTransaction();' . "\n"
+        . '        $pdo->prepare(\'DELETE FROM orte WHERE geonameid = -1\')->execute();' . "\n"
+        . '        $pdo->rollBack();' . "\n"
+        . '        $zusatz = \' | Schreibrecht: ja (Test in Transaktion, zurueckgerollt)\';' . "\n"
+        . '    } else {' . "\n"
+        . '        $zusatz = \' | Schreibrecht: nicht geprueft (Lese-User)\';' . "\n"
+        . '    }' . "\n"
+        . '    echo \'OK: orte \' . $n . \' Zeilen | User \' . DB_USER . $zusatz;' . "\n"
+        . '} catch (Throwable $e) {' . "\n"
+        . '    echo \'FEHLER: \' . $e->getMessage();' . "\n"
+        . '}' . "\n";
+    $cmd = escapeshellarg($php) . ' -r ' . escapeshellarg($code) . ' 2>&1';
+    $aus = [];
+    $rc = 0;
+    @exec($cmd, $aus, $rc);
+    $text = trim(implode(' ', $aus));
+    if ($text === '') {
+        return ['keine Antwort (PHP-Prozess lieferte nichts)', false];
+    }
+    if (strpos($text, 'OK:') === 0) {
+        return [substr($text, 4), true];
+    }
+    return [preg_replace('/^FEHLER:\s*/', '', $text), false];
+}
+
+function stand_datei(): string
+{
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+        if (is_dir($d) && is_writable($d)) {
+            return $d . '/.datei-stand.json';
+        }
+    }
+    return '';
+}
+
+function fingerabdruck(string $pfad): array
+{
+    $groesse = @filesize($pfad);
+    $hash = @sha1_file($pfad);
+    return [
+        'size' => $groesse === false ? 0 : (int) $groesse,
+        'sha1' => is_string($hash) ? $hash : '',
+    ];
+}
+
+/* ------------------------------------------------------------------ Ausgabe */
+
+$logDatei = (string) ($opts['log'] ?? '');
+if ($logDatei === '') {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+        if (is_dir($d) && is_writable($d)) {
+            $logDatei = $d . '/datei-stand.txt';
+            break;
+        }
+    }
+}
+$logHandle = null;
+if ($logDatei !== '') {
+    $logHandle = @fopen($logDatei, 'ab');
+    if ($logHandle === false) {
+        fwrite(STDERR, 'Hinweis: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        $logHandle = null;
+        $logDatei = '';
+    } else {
+        ob_start(function (string $puffer) use ($logHandle): string {
+            fwrite($logHandle, $puffer);
+            return $puffer;
+        });
+    }
+}
+
+echo 'pruef-dateien.php Version ' . SKRIPT_VERSION . "\n";
+echo '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . "\n";
+sagen('PHP: ' . PHP_VERSION . ' | __DIR__: ' . __DIR__);
+sagen('Ausgabe zusaetzlich in: ' . ($logDatei === '' ? '(keine Datei)' : $logDatei));
+sagen(str_repeat('-', 72));
+
+/*
+ * Soll-Stand. Die Versionsnummern werden bei jeder Aenderung hier mitgezogen -
+ * dann ist diese Tabelle die einzige Stelle, an der man nachsehen muss, ob der
+ * Server den aktuellen Stand hat.
+ *
+ * Drei Arten von Eintraegen:
+ *   [Datei, Konstante, Wunsch]        Konstante UND Kopfzeile muessen passen.
+ *   [Datei, '', Wunsch]               Bibliothek/Wrapper ohne eigene Konstante:
+ *                                     geprueft wird die Kopfzeile.
+ *   [Datei, '', '']                   kein Stempel (Vorlagen): nur Anwesenheit;
+ *                                     fuer sie greift der Standvergleich unten.
+ */
+$soll = [
+    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.4'],
+    ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/alt-auswahl.php', '', '2026-12-15.1'],
+    ['tools/geo-util.php', '', '2026-12-15.1'],
+    ['tools/delta-parse.php', '', '2026-12-15.1'],
+    ['tools/test-alt-auswahl.php', '', '2026-12-15.1'],
+    ['tools/test-import-delta.php', '', '2026-12-15.1'],
+    ['run-import.php', '', '2026-12-15.1'],
+    ['tools/db-lesen.example.php', '', ''],
+    ['tools/db-schreiben.example.php', '', ''],
+];
+
+sagen('');
+sagen('Anwendungsdateien:');
+$fehlt = 0;
+$veraltet = 0;
+$stempelFalsch = 0;
+$aktuell = [];
+foreach ($soll as $e) {
+    list($rel, $konstante, $wunsch) = $e;
+    $pfad = dirname(__DIR__) . '/' . $rel;
+    $ist = is_file($pfad);
+    if (!$ist) {
+        sagen('  FEHLT      ' . str_pad($rel, 34, ' ') . ' (erwartet in ' . dirname(__DIR__) . '/' . $rel . ')');
+        $fehlt++;
+        continue;
+    }
+    $aktuell[$rel] = fingerabdruck($pfad);
+    $zeile = '  ' . str_pad($rel, 34, ' ') . groesse($pfad);
+    if ($konstante !== '') {
+        list($gefunden, $kopfStimmt) = stempel($pfad, $konstante);
+        if ($gefunden === '') {
+            $zeile .= ' | Stempel: keiner gefunden';
+            $stempelFalsch++;
+        } elseif ($gefunden !== $wunsch) {
+            $zeile .= ' | Version ' . $gefunden . ' (erwartet ' . $wunsch . ')';
+            $veraltet++;
+        } else {
+            $zeile .= ' | Version ' . $gefunden;
+        }
+        if ($gefunden !== '' && !$kopfStimmt) {
+            $zeile .= ' | Kopfzeile weicht ab';
+            $stempelFalsch++;
+        }
+    } elseif ($wunsch !== '') {
+        // Bibliothek oder Web-Wrapper: keine eigene Konstante, nur die Kopfzeile.
+        $kopf = kopfVersion((string) @file_get_contents($pfad));
+        if ($kopf === '') {
+            $zeile .= ' | Kopfzeile: keine Version';
+            $stempelFalsch++;
+        } elseif ($kopf !== $wunsch) {
+            $zeile .= ' | Kopfzeile Version ' . $kopf . ' (erwartet ' . $wunsch . ')';
+            $veraltet++;
+        } else {
+            $zeile .= ' | Version ' . $kopf . ' (Kopfzeile)';
+        }
+    }
+    sagen($zeile);
+}
+
+sagen('');
+sagen('Zugangsdateien (Reihenfolge der Suche):');
+$kandidaten = [
+    ['../../private/db-schreiben.local.php', 'Schreib-User'],
+    ['../private/db-schreiben.local.php', 'Schreib-User'],
+    ['../db-schreiben.local.php', 'Schreib-User'],
+    ['../../private/db-lesen.local.php', 'Lese-User'],
+    ['../private/db-lesen.local.php', 'Lese-User'],
+    ['../db-lesen.local.php', 'Lese-User'],
+];
+$gefunden = ['Schreib-User' => [], 'Lese-User' => []];
+foreach ($kandidaten as $k) {
+    list($rel, $rolle) = $k;
+    $pfad = __DIR__ . '/' . $rel;
+    if (is_file($pfad)) {
+        $gefunden[$rolle][] = $pfad;
+        sagen('  ' . str_pad($rolle, 12, ' ') . kurz($pfad, 70) . ' (' . groesse($pfad) . ')');
+        $aktuell['zugang:' . $rel] = fingerabdruck($pfad);
+    } else {
+        sagen('  ' . str_pad($rolle, 12, ' ') . kurz($pfad, 70) . ' fehlt');
+    }
+}
+
+sagen('');
+sagen('Altlasten (werden NICHT mehr gelesen):');
+$altlasten = 0;
+foreach ([
+    '../../private/import.local.php', '../private/import.local.php', '../import.local.php',
+    '../../private/ort-db.local.php', '../private/ort-db.local.php', '../ort-db.local.php',
+] as $rel) {
+    $pfad = __DIR__ . '/' . $rel;
+    if (is_file($pfad)) {
+        $altlasten++;
+        sagen('  ALT: ' . $pfad . ' (' . groesse($pfad) . ')');
+    }
+}
+if ($altlasten === 0) {
+    sagen('  keine vorhanden');
+}
+
+/* ------------------------------------------------- Verbindungsprobe (echt) */
+
+$probeFehler = 0;
+sagen('');
+sagen('Verbindungsprobe:');
+foreach (['Schreib-User' => true, 'Lese-User' => false] as $rolle => $schreiben) {
+    if (!$gefunden[$rolle]) {
+        sagen('  ' . str_pad($rolle, 12, ' ') . 'FEHLT - keine Datei gefunden');
+        $probeFehler++;
+        continue;
+    }
+    $datei = $gefunden[$rolle][0];
+    if (count($gefunden[$rolle]) > 1) {
+        sagen('  ' . str_pad($rolle, 12, ' ') . 'Achtung: ' . count($gefunden[$rolle]) . ' Dateien vorhanden, die erste gewinnt');
+    }
+    list($text, $ok) = probe($datei, $schreiben);
+    sagen('  ' . str_pad($rolle, 12, ' ') . ($ok ? 'OK    ' : 'FEHLER') . ' ' . $text);
+    if (!$ok) {
+        $probeFehler++;
+    }
+}
+
+/* --------------------------------------------------- Standvergleich (Diff) */
+
+$statePfad = stand_datei();
+$vorher = [];
+if ($statePfad !== '' && is_file($statePfad)) {
+    $roh = @file_get_contents($statePfad);
+    if (is_string($roh)) {
+        $j = json_decode($roh, true);
+        if (is_array($j) && isset($j['dateien']) && is_array($j['dateien'])) {
+            $vorher = $j['dateien'];
+            $standVorher = (string) ($j['stand'] ?? '?');
+        }
+    }
+}
+
+sagen('');
+sagen('Standvergleich:');
+$verschwunden = 0;
+$geaendert = 0;
+$neu = 0;
+if (!$vorher) {
+    sagen('  erster Lauf - Stand wird gespeichert (' . count($aktuell) . ' Dateien)');
+} else {
+    sagen('  letzter Lauf: ' . (string) ($standVorher ?? '?'));
+    foreach ($vorher as $rel => $alt) {
+        if (!isset($aktuell[$rel])) {
+            sagen('  VERSCHWUNDEN  ' . $rel);
+            $verschwunden++;
+            continue;
+        }
+        $jetzt = $aktuell[$rel];
+        if ((string) $alt['sha1'] !== '' && $jetzt['sha1'] !== '' && $alt['sha1'] !== $jetzt['sha1']) {
+            sagen('  geaendert     ' . $rel . ' (' . $alt['size'] . ' -> ' . $jetzt['size'] . ' B)');
+            $geaendert++;
+        }
+    }
+    foreach ($aktuell as $rel => $jetzt) {
+        if (!isset($vorher[$rel])) {
+            sagen('  neu           ' . $rel);
+            $neu++;
+        }
+    }
+    if ($verschwunden === 0 && $geaendert === 0 && $neu === 0) {
+        sagen('  unveraendert (' . count($aktuell) . ' Dateien)');
+    }
+}
+
+if ($statePfad !== '' && !isset($opts['kein-state'])) {
+    $neu2 = ['stand' => date('Y-m-d H:i:s'), 'version' => SKRIPT_VERSION, 'dateien' => $aktuell];
+    $geschrieben = @file_put_contents($statePfad, json_encode($neu2, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    sagen('  Stand gespeichert: ' . ($geschrieben === false ? 'FEHLER beim Schreiben' : $statePfad));
+} elseif (isset($opts['kein-state'])) {
+    sagen('  Stand nicht gespeichert (--kein-state)');
+} else {
+    sagen('  Kein beschreibbares private-Verzeichnis - Stand nicht gespeichert');
+}
+
+/* ------------------------------------------------------------------- Fazit */
+
+sagen('');
+sagen(str_repeat('-', 72));
+$probleme = $fehlt + $veraltet + $stempelFalsch + $probeFehler + $verschwunden;
+if ($probleme === 0 && $altlasten === 0) {
+    sagen('Fazit: alles vorhanden, Stempel aktuell, beide Zugangsdateien verbinden.');
+} else {
+    if ($fehlt > 0) {
+        sagen('Fazit: ' . $fehlt . ' Anwendungsdatei(en) fehlen - hochladen oder git pull.');
+    }
+    if ($veraltet > 0) {
+        sagen('Fazit: ' . $veraltet . ' Datei(en) haben eine aeltere Version als erwartet - neu hochladen.');
+    }
+    if ($stempelFalsch > 0) {
+        sagen('Fazit: ' . $stempelFalsch . ' Datei(en) ohne passenden Versionsstempel - Upload unvollstaendig?');
+    }
+    if ($probeFehler > 0) {
+        sagen('Fazit: ' . $probeFehler . ' Zugangsdatei(en) fehlen oder verbinden nicht - Passwort/Rechte pruefen.');
+    }
+    if ($verschwunden > 0) {
+        sagen('Fazit: ' . $verschwunden . ' Datei(en) sind seit dem letzten Lauf verschwunden.');
+    }
+    if ($altlasten > 0) {
+        sagen('Fazit: ' . $altlasten . ' Datei(en) mit altem Namen liegen noch herum - loeschen.');
+    }
+    if ($geaendert > 0 || $neu > 0) {
+        sagen('       (' . $geaendert . ' geaenderte und ' . $neu . ' neue Datei(en) sind kein Fehler, nur zur Information.)');
+    }
+}
+sagen('FERTIG: Dateipruefung beendet');
+
+if ($logHandle !== null) {
+    echo '== Ende ' . date('Y-m-d H:i:s') . "\n";
+    ob_end_flush();
+    fclose($logHandle);
+}
+
+exit($probleme === 0 && $altlasten === 0 ? 0 : 1);

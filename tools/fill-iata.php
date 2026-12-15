@@ -1,7 +1,8 @@
 #!/usr/bin/env php
 <?php
 /*
- * fill-iata.php – iata-Spalte aus den Alternativnamen der AIRP-Einträge füllen.
+ * fill-iata.php – Version 2026-12-15.1
+ * iata-Spalte aus den Alternativnamen der AIRP-Einträge füllen.
  * GeoNames listet den IATA-Code als einen der kommagetrennten Namen (z. B. "ZRH").
  *
  * Neuimporte brauchen dieses Skript nicht mehr: import-geonames.php und
@@ -10,6 +11,11 @@
  * Es bleibt als Reparatur fuer Altbestaende, in denen der Code noch in `alt` steht.
  * Aufruf (Cron/SSH): php tools/fill-iata.php   (DB-Zugang: db-schreiben.local.php oder db-lesen.local.php)
  */
+// Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
+// mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
+const SKRIPT_VERSION = '2026-12-15.1';
+echo 'fill-iata.php Version ' . SKRIPT_VERSION . "\n";
+
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
 // Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
 // Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.

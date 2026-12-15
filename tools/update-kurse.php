@@ -1,6 +1,6 @@
 <?php
 /**
- * update-kurse.php – Version 2026-12-15.2
+ * update-kurse.php – Version 2026-12-15.3
  * Wechselkurse aktualisieren (Cron-Job).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile, in der Konstante
@@ -22,7 +22,7 @@
  */
 
 // Versionsstempel: erste Logzeile jedes Laufs (und Konstante fuer pruef-dateien.php).
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 
 $dryRun = in_array('--dry-run', $argv ?? [], true);
 
@@ -109,6 +109,14 @@ if (!@rename($tmp, $ziel)) {
     @unlink($tmp);
     out("Kurs-Update fehlgeschlagen: Umbenennen nach $ziel nicht möglich", true);
     exit(1);
+}
+// Rechte ausdruecklich LESBAR setzen: laeuft der Cron als anderer Benutzer
+// (z. B. root) und gilt eine umask von 077, entsteht eine Datei, die
+// preisrechner.php nicht lesen kann. Der Rechner zeigt dann stillschweigend
+// wieder seine Standardwerte (0.93), und im Browser ist kurse.json ein 404 -
+// genau das war am 15.12.2026 der Fall. In der Datei steht nur der Tageskurs.
+if (!@chmod($ziel, 0644)) {
+    out("Hinweis: chmod 0644 auf $ziel nicht moeglich - Rechte mit ls -l pruefen", true);
 }
 
 out('Kurse aktualisiert (Stand ' . $payload['stand'] . ', abgerufen ' . $payload['abgerufen'] . '): '

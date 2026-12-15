@@ -2747,7 +2747,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
@@ -2792,6 +2792,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && u.indexOf("$tmp = $ziel . '.tmp';") >= 0
       && u.indexOf('if (!@rename($tmp, $ziel)) {') >= 0
       && u.indexOf("$ziel = __DIR__ . '/../kurse.json';") >= 0
+      && u.indexOf('@chmod($ziel, 0644)') >= 0
       && gi.indexOf('kurse.json') >= 0 && gi.indexOf('kurse.json.tmp') >= 0
       && c.indexOf('php -l tools/update-kurse.php') >= 0;
   })());

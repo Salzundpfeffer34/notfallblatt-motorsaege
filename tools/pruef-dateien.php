@@ -300,7 +300,7 @@ $soll = [
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/alt-auswahl.php', '', '2026-12-15.1'],
     ['tools/geo-util.php', '', '2026-12-15.1'],
     ['tools/delta-parse.php', '', '2026-12-15.1'],

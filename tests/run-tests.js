@@ -2765,6 +2765,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("sagen('  Laeufe     '") >= 0
       && p.indexOf("sagen('  Takt       letzter Abstand '") >= 0
       && p.indexOf('$t - (int) end($laeufe) > 60') >= 0
+      && p.indexOf('nach der naechsten vollen Stunde erneut pruefen') >= 0
+      && p.indexOf('feuert die Aufgabe nicht') >= 0
       && p.indexOf('Takt ist groesser als 90 min') >= 0
       && p.indexOf('letzter Lauf ist ueber 2 h her') >= 0
       && p.indexOf('Kopfzeile: keine Version') >= 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal.php – Version 2026-12-15.2
+ * import-postal.php – Version 2026-12-15.3
  * GeoNames Postal Codes (allCountries.zip -> allCountries.txt) in Tabelle `plz`.
  * Quelle: https://download.geonames.org/export/zip/allCountries.zip  (CC BY 4.0)
  * Aufruf:
@@ -14,12 +14,13 @@
  * macht das Skript selbst - es braucht also kein curl, unzip oder rm in der
  * Aufgabenzeile (die Zeile bleibt dadurch kurz und ohne Shell-Fallstricke).
  * Zielverzeichnis in dieser Reihenfolge: ../../private (ausserhalb des Web-Roots),
- * ../private, System-Temp; --behalten laesst ZIP und Textdatei dort liegen.
+ * ../geschuetzt (frueher ../private), System-Temp; --behalten laesst ZIP und
+ * Textdatei dort liegen.
  * DB-Zugang: db-schreiben.local.php (Schreib-User) oder db-lesen.local.php, gesucht an sechs Stellen.
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 echo 'import-postal.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);

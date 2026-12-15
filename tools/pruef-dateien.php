@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.4
+ * pruef-dateien.php - Version 2026-12-15.5
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -47,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.4';
+const SKRIPT_VERSION = '2026-12-15.5';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -277,13 +277,14 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.4'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.5'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/alt-auswahl.php', '', '2026-12-15.1'],
     ['tools/geo-util.php', '', '2026-12-15.1'],
     ['tools/delta-parse.php', '', '2026-12-15.1'],

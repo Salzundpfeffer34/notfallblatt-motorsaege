@@ -2753,6 +2753,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['run-import.php', '', '2026-12-15.1']") >= 0
       && p.indexOf('function kopfVersion(string $inhalt): string') >= 0
+      && p.indexOf("sagen('Kurse (httpdocs/kurse.json, gelesen von preisrechner.php):');") >= 0
+      && p.indexOf("dirname(__DIR__) . '/kurse.json'") >= 0
+      && p.indexOf("dirname(__DIR__) . '/js/kurse.json'") >= 0
+      && p.indexOf('CHF je 1 EUR: ') >= 0
+      && p.indexOf('aelter als 48 h') >= 0
+      && p.indexOf('function rechte(string $pfad): string') >= 0
       && p.indexOf('Kopfzeile: keine Version') >= 0
       && p.indexOf('Kopfzeile Version ') >= 0
       && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0

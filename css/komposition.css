@@ -1,0 +1,77 @@
+/* komposition.css – interaktive Kadrage-Demo (komposition.html).
+   Basis: css/style.css + css/foto-theorie.css; hier nur Frame, Bild-Layer, Raster, Regler. */
+
+/* Auswahl des Rasters: Radio-Inputs visuell versteckt, Beschriftungen als Chips.
+   Die Inputs muessen Geschwister von .kc-opt und .kc-frame bleiben (~-Selektor). */
+.kc-r { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.kc-opt { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.kc-opt label { font-size: .85em; font-weight: 600; padding: 7px 14px; border: 1px solid var(--linie); border-radius: 999px; background: #fff; color: var(--text); cursor: pointer; }
+.kc-opt label:hover { border-color: var(--rot); }
+.kc-r:focus-visible + label { outline: 2px solid var(--rot); outline-offset: 2px; }
+#kcR-drittel:checked ~ .kc-opt label[for="kcR-drittel"],
+#kcR-gold:checked ~ .kc-opt label[for="kcR-gold"],
+#kcR-aus:checked ~ .kc-opt label[for="kcR-aus"] { background: var(--rot); border-color: var(--rot); color: #fff; }
+
+.kc-frame { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid var(--linie); border-radius: 8px; background: #dcdcd6; }
+.kc-bild {
+  position: absolute;
+  width: 128%;
+  aspect-ratio: 1184 / 896;
+  left: calc(var(--panx, 73) * -0.28%);
+  top: calc(var(--pany, 82) * -0.452973%);
+}
+.kc-bild img { width: 100%; height: 100%; display: block; }
+.kc-ring {
+  position: absolute; left: 55%; top: 60%;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 2px solid #ffd400; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 8px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+
+.kc-grid, .kc-punkte { position: absolute; inset: 0; pointer-events: none; display: none; }
+.kc-grid-drittel { background-image:
+  linear-gradient(to right, transparent calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+  linear-gradient(to right, transparent calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% + 1px), transparent calc(66.666% + 1px)),
+  linear-gradient(to bottom, transparent calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% - 1px), rgba(213, 43, 30, .9) calc(33.333% + 1px), transparent calc(33.333% + 1px)),
+  linear-gradient(to bottom, transparent calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% - 1px), rgba(213, 43, 30, .9) calc(66.666% + 1px), transparent calc(66.666% + 1px)); }
+.kc-grid-gold { background-image:
+  linear-gradient(to right, transparent calc(38.196% - 1px), rgba(213, 43, 30, .9) calc(38.196% - 1px), rgba(213, 43, 30, .9) calc(38.196% + 1px), transparent calc(38.196% + 1px)),
+  linear-gradient(to right, transparent calc(61.803% - 1px), rgba(213, 43, 30, .9) calc(61.803% - 1px), rgba(213, 43, 30, .9) calc(61.803% + 1px), transparent calc(61.803% + 1px)),
+  linear-gradient(to bottom, transparent calc(38.196% - 1px), rgba(213, 43, 30, .9) calc(38.196% - 1px), rgba(213, 43, 30, .9) calc(38.196% + 1px), transparent calc(38.196% + 1px)),
+  linear-gradient(to bottom, transparent calc(61.803% - 1px), rgba(213, 43, 30, .9) calc(61.803% - 1px), rgba(213, 43, 30, .9) calc(61.803% + 1px), transparent calc(61.803% + 1px)); }
+.kc-punkte-drittel { background-image:
+  radial-gradient(circle 6px at 33.333% 33.333%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 66.666% 33.333%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 33.333% 66.666%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 66.666% 66.666%, #d52b1e 98%, transparent 100%); }
+.kc-punkte-gold { background-image:
+  radial-gradient(circle 6px at 38.196% 38.196%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 61.803% 38.196%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 38.196% 61.803%, #d52b1e 98%, transparent 100%),
+  radial-gradient(circle 6px at 61.803% 61.803%, #d52b1e 98%, transparent 100%); }
+#kcR-drittel:checked ~ .kc-frame .kc-grid-drittel,
+#kcR-drittel:checked ~ .kc-frame .kc-punkte-drittel,
+#kcR-gold:checked ~ .kc-frame .kc-grid-gold,
+#kcR-gold:checked ~ .kc-frame .kc-punkte-gold { display: block; }
+
+.kc-hilfe { margin: 0 0 8px; font-size: .88em; color: var(--grau-dunkel); }
+.kc-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.kc-ctl label { font-size: .8em; font-weight: 600; color: var(--grau-dunkel); min-width: 6rem; }
+.kc-ctl input[type=range] { flex: 1 1 180px; accent-color: var(--rot); }
+.kc-set { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.kc-status { margin: 8px 0 0; font-size: .92em; font-weight: 600; color: var(--grau-dunkel); }
+.kc-status.ok { color: #1a7f37; }
+.kc-status.mid { color: var(--rot-dunkel); }
+
+@media (max-width: 640px) {
+  .kc-ctl label { min-width: 100%; }
+  .kc-bild img { width: 100%; height: 100%; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .kc-opt label { background: #26282a; border-color: var(--linie); color: var(--text); }
+  .kc-frame { background: #191b21; border-color: var(--linie); }
+  .kc-status.ok { color: #6fce8f; }
+  .kc-status.mid { color: #e06055; }
+}

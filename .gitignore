@@ -7,5 +7,10 @@ db-schreiben.local.php
 # damit alte Kopien nie versehentlich im Repo landen
 ort-db.local.php
 import.local.php
+# kurse.json wird stuendlich vom Cron (tools/update-kurse.php) neu geschrieben -
+# versioniert waere sie auf dem Server nach jedem Lauf "geaendert" und jedes
+# git pull wuerde mit "local changes would be overwritten" abbrechen.
+kurse.json
+kurse.json.tmp
 geschuetzt/*
 !geschuetzt/.htaccess

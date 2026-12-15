@@ -1,6 +1,6 @@
 <?php
 /*
- * test-import-delta.php – Version 2026-12-15.1
+ * test-import-delta.php – Version 2026-12-15.2
  * Selbsttest fuer den Tagesdelta-Import (ohne DB, ohne Netz).
  *
  * Prueft tools/geo-util.php (Geohash/norm wie die Python-Werkzeuge) und
@@ -85,7 +85,8 @@ ok('import-delta.php: DELETE + INSERT je geonameid, alt/alt2/alt3 ueber alt-ausw
     && strpos($src, 'nf_delta_gewuenscht(') !== false
     && strpos($src, 'inTransaction()') !== false);
 ok('import-delta.php: sucht private/db-schreiben.local.php zuerst (Schreib-User), prueft die Schreibrechte vorab statt mit SELECT-Rechten zu scheitern',
-    strpos($src, "'/../private/db-schreiben.local.php'") !== false
+    strpos($src, "'/../../private/db-schreiben.local.php'") !== false
+    && strpos($src, "'/../geschuetzt/db-schreiben.local.php'") !== false
     && strpos($src, 'db-schreiben.example.php') !== false
     && strpos($src, 'keine Zugangsdatei gefunden') !== false
     && strpos($src, 'keine Schreibrechte auf orte') !== false

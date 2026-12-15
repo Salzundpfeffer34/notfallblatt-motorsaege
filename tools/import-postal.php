@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal.php – Version 2026-12-15.1
+ * import-postal.php – Version 2026-12-15.2
  * GeoNames Postal Codes (allCountries.zip -> allCountries.txt) in Tabelle `plz`.
  * Quelle: https://download.geonames.org/export/zip/allCountries.zip  (CC BY 4.0)
  * Aufruf:
@@ -19,7 +19,7 @@
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 echo 'import-postal.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);
@@ -34,13 +34,13 @@ $file = $hatFile ? (string) $opts['file'] : postal_holen(isset($opts['behalten']
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
 // Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
-// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+// Web-Roots (../../private), in httpdocs/geschuetzt (per .htaccess gesperrt) und im Docroot.
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
@@ -114,7 +114,7 @@ function postal_holen(bool $behalten): string
 {
     $url = 'https://download.geonames.org/export/zip/allCountries.zip';
     $ziel = '';
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private', sys_get_temp_dir()] as $k) {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $k) {
         if (is_dir($k) && is_writable($k)) { $ziel = rtrim($k, '/') . '/postal'; break; }
     }
     if ($ziel === '') {

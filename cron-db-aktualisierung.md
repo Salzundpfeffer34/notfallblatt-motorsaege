@@ -4,7 +4,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 
 - Domain-Pfade: `/var/www/vhosts/fotoweb.li/httpdocs` (Docroot), `/var/www/vhosts/fotoweb.li/private` (Daten, ausserhalb des Docroots)
 - PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
-- Datenbank-Zugang: `private/db-schreiben.local.php` (Schreib-User), **nicht** `db-lesen.local.php` (der ist SELECT-only). Gesucht wird in dieser Reihenfolge: `private/` **ausserhalb** des Docroots, dann `httpdocs/private/` (per `.htaccess` gesperrt), dann der Docroot – `tools/pruef-db.php` zeigt den **vollen Pfad** der Datei, die tatsächlich benutzt wird. `allCountries.txt` und die Logs liegen in derselben `private/`-Ablage wie im Prüflauf angezeigt.
+- Datenbank-Zugang: `private/db-schreiben.local.php` (Schreib-User), **nicht** `db-lesen.local.php` (der ist SELECT-only). Gesucht wird in dieser Reihenfolge: `private/` **ausserhalb** des Docroots, dann `httpdocs/geschuetzt/` (per `.htaccess` gesperrt, frueher `httpdocs/private/`), dann der Docroot – `tools/pruef-db.php` zeigt den **vollen Pfad** der Datei, die tatsächlich benutzt wird. `allCountries.txt` und die Logs liegen in derselben `private/`-Ablage wie im Prüflauf angezeigt.
 
 ## Was liegt wo, was macht was, wann läuft was
 
@@ -212,7 +212,7 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | `Spalten: alt2 fehlt noch - wird beim Lauf angelegt` | Spalte kam mit der Zweispalten-Umstellung; der Import legt sie selbst an | nichts tun, der Lauf erledigt es (Info, kein Fehler) |
 | `Spalten: FEHLT - alt2` + `darf nicht ALTER` | User hat kein ALTER-Recht, der Import kann die Spalte nicht anlegen | `ALTER TABLE orte ADD COLUMN alt2 VARCHAR(255) NULL;` in phpMyAdmin ausführen oder dem User ALTER geben |
 | `Platzhalter: DB_NAME … nicht ersetzt` / `[1044] Access denied … to database 'HIER_…'` | in `db-schreiben.local.php` stehen noch Vorlagen-Werte (z.B. `HIER_DIE_DB_AUS_db-lesen.local.php`) | `DB_HOST`/`DB_NAME` aus `db-lesen.local.php` übernehmen, `DB_USER`/`DB_PASS` = Schreib-User; Datei mit `chmod 600`, Verzeichnis `700` |
-| `keine Zugangsdatei gefunden` | `private/db-schreiben.local.php` fehlt (weder ausserhalb des Docroots noch in `httpdocs/private/`) | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/db-schreiben.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
+| `keine Zugangsdatei gefunden` | `private/db-schreiben.local.php` fehlt (weder ausserhalb des Docroots noch in `httpdocs/geschuetzt/`) | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/db-schreiben.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
 | `keine Schreibrechte auf orte` | in `db-schreiben.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |
 | `pdo_mysql FEHLT` | PHP-Modul nicht geladen | anderes Binary wählen: `ls /opt/plesk/php/`, dann `PHP=/opt/plesk/php/<version>/bin/php` voranstellen |

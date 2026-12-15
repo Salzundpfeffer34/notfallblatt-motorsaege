@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-sprachspalten.php – Version 2026-12-15.1
+ * pruef-sprachspalten.php – Version 2026-12-15.2
  * Prueft die Sprachspalten (name_de, name_fr, ...) in der Tabelle `orte`:
  * wie viele Zeilen gefuellt sind, ob die Indizes stehen und ob bekannte Orte
  * den erwarteten Namen in der erwarteten Sprache tragen.
@@ -38,7 +38,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 
 $opts = getopt('', ['log:', 'help']);
 if ($opts === false) {
@@ -76,7 +76,7 @@ function kurz($wert, int $max = 32): string
 
 $logDatei = (string) ($opts['log'] ?? '');
 if ($logDatei === '') {
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private', sys_get_temp_dir()] as $d) {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $d) {
         if (is_dir($d) && is_writable($d)) {
             $logDatei = rtrim($d, '/') . '/sprachspalten.txt';
             break;
@@ -107,10 +107,10 @@ sagen(str_repeat('-', 72));
 
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';

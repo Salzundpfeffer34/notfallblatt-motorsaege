@@ -7,7 +7,12 @@
 </FilesMatch>
 
 # Verzeichnisse sperren
+# Das Datenverzeichnis IM Docroot heisst seit dem 15.12.2026 "geschuetzt" (vorher
+# "private" - der Name war mit dem Datenverzeichnis NEBEN httpdocs verwechselbar).
+# Die alte Regel bleibt stehen: legt ein Cron-Job den alten Ordner wieder an, ist
+# er genauso gesperrt.
 RedirectMatch 404 ^/private(/|$)
+RedirectMatch 404 ^/geschuetzt(/|$)
 RedirectMatch 404 ^/tools(/|$)
 
 # Rohdaten/Backups sperren

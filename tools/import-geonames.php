@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-geonames.php – Version 2026-12-15.1
+ * import-geonames.php – Version 2026-12-15.2
  * NUR Kommandozeile (CLI): liest GeoNames allCountries.txt und füllt die
  * MySQL-Tabelle `orte` direkt auf dem Server (z. B. Hosttech/Plesk).
  * Spart den 863-MB-SQL-Transfer: die Datei wird gestreamt, pro Batch per prepared
@@ -49,18 +49,18 @@ if (php_sapi_name() !== 'cli') {
 // Versionsstempel: steht in der ersten Ausgabezeile (auch auf der Seite von
 // run-import.php, die diese Ausgabe anzeigt). Bei jeder Aenderung mitziehen -
 // tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 echo 'import-geonames.php Version ' . SKRIPT_VERSION . "\n";
 
 // Import-/Admin-Credentials: private/db-schreiben.local.php (ausserhalb des Web-Roots, .gitignore),
-// dann httpdocs/private (per .htaccess gesperrt), dann db-schreiben.local.php im Docroot, zuletzt
+// dann httpdocs/geschuetzt (per .htaccess gesperrt), dann db-schreiben.local.php im Docroot, zuletzt
 // die SELECT-Datei von ort-db.php als Rueckfall.
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 foreach ($zusKandidaten as $k) {

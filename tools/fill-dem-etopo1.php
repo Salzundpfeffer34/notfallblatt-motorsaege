@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * fill-dem-etopo1.php – Version 2026-12-15.1
+ * fill-dem-etopo1.php – Version 2026-12-15.2
  * dem = -9999 ("unbekannt") und NULL per ETOPO1-Gitter füllen (PHP/Cron-Version).
  *
  * Gleiche Gitter-Mathematik wie js/etopo1.js (int16 LE, 21601x10801, 1/60°, NODATA -32768).
@@ -19,7 +19,7 @@
 
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 echo 'fill-dem-etopo1.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['grid:', 'out:', 'sea-null', 'batch:', 'help']);
@@ -35,13 +35,13 @@ $batch = max(1, (int) ($opts['batch'] ?? 1000));
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
 // Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
-// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+// Web-Roots (../../private), in httpdocs/geschuetzt (per .htaccess gesperrt) und im Docroot.
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';

@@ -27,7 +27,7 @@
 #   PHP_SUCHPFAD=/opt/plesk/php/8.5/bin  zusaetzliches Verzeichnis fuer die Suche
 #   GEONAMES=/pfad/allCountries.txt  andere Quelldatei
 #   PRIV=/pfad/private               anderes Datenverzeichnis
-#                                    (Default: ../private, sonst ./private)
+#                                    (Default: ../private, sonst ./geschuetzt)
 #   LOG=/pfad/alt.log                anderes Logziel (Default: <PRIV>/alt.log)
 #   MAXTIME=5400                     Zeitlimit in Sekunden (Default: 0 = kein Limit)
 #   ALTMAX=240                       Zeichenbudget je Spalte
@@ -92,7 +92,7 @@ php_prueft_syntax() {
 
 if [ -z "${PRIV:-}" ]; then
     PRIV=""
-    for d in "$ROOT/../private" "$ROOT/private"; do
+    for d in "$ROOT/../private" "$ROOT/geschuetzt"; do
         if [ -d "$d" ]; then
             PRIV="$d"
             if [ -w "$d" ]; then break; fi
@@ -103,8 +103,8 @@ fi
 
 GEONAMES_UEBERGABEN="${GEONAMES:-}"
 GEONAMES="${GEONAMES:-$PRIV/allCountries.txt}"
-if [ -z "$GEONAMES_UEBERGABEN" ] && [ ! -f "$GEONAMES" ] && [ -f "$ROOT/private/allCountries.txt" ]; then
-    GEONAMES="$ROOT/private/allCountries.txt"
+if [ -z "$GEONAMES_UEBERGABEN" ] && [ ! -f "$GEONAMES" ] && [ -f "$ROOT/geschuetzt/allCountries.txt" ]; then
+    GEONAMES="$ROOT/geschuetzt/allCountries.txt"
 fi
 
 MAXTIME="${MAXTIME:-0}"
@@ -238,14 +238,14 @@ EOF
 fi
 
 if ! mkdir -p "$PRIV" 2>/dev/null; then
-    if mkdir -p "$ROOT/private" 2>/dev/null; then
-        echo "Hinweis: $PRIV nicht beschreibbar, weiche auf $ROOT/private aus" >&2
-        PRIV="$ROOT/private"
+    if mkdir -p "$ROOT/geschuetzt" 2>/dev/null; then
+        echo "Hinweis: $PRIV nicht beschreibbar, weiche auf $ROOT/geschuetzt aus" >&2
+        PRIV="$ROOT/geschuetzt"
         [ -n "$GEONAMES_UEBERGABEN" ] || GEONAMES="$PRIV/allCountries.txt"
         STATE="$PRIV/.alt-state"
         LOG="${LOG_UEBERGABEN:-$PRIV/alt.log}"
     else
-        echo "FEHLER: weder $PRIV noch $ROOT/private laesst sich anlegen (Rechte des Cron-Users?)." >&2
+        echo "FEHLER: weder $PRIV noch $ROOT/geschuetzt laesst sich anlegen (Rechte des Cron-Users?)." >&2
         exit 1
     fi
 fi

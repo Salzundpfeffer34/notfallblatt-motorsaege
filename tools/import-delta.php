@@ -7,7 +7,7 @@
  * mysql-Client und keine Zugangsdaten im Crontab noetig.
  *
  * WICHTIG (Zugangsdaten): hier wird geschrieben, also braucht es den Schreib-User aus
- * import.local.php – wie beim Voll-Import. ort-db.local.php enthaelt den gehaerteten
+ * db-schreiben.local.php – wie beim Voll-Import. db-lesen.local.php enthaelt den gehaerteten
  * SELECT-only-User von ort-db.php; damit bricht die Vorabpruefung mit einem klaren
  * Hinweis ab, statt mitten im Delta mit "command denied" zu scheitern.
  *
@@ -37,26 +37,26 @@ if (php_sapi_name() !== 'cli') {
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
 
-/* Schreib-User noetig: import.local.php (wie beim Voll-Import). ort-db.local.php ist der
+/* Schreib-User noetig: db-schreiben.local.php (wie beim Voll-Import). db-lesen.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
    er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar).
    Reihenfolge: privates Verzeichnis AUSSERHALB des Web-Roots (../../private, wie in
    run-import.php) zuerst, dann httpdocs/private (.htaccess-gesperrt), dann der Docroot. */
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
 foreach ($zusKandidaten as $k) {
     if (is_file($k)) { $zusDatei = $k; break; }
 }
 if ($zusDatei === '') {
-    fwrite(STDERR, "keine Zugangsdatei gefunden: private/import.local.php (Schreib-User) anlegen\n"
-        . "  Vorlage: tools/import.local.example.php (DB_USER/DB_PASS eintragen, chmod 600)\n");
+    fwrite(STDERR, "keine Zugangsdatei gefunden: private/db-schreiben.local.php (Schreib-User) anlegen\n"
+        . "  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) (DB_USER/DB_PASS eintragen, chmod 600)\n");
     exit(1);
 }
 require $zusDatei;
@@ -163,7 +163,7 @@ if (!$dryRun) {
         try { if ($pdo->inTransaction()) { $pdo->rollBack(); } } catch (Throwable $e2) {}
         fwrite(STDERR, 'keine Schreibrechte auf orte (User ' . DB_USER . ' in ' . basename($zusDatei) . '): '
             . $e->getMessage() . "\n"
-            . "Der SELECT-only-User aus ort-db.local.php genuegt hier nicht. Entweder import.local.php mit dem\n"
+            . "Der SELECT-only-User aus db-lesen.local.php genuegt hier nicht. Entweder db-schreiben.local.php mit dem\n"
             . "Schreib-User anlegen (wie beim Voll-Import) oder einmalig: GRANT INSERT, DELETE ON " . DB_NAME
             . ".orte TO '" . DB_USER . "'@'localhost';\n");
     }

@@ -7,7 +7,7 @@
  * Aufruf:  php tools/pruef-db.php
  *
  * Was geprueft wird:
- *   1. Zugangsdatei wird gefunden (import.local.php = Schreib-User, sonst Rueckfall)
+ *   1. Zugangsdatei wird gefunden (db-schreiben.local.php = Schreib-User, sonst Rueckfall)
  *   2. Verbindung zur Datenbank (PDO/mysql)
  *   3. Tabelle `orte` vorhanden, Spalte `alt` vorhanden – `alt2`/`alt3` sind
  *      optional und werden beim Import nachgezogen (nur Hinweis, kein Hindernis)
@@ -37,15 +37,15 @@ if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
  *   1. private/ AUSSERHALB des Web-Roots (empfohlen)
  *   2. httpdocs/private (per .htaccess gesperrt)
  *   3. Docroot
- * danach jeweils der SELECT-only-Rueckfall (ort-db.local.php).
+ * danach jeweils der SELECT-only-Rueckfall (db-lesen.local.php).
  */
 $kandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $datei = '';
 foreach ($kandidaten as $k) {
@@ -57,7 +57,7 @@ foreach ($kandidaten as $k) {
 }
 if ($datei === '') {
     if (!$stumm) {
-        sagen('Zugangsdatei: FEHLT - private/import.local.php anlegen (Vorlage tools/import.local.example.php)');
+        sagen('Zugangsdatei: FEHLT - private/db-schreiben.local.php anlegen (Vorlage tools/db-schreiben.example.php)');
         sagen('FEHLER: keine Zugangsdatei');
     }
     exit(1);
@@ -95,8 +95,8 @@ foreach (['DB_HOST' => DB_HOST, 'DB_NAME' => DB_NAME, 'DB_USER' => DB_USER, 'DB_
 if ($platzhalter) {
     if (!$stumm) {
         sagen('Platzhalter: ' . implode(', ', $platzhalter) . ' in ' . basename($datei) . ' nicht ersetzt');
-        sagen('FEHLER: Zugangsdatei enthaelt noch Vorlagen-Werte - die echten Daten aus ort-db.local.php uebernehmen');
-        sagen('        Beispiel: ' . basename($datei) . ' mit DB_HOST/DB_NAME aus ort-db.local.php, DB_USER/DB_PASS = Schreib-User');
+        sagen('FEHLER: Zugangsdatei enthaelt noch Vorlagen-Werte - die echten Daten aus db-lesen.local.php uebernehmen');
+        sagen('        Beispiel: ' . basename($datei) . ' mit DB_HOST/DB_NAME aus db-lesen.local.php, DB_USER/DB_PASS = Schreib-User');
     }
     exit(1);
 }
@@ -111,7 +111,7 @@ try {
 } catch (Throwable $e) {
     if (!$stumm) {
         sagen('Verbindung: FEHLER - ' . $e->getMessage());
-        sagen('FEHLER: keine Verbindung zur Datenbank (Host/Name/User/Passwort in import.local.php pruefen)');
+        sagen('FEHLER: keine Verbindung zur Datenbank (Host/Name/User/Passwort in db-schreiben.local.php pruefen)');
     }
     exit(1);
 }
@@ -183,7 +183,7 @@ try {
     try { if ($pdo->inTransaction()) { $pdo->rollBack(); } } catch (Throwable $e2) {}
     if (!$stumm) {
         sagen('Schreibrechte: FEHLER - ' . $e->getMessage());
-        sagen('FEHLER: User ' . DB_USER . ' darf nicht schreiben (SELECT-only-User?) - import.local.php braucht den Schreib-User');
+        sagen('FEHLER: User ' . DB_USER . ' darf nicht schreiben (SELECT-only-User?) - db-schreiben.local.php braucht den Schreib-User');
     }
     exit(1);
 }

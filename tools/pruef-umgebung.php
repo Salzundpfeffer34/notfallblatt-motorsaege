@@ -4,8 +4,8 @@
  * pruef-umgebung.php - zeigt, unter welchen Bedingungen eine geplante Aufgabe
  * laeuft und wo sie die Zugangsdatei sieht (oder eben nicht).
  *
- * Warum: die Werkzeuge suchen `import.local.php` (Schreib-User) und
- * `ort-db.local.php` (SELECT-only) an sechs Stellen relativ zu ihrem eigenen
+ * Warum: die Werkzeuge suchen `db-schreiben.local.php` (Schreib-User) und
+ * `db-lesen.local.php` (SELECT-only) an sechs Stellen relativ zu ihrem eigenen
  * Verzeichnis. Aus dem Panel gestartet (Plesk: Aufgabentyp "PHP-Skript
  * ausfuehren") kann dieselbe Datei unsichtbar sein, obwohl sie existiert -
  * ein anderer Systembenutzer, ein geaendertes `open_basedir` oder eine
@@ -102,9 +102,9 @@ sagen('memory_limit: ' . ini_get('memory_limit') . ' | max_execution_time: ' . i
 sagen('');
 sagen('Verzeichnisse:');
 $verzeichnisse = [
-    'vhost-private (Daten, import.local.php)' => __DIR__ . '/../../private',
+    'vhost-private (Daten, db-schreiben.local.php)' => __DIR__ . '/../../private',
     'httpdocs/private (per .htaccess gesperrt)' => __DIR__ . '/../private',
-    'httpdocs (Docroot, ort-db.php)' => __DIR__ . '/..',
+    'httpdocs (Docroot, ort-db.php, db-lesen.local.php)' => __DIR__ . '/..',
 ];
 foreach ($verzeichnisse as $titel => $pfad) {
     $ist = is_dir($pfad) ? 'ja' : 'NEIN';
@@ -122,6 +122,16 @@ foreach ($verzeichnisse as $titel => $pfad) {
 }
 
 $kandidaten = [
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
+];
+// Fruehere Namen: werden von den Werkzeugen NICHT mehr gelesen, liegen aber
+// leicht noch herum und stiften dann Verwirrung. Darum hier ausdruecklich zeigen.
+$altnamen = [
     __DIR__ . '/../../private/import.local.php',
     __DIR__ . '/../private/import.local.php',
     __DIR__ . '/../import.local.php',
@@ -137,7 +147,7 @@ $vorhanden = '';
 foreach ($kandidaten as $i => $pfad) {
     $ist = is_file($pfad);
     $lesbar = $ist && is_readable($pfad);
-    sagen('  ' . ($i + 1) . ') ' . $pfad);
+    sagen('  ' . ($i + 1) . ') [' . ($i < 3 ? 'Schreib-User' : 'Lese-User') . '] ' . $pfad);
     sagen('     is_file: ' . ($ist ? 'ja' : 'NEIN') . ' | lesbar: ' . ($lesbar ? 'ja' : 'NEIN')
         . ' | Groesse: ' . ($ist ? groesse($pfad) : '-'));
     if ($ist) {
@@ -152,11 +162,24 @@ foreach ($kandidaten as $i => $pfad) {
     }
 }
 
+sagen('');
+sagen('Fruehere Namen (werden NICHT mehr gelesen - bitte umbenennen oder loeschen):');
+$alteGefunden = 0;
+foreach ($altnamen as $pfad) {
+    if (is_file($pfad)) {
+        $alteGefunden++;
+        sagen('  ALT: ' . $pfad . ' (' . groesse($pfad) . ')');
+    }
+}
+if ($alteGefunden === 0) {
+    sagen('  keine vorhanden');
+}
+
 $docroot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
 if ($docroot !== '') {
     sagen('');
     sagen('Zusatzprobe aus DOCUMENT_ROOT (nur zur Information):');
-    foreach ([$docroot . '/ort-db.local.php', $docroot . '/private/import.local.php', $docroot . '/private/ort-db.local.php'] as $pfad) {
+    foreach ([$docroot . '/db-lesen.local.php', $docroot . '/private/db-lesen.local.php', $docroot . '/private/db-schreiben.local.php'] as $pfad) {
         $ist = is_file($pfad);
         sagen('  ' . $pfad . ' -> is_file: ' . ($ist ? 'ja' : 'NEIN')
             . ($ist ? ' | lesbar: ' . (is_readable($pfad) ? 'ja' : 'NEIN') . ' | ' . groesse($pfad) : ''));
@@ -168,8 +191,8 @@ sagen(str_repeat('-', 72));
 if ($treffer !== '') {
     sagen('Fazit: Zugangsdatei gefunden -> ' . $treffer);
     sagen('       ' . basename($treffer) . ' ist lesbar, die Werkzeuge sollten damit laufen.');
-    if (basename($treffer) === 'ort-db.local.php') {
-        sagen('       Achtung: das ist der SELECT-only-Rueckfall. Fuer schreibende Laeufe');
+    if (basename($treffer) === 'db-lesen.local.php') {
+        sagen('       Achtung: das ist der Lese-User (SELECT). Fuer schreibende Laeufe');
         sagen('       (sprachnamen-v2.php, alt-v2-nachziehen.php, Importe) gehoert dort ein');
         sagen('       Schreib-User hinein, sonst kommt "darf nicht schreiben" / SQLSTATE 42000.');
     }
@@ -183,13 +206,13 @@ if ($treffer !== '') {
     if ($basedir !== '') {
         sagen('       open_basedir ist gesetzt (' . $basedir . '). Liegt der vhost-Ordner private/');
         sagen('       ausserhalb, sieht PHP ihn nicht: open_basedir in den PHP-Einstellungen der');
-        sagen('       Domain erweitern oder import.local.php nach httpdocs/private/ kopieren.');
+        sagen('       Domain erweitern oder db-schreiben.local.php nach httpdocs/private/ kopieren.');
     } else {
         sagen('       Kein open_basedir gesetzt -> anderer Systembenutzer (Rechte) oder chroot-Jail.');
         sagen('       Vergleich: __DIR__ oben muss den echten Pfad zeigen, und ../../private muss');
         sagen('       ein Verzeichnis sein. Wenn beides stimmt, fehlt die Datei wirklich.');
     }
-    sagen('       Vorlage: tools/import.local.example.php; Werte (DB_HOST/DB_NAME) stehen in');
-    sagen('       ort-db.local.php, DB_USER/DB_PASS gehoeren dem Schreib-User.');
+    sagen('       Vorlagen: tools/db-schreiben.example.php (Werkzeuge) und');
+    sagen('       tools/db-lesen.example.php (Web-Endpunkt ort-db.php).');
 }
 sagen('FERTIG: Umgebungspruefung beendet (nichts geschrieben)');

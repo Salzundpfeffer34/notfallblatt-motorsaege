@@ -4,7 +4,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 
 - Domain-Pfade: `/var/www/vhosts/fotoweb.li/httpdocs` (Docroot), `/var/www/vhosts/fotoweb.li/private` (Daten, ausserhalb des Docroots)
 - PHP: `/opt/plesk/php/8.5/bin/php` (**PHP 8.5.13**, so im Panel eingestellt). Das System-PHP `/usr/bin/php` ist **7.2.24** – nicht verwenden.
-- Datenbank-Zugang: `private/import.local.php` (Schreib-User), **nicht** `ort-db.local.php` (der ist SELECT-only). Gesucht wird in dieser Reihenfolge: `private/` **ausserhalb** des Docroots, dann `httpdocs/private/` (per `.htaccess` gesperrt), dann der Docroot – `tools/pruef-db.php` zeigt den **vollen Pfad** der Datei, die tatsächlich benutzt wird. `allCountries.txt` und die Logs liegen in derselben `private/`-Ablage wie im Prüflauf angezeigt.
+- Datenbank-Zugang: `private/db-schreiben.local.php` (Schreib-User), **nicht** `db-lesen.local.php` (der ist SELECT-only). Gesucht wird in dieser Reihenfolge: `private/` **ausserhalb** des Docroots, dann `httpdocs/private/` (per `.htaccess` gesperrt), dann der Docroot – `tools/pruef-db.php` zeigt den **vollen Pfad** der Datei, die tatsächlich benutzt wird. `allCountries.txt` und die Logs liegen in derselben `private/`-Ablage wie im Prüflauf angezeigt.
 
 ## Was liegt wo, was macht was, wann läuft was
 
@@ -20,16 +20,16 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 | `tools/rebuild-orte.sh` | Docroot | Neuaufbau inkl. Nacharbeit: `--fresh`, dann `fill-iata`, dann `fill-dem` | `TRUNCATE` + alles oben | **nur Wartungsfenster** |
 | `tools/alt-auswahl.php` | Docroot | Hilfsmodul: wählt Alternativnamen, wirft reine Kennungen (`ZRH`) weg, priorisiert gleicher Anfangsbuchstabe → natürliche Schreibweise → lateinische Schrift → kurz vor lang (damit `Zurigo`/`Zirik` nicht dem 240-Zeichen-Budget zum Opfer fallen), hält das Budget ein | – (wird eingebunden) | immer, wenn importiert wird |
 | `tools/alt-v2-nachziehen.php` | Docroot | einmaliger Qualitätslauf: Vorzugsnamen je Sprache aus `alternateNamesV2` nach vorne holen | `UPDATE` auf `alt`, `alt2`, `alt3` | **einmalig**, danach nicht mehr |
-| `private/import.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
+| `private/db-schreiben.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
 | `private/allCountries.txt` | ausserhalb | GeoNames-Volldump (~1,6 GB) | – | Voraussetzung |
 | `private/alt.log`, `delta.log`, `import.log`, `rebuild.log` | ausserhalb | Protokolle | – | entstehen beim Laufen |
 | `private/.alt-state` | ausserhalb | Fortschritt des Nachlaufs: Byte-Zahl oder `FERTIG` | – | entsteht beim Laufen |
 
-`ort-db.local.php` (SELECT-User) wird hier **nicht** benutzt – das ist nur für `ort-db.php`, den Web-Endpunkt.
+`db-lesen.local.php` (SELECT-User) wird hier **nicht** benutzt – das ist nur für `ort-db.php`, den Web-Endpunkt.
 
 ### Die Reihenfolge
 
-1. **Voraussetzungen** (einmalig): Dateien, `private/import.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
+1. **Voraussetzungen** (einmalig): Dateien, `private/db-schreiben.local.php`, `allCountries.txt`, PHP 8.5 mit `pdo_mysql`
 2. **Trockenlauf** `import-delta.php --dry-run` – prüft Zugangsdatei und Rechte, schreibt keine Daten
 3. **Einmalig** `backfill-alt.sh` – füllt `alt`/`alt2`/`alt3` bei allen bestehenden Zeilen
 4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
@@ -63,10 +63,10 @@ Erwartet: vier Zeilen, keine «No such file».
 **0.2 Daten und Zugangsdatei**
 
 ```
-ls -l /var/www/vhosts/fotoweb.li/private/allCountries.txt /var/www/vhosts/fotoweb.li/private/import.local.php
+ls -l /var/www/vhosts/fotoweb.li/private/allCountries.txt /var/www/vhosts/fotoweb.li/private/db-schreiben.local.php
 ```
 
-Erwartet: `allCountries.txt` mit **~1,6 GB** und `import.local.php` mit `600`.
+Erwartet: `allCountries.txt` mit **~1,6 GB** und `db-schreiben.local.php` mit `600`.
 
 **0.3 PHP-Version und Datenbank-Modul**
 
@@ -101,12 +101,12 @@ Ist Zeile 2 `Bereit: NEIN - Details darunter`, zuerst die genannte Zeile beheben
 Erwartet:
 
 ```
-Zugangsdatei: import.local.php (User …)
+Zugangsdatei: db-schreiben.local.php (User …)
 alt-Budget: 240 Zeichen (Spalte 255, --alt-max 240)
 Delta <datum>: … (--dry-run, nichts geschrieben)
 ```
 
-Kommt `keine Zugangsdatei gefunden`, fehlt `private/import.local.php`.
+Kommt `keine Zugangsdatei gefunden`, fehlt `private/db-schreiben.local.php`.
 Kommt `keine Schreibrechte auf orte`, steht dort der SELECT-only-User – dann den Schreib-User eintragen.
 
 ## Schritt 2 – Tagesdelta als Cronjob anlegen
@@ -211,9 +211,9 @@ In der Suche prüfen: `ort-db.php?q=Zurigo` muss Zürich finden (gesucht wird in
 | Job endet nach ~2 Sekunden, im Log steht `SQLSTATE…` / `Access denied` | Datenbankverbindung oder Rechte stimmen nicht | `/opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/pruef-db.php` – zeigt Zugangsdatei, Verbindung, Tabelle, Spalten und Schreibrechte in je einer Zeile |
 | `Spalten: alt2 fehlt noch - wird beim Lauf angelegt` | Spalte kam mit der Zweispalten-Umstellung; der Import legt sie selbst an | nichts tun, der Lauf erledigt es (Info, kein Fehler) |
 | `Spalten: FEHLT - alt2` + `darf nicht ALTER` | User hat kein ALTER-Recht, der Import kann die Spalte nicht anlegen | `ALTER TABLE orte ADD COLUMN alt2 VARCHAR(255) NULL;` in phpMyAdmin ausführen oder dem User ALTER geben |
-| `Platzhalter: DB_NAME … nicht ersetzt` / `[1044] Access denied … to database 'HIER_…'` | in `import.local.php` stehen noch Vorlagen-Werte (z.B. `HIER_DIE_DB_AUS_ort-db.local.php`) | `DB_HOST`/`DB_NAME` aus `ort-db.local.php` übernehmen, `DB_USER`/`DB_PASS` = Schreib-User; Datei mit `chmod 600`, Verzeichnis `700` |
-| `keine Zugangsdatei gefunden` | `private/import.local.php` fehlt (weder ausserhalb des Docroots noch in `httpdocs/private/`) | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/import.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
-| `keine Schreibrechte auf orte` | in `import.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
+| `Platzhalter: DB_NAME … nicht ersetzt` / `[1044] Access denied … to database 'HIER_…'` | in `db-schreiben.local.php` stehen noch Vorlagen-Werte (z.B. `HIER_DIE_DB_AUS_db-lesen.local.php`) | `DB_HOST`/`DB_NAME` aus `db-lesen.local.php` übernehmen, `DB_USER`/`DB_PASS` = Schreib-User; Datei mit `chmod 600`, Verzeichnis `700` |
+| `keine Zugangsdatei gefunden` | `private/db-schreiben.local.php` fehlt (weder ausserhalb des Docroots noch in `httpdocs/private/`) | `cp tools/import.local.example.php /var/www/vhosts/fotoweb.li/private/db-schreiben.local.php`, Daten eintragen, `chmod 600`, Verzeichnis `chmod 700` |
+| `keine Schreibrechte auf orte` | in `db-schreiben.local.php` steht der SELECT-only-User | Schreib-User eintragen (nicht die Rollen tauschen) |
 | `allCountries.txt fehlt` | Volldump nicht vorhanden | `--pruefen` zeigt den Download-Befehl (`curl` + `unzip` nach `private/`) |
 | `pdo_mysql FEHLT` | PHP-Modul nicht geladen | anderes Binary wählen: `ls /opt/plesk/php/`, dann `PHP=/opt/plesk/php/<version>/bin/php` voranstellen |
 | `Syntax: … FEHLER` | PHP-Version kann das Skript nicht auswerten | neueres Binary vorgeben (`PHP=…`) |

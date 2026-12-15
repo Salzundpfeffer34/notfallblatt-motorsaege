@@ -25,20 +25,24 @@ declare(strict_types=1);
  *                                    Zugangsdatei (diagnose; ohne debug=1 bleibt sie weg)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
- * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
- * eintragen – empfohlen via ort-db.local.php AUF DEM SERVER (Plesk-Dateimanager/FTP/SSH;
- * liegt in .gitignore und wird bei Git-Deploys weder überschrieben noch committet):
+ * Zugangsdatei: db-lesen.local.php (Benutzer mit SELECT-Rechten). Der Name sagt die
+ * Rolle: db-lesen = nur lesen (dieser Endpunkt), db-schreiben = schreiben (die
+ * Werkzeuge in tools/). Beide stehen in .gitignore und werden bei Git-Deploys weder
+ * ueberschrieben noch committet. Auf dem Server anlegen (Plesk/FTP/SSH):
  *   <?php
  *   define('DB_HOST', 'localhost');
  *   define('DB_NAME', 'DATENBANKNAME');
  *   define('DB_USER', 'DB_BENUTZER');
  *   define('DB_PASS', 'DB_PASSWORT');
  * Gesucht wird an drei Stellen, die erste vorhandene Datei gewinnt:
- *   <docroot>/ort-db.local.php
- *   <docroot>/private/ort-db.local.php      (per .htaccess gesperrt, liegt aber im Git-Bereich)
- *   <docroot>/../private/ort-db.local.php    (ausserhalb von httpdocs - ueberlebt jeden Deploy)
- * Dieselben Stellen kennen die Werkzeuge in tools/ (dort zusaetzlich import.local.php
- * fuer den Schreib-User), damit alle Zugangsdaten an einem Ort liegen koennen.
+ *   <docroot>/db-lesen.local.php
+ *   <docroot>/private/db-lesen.local.php      (per .htaccess gesperrt, liegt aber im Git-Bereich)
+ *   <docroot>/../private/db-lesen.local.php    (ausserhalb von httpdocs - ueberlebt jeden Deploy)
+ * Die Werkzeuge in tools/ kennen dieselben drei Stellen, dort zuerst mit
+ * db-schreiben.local.php (Schreib-User, INSERT/UPDATE/DELETE) und erst als
+ * Rueckfall mit db-lesen.local.php. Die frueheren Namen import.local.php und
+ * ort-db.local.php werden NICHT mehr gelesen - wer noch solche Dateien hat,
+ * benennt sie um; genau diese Verwechslung hat einmal einen ganzen Tag gekostet.
  * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
  * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *
@@ -47,7 +51,7 @@ declare(strict_types=1);
  */
 
 $nfZugangDatei = '';
-foreach ([__DIR__ . '/ort-db.local.php', __DIR__ . '/private/ort-db.local.php', __DIR__ . '/../private/ort-db.local.php'] as $nfZugang) {
+foreach ([__DIR__ . '/db-lesen.local.php', __DIR__ . '/private/db-lesen.local.php', __DIR__ . '/../private/db-lesen.local.php'] as $nfZugang) {
     if (is_file($nfZugang)) {
         require $nfZugang;
         $nfZugangDatei = $nfZugang;
@@ -168,7 +172,7 @@ function ortDbGrund(Throwable $e, string $zugangDatei): string
 function ortDbGrundText(Throwable $e, string $zugangDatei): string
 {
     if ($zugangDatei === '') {
-        return 'keine Zugangsdatei gefunden (gesucht: ort-db.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';
+        return 'keine Zugangsdatei gefunden (gesucht: db-lesen.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';
     }
     if (DB_USER === 'CHANGEME' || DB_PASS === 'CHANGEME') {
         return 'Zugangsdatei ' . basename($zugangDatei) . ' enthaelt noch DB_USER/DB_PASS = CHANGEME';
@@ -194,7 +198,7 @@ function ortDbGrundText(Throwable $e, string $zugangDatei): string
     return 'Verbindungsfehler - Zugangsdaten in ' . basename($zugangDatei) . ' pruefen';
 }
 
-// Self-Test (nur mit Token aus ort-db.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
+// Self-Test (nur mit Token aus db-lesen.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
 // ort-db.php?selftest=1&token=... -> JSON mit DB-Ping, Count, Beispiel-Abfragen (mit ms + EXPLAIN-Index-Check)
 function ortDbSelfTest(PDO $pdo): void
 {

@@ -106,12 +106,12 @@ sagen('Ausgabe zusaetzlich in: ' . ($logDatei === '' ? '(keine Datei)' : $logDat
 sagen(str_repeat('-', 72));
 
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
 foreach ($zusKandidaten as $k) {
@@ -128,7 +128,7 @@ if ($zusDatei === '') {
     }
     sagen('FEHLER: keine Zugangsdatei - gesucht wurde an:');
     echo $gesucht;
-    sagen('  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php');
+    sagen('  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) | Diagnose: php tools/pruef-umgebung.php');
     if ($logHandle !== null) {
         ob_end_flush();
         fclose($logHandle);

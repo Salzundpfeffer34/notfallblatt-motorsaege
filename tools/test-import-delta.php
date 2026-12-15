@@ -83,9 +83,9 @@ ok('import-delta.php: DELETE + INSERT je geonameid, alt/alt2/alt3 ueber alt-ausw
     && strpos($src, 'CHARACTER_MAXIMUM_LENGTH') !== false
     && strpos($src, 'nf_delta_gewuenscht(') !== false
     && strpos($src, 'inTransaction()') !== false);
-ok('import-delta.php: sucht private/import.local.php zuerst (Schreib-User), prueft die Schreibrechte vorab statt mit SELECT-Rechten zu scheitern',
-    strpos($src, "'/../private/import.local.php'") !== false
-    && strpos($src, 'import.local.example.php') !== false
+ok('import-delta.php: sucht private/db-schreiben.local.php zuerst (Schreib-User), prueft die Schreibrechte vorab statt mit SELECT-Rechten zu scheitern',
+    strpos($src, "'/../private/db-schreiben.local.php'") !== false
+    && strpos($src, 'db-schreiben.example.php') !== false
     && strpos($src, 'keine Zugangsdatei gefunden') !== false
     && strpos($src, 'keine Schreibrechte auf orte') !== false
     && strpos($src, 'DELETE FROM orte WHERE geonameid = -1') !== false

@@ -14,7 +14,7 @@
  * Aufgabenzeile (die Zeile bleibt dadurch kurz und ohne Shell-Fallstricke).
  * Zielverzeichnis in dieser Reihenfolge: ../../private (ausserhalb des Web-Roots),
  * ../private, System-Temp; --behalten laesst ZIP und Textdatei dort liegen.
- * DB-Zugang: import.local.php (Schreib-User) oder ort-db.local.php, gesucht an sechs Stellen.
+ * DB-Zugang: db-schreiben.local.php (Schreib-User) oder db-lesen.local.php, gesucht an sechs Stellen.
  */
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);
 $hatFile = !empty($opts['file']);
@@ -26,16 +26,16 @@ if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
 }
 $file = $hatFile ? (string) $opts['file'] : postal_holen(isset($opts['behalten']));
 
-// Schreib-Zugang: import.local.php bevorzugt (Schreib-User), sonst ort-db.local.php (SELECT-only).
+// Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
 // Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
 // Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
 foreach ($zusKandidaten as $k) {
@@ -47,7 +47,7 @@ if ($zusDatei === '') {
     $bd = (string) ini_get('open_basedir');
     fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
         . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
-        . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
+        . "  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
 }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }

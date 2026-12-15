@@ -759,7 +759,7 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('sonne-mond.js: reverseGeocode(force) + Offline-Fallback ortDbLocal -> loadOrtDb (js/ort-db.js, lazy) + ortDbLookup(...,60) + Anzeige "≈ Name (ca. x km)"', sm.indexOf('function ortDbLocal()') >= 0 && sm.indexOf("sc.src = 'js/ort-db.js'") >= 0 && sm.indexOf('function loadOrtDb(cb)') >= 0 && sm.indexOf('function ortDbLoaded()') >= 0 && sm.indexOf('var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0 && sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
   ok('sonne-mond.js: URL-Parameter lat/lon abweichend von gespeicherten -> alter Name wird verworfen', sm.indexOf('var sameAsSaved = state.locKnown') >= 0 && sm.indexOf("if (!sameAsSaved) { state.name = ''; }") >= 0);
   ok('ort-db.sql: EINZIGE SQL-DB (ort-db-10.sql entfernt), harmonisiert: 8-Spalten-Schema (name,norm,lat,lon,cc,dem,gh,lastmod) InnoDB utf8mb4, gebatchte INSERTs, >= 280000 Datensaetze, 6 Dezimalstellen, Eiffelturm + dem enthalten', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.sql'), 'utf8'); return !fs.existsSync(path.join(__dirname, '..', 'ort-db-10.sql')) && f.indexOf('CREATE TABLE orte') >= 0 && f.indexOf('ENGINE=InnoDB') >= 0 && f.indexOf('utf8mb4') >= 0 && f.indexOf('INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod)') >= 0 && (f.match(/INSERT INTO orte/g) || []).length >= 100 && (parseInt((f.match(/-- (\d+) Datensaetze/) || [0, 0])[1], 10) >= 280000) && f.indexOf("('Eiffelturm','eiffelturm',48.858000,2.294000,'FR',42,") >= 0 && f.indexOf("('Aixirivall','aixirivall',42.462000,1.502000,'AD',1169,") >= 0; })());
-  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter, Zugangsdatei an drei Stellen gesucht: Docroot, private/, ../private/; ?plz= sortiert exakten Treffer und Land CH zuerst, &cc= erzwingt ein Land)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "(COALESCE(iata, '') = ?) DESC", "(COALESCE(norm, '') = ?) DESC", 'pop DESC, ', 'ortDbGrund', 'keine Zugangsdatei gefunden', 'Access denied', 'to database', 'ortDbGrundText', 'ORT_DB_DEBUG', 'Passwortlaenge: ', "isset($_GET['debug'])", 'debug=1', "enthaelt noch DB_USER/DB_PASS = CHANGEME", 'Unknown database', "define('DB_PASS', 'CHANGEME')", "ort-db.local.php", "__DIR__ . '/private/ort-db.local.php'", "__DIR__ . '/../private/ort-db.local.php'", "ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC", "AND cc = ?", "$vorLand = $landWunsch !== '' ? $landWunsch : 'CH';", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('ort-db.local.php') >= 0; })());
+  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter, Zugangsdatei an drei Stellen gesucht: Docroot, private/, ../private/; ?plz= sortiert exakten Treffer und Land CH zuerst, &cc= erzwingt ein Land)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "(COALESCE(iata, '') = ?) DESC", "(COALESCE(norm, '') = ?) DESC", 'pop DESC, ', 'ortDbGrund', 'keine Zugangsdatei gefunden', 'Access denied', 'to database', 'ortDbGrundText', 'ORT_DB_DEBUG', 'Passwortlaenge: ', "isset($_GET['debug'])", 'debug=1', "enthaelt noch DB_USER/DB_PASS = CHANGEME", 'Unknown database', "define('DB_PASS', 'CHANGEME')", "db-lesen.local.php", "__DIR__ . '/private/db-lesen.local.php'", "__DIR__ . '/../private/db-lesen.local.php'", "ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC", "AND cc = ?", "$vorLand = $landWunsch !== '' ? $landWunsch : 'CH';", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('db-lesen.local.php') >= 0; })());
   ok('ci.yml: php -l prueft auch ort-db.php', fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l ort-db.php') >= 0);
   ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
   ok('ort-db.php: der naechste Treffer ist bevorzugt eine Siedlung (feat PPL/PPLX ...) statt Gipfel/Wald/Bach, und die Antwort enthaelt feat/admin1/admin2/pop/tz – schema-tolerant (aeltere ort-db.sql ohne diese Spalten)', (function () {
@@ -1763,12 +1763,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   })());
 
   // --- tools/import-geonames.php: CLI-only, streamt allCountries.txt direkt in die MySQL-DB auf dem Server ---
-  ok('tools/import-geonames.php: CLI-only (Web-Aufruf -> 404), liest ort-db.local.php, erkennt Spalten via INFORMATION_SCHEMA, prepared INSERT + Transaktionen, geohash/norm wie upgrade-ort-db.py, CC-BY, dry-run', (function () {
+  ok('tools/import-geonames.php: CLI-only (Web-Aufruf -> 404), liest db-lesen.local.php, erkennt Spalten via INFORMATION_SCHEMA, prepared INSERT + Transaktionen, geohash/norm wie upgrade-ort-db.py, CC-BY, dry-run', (function () {
     const t = path.join(__dirname, '..', 'tools', 'import-geonames.php');
     if (!fs.existsSync(t)) return false;
     const s = fs.readFileSync(t, 'utf8');
     return s.indexOf("php_sapi_name() !== 'cli'") >= 0 && s.indexOf('http_response_code(404)') >= 0
-      && s.indexOf("ort-db.local.php") >= 0 && s.indexOf('INFORMATION_SCHEMA.COLUMNS') >= 0
+      && s.indexOf("db-lesen.local.php") >= 0 && s.indexOf('INFORMATION_SCHEMA.COLUMNS') >= 0
       && s.indexOf('prepare(') >= 0 && s.indexOf('beginTransaction') >= 0 && s.indexOf('--dry-run') >= 0
       && s.indexOf("'0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && s.indexOf('function norm_sql') >= 0
       && s.indexOf('creativecommons.org/licenses/by/4.0') >= 0 && s.indexOf('fgets($fh)') >= 0;
@@ -1983,7 +1983,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && r.indexOf('tools/backfill-alt.sh') >= 0;
   })());
 
-  ok('tools/backfill-alt.sh --pruefen: Selbsttest ohne Schreibzugriff (PHP-Version, allCountries.txt-Groesse, Schreibrecht auf private/, State-Stand, import.local.php nur auf Existenz) mit klarem Bereit-Ergebnis und Exit-Code; README erklaert Aufruf ueber /bin/sh und den 1-Sekunden-Fehler im Log', (function () {
+  ok('tools/backfill-alt.sh --pruefen: Selbsttest ohne Schreibzugriff (PHP-Version, allCountries.txt-Groesse, Schreibrecht auf private/, State-Stand, db-schreiben.local.php nur auf Existenz) mit klarem Bereit-Ergebnis und Exit-Code; README erklaert Aufruf ueber /bin/sh und den 1-Sekunden-Fehler im Log', (function () {
     const b = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backfill-alt.sh'), 'utf8');
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     return b.indexOf('--pruefen|--check') >= 0
@@ -2030,16 +2030,16 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     const d = fs.readFileSync(path.join(__dirname, '..', 'cron-db-aktualisierung.md'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-    return p.indexOf('import.local.php') >= 0
+    return p.indexOf('db-schreiben.local.php') >= 0
       && p.indexOf('SELECT 1 FROM orte LIMIT 1') >= 0
       && p.indexOf("DELETE FROM orte WHERE geonameid = -1") >= 0
       && p.indexOf("UPDATE orte SET alt = alt WHERE geonameid = -1") >= 0
       && p.indexOf('rollBack') >= 0
       && p.indexOf('--quiet') >= 0
       && p.indexOf('ist_platzhalter') >= 0 && p.indexOf('DATENBANKNAME') >= 0
-      && p.indexOf("/../../private/import.local.php") >= 0
-      && p.indexOf("/../private/import.local.php") >= 0
-      && p.indexOf("/../../private/ort-db.local.php") >= 0
+      && p.indexOf("/../../private/db-schreiben.local.php") >= 0
+      && p.indexOf("/../private/db-schreiben.local.php") >= 0
+      && p.indexOf("/../../private/db-lesen.local.php") >= 0
       && p.indexOf('Platzhalter: ') >= 0 && p.indexOf('nicht ersetzt') >= 0
       && p.indexOf('ALTER TABLE orte ADD COLUMN') >= 0
       && p.indexOf('SHOW GRANTS FOR CURRENT_USER()') >= 0
@@ -2128,24 +2128,24 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && d.indexOf('monatlich am 1. um 03:00') >= 0;
   })());
 
-  ok('README dokumentiert die zwei DB-Rollen: ort-db.local.php = SELECT-only fuer den Web-Endpunkt (ort-db.php), import.local.php = Schreib-User fuer import-geonames.php/import-delta.php/run-import.php; inkl. Verbot, die Rollen zu tauschen, Suchreihenfolge und Rechte', (function () {
+  ok('README dokumentiert die zwei DB-Rollen: db-lesen.local.php = SELECT-only fuer den Web-Endpunkt (ort-db.php), db-schreiben.local.php = Schreib-User fuer import-geonames.php/import-delta.php/run-import.php; inkl. Verbot, die Rollen zu tauschen, Suchreihenfolge und Rechte', (function () {
     const r = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     const i = r.indexOf('### Datenbank-Benutzer: zwei Rollen, strikt getrennt');
     if (i < 0) { return false; }
     const abschnitt = r.slice(i, r.indexOf('- **Sicherheit:**', i));
-    return abschnitt.indexOf('`ort-db.local.php`') >= 0
-      && abschnitt.indexOf('`import.local.php`') >= 0
+    return abschnitt.indexOf('`db-lesen.local.php`') >= 0
+      && abschnitt.indexOf('`db-schreiben.local.php`') >= 0
       && abschnitt.indexOf('**nur SELECT**') >= 0
       && abschnitt.indexOf('**Schreib-User**') >= 0
       && abschnitt.indexOf('**Schreib-User** (hat alle Rechte') >= 0
       && abschnitt.indexOf('ort-db.php') >= 0
       && abschnitt.indexOf('tools/import-delta.php') >= 0
       && abschnitt.indexOf('run-import.php') >= 0
-      && abschnitt.indexOf('Nie** den Schreib-User in `ort-db.local.php`') >= 0
-      && abschnitt.indexOf('Nie** den SELECT-User in `import.local.php`') >= 0
+      && abschnitt.indexOf('Nie** den Schreib-User in `db-lesen.local.php`') >= 0
+      && abschnitt.indexOf('Nie** den SELECT-User in `db-schreiben.local.php`') >= 0
       && abschnitt.indexOf('keine Schreibrechte auf orte') >= 0
       && abschnitt.indexOf('`../../private/`') >= 0
-      && abschnitt.indexOf('tools/import.local.example.php') >= 0
+      && abschnitt.indexOf('tools/db-schreiben.example.php') >= 0
       && abschnitt.indexOf('`700`') >= 0 && abschnitt.indexOf('`600`') >= 0;
   })());
 
@@ -2161,12 +2161,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && h.indexOf('Require all denied') >= 0
       && ph.indexOf('Require all denied') >= 0
       && ph.indexOf('Order allow,deny') >= 0
-      && gi.indexOf('ort-db.local.php') >= 0 && gi.indexOf('import.local.php') >= 0
+      && gi.indexOf('db-lesen.local.php') >= 0 && gi.indexOf('db-schreiben.local.php') >= 0
       && gi.indexOf('private/*') >= 0 && gi.indexOf('!private/.htaccess') >= 0
-      && d.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
-      && d.indexOf("__DIR__ . '/../private/import.local.php'") >= 0
+      && d.indexOf("__DIR__ . '/../../private/db-schreiben.local.php'") >= 0
+      && d.indexOf("__DIR__ . '/../private/db-schreiben.local.php'") >= 0
       && d.indexOf('dirname(__DIR__, 2)') >= 0
-      && g.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0;
+      && g.indexOf("__DIR__ . '/../../private/db-schreiben.local.php'") >= 0;
   })());
 
   ok('tools/import-delta.php (Cron-Ersatz fuer curl+python3+mysql): findet das neueste Delta der letzten 8 Tage, laedt modifications/deletes, DELETE + INSERT je geonameid, gleiche Feature-Auswahl wie der Voll-Import, alt ueber alt-auswahl.php, Zeitbudget und --dry-run; tools/geo-util.php + tools/delta-parse.php sind reine Helfer mit CI-Selbsttest', (function () {
@@ -2186,9 +2186,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && d.indexOf('nf_gh_encode($lat, $lon)') >= 0
       && d.indexOf('beginTransaction') >= 0 && d.indexOf('inTransaction()') >= 0
       && d.indexOf('--maxtime') >= 0 && d.indexOf('--dry-run') >= 0 && d.indexOf('--keep') >= 0
-      && d.indexOf('ort-db.local.php') >= 0
-      && d.indexOf("'/../private/import.local.php'") >= 0
-      && d.indexOf('import.local.example.php') >= 0
+      && d.indexOf('db-lesen.local.php') >= 0
+      && d.indexOf("'/../private/db-schreiben.local.php'") >= 0
+      && d.indexOf('db-schreiben.example.php') >= 0
       && d.indexOf('keine Zugangsdatei gefunden') >= 0
       && d.indexOf('keine Schreibrechte auf orte') >= 0
       && d.indexOf('DELETE FROM orte WHERE geonameid = -1') >= 0
@@ -2588,8 +2588,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const v = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-v2-nachziehen.php'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
     return u.indexOf("if (PHP_SAPI !== 'cli')") >= 0
-      && u.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
-      && u.indexOf("'vhost-private (Daten, import.local.php)' => __DIR__ . '/../../private'") >= 0
+      && u.indexOf("__DIR__ . '/../../private/db-schreiben.local.php'") >= 0
+      && u.indexOf("'vhost-private (Daten, db-schreiben.local.php)' => __DIR__ . '/../../private'") >= 0
       && u.indexOf("ini_get('open_basedir')") >= 0
       && u.indexOf('posix_geteuid') >= 0
       && u.indexOf('getcwd()') >= 0
@@ -2610,13 +2610,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
 
   ok('Zugangsdatei: alle schreibenden Werkzeuge suchen an denselben sechs Stellen (../../private, ../private, Docroot) - auch import-postal.php, fill-iata.php und fill-dem-etopo1.php; die alte Zwei-Stellen-Suche (nur Docroot) ist weg', (function () {
     const dateien = ['tools/alt-v2-nachziehen.php', 'tools/fill-dem-etopo1.php', 'tools/fill-iata.php', 'tools/import-delta.php', 'tools/import-geonames.php', 'tools/import-postal.php', 'tools/sprachnamen-v2.php'];
-    const alt = "if (is_file(__DIR__ . '/../import.local.php')) { require";
+    const alt = "if (is_file(__DIR__ . '/../db-schreiben.local.php')) { require";
     return dateien.every(function (f) {
       const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-      return s.indexOf("__DIR__ . '/../../private/import.local.php'") >= 0
-        && s.indexOf("__DIR__ . '/../private/import.local.php'") >= 0
-        && s.indexOf("__DIR__ . '/../import.local.php'") >= 0
-        && s.indexOf("__DIR__ . '/../ort-db.local.php'") >= 0
+      return s.indexOf("__DIR__ . '/../../private/db-schreiben.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../private/db-schreiben.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../db-schreiben.local.php'") >= 0
+        && s.indexOf("__DIR__ . '/../db-lesen.local.php'") >= 0
         && s.indexOf('is_file($k)') >= 0
         && s.indexOf(alt) < 0;
     });
@@ -2662,7 +2662,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         const m2 = v.match(/^ \* alt-v2-nachziehen\.php \u2013 Version (\S+)/m);
         return m1 !== null && m2 !== null && m1[1] === m2[1];
       })()
-      && v.indexOf("'/../../private/import.local.php'") >= 0
+      && v.indexOf("'/../../private/db-schreiben.local.php'") >= 0
       && v.indexOf("--min-zeichen") >= 0
       && v.indexOf('CHAR_LENGTH(COALESCE(alt3') >= 0
       && v.indexOf("['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr']") >= 0
@@ -2721,7 +2721,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('SHOW INDEX FROM orte') >= 0
       && p.indexOf('SUM(') >= 0
       && p.indexOf('leere Zeichenkette') >= 0
-      && p.indexOf("/../../private/import.local.php'") >= 0
+      && p.indexOf("/../../private/db-schreiben.local.php'") >= 0
       && p.indexOf('/sprachspalten.txt') >= 0
       && p.indexOf('FERTIG: Sprachspalten geprueft (nichts geaendert)') >= 0
       && p.indexOf('INSERT') < 0 && p.indexOf('UPDATE orte') < 0 && p.indexOf('DELETE') < 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-14.11
+ * sprachnamen-v2.php – Version 2026-12-15.1
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -48,7 +48,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-14.11';
+const SKRIPT_VERSION = '2026-12-15.1';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -159,12 +159,12 @@ if (!is_file($altDatei)) {
 }
 
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
 foreach ($zusKandidaten as $k) {
@@ -176,7 +176,7 @@ if ($zusDatei === '') {
     $bd = (string) ini_get('open_basedir');
     v2_fehler("FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
         . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
-        . "  Vorlage: tools/import.local.example.php | Diagnose: php tools/pruef-umgebung.php\n");
+        . "  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
 }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }

@@ -1380,6 +1380,96 @@ function fmtCoord(lat, lon) {
   return Math.abs(lat).toFixed(5) + '° ' + (lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(lon).toFixed(5) + '° ' + (lon >= 0 ? 'O' : 'W');
 }
 
+var BEISPIEL_SETS = [
+  [
+    { name: 'Eiffelturm, Paris', lat: 48.85837, lon: 2.29448 },
+    { name: 'Brandenburger Tor, Berlin', lat: 52.51627, lon: 13.37770 },
+    { name: 'Kolosseum, Rom', lat: 41.89021, lon: 12.49229 },
+    { name: 'Sagrada Família, Barcelona', lat: 41.40342, lon: 2.17403 },
+    { name: 'Akropolis, Athen', lat: 37.97155, lon: 23.72675 },
+    { name: 'Big Ben, London', lat: 51.50072, lon: -0.12460 },
+    { name: 'Markusplatz, Venedig', lat: 45.43405, lon: 12.33953 }
+  ],
+  [
+    { name: 'Times Square, New York', lat: 40.75806, lon: -73.98551 },
+    { name: 'Freiheitsstatue, New York', lat: 40.68925, lon: -74.04451 },
+    { name: 'Opernhaus, Sydney', lat: -33.85678, lon: 151.21530 },
+    { name: 'Taj Mahal, Agra', lat: 27.17516, lon: 78.04210 },
+    { name: 'Machu Picchu, Peru', lat: -13.16313, lon: -72.54496 },
+    { name: 'Pyramiden von Gizeh', lat: 29.97918, lon: 31.13420 },
+    { name: 'Grand Canyon (South Rim)', lat: 36.05403, lon: -112.14060 }
+  ],
+  [
+    { name: 'Matterhorn, Zermatt', lat: 45.97660, lon: 7.65850 },
+    { name: 'Lago di Braies', lat: 46.69380, lon: 11.94470 },
+    { name: 'Reine, Lofoten', lat: 67.93000, lon: 13.09000 },
+    { name: 'Oia, Santorini', lat: 36.46180, lon: 25.37620 },
+    { name: 'Sossusvlei, Namibia', lat: -24.73970, lon: 15.33980 },
+    { name: 'Zürich HB', lat: 47.37790, lon: 8.54030 },
+    { name: 'Nordkap', lat: 71.16906, lon: 25.78306 }
+  ],
+  [
+    { name: 'Fuji, Japan', lat: 35.36083, lon: 138.72750 },
+    { name: 'Chinesische Mauer (Badaling)', lat: 40.35989, lon: 116.02083 },
+    { name: 'Angkor Wat, Kambodscha', lat: 13.41250, lon: 103.86700 },
+    { name: 'Burj Khalifa, Dubai', lat: 25.19720, lon: 55.27460 },
+    { name: 'Shibuya Crossing, Tokio', lat: 35.65950, lon: 139.70061 },
+    { name: 'Petronas Towers, Kuala Lumpur', lat: 3.15780, lon: 101.69430 },
+    { name: 'Felsendom, Jerusalem', lat: 31.77806, lon: 35.23528 }
+  ],
+  [
+    { name: 'Golden Gate Bridge, San Francisco', lat: 37.81990, lon: -122.47840 },
+    { name: 'Mount Rushmore', lat: 43.87880, lon: -103.45930 },
+    { name: 'Weißes Haus, Washington', lat: 38.89770, lon: -77.03650 },
+    { name: 'CN Tower, Toronto', lat: 43.64260, lon: -79.38710 },
+    { name: 'Cristo Redentor, Rio', lat: -22.95190, lon: -43.21060 },
+    { name: 'Iguazú-Wasserfälle', lat: -25.68650, lon: -54.44110 },
+    { name: 'Antelope Canyon, Arizona', lat: 36.86167, lon: -111.37444 }
+  ],
+  [
+    { name: 'Geirangerfjord, Norwegen', lat: 62.10030, lon: 6.91720 },
+    { name: 'Plitvicer Seen, Kroatien', lat: 44.86530, lon: 15.58200 },
+    { name: 'Seceda, Dolomiten', lat: 46.61090, lon: 11.67390 },
+    { name: 'Skógafoss, Island', lat: 63.53220, lon: -19.51140 },
+    { name: 'Hallstatt, Österreich', lat: 47.56250, lon: 13.64940 },
+    { name: 'Aletschgletscher, Schweiz', lat: 46.50280, lon: 8.04330 },
+    { name: 'Loch Ness, Schottland', lat: 57.32290, lon: -4.42430 }
+  ],
+  [
+    { name: 'Monument Valley', lat: 36.99610, lon: -110.09380 },
+    { name: 'Horseshoe Bend, Arizona', lat: 36.87900, lon: -111.48450 },
+    { name: 'Trolltunga, Norwegen', lat: 60.12420, lon: 6.74000 },
+    { name: 'Meteora, Griechenland', lat: 39.70944, lon: 21.63278 },
+    { name: 'Zhangjiajie, China', lat: 29.11700, lon: 110.47900 },
+    { name: 'Lake Louise, Banff', lat: 51.42530, lon: -116.17430 },
+    { name: 'Bromo, Indonesien', lat: -7.94250, lon: 112.95300 }
+  ],
+  [
+    { name: 'Whitehaven Beach, Whitsundays', lat: -20.26670, lon: 148.96670 },
+    { name: 'Milford Sound, Neuseeland', lat: -44.67270, lon: 167.92530 },
+    { name: 'Serengeti, Tansania', lat: -2.33330, lon: 34.83330 },
+    { name: 'Victoriafälle, Simbabwe', lat: -17.92430, lon: 25.85680 },
+    { name: 'Tafelberg, Kapstadt', lat: -33.96280, lon: 18.41090 },
+    { name: 'Kilimandscharo', lat: -3.06570, lon: 37.35290 },
+    { name: 'Allee der Baobabs, Madagaskar', lat: -20.25070, lon: 44.66190 }
+  ],
+  [
+    { name: 'Schloss Neuschwanstein', lat: 47.55760, lon: 10.74980 },
+    { name: 'Zugspitze', lat: 47.42110, lon: 10.98570 },
+    { name: 'Kölner Dom', lat: 50.94130, lon: 6.95830 },
+    { name: 'Heidelberger Schloss', lat: 49.41180, lon: 8.71530 },
+    { name: 'St. Peter-Ording, Nordsee', lat: 54.38000, lon: 8.63330 },
+    { name: 'Königssee, Bayern', lat: 47.55570, lon: 12.98530 },
+    { name: 'Schloss Sanssouci, Potsdam', lat: 52.40530, lon: 13.03940 }
+  ]
+];
+function beispielIndex(d) {
+  d = d || new Date();
+  var utcDay = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / DAY_MS);
+  var n = BEISPIEL_SETS.length;
+  return ((Math.floor(utcDay / 3) % n) + n) % n;
+}
+
 if (typeof document !== 'undefined') {
   var $ = function (id) { return document.getElementById(id); };
   function trimField(el) {
@@ -2309,12 +2399,27 @@ if (typeof document !== 'undefined') {
   $('ort').addEventListener('input', function () {
     $('ortBtn').classList.toggle('aktiv', trimField($('ort')).length > 0);
   });
-  Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'), function (chip) {
-    chip.addEventListener('click', function () {
-      applyCoords(parseFloat(chip.getAttribute('data-lat')), parseFloat(chip.getAttribute('data-lon')), chip.getAttribute('data-name'));
-      reverseGeocode();
+  function renderBeispielChips() {
+    var box = $('chips');
+    if (!box) { return; }
+    box.innerHTML = '';
+    BEISPIEL_SETS[beispielIndex()].forEach(function (b) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.setAttribute('data-lat', b.lat);
+      chip.setAttribute('data-lon', b.lon);
+      chip.setAttribute('data-name', b.name);
+      chip.title = b.lat + ', ' + b.lon;
+      chip.textContent = b.name;
+      chip.addEventListener('click', function () {
+        applyCoords(parseFloat(chip.getAttribute('data-lat')), parseFloat(chip.getAttribute('data-lon')), chip.getAttribute('data-name'));
+        reverseGeocode();
+      });
+      box.appendChild(chip);
     });
-  });
+  }
+  renderBeispielChips();
   $('sky').addEventListener('click', function (e) {
     var svg = $('sky');
     var pt = svg.createSVGPoint();

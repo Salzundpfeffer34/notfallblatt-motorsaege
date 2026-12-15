@@ -41,9 +41,16 @@ jobs:
           php -l tools/delta-parse.php
           php -l tools/import-geonames.php
           php -l tools/pruef-db.php
+          php -l tools/pruef-umgebung.php
+          php -l tools/import-postal.php
+          php -l tools/fill-iata.php
+          php -l tools/fill-dem-etopo1.php
           php -l tools/import-delta.php
           php -l tools/alt-v2-nachziehen.php
           php -l tools/sprachnamen-v2.php
+          php -l tools/pruef-sprachspalten.php
+          php -l tools/db-lesen.example.php
+          php -l tools/db-schreiben.example.php
           php -l tools/test-alt-auswahl.php
           php -l tools/test-import-delta.php
       - name: alt-Auswahl (VARCHAR(255)) pruefen
@@ -55,6 +62,7 @@ jobs:
           php -S 127.0.0.1:8099 >/dev/null 2>&1 &
           SRV=$!
           sleep 1
+          curl -s 'http://127.0.0.1:8099/ort-db.php?version=1' | grep -q '"version"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?lat=47.37&lon=8.54&maxkm=60' | grep -q '"error"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?count=1' | grep -q '"error"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?lat=abc' | grep -q '"error"'

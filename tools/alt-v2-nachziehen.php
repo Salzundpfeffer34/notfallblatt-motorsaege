@@ -1,7 +1,11 @@
 #!/usr/bin/env php
 <?php
 /*
- * alt-v2-nachziehen.php – alternatenamen aus alternateNamesV2 neu ordnen.
+ * alt-v2-nachziehen.php – Version 2026-12-15.1
+ * alternatenamen aus alternateNamesV2 neu ordnen.
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile und in der Konstante
+ * SKRIPT_VERSION (erste Ausgabezeile, Log-Kopf, <log>-status.txt).
  *
  * Warum: das Feld `alternatenames` in allCountries.txt kennt keine Sprachen. Die
  * Reihenfolge in alt/alt2/alt3 kommt dort also nur aus der Heuristik in
@@ -13,13 +17,17 @@
  *   php tools/alt-v2-nachziehen.php --altnames /var/www/vhosts/<domain>/private/alternateNamesV2.zip
  *   php tools/alt-v2-nachziehen.php --altnames ... --dry-run        (nichts schreiben)
  *   php tools/alt-v2-nachziehen.php --altnames ... --min-zeichen 200
+ *   php tools/alt-v2-nachziehen.php --altnames ... --log private/v2.log  (Ausgabe zusaetzlich in eine Datei)
  *
  * Ablauf:
  *   1. aus `orte` die geonameids holen, deren drei Spalten schon (fast) voll sind
  *      (--min-zeichen, Standard 300 Zeichen zusammen) – nur dort bringt eine
  *      bessere Reihenfolge etwas
  *   2. diese Liste in Pakete (--paket, Standard 5000) teilen; je Paket wird die
- *      Datei einmal gelesen und nur die Namen der gesuchten Orte gesammelt
+ *      Datei einmal gelesen und nur die Namen der gesuchten Orte gesammelt -
+ *      Spalten der Zeile: 0 alternateNameId, 1 geonameid, 2 isolanguage,
+ *      3 Name, 4 isPreferredName, 5 isShortName, 7 isHistoric - das geonameid
+ *      steht also in Spalte 1, nicht in Spalte 0
  *   3. Rang je Name: Vorzugsname 0, Sprache aus --langs 1, sonst 5, historisch 9
  *   4. nf_alt_teile() mit diesem Vorrang -> alt, alt2, alt3 per UPDATE
  *
@@ -33,45 +41,119 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require_once __DIR__ . '/alt-auswahl.php';
+// Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
+// <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
+const SKRIPT_VERSION = '2026-12-15.1';
 
-$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'help']);
-if (isset($opts['help']) || !isset($opts['altnames'])) {
-    echo "Aufruf: php tools/alt-v2-nachziehen.php --altnames alternateNamesV2.zip\n"
-        . "        [--min-zeichen 300] [--paket 5000] [--langs de,fr,it,en,rm,gsw]\n"
-        . "        [--alt-max 240] [--max-namen 72] [--dry-run]\n";
-    exit(isset($opts['help']) ? 0 : 1);
+echo 'alt-v2-nachziehen.php Version ' . SKRIPT_VERSION . "\n";
+
+/**
+ * Schreibt eine Fehlermeldung nach STDERR UND merkt sie fuer die Statusdatei.
+ * Das Plesk-Panel kuerzt Ausgaben, und STDERR landet nicht im Log - ohne diesen
+ * Merker steht in <log>-status.txt bei einem Abbruch nur "- laeuft" und "== Ende".
+ */
+function v2_fehler(string $text): void
+{
+    $GLOBALS['v2_fehler_text'] = rtrim($text);
+    fwrite(STDERR, $text);
 }
 
-$altDatei = (string) $opts['altnames'];
+require_once __DIR__ . '/alt-auswahl.php';
+
+$opts = getopt('', ['altnames:', 'min-zeichen:', 'paket:', 'langs:', 'alt-max:', 'dry-run', 'max-namen:', 'log:', 'schreiben', 'help']);
+if ($opts === false) {
+    v2_fehler("FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
+        . "  Erlaubt: --altnames --min-zeichen --paket --langs --alt-max --max-namen --log --schreiben --dry-run --help\n"
+        . "  (Jeder Schalter braucht zwei Bindestriche.)\n");
+    exit(1);
+}
+if (isset($opts['help'])) {
+    echo "Aufruf: php tools/alt-v2-nachziehen.php [--altnames alternateNamesV2.zip]\n"
+        . "        [--min-zeichen 300] [--paket 5000] [--langs de,fr,it,en,rm,gsw]\n"
+        . "        [--alt-max 240] [--max-namen 72] [--log datei]\n"
+        . "        [--schreiben]   (ohne diesen Schalter wird NICHTS geschrieben)\n";
+    exit(0);
+}
+
+$altDatei = (string) ($opts['altnames'] ?? '');
+if ($altDatei === '') {
+    foreach ([
+        __DIR__ . '/../../private/alternateNamesV2.zip',
+        __DIR__ . '/../../private/alternateNamesV2.txt',
+        __DIR__ . '/../private/alternateNamesV2.zip',
+        __DIR__ . '/../private/alternateNamesV2.txt',
+    ] as $k) {
+        if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
+    }
+    if ($altDatei === '') {
+        v2_fehler("FEHLER: --altnames fehlt und keine Standarddatei gefunden\n"
+            . "  erwartet: private/alternateNamesV2.zip (neben httpdocs)\n");
+        exit(1);
+    }
+}
 $minZeichen = max(0, (int) ($opts['min-zeichen'] ?? 300));
 $paketGroesse = max(100, (int) ($opts['paket'] ?? 5000));
 $altMax = max(0, (int) ($opts['alt-max'] ?? 240));
 $maxNamen = max(1, (int) ($opts['max-namen'] ?? 72));
-$dryRun = isset($opts['dry-run']);
+// Geschrieben wird NUR mit --schreiben (und ohne --dry-run), Standard ist der Trockenlauf.
+$schreiben = isset($opts['schreiben']) && !isset($opts['dry-run']);
+$dryRun = !$schreiben;
 $langs = array_filter(array_map('strtolower', array_map('trim', explode(',', (string) ($opts['langs'] ?? 'de,fr,it,en,rm,gsw,als,bar')))));
 $skipIso = ['link', 'post', 'wkdt', 'iata', 'icao', 'faac', 'abbr'];
 
+$logDatei = (string) ($opts['log'] ?? '');
+$logHandle = null;
+if ($logDatei !== '') {
+    $logHandle = @fopen($logDatei, 'ab');
+    if ($logHandle === false) {
+        v2_fehler('FEHLER: kann die Logdatei nicht schreiben: ' . $logDatei . "\n");
+        exit(1);
+    }
+    ob_start(function (string $puffer) use ($logHandle): string {
+        fwrite($logHandle, $puffer);
+        return $puffer;
+    });
+    echo '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . ' ' . implode(' ', array_slice((array) ($_SERVER['argv'] ?? []), 1)) . "\n";
+    // Kurzfassung in eine eigene kleine Datei (siehe sprachnamen-v2.php).
+    $statusDatei = $logDatei . '-status.txt';
+    $statusHandle = @fopen($statusDatei, 'wb');
+    if ($statusHandle !== false) {
+        fwrite($statusHandle, '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . " - laeuft\n");
+        register_shutdown_function(function () use ($statusHandle) {
+            if (($GLOBALS['v2_fehler_text'] ?? '') !== '') {
+                fwrite($statusHandle, 'FEHLER: ' . $GLOBALS['v2_fehler_text'] . "\n");
+            }
+            fwrite($statusHandle, '== Ende ' . date('Y-m-d H:i:s') . "\n");
+            fclose($statusHandle);
+        });
+    }
+}
+
 if (!is_file($altDatei)) {
-    fwrite(STDERR, 'Datei fehlt: ' . $altDatei . "\n"
+    v2_fehler('Datei fehlt: ' . $altDatei . "\n"
         . "  holen: curl -fL -o '$altDatei' https://download.geonames.org/export/dump/alternateNamesV2.zip\n");
     exit(1);
 }
 
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
 foreach ($zusKandidaten as $k) {
     if (is_file($k)) { $zusDatei = $k; require $k; break; }
 }
 if ($zusDatei === '') {
-    fwrite(STDERR, "FEHLER: keine Zugangsdatei (private/import.local.php anlegen, Vorlage tools/import.local.example.php)\n");
+    $gesucht = '';
+    foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
+    $bd = (string) ini_get('open_basedir');
+    v2_fehler("FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+        . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
+        . "  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) | Diagnose: php tools/pruef-umgebung.php\n");
     exit(1);
 }
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
@@ -93,7 +175,7 @@ try {
         PDO::ATTR_TIMEOUT => 20,
     ]);
 } catch (Throwable $e) {
-    fwrite(STDERR, 'FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
+    v2_fehler('FEHLER: keine Verbindung zur Datenbank: ' . $e->getMessage() . "\n");
     exit(1);
 }
 
@@ -106,7 +188,7 @@ try {
 }
 foreach (['alt', 'alt2', 'alt3'] as $c) {
     if (!in_array($c, $spalten, true)) {
-        fwrite(STDERR, 'FEHLER: Spalte `' . $c . "` fehlt - zuerst import-geonames.php laufen lassen\n");
+        v2_fehler('FEHLER: Spalte `' . $c . "` fehlt - zuerst import-geonames.php laufen lassen\n");
         exit(1);
     }
 }
@@ -124,29 +206,56 @@ if ($gesamt === 0) {
     exit(0);
 }
 
-function v2_stream(string $datei) {
+/*
+ * Oeffnet den Dump als Stream. Rueckgabe: [handle, archiv].
+ * Wichtig: das ZipArchive-Objekt MUSS am Leben bleiben, solange gelesen wird.
+ * Kommt nur das Handle aus der Funktion zurueck, gibt PHP das Archiv frei und
+ * schliesst dabei den Stream - er endet dann mitten in der Datei. Symptom:
+ * wenige tausend Zeilen, dann FERTIG mit 0 Treffern in 0 s.
+ */
+/**
+ * Waehlt die richtige .txt im Archiv. alternateNamesV2.zip enthaelt auch
+ * iso-languagecodes.txt (~7900 Zeilen) - wird die zuerst gefunden, liest das
+ * Skript lauter Sprachcode-Zeilen und findet null Namen. Darum: Eintrag mit
+ * "alternatenames" im Namen bevorzugen, sonst die groesste .txt nehmen.
+ */
+function v2_txt_im_zip(ZipArchive $zip): string
+{
+    $treffer = '';
+    $groesster = '';
+    $groesste = -1;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (strtolower(substr($name, -4)) !== '.txt') { continue; }
+        if ($treffer === '' && stripos($name, 'alternatenames') !== false) { $treffer = $name; }
+        $stat = $zip->statIndex($i);
+        $groesse = is_array($stat) ? (int) $stat['size'] : 0;
+        if ($groesse > $groesste) { $groesste = $groesse; $groesster = $name; }
+    }
+    return $treffer !== '' ? $treffer : $groesster;
+}
+
+function v2_stream(string $datei): array {
     if (strtolower(substr($datei, -4)) === '.txt') {
         $fh = @fopen($datei, 'rb');
-        return $fh === false ? null : $fh;
+        return [$fh === false ? null : $fh, null];
     }
     if (!class_exists('ZipArchive')) {
-        fwrite(STDERR, "FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
-        return null;
+        v2_fehler("FEHLER: ZipArchive fehlt - alternateNamesV2.zip bitte entpacken und --altnames .../alternateNamesV2.txt verwenden\n");
+        return [null, null];
     }
     $zip = new ZipArchive();
     if ($zip->open($datei) !== true) {
-        fwrite(STDERR, "FEHLER: kann $datei nicht oeffnen\n");
-        return null;
+        v2_fehler("FEHLER: kann $datei nicht oeffnen\n");
+        return [null, null];
     }
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.txt') {
-            $fh = $zip->getStream($name);
-            return $fh === false ? null : $fh;
-        }
+    $treffer = v2_txt_im_zip($zip);
+    if ($treffer !== '') {
+        $fh = $zip->getStream($treffer);
+        return [$fh === false ? null : $fh, $zip];
     }
-    fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
-    return null;
+    v2_fehler("FEHLER: keine .txt im Archiv\n");
+    return [null, $zip];
 }
 
 $update = $pdo->prepare('UPDATE orte SET alt = ?, alt2 = ?, alt3 = ? WHERE geonameid = ?');
@@ -160,7 +269,7 @@ foreach ($pakete as $nr => $paket) {
     $ziele = [];
     foreach ($paket as $gid) { $ziele[(int) $gid] = true; }
     $sammel = [];
-    $fh = v2_stream($altDatei);
+    [$fh, $zipArchiv] = v2_stream($altDatei);
     if ($fh === null) {
         exit(1);
     }
@@ -168,8 +277,8 @@ foreach ($pakete as $nr => $paket) {
     while (($line = fgets($fh)) !== false) {
         $zeilen++;
         $p = explode("\t", rtrim($line, "\n"));
-        if (count($p) < 4 || !ctype_digit($p[0])) { continue; }
-        $gid = (int) $p[0];
+        if (count($p) < 4 || !ctype_digit($p[1])) { continue; }
+        $gid = (int) $p[1];
         if (!isset($ziele[$gid])) { continue; }
         $iso = strtolower(trim((string) $p[2]));
         if ($iso === '' || in_array($iso, $skipIso, true)) { continue; }
@@ -191,6 +300,10 @@ foreach ($pakete as $nr => $paket) {
         $sammel[$gid][] = [$rang, $name];
     }
     fclose($fh);
+    $zipArchiv = null;
+    if ($zeilen < 100000) {
+        echo 'Hinweis: Paket ' . ($nr + 1) . ' hat nur ' . $zeilen . " Zeilen gelesen (Stream zu frueh zu Ende?).\n";
+    }
 
     $platzhalter = implode(',', array_fill(0, count($paket), '?'));
     $namenStmt = $pdo->prepare('SELECT geonameid, name FROM orte WHERE geonameid IN (' . $platzhalter . ')');
@@ -231,5 +344,29 @@ foreach ($pakete as $nr => $paket) {
     flush();
 }
 
+// Waeren die geonameids aus der falschen Spalte gelesen worden (Spalte 0 statt 1),
+// blieben fast alle Orte ohne V2-Namen - darum hier eine Warnung statt einer
+// stillen Erfolgsmeldung.
+$leerWarnung = '';
+if (!$dryRun && $geaendert > 0 && $leer > $geaendert) {
+    $leerWarnung = 'Hinweis: ' . $leer . ' Orte ohne V2-Namen gegen ' . $geaendert . " mit Namen.\n"
+        . "  Stimmt die geonameid-Spalte im Dump? Sie ist Spalte 1 (Spalte 0 ist alternateNameId).\n";
+    echo $leerWarnung;
+}
+
 echo 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
     . ($dryRun ? ' (--dry-run, nichts geschrieben)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n";
+if (isset($statusHandle) && is_resource($statusHandle)) {
+    fwrite($statusHandle, 'FERTIG: ' . $geaendert . ' Orte neu geordnet' . ($leer > 0 ? ', ' . $leer . ' ohne V2-Namen' : '')
+        . ($dryRun ? ' (--dry-run)' : '') . ' - ' . round(microtime(true) - $t0) . " s\n");
+    if ($leerWarnung !== '') {
+        fwrite($statusHandle, $leerWarnung);
+    }
+}
+
+if ($logHandle !== null) {
+    echo '== Ende ' . date('Y-m-d H:i:s') . "\n";
+    ob_end_flush();
+    fclose($logHandle);
+}
+

@@ -1,6 +1,10 @@
 __pycache__/
 *.pyc
 etopo1_ice_g_i2.bin
+db-lesen.local.php
+db-schreiben.local.php
+# fruehere Namen: werden nicht mehr gelesen, bleiben aber ignoriert,
+# damit alte Kopien nie versehentlich im Repo landen
 ort-db.local.php
 import.local.php
 private/*

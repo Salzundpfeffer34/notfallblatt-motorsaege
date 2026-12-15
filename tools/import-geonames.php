@@ -30,7 +30,7 @@
  *      Byte-Offset in der State-Datei und macht beim naechsten Lauf dort weiter.
  *      Am Ende steht 'FERTIG' in der State-Datei; --reset startet neu.
  *
- * DB-Zugangsdaten: aus ort-db.local.php (empfohlen, in .gitignore), sonst Defaults.
+ * DB-Zugangsdaten: aus db-lesen.local.php (empfohlen, in .gitignore), sonst Defaults.
  * allCountries.txt holen: https://download.geonames.org/export/dump/allCountries.zip
  *   oder Release-Asset: gh release download geonames-allcountries --pattern allCountries.txt
  * Lizenz: (c) GeoNames, https://www.geonames.org – CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
@@ -45,16 +45,16 @@ if (php_sapi_name() !== 'cli') {
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
 
-// Import-/Admin-Credentials: private/import.local.php (ausserhalb des Web-Roots, .gitignore),
-// dann httpdocs/private (per .htaccess gesperrt), dann import.local.php im Docroot, zuletzt
+// Import-/Admin-Credentials: private/db-schreiben.local.php (ausserhalb des Web-Roots, .gitignore),
+// dann httpdocs/private (per .htaccess gesperrt), dann db-schreiben.local.php im Docroot, zuletzt
 // die SELECT-Datei von ort-db.php als Rueckfall.
 $zusKandidaten = [
-    __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
-    __DIR__ . '/../import.local.php',
-    __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
-    __DIR__ . '/../ort-db.local.php',
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
 ];
 foreach ($zusKandidaten as $k) {
     if (is_file($k)) { require $k; break; }

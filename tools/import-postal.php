@@ -3,19 +3,53 @@
 /*
  * import-postal.php – GeoNames Postal Codes (allCountries.zip -> allCountries.txt) in Tabelle `plz`.
  * Quelle: https://download.geonames.org/export/zip/allCountries.zip  (CC BY 4.0)
- * Aufruf (Cron/SSH):
- *   curl -L -o private/postal.zip https://download.geonames.org/export/zip/allCountries.zip
- *   cd private && unzip -o postal.zip && rm postal.zip
- *   php httpdocs/tools/import-postal.php --file /var/www/vhosts/fotoweb.li/private/allCountries.txt
- * DB-Zugang: aus ort-db.local.php.
+ * Aufruf:
+ *   php tools/import-postal.php --holen                (laedt allCountries.zip, entpackt, importiert)
+ *   php tools/import-postal.php --holen --behalten     (Dateien danach liegen lassen)
+ *   php tools/import-postal.php --file /pfad/allCountries.txt   (nur importieren)
+ *
+ * In Plesk als geplante Aufgabe vom Typ "PHP-Skript ausfuehren": Skriptpfad
+ * httpdocs/tools/import-postal.php, Argumente --holen. Download und Entpacken
+ * macht das Skript selbst - es braucht also kein curl, unzip oder rm in der
+ * Aufgabenzeile (die Zeile bleibt dadurch kurz und ohne Shell-Fallstricke).
+ * Zielverzeichnis in dieser Reihenfolge: ../../private (ausserhalb des Web-Roots),
+ * ../private, System-Temp; --behalten laesst ZIP und Textdatei dort liegen.
+ * DB-Zugang: db-schreiben.local.php (Schreib-User) oder db-lesen.local.php, gesucht an sechs Stellen.
  */
-$opts = getopt('', ['file:', 'help']);
-if (isset($opts['help']) || empty($opts['file'])) { echo "Aufruf: php import-postal.php --file allCountries.txt\n"; exit(empty($opts['file']) ? 2 : 0); }
-$file = $opts['file'];
+$opts = getopt('', ['file:', 'holen', 'behalten', 'help']);
+$hatFile = !empty($opts['file']);
+$hatHolen = isset($opts['holen']);
+if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
+    echo "Aufruf: php tools/import-postal.php --holen [--behalten]\n"
+        . "        php tools/import-postal.php --file /pfad/allCountries.txt\n";
+    exit(!$hatFile && !$hatHolen ? 2 : 0);
+}
+$file = $hatFile ? (string) $opts['file'] : postal_holen(isset($opts['behalten']));
 
-// Import-/Admin-Credentials bevorzugt aus import.local.php (Admin-User, in .gitignore), sonst ort-db.local.php
-if (is_file(__DIR__ . '/../import.local.php')) { require __DIR__ . '/../import.local.php'; }
-if (is_file(__DIR__ . '/../ort-db.local.php')) { require __DIR__ . '/../ort-db.local.php'; }
+// Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
+// Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
+// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+$zusKandidaten = [
+    __DIR__ . '/../../private/db-schreiben.local.php',
+    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../db-schreiben.local.php',
+    __DIR__ . '/../../private/db-lesen.local.php',
+    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../db-lesen.local.php',
+];
+$zusDatei = '';
+foreach ($zusKandidaten as $k) {
+    if (is_file($k)) { $zusDatei = $k; require $k; break; }
+}
+if ($zusDatei === '') {
+    $gesucht = '';
+    foreach ($zusKandidaten as $k) { $gesucht .= '  ' . $k . "\n"; }
+    $bd = (string) ini_get('open_basedir');
+    fwrite(STDERR, "FEHLER: keine Zugangsdatei - gesucht wurde an:\n" . $gesucht
+        . '  open_basedir: ' . ($bd === '' ? '(leer)' : $bd) . "\n"
+        . "  Vorlage: tools/db-schreiben.example.php (Schreib-User) / tools/db-lesen.example.php (Lese-User) | Diagnose: php tools/pruef-umgebung.php\n");
+    exit(1);
+}
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
@@ -37,12 +71,120 @@ $fh = fopen($file, 'r');
 if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); exit(1); }
 $pdo->beginTransaction();
 $n = 0;
+$neu = 0;
 while (($line = fgets($fh)) !== false) {
     $p = explode("\t", rtrim($line, "\n"));
-    if (count($p) < 10) { continue; }
-    $stmt->execute([$p[0], strtoupper($p[1]), $p[2], $p[5] ?: null, (float) $p[9], (float) $p[10]]);
+    // GeoNames Postal-Codes-Spalten: 0 Land, 1 PLZ, 2 Ort, 3 admin1, 4 admin1-Code,
+    // 5 admin2, 6 admin2-Code, 7 admin3, 8 admin3-Code, 9 lat, 10 lon, 11 Genauigkeit.
+    // Reihenfolge muss zur Spaltenliste oben passen (plz, cc, name, admin1, lat, lon) -
+    // vertauscht landet der Ländercode in `plz` und die PLZ abgeschnitten in `cc CHAR(2)`,
+    // dann kollabiert der Primaerschluessel (plz, cc) auf wenige Zeilen.
+    if (count($p) < 11) { continue; }
+    $admin1 = trim((string) ($p[3] ?? ''));
+    $stmt->execute([
+        strtoupper(trim((string) $p[1])),
+        strtoupper(trim((string) $p[0])),
+        trim((string) $p[2]),
+        $admin1 === '' ? null : $admin1,
+        (float) $p[9],
+        (float) $p[10],
+    ]);
+    $neu += $stmt->rowCount();
     if (++$n % 10000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; }
 }
 $pdo->commit();
 fclose($fh);
-echo "FERTIG: $n PLZ importiert\n";
+echo 'FERTIG: ' . $neu . ' PLZ importiert (' . $n . " Zeilen gelesen, Rest Dubletten je PLZ/Land)\n";
+if ($neu < 100000) {
+    echo "Hinweis: das sind zu wenige Zeilen - Zieldatei und Spaltenzuordnung pruefen.\n";
+}
+
+/**
+ * Laedt allCountries.zip von GeoNames, entpackt die .txt und gibt deren Pfad zurueck.
+ * Ohne --behalten werden ZIP und Textdatei nach dem Lauf wieder entfernt
+ * (register_shutdown_function, laeuft auch bei exit()/Fehler).
+ */
+function postal_holen(bool $behalten): string
+{
+    $url = 'https://download.geonames.org/export/zip/allCountries.zip';
+    $ziel = '';
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private', sys_get_temp_dir()] as $k) {
+        if (is_dir($k) && is_writable($k)) { $ziel = rtrim($k, '/') . '/postal'; break; }
+    }
+    if ($ziel === '') {
+        fwrite(STDERR, "FEHLER: kein schreibbares Zielverzeichnis (private/ oder System-Temp)\n");
+        exit(1);
+    }
+    if (!is_dir($ziel) && !@mkdir($ziel, 0775, true)) {
+        fwrite(STDERR, "FEHLER: kann $ziel nicht anlegen\n");
+        exit(1);
+    }
+    $zipDatei = $ziel . '/allCountries.zip';
+    echo 'Lade ' . $url . " ...\n";
+    flush();
+    $ok = false;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        $fh = @fopen($zipDatei, 'wb');
+        if ($ch !== false && $fh !== false) {
+            curl_setopt($ch, CURLOPT_FILE, $fh);
+            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($ch, CURLOPT_FAILONERROR, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 600);
+            $ok = curl_exec($ch) === true;
+            if (!$ok) { fwrite(STDERR, 'curl: ' . curl_error($ch) . "\n"); }
+            curl_close($ch);
+            fclose($fh);
+        }
+    }
+    if (!$ok && ini_get('allow_url_fopen')) {
+        $in = @fopen($url, 'rb');
+        $aus = @fopen($zipDatei, 'wb');
+        if ($in !== false && $aus !== false) {
+            $ok = stream_copy_to_stream($in, $aus) > 0;
+        }
+        if (is_resource($in)) { fclose($in); }
+        if (is_resource($aus)) { fclose($aus); }
+    }
+    $groesse = is_file($zipDatei) ? (int) filesize($zipDatei) : 0;
+    if (!$ok || $groesse < 1000000) {
+        fwrite(STDERR, 'FEHLER: Download fehlgeschlagen oder zu klein (' . $groesse . " Bytes)\n"
+            . "  Ersatz: ZIP von Hand holen und --file /pfad/allCountries.txt verwenden\n");
+        exit(1);
+    }
+    echo 'Geladen: ' . $groesse . " Bytes\n";
+    if (!class_exists('ZipArchive')) {
+        fwrite(STDERR, "FEHLER: ZipArchive fehlt - bitte entpacken und --file verwenden\n");
+        exit(1);
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($zipDatei) !== true) {
+        fwrite(STDERR, "FEHLER: kann $zipDatei nicht oeffnen\n");
+        exit(1);
+    }
+    $treffer = '';
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        if (substr($name, -4) === '.txt') { $treffer = $name; break; }
+    }
+    if ($treffer === '') {
+        fwrite(STDERR, "FEHLER: keine .txt im Archiv\n");
+        exit(1);
+    }
+    if (!$zip->extractTo($ziel, $treffer)) {
+        fwrite(STDERR, "FEHLER: entpacken fehlgeschlagen ($treffer)\n");
+        exit(1);
+    }
+    $zip->close();
+    $txt = $ziel . '/' . basename($treffer);
+    echo 'Entpackt: ' . $txt . ' (' . (is_file($txt) ? filesize($txt) : '?') . " Bytes)\n";
+    flush();
+    if (!$behalten) {
+        @unlink($zipDatei);
+        register_shutdown_function(function () use ($txt) {
+            @unlink($txt);
+            @rmdir(dirname($txt));
+        });
+    }
+    return $txt;
+}

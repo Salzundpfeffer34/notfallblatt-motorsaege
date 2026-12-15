@@ -123,7 +123,7 @@ state_stand() {
 }
 
 zugang_datei() {
-    for f in "$PRIV/import.local.php" "$ROOT/import.local.php" "$PRIV/ort-db.local.php" "$ROOT/ort-db.local.php"; do
+    for f in "$PRIV/db-schreiben.local.php" "$ROOT/db-schreiben.local.php" "$PRIV/db-lesen.local.php" "$ROOT/db-lesen.local.php"; do
         if [ -f "$f" ]; then echo "$f"; return 0; fi
     done
     return 1
@@ -218,7 +218,7 @@ EOF
     if zd=$(zugang_datei); then
         zeile "Zugang:  $zd (existiert; Inhalt wird nicht angezeigt)"
     else
-        zeile "Zugang:  FEHLT - import.local.php (Schreib-User) in $PRIV, Vorlage tools/import.local.example.php"
+        zeile "Zugang:  FEHLT - db-schreiben.local.php (Schreib-User) in $PRIV, Vorlage tools/db-schreiben.example.php"
         ok=1
     fi
 

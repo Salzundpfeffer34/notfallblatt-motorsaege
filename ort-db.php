@@ -2,7 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
+ * ort-db.php – Version 2026-12-15.4
+ * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
+ *
+ * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
+ * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
+ * ort-db.php?version=1 -> {"version":"2026-12-15.4"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -15,16 +20,29 @@ declare(strict_types=1);
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.4"} (welche Fassung laeuft)
+ *   ort-db.php?count=1&debug=1 -> Fehlermeldung nennt zusaetzlich den Pfad der gelesenen
+ *                                    Zugangsdatei (diagnose; ohne debug=1 bleibt sie weg)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
- * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
- * eintragen – empfohlen via ort-db.local.php AUF DEM SERVER (Plesk-Dateimanager/FTP/SSH;
- * liegt in .gitignore und wird bei Git-Deploys weder überschrieben noch committet):
+ * Zugangsdatei: db-lesen.local.php (Benutzer mit SELECT-Rechten). Der Name sagt die
+ * Rolle: db-lesen = nur lesen (dieser Endpunkt), db-schreiben = schreiben (die
+ * Werkzeuge in tools/). Beide stehen in .gitignore und werden bei Git-Deploys weder
+ * ueberschrieben noch committet. Auf dem Server anlegen (Plesk/FTP/SSH):
  *   <?php
  *   define('DB_HOST', 'localhost');
  *   define('DB_NAME', 'DATENBANKNAME');
  *   define('DB_USER', 'DB_BENUTZER');
  *   define('DB_PASS', 'DB_PASSWORT');
+ * Gesucht wird an drei Stellen, die erste vorhandene Datei gewinnt:
+ *   <docroot>/db-lesen.local.php
+ *   <docroot>/private/db-lesen.local.php      (per .htaccess gesperrt, liegt aber im Git-Bereich)
+ *   <docroot>/../private/db-lesen.local.php    (ausserhalb von httpdocs - ueberlebt jeden Deploy)
+ * Die Werkzeuge in tools/ kennen dieselben drei Stellen, dort zuerst mit
+ * db-schreiben.local.php (Schreib-User, INSERT/UPDATE/DELETE) und erst als
+ * Rueckfall mit db-lesen.local.php. Die frueheren Namen import.local.php und
+ * ort-db.local.php werden NICHT mehr gelesen - wer noch solche Dateien hat,
+ * benennt sie um; genau diese Verwechslung hat einmal einen ganzen Tag gekostet.
  * Ohne PHP/MySQL (z. B. GitHub Pages) antwortet die Datei nicht – sonne-mond.html
  * faellt dann auf die lokale js/ort-db.js zurueck (Offline-Fallback).
  *
@@ -32,13 +50,23 @@ declare(strict_types=1);
  * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
  */
 
-if (is_file(__DIR__ . '/ort-db.local.php')) {
-    require __DIR__ . '/ort-db.local.php';
+$nfZugangDatei = '';
+foreach ([__DIR__ . '/db-lesen.local.php', __DIR__ . '/private/db-lesen.local.php', __DIR__ . '/../private/db-lesen.local.php'] as $nfZugang) {
+    if (is_file($nfZugang)) {
+        require $nfZugang;
+        $nfZugangDatei = $nfZugang;
+        break;
+    }
 }
+unset($nfZugang);
 if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
+// Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
+// ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
+// wirklich die neue Fassung laeuft.
+const ORT_DB_VERSION = '2026-12-15.4';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -117,7 +145,60 @@ function ortDbConnect(): PDO
     return $pdo;
 }
 
-// Self-Test (nur mit Token aus ort-db.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
+/**
+ * Kurze Ursache einer fehlgeschlagenen Verbindung, ohne Zugangsdaten zu verraten.
+ * Ohne diese Unterscheidung steht im Browser nur "nicht erreichbar", und man
+ * sucht an der falschen Stelle: fehlende Datei, falsches Passwort und falscher
+ * Datenbankname sehen dort alle gleich aus.
+ */
+function ortDbGrund(Throwable $e, string $zugangDatei): string
+{
+    $grund = ortDbGrundText($e, $zugangDatei);
+    // Diagnose: ?debug=1 haengt den Pfad der gelesenen Zugangsdatei an (kein
+    // Geheimnis, aber ohne den Schalter unnoetig). Zusaetzlich Benutzer und
+    // Passwortlaenge - die aber NUR, wenn die Datei selbst define('ORT_DB_DEBUG',
+    // true) setzt. So verraet der oeffentliche Aufruf nie mehr als den Pfad.
+    $debugVoll = defined('ORT_DB_DEBUG') && ORT_DB_DEBUG;
+    if ($debugVoll || isset($_GET['debug'])) {
+        $grund .= ' [Datei: ' . ($zugangDatei === '' ? '(keine)' : $zugangDatei);
+        if ($debugVoll) {
+            $grund .= ', Benutzer: ' . DB_USER . ', Passwortlaenge: ' . strlen(DB_PASS);
+        }
+        $grund .= ']';
+    }
+    return $grund;
+}
+
+function ortDbGrundText(Throwable $e, string $zugangDatei): string
+{
+    if ($zugangDatei === '') {
+        return 'keine Zugangsdatei gefunden (gesucht: db-lesen.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';
+    }
+    if (DB_USER === 'CHANGEME' || DB_PASS === 'CHANGEME') {
+        return 'Zugangsdatei ' . basename($zugangDatei) . ' enthaelt noch DB_USER/DB_PASS = CHANGEME';
+    }
+    $m = $e->getMessage();
+    // MySQL meldet zwei verschiedene Faelle mit "Access denied": 1045 = Passwort
+    // falsch, 1044 = Passwort richtig, aber keine Rechte auf die Datenbank (nach dem
+    // Umstellen auf "nur lesen" gut moeglich). Ohne die Unterscheidung sucht man
+    // am falschen Ort - am Passwort, obwohl die Zuordnung fehlt.
+    if (stripos($m, 'to database') !== false) {
+        return 'Passwort stimmt, aber der Benutzer hat keine Rechte auf die Datenbank "' . DB_NAME
+            . '" - in Plesk die Datenbank dem Benutzer zuordnen (Recht: nur lesen)';
+    }
+    if (stripos($m, 'Access denied') !== false) {
+        return 'Zugang abgelehnt (Access denied 1045) - DB_USER/DB_PASS in ' . basename($zugangDatei) . ' stimmen nicht';
+    }
+    if (stripos($m, 'Unknown database') !== false) {
+        return 'Datenbank "' . DB_NAME . '" existiert nicht - DB_NAME in ' . basename($zugangDatei) . ' pruefen';
+    }
+    if (stripos($m, 'refused') !== false || stripos($m, 'No such file') !== false) {
+        return 'Server nicht erreichbar - DB_HOST in ' . basename($zugangDatei) . ' pruefen (meist localhost)';
+    }
+    return 'Verbindungsfehler - Zugangsdaten in ' . basename($zugangDatei) . ' pruefen';
+}
+
+// Self-Test (nur mit Token aus db-lesen.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
 // ort-db.php?selftest=1&token=... -> JSON mit DB-Ping, Count, Beispiel-Abfragen (mit ms + EXPLAIN-Index-Check)
 function ortDbSelfTest(PDO $pdo): void
 {
@@ -159,21 +240,42 @@ function ortDbSelfTest(PDO $pdo): void
 
 ortDbHeaders();
 
-if (isset($_GET['selftest'])) {
-    try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar.'); }
+// Versionsabfrage vor allem anderen: so sieht man nach dem Upload sofort, ob
+// die neue Datei laeuft - ohne Dateimanager und ohne Datenbankverbindung.
+if (isset($_GET['version'])) {
+    ortDbOut(200, ['version' => ORT_DB_VERSION]);
 }
 
-// PLZ-Suche: ort-db.php?plz=8000 -> [{plz,name,cc,lat,lon}, ...] (Tabelle plz, via tools/import-postal.php)
+if (isset($_GET['selftest'])) {
+    try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei)); }
+}
+
+// PLZ-Suche: ort-db.php?plz=8000[&cc=DE] -> [{plz,name,cc,lat,lon}, ...]
+// (Tabelle plz, via tools/import-postal.php). Der Dump enthaelt alle Laender
+// (~1,1 Mio Zeilen) und PLZ sind nicht weltweit eindeutig - «8000» und «1000» gibt
+// es in mehreren Laendern. Deshalb: exakter Treffer zuerst, dann das Wunschland
+// (Standard CH, per ?cc= aenderbar), dann kurze vor langen Codes, dann alphabetisch.
 if (isset($_GET['plz'])) {
     $plz = preg_replace('/[^0-9A-Za-z -]/', '', (string) $_GET['plz']);
     if ($plz === '' || strlen($plz) > 12) { ortDbFail(400, 'Parameter plz ungueltig.'); }
+    $landWunsch = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) ($_GET['cc'] ?? '')), 0, 2));
+    $vorLand = $landWunsch !== '' ? $landWunsch : 'CH';
     try {
         $pdo = ortDbConnect();
-        $st = $pdo->prepare('SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ? ORDER BY plz LIMIT 20');
-        $st->execute([$plz . '%', '!']);
+        $sql = 'SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ?';
+        $args = [$plz . '%', '!'];
+        if ($landWunsch !== '') {
+            $sql .= ' AND cc = ?';
+            $args[] = $landWunsch;
+        }
+        $sql .= ' ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC, plz ASC, name ASC LIMIT 20';
+        $args[] = $plz;
+        $args[] = $vorLand;
+        $st = $pdo->prepare($sql);
+        $st->execute($args);
         ortDbOut(200, $st->fetchAll(PDO::FETCH_ASSOC));
     } catch (Throwable $e) {
-        ortDbFail(404, 'Tabelle plz fehlt – tools/import-postal.php ausfuehren.');
+        ortDbFail(404, 'Tabelle plz fehlt - tools/import-postal.php ausfuehren.');
     }
 }
 
@@ -187,7 +289,7 @@ if (isset($_GET['q'])) {
     try {
         $pdo = ortDbConnect();
     } catch (Throwable $e) {
-        ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+        ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei));
     }
     $cols = ortDbColumns($pdo);
     $hasDem = isset($cols['dem']);
@@ -195,6 +297,7 @@ if (isset($_GET['q'])) {
     $hasAlt2 = isset($cols['alt2']);
     $hasAlt3 = isset($cols['alt3']);
     $hasNorm = isset($cols['norm']);
+$hasPop = isset($cols['pop']);
 $hasIata = isset($cols['iata']);
 $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     /* Sprache aus ?lang=fr: die passende Sprachspalte (name_fr) wird indexiert
@@ -218,8 +321,16 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(norm = ?) DESC, (name = ?) DESC, name
-                LIMIT 10';
+                ORDER BY '
+                // COALESCE: ohne das ist (iata = ?) bei den meisten Zeilen NULL,
+                // und NULL landet bei DESC am Ende - dann steht jeder Flughafen
+                // vor der Stadt, nur weil er ueberhaupt einen IATA-Code hat.
+                . ($hasIata ? "(COALESCE(iata, '') = ?) DESC, " : '')
+                . ($sprachSpalte !== '' ? '(COALESCE(`' . $sprachSpalte . "`, '') = ?) DESC, " : '')
+                . "(COALESCE(norm, '') = ?) DESC, "
+                . ($hasPop ? 'pop DESC, ' : '')
+                . "(COALESCE(name, '') = ?) DESC, name\n"
+                . '                LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
@@ -235,8 +346,13 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
                 WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(name = ?) DESC, (name LIKE ?) DESC, name
-                LIMIT 10';
+                ORDER BY '
+                . ($hasIata ? "(COALESCE(iata, '') = ?) DESC, " : '')
+                . ($sprachSpalte !== '' ? '(COALESCE(`' . $sprachSpalte . "`, '') = ?) DESC, " : '')
+                . "(COALESCE(name, '') = ?) DESC, (COALESCE(name, '') LIKE ?) DESC, "
+                . ($hasPop ? 'pop DESC, ' : '')
+                . "name\n"
+                . '                LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
@@ -274,7 +390,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
 try {
     $pdo = ortDbConnect();
 } catch (Throwable $e) {
-    ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+    ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei));
 }
 
 // Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)

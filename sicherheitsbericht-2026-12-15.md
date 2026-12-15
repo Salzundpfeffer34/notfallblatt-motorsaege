@@ -485,6 +485,7 @@ Endpunkt zurückkommt oder eine Zugangsdatei verschwindet — statt erst beim n�
 | **N4** | `ist_https()` prüft zusätzlich `X-Forwarded-Proto` → Cookie bekommt `Secure` auch hinter dem TLS-Proxy | `preisrechner.php` |
 | **N6** | Fehlermeldungen im Konverter nennen weder Endung noch MIME-Typ | `foto-konv.php` |
 | **N7** | Kopien wie `run-import.php.alt`, `x.php.bak`, `x.php.orig` werden per `FilesMatch` verweigert – **Umbenennen neutralisiert eine PHP-Datei nicht**: PHP führt den Namen nicht aus, Apache liefert ihn aber als Text aus (Quelltext mit Pfaden lesbar) | `.htaccess` |
+| **N8** | **Runbooks waren öffentlich lesbar**: `https://fotoweb.li/cron-db-aktualisierung.md` lieferte den ganzen Text aus (Serverpfade, Werkzeugliste, Aufrufe); `README.md` und `fotopills-vergleich.md` ebenso – und nach dem nächsten Pull auch dieser Bericht mit der Liste der offenen Schwachstellen. Jetzt gesperrt: `.md`, `.markdown`, `README*` (`robots.txt` bleibt erreichbar) | `.htaccess` |
 
 **Neue Versionen** (Kontrolle über `tools/pruef-dateien.php`, Soll-Tabelle ist mitgezogen):
 

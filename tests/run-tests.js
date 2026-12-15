@@ -2747,12 +2747,21 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4']") >= 0
       && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['run-import.php', '', '2026-12-15.1']") >= 0
       && p.indexOf('function kopfVersion(string $inhalt): string') >= 0
+      && p.indexOf("sagen('Kurse (httpdocs/kurse.json, gelesen von preisrechner.php):');") >= 0
+      && p.indexOf("dirname(__DIR__) . '/kurse.json'") >= 0
+      && p.indexOf("dirname(__DIR__) . '/js/kurse.json'") >= 0
+      && p.indexOf('CHF je 1 EUR: ') >= 0
+      && p.indexOf('aelter als 48 h') >= 0
+      && p.indexOf('function rechte(string $pfad): string') >= 0
+      && p.indexOf("dirname(__DIR__) . '/geschuetzt/kurse.log'") >= 0
+      && p.indexOf('  Log        ') >= 0
+      && p.indexOf('letzte Zeile: ') >= 0
       && p.indexOf('Kopfzeile: keine Version') >= 0
       && p.indexOf('Kopfzeile Version ') >= 0
       && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0
@@ -2773,7 +2782,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
   })());
 
-  ok('tools/update-kurse.php (Cron, stuendlich): Versionsstempel in Kopfzeile/Konstante/erster Logzeile; Log geht nach ../../private (ausserhalb httpdocs), sonst nach ../geschuetzt - NICHT nach ../private, denn das war der Ordner im Docroot, der seit dem 15.12.2026 geschuetzt heisst (sonst haette der Job ihn jede Stunde neu angelegt); schreibt kurse.json atomar (Temp + rename) und laesst sie bei Fehlern stehen; kurse.json ist nicht mehr versioniert (.gitignore), damit der stuendliche Lauf die Arbeitskopie nicht "dirty" macht und git pull nicht blockiert; CI lintet', (function () {
+  ok('tools/update-kurse.php (Cron, stuendlich): Versionsstempel in Kopfzeile/Konstante/erster Logzeile; Log geht zuerst nach ../geschuetzt (im Dateimanager sichtbar, per .htaccess gesperrt), sonst nach ../../private (ausserhalb httpdocs) - NICHT nach ../private, denn das war der Ordner im Docroot, der seit dem 15.12.2026 geschuetzt heisst (sonst haette der Job ihn jede Stunde neu angelegt); schreibt kurse.json atomar (Temp + rename), setzt danach chmod 0644 (sonst kann der Webserver die Datei nicht lesen und der Rechner zeigt wieder 0.93) und laesst sie bei Fehlern stehen; kurse.json ist nicht mehr versioniert (.gitignore), damit der stuendliche Lauf die Arbeitskopie nicht "dirty" macht und git pull nicht blockiert; CI lintet', (function () {
     const u = fs.readFileSync(path.join(__dirname, '..', 'tools', 'update-kurse.php'), 'utf8');
     const gi = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
@@ -2781,11 +2790,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const m2 = u.match(/^ \* update-kurse\.php \u2013 Version (\S+)/m);
     return m1 !== null && m2 !== null && m1[1] === m2[1]
       && u.indexOf("out('update-kurse.php Version ' . SKRIPT_VERSION);") >= 0
-      && u.indexOf("foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {") >= 0
+      && u.indexOf("foreach ([__DIR__ . '/../geschuetzt', __DIR__ . '/../../private'] as $d) {") >= 0
       && u.indexOf("__DIR__ . '/../private'") < 0
       && u.indexOf("$tmp = $ziel . '.tmp';") >= 0
       && u.indexOf('if (!@rename($tmp, $ziel)) {') >= 0
       && u.indexOf("$ziel = __DIR__ . '/../kurse.json';") >= 0
+      && u.indexOf('@chmod($ziel, 0644)') >= 0
       && gi.indexOf('kurse.json') >= 0 && gi.indexOf('kurse.json.tmp') >= 0
       && c.indexOf('php -l tools/update-kurse.php') >= 0;
   })());

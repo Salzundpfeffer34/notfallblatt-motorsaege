@@ -38,9 +38,11 @@ declare(strict_types=1);
  * JSON-Ausgabe mit UNESCAPED_UNICODE, keine Logs mit Koordinaten.
  */
 
+$nfZugangDatei = '';
 foreach ([__DIR__ . '/ort-db.local.php', __DIR__ . '/private/ort-db.local.php', __DIR__ . '/../private/ort-db.local.php'] as $nfZugang) {
     if (is_file($nfZugang)) {
         require $nfZugang;
+        $nfZugangDatei = $nfZugang;
         break;
     }
 }
@@ -127,6 +129,33 @@ function ortDbConnect(): PDO
     return $pdo;
 }
 
+/**
+ * Kurze Ursache einer fehlgeschlagenen Verbindung, ohne Zugangsdaten zu verraten.
+ * Ohne diese Unterscheidung steht im Browser nur "nicht erreichbar", und man
+ * sucht an der falschen Stelle: fehlende Datei, falsches Passwort und falscher
+ * Datenbankname sehen dort alle gleich aus.
+ */
+function ortDbGrund(Throwable $e, string $zugangDatei): string
+{
+    if ($zugangDatei === '') {
+        return 'keine Zugangsdatei gefunden (gesucht: ort-db.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';
+    }
+    if (DB_USER === 'CHANGEME' || DB_PASS === 'CHANGEME') {
+        return 'Zugangsdatei ' . basename($zugangDatei) . ' enthaelt noch DB_USER/DB_PASS = CHANGEME';
+    }
+    $m = $e->getMessage();
+    if (stripos($m, 'Access denied') !== false) {
+        return 'Zugang abgelehnt (Access denied) - DB_USER/DB_PASS in ' . basename($zugangDatei) . ' stimmen nicht';
+    }
+    if (stripos($m, 'Unknown database') !== false) {
+        return 'Datenbank "' . DB_NAME . '" existiert nicht - DB_NAME in ' . basename($zugangDatei) . ' pruefen';
+    }
+    if (stripos($m, 'refused') !== false || stripos($m, 'No such file') !== false) {
+        return 'Server nicht erreichbar - DB_HOST in ' . basename($zugangDatei) . ' pruefen (meist localhost)';
+    }
+    return 'Verbindungsfehler - Zugangsdaten in ' . basename($zugangDatei) . ' pruefen';
+}
+
 // Self-Test (nur mit Token aus ort-db.local.php: define('ORT_DB_SELFTEST_TOKEN','...')):
 // ort-db.php?selftest=1&token=... -> JSON mit DB-Ping, Count, Beispiel-Abfragen (mit ms + EXPLAIN-Index-Check)
 function ortDbSelfTest(PDO $pdo): void
@@ -170,7 +199,7 @@ function ortDbSelfTest(PDO $pdo): void
 ortDbHeaders();
 
 if (isset($_GET['selftest'])) {
-    try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar.'); }
+    try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei)); }
 }
 
 // PLZ-Suche: ort-db.php?plz=8000[&cc=DE] -> [{plz,name,cc,lat,lon}, ...]
@@ -212,7 +241,7 @@ if (isset($_GET['q'])) {
     try {
         $pdo = ortDbConnect();
     } catch (Throwable $e) {
-        ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+        ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei));
     }
     $cols = ortDbColumns($pdo);
     $hasDem = isset($cols['dem']);
@@ -299,7 +328,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
 try {
     $pdo = ortDbConnect();
 } catch (Throwable $e) {
-    ortDbFail(500, 'Datenbank nicht erreichbar (DB_* in ort-db.php anpassen + ort-db.sql importieren).');
+    ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei));
 }
 
 // Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)

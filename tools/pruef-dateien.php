@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.8
+ * pruef-dateien.php - Version 2026-12-15.9
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -54,7 +54,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.8';
+const SKRIPT_VERSION = '2026-12-15.9';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -300,7 +300,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.8'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.9'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
@@ -523,6 +523,9 @@ if ($logGefunden === '') {
     }
     if (count($laeufe) < 2) {
         sagen('  Takt       noch keine zwei Laeufe im Log - Abstand nicht messbar');
+        sagen('             Ein Lauf von Hand schreibt nur diese zwei Zeilen. Im Cron-Betrieb kommt');
+        sagen('             stuendlich ein Paar dazu - nach der naechsten vollen Stunde erneut pruefen.');
+        sagen('             Bleibt es bei einem Lauf, feuert die Aufgabe nicht (Zeitplan pruefen: 0 * * * *).');
     } else {
         $letzte24 = array_slice($laeufe, -24); // nur die juengsten Laeufe
         $abstaende = [];

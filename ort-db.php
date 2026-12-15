@@ -2,7 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
+ * ort-db.php – Version 2026-12-15.1
+ * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
+ *
+ * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
+ * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
+ * ort-db.php?version=1 -> {"version":"2026-12-15.1"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -15,6 +20,7 @@ declare(strict_types=1);
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.1"} (welche Fassung laeuft)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
  * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
@@ -51,6 +57,10 @@ if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
 if (!defined('DB_NAME')) { define('DB_NAME', 'notfallblatt'); }
 if (!defined('DB_USER')) { define('DB_USER', 'CHANGEME'); }
 if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
+// Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
+// ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
+// wirklich die neue Fassung laeuft.
+const ORT_DB_VERSION = '2026-12-15.1';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -197,6 +207,12 @@ function ortDbSelfTest(PDO $pdo): void
 }
 
 ortDbHeaders();
+
+// Versionsabfrage vor allem anderen: so sieht man nach dem Upload sofort, ob
+// die neue Datei laeuft - ohne Dateimanager und ohne Datenbankverbindung.
+if (isset($_GET['version'])) {
+    ortDbOut(200, ['version' => ORT_DB_VERSION]);
+}
 
 if (isset($_GET['selftest'])) {
     try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei)); }

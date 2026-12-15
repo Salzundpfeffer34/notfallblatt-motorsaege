@@ -2736,6 +2736,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const fi = fs.readFileSync(path.join(__dirname, '..', 'tools', 'fill-iata.php'), 'utf8');
     const sm = smSrc;
     return odb.indexOf("(COALESCE(iata, '') = ?) DESC, ") >= 0
+      && odb.indexOf("const ORT_DB_VERSION = '") >= 0
+      && odb.indexOf("isset($_GET['version'])") >= 0
+      && (function () {
+        const m1 = odb.match(/const ORT_DB_VERSION = '([^']+)'/);
+        const m2 = odb.match(/^ \* ort-db\.php \u2013 Version (\S+)/m);
+        return m1 !== null && m2 !== null && m1[1] === m2[1];
+      })()
       && odb.split("if ($hasIata) { $params[] = strtoupper($q); }").length >= 3
       && odb.indexOf("if ($sprachSpalte !== '') { $params[] = $q; }\n        $params[] = $nq;") >= 0
       && alt.indexOf('function nf_alt_iata(') >= 0

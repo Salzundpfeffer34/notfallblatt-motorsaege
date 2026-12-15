@@ -60,6 +60,7 @@ jobs:
           php -S 127.0.0.1:8099 >/dev/null 2>&1 &
           SRV=$!
           sleep 1
+          curl -s 'http://127.0.0.1:8099/ort-db.php?version=1' | grep -q '"version"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?lat=47.37&lon=8.54&maxkm=60' | grep -q '"error"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?count=1' | grep -q '"error"'
           curl -s 'http://127.0.0.1:8099/ort-db.php?lat=abc' | grep -q '"error"'

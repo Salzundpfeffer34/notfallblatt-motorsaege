@@ -1,6 +1,14 @@
 <?php
+
+// Nur auf der Konsole: Bibliothek fuer die Importe (wird von import-geonames.php,
+// import-delta.php, sprachnamen-v2.php, alt-v2-nachziehen.php eingebunden).
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * alt-auswahl.php – Version 2026-12-15.1
+ * alt-auswahl.php – Version 2026-12-15.2
  * Auswahl der Alternativnamen fuer die Spalten `orte.alt`, `orte.alt2` und `orte.alt3`.
  *
  * Die Versionsnummer steht in dieser ersten Kommentarzeile. Bewusst KEIN

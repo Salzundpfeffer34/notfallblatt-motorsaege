@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-geonames.php – Version 2026-12-15.2
+ * import-geonames.php – Version 2026-12-15.3
  * NUR Kommandozeile (CLI): liest GeoNames allCountries.txt und füllt die
  * MySQL-Tabelle `orte` direkt auf dem Server (z. B. Hosttech/Plesk).
  * Spart den 863-MB-SQL-Transfer: die Datei wird gestreamt, pro Batch per prepared
@@ -40,16 +40,17 @@
  * öffentlich erreichbares Skript betreiben; nach dem Lauf kann die Datei entfernt
  * oder zu .txt umbenannt werden.
  */
-if (php_sapi_name() !== 'cli') {
-    // Web nur mit Token (run-import.php definiert IMPORT_WEB_TOKEN + setzt ?token=); sonst 404
-    $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
-    if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
+// Nur CLI/Plesk-Aufgabe. Fruehere Web-Aufrufe ueber run-import.php sind entfallen
+// (die Datei ist geloescht: sie war ohne Anmeldung erreichbar und konnte mit
+// ?fresh=1 die Tabelle leeren). tools/.htaccess sperrt das Verzeichnis zusaetzlich.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
 }
 
-// Versionsstempel: steht in der ersten Ausgabezeile (auch auf der Seite von
-// run-import.php, die diese Ausgabe anzeigt). Bei jeder Aenderung mitziehen -
+// Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung mitziehen -
 // tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 echo 'import-geonames.php Version ' . SKRIPT_VERSION . "\n";
 
 // Import-/Admin-Credentials: private/db-schreiben.local.php (ausserhalb des Web-Roots, .gitignore),
@@ -73,8 +74,6 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 $opts = getopt('', ['geonames:', 'features:', 'min-pop:', 'batch:', 'alt-max:', 'dry-run', 'fresh', 'nur-alt', 'state:', 'reset', 'offset:', 'maxlines:', 'maxtime:', 'help']);
 require_once __DIR__ . '/alt-auswahl.php';
-// Web-Call (run-import.php): Optionen auch per $_GET akzeptieren, damit der Import ohne CLI/SSH laeuft
-foreach ($_GET as $k => $v) { if (!isset($opts[$k])) { $opts[$k] = ($v === '' ? true : $v); } }
 if (isset($opts['help']) || !isset($opts['geonames']) || !is_file($opts['geonames'])) {
     echo "Aufruf: php tools/import-geonames.php --geonames allCountries.txt [--features P,S,H,PASS,PK] [--min-pop 1] [--batch 500] [--alt-max 240] [--dry-run]\n"
         . "        [--nur-alt [--state PFAD] [--reset]] [--offset N] [--maxlines N] [--maxtime S]\n";

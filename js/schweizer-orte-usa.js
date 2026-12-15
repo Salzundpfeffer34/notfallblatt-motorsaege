@@ -53,10 +53,19 @@
   var tbody = document.getElementById("sou-tabelle");
   var bounds = [];
 
+  // Felder escapen: die Liste steht heute fest in dieser Datei; kommt sie spaeter
+  // aus JSON oder der Datenbank, waere unescaped innerHTML eine XSS-Luecke.
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
   orte.forEach(function (o) {
     bounds.push([o.lat, o.lng]);
     var tr = document.createElement("tr");
-    tr.innerHTML = "<td>" + o.name + "</td><td>" + o.staat + "</td><td>" + o.bezug + "</td><td>" + o.lat.toFixed(4) + "</td><td>" + o.lng.toFixed(4) + "</td>";
+    tr.innerHTML = "<td>" + escHtml(o.name) + "</td><td>" + escHtml(o.staat) + "</td><td>" + escHtml(o.bezug)
+      + "</td><td>" + o.lat.toFixed(4) + "</td><td>" + o.lng.toFixed(4) + "</td>";
     tbody.appendChild(tr);
   });
 

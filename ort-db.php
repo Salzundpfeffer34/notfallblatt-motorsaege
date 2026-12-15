@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-15.5
+ * ort-db.php – Version 2026-12-15.6
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -66,7 +66,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-15.5';
+const ORT_DB_VERSION = '2026-12-15.6';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -90,6 +90,58 @@ function ortDbOut(int $code, array $payload): void
 function ortDbFail(int $code, string $msg): void
 {
     ortDbOut($code, ['error' => $msg]);
+}
+
+/*
+ * Ratenbegrenzung: 120 Anfragen pro IP und Minute. Die Abfrage mit den
+ * OR-Ketten ueber 5,75 Mio. Zeilen ist teuer; ohne Bremse kann ein einzelner
+ * Client den Datenbankserver auslasten oder die Tabelle seitenweise abschoepfen.
+ * Gespeichert wird nur sha256(IP) mit Zeitstempel im Temp-Verzeichnis, keine
+ * IP-Adresse und kein Verlauf.
+ */
+function ortDbThrottle(): void
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    if ($ip === '') {
+        return;
+    }
+    $datei = sys_get_temp_dir() . '/ort-db-rl-' . hash('sha256', 'ort-db|' . $ip);
+    $jetzt = time();
+    $fenster = 60;
+    $max = 120;
+    $stand = ['t' => $jetzt, 'n' => 0];
+    if (is_file($datei)) {
+        $roh = (string) @file_get_contents($datei);
+        $j = json_decode($roh, true);
+        if (is_array($j) && isset($j['t'], $j['n']) && $jetzt - (int) $j['t'] < $fenster) {
+            $stand = ['t' => (int) $j['t'], 'n' => (int) $j['n']];
+        }
+    }
+    $stand['n']++;
+    @file_put_contents($datei, json_encode($stand), LOCK_EX);
+    if ($stand['n'] > $max) {
+        header('Retry-After: ' . ($fenster - ($jetzt - $stand['t'])));
+        ortDbFail(429, 'Zu viele Anfragen - bitte kurz warten.');
+    }
+}
+
+/** Zaehlerstand fuer ?count=1: 60 s aus dem Temp-Verzeichnis, spart die COUNT(*)-Abfrage. */
+function ortDbCountCache(): ?int
+{
+    $datei = sys_get_temp_dir() . '/ort-db-count.json';
+    if (!is_file($datei)) {
+        return null;
+    }
+    $j = json_decode((string) @file_get_contents($datei), true);
+    if (!is_array($j) || !isset($j['t'], $j['n']) || time() - (int) $j['t'] > 60) {
+        return null;
+    }
+    return (int) $j['n'];
+}
+
+function ortDbCountMerken(int $n): void
+{
+    @file_put_contents(sys_get_temp_dir() . '/ort-db-count.json', json_encode(['t' => time(), 'n' => $n]), LOCK_EX);
 }
 
 function geohashOf(float $lat, float $lon, int $prec): string
@@ -158,8 +210,12 @@ function ortDbGrund(Throwable $e, string $zugangDatei): string
     // Geheimnis, aber ohne den Schalter unnoetig). Zusaetzlich Benutzer und
     // Passwortlaenge - die aber NUR, wenn die Datei selbst define('ORT_DB_DEBUG',
     // true) setzt. So verraet der oeffentliche Aufruf nie mehr als den Pfad.
+    // Frueher haengte auch ?debug=1 den Pfad an. Das verriet einem Fremden den
+    // absoluten Serverpfad der Zugangsdatei. Jetzt nur noch, wenn die Datei
+    // selbst define('ORT_DB_DEBUG', true) setzt - der oeffentliche Aufruf nennt
+    // nur die Ursache, nie den Pfad.
     $debugVoll = defined('ORT_DB_DEBUG') && ORT_DB_DEBUG;
-    if ($debugVoll || isset($_GET['debug'])) {
+    if ($debugVoll) {
         $grund .= ' [Datei: ' . ($zugangDatei === '' ? '(keine)' : $zugangDatei);
         if ($debugVoll) {
             $grund .= ', Benutzer: ' . DB_USER . ', Passwortlaenge: ' . strlen(DB_PASS);
@@ -245,6 +301,10 @@ ortDbHeaders();
 if (isset($_GET['version'])) {
     ortDbOut(200, ['version' => ORT_DB_VERSION]);
 }
+
+// Bremse fuer alles Weitere (die Versionsabfrage bleibt frei, damit man nach dem
+// Upload jederzeit pruefen kann).
+ortDbThrottle();
 
 if (isset($_GET['selftest'])) {
     try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei)); }
@@ -395,8 +455,13 @@ try {
 
 // Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)
 if (isset($_GET['count'])) {
+    $ausCache = ortDbCountCache();
+    if ($ausCache !== null) {
+        ortDbOut(200, ['count' => $ausCache]);
+    }
     try {
         $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
+        ortDbCountMerken($c);
         ortDbOut(200, ['count' => $c]);
     } catch (Throwable $e) {
         ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');

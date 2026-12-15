@@ -1,6 +1,14 @@
 <?php
+
+// Nur auf der Konsole: Bibliothek fuer den Tagesdelta-Import (wird von
+// import-delta.php und test-import-delta.php eingebunden).
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * delta-parse.php – Version 2026-12-15.1
+ * delta-parse.php – Version 2026-12-15.2
  * Reine Hilfsfunktionen fuer den Tagesdelta-Import (ohne DB, ohne Netz).
  *
  * Die Versionsnummer steht in dieser ersten Kommentarzeile (kein const

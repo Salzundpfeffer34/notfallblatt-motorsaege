@@ -1,8 +1,9 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-geonames.php – NUR Kommandozeile (CLI): liest GeoNames allCountries.txt und
- * füllt die MySQL-Tabelle `orte` direkt auf dem Server (z. B. Hosttech/Plesk).
+ * import-geonames.php – Version 2026-12-15.1
+ * NUR Kommandozeile (CLI): liest GeoNames allCountries.txt und füllt die
+ * MySQL-Tabelle `orte` direkt auf dem Server (z. B. Hosttech/Plesk).
  * Spart den 863-MB-SQL-Transfer: die Datei wird gestreamt, pro Batch per prepared
  * statement eingefügt. Schema-unabhängig: vorhandene Spalten werden per
  * INFORMATION_SCHEMA erkannt (8- wie 16-Spalten-Schema).
@@ -44,6 +45,12 @@ if (php_sapi_name() !== 'cli') {
     $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
     if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
 }
+
+// Versionsstempel: steht in der ersten Ausgabezeile (auch auf der Seite von
+// run-import.php, die diese Ausgabe anzeigt). Bei jeder Aenderung mitziehen -
+// tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
+const SKRIPT_VERSION = '2026-12-15.1';
+echo 'import-geonames.php Version ' . SKRIPT_VERSION . "\n";
 
 // Import-/Admin-Credentials: private/db-schreiben.local.php (ausserhalb des Web-Roots, .gitignore),
 // dann httpdocs/private (per .htaccess gesperrt), dann db-schreiben.local.php im Docroot, zuletzt

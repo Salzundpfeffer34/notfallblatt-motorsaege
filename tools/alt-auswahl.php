@@ -1,7 +1,13 @@
 <?php
 /*
- * alt-auswahl.php – Auswahl der Alternativnamen fuer die Spalten `orte.alt`,
- * `orte.alt2` und `orte.alt3`.
+ * alt-auswahl.php – Version 2026-12-15.1
+ * Auswahl der Alternativnamen fuer die Spalten `orte.alt`, `orte.alt2` und `orte.alt3`.
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile. Bewusst KEIN
+ * const SKRIPT_VERSION: diese Datei ist eine Bibliothek und wird von mehreren
+ * Werkzeugen per require_once eingebunden (import-geonames.php, import-delta.php,
+ * alt-v2-nachziehen.php, sprachnamen-v2.php) – die definieren ihre eigene
+ * Konstante. tools/pruef-dateien.php liest hier darum die Kopfzeile.
  *
  * Die Spalten sind VARCHAR(255) (siehe tools/upgrade-ort-db.py), das GeoNames-Feld
  * `alternatenames` ist dagegen unbegrenzt und mit Dubletten, PLZ-Codes und

@@ -2740,6 +2740,19 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })()
       && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.4']") >= 0
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
+      && p.indexOf("['run-import.php', '', '2026-12-15.1']") >= 0
+      && p.indexOf('function kopfVersion(string $inhalt): string') >= 0
+      && p.indexOf('Kopfzeile: keine Version') >= 0
+      && p.indexOf('Kopfzeile Version ') >= 0
       && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0
       && p.indexOf("'../../private/db-lesen.local.php', 'Lese-User'") >= 0
       && p.indexOf("'../../private/import.local.php', '../private/import.local.php'") >= 0
@@ -2751,6 +2764,36 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('exit($probleme === 0') >= 0
       && p.indexOf('function probe(string $datei, bool $schreiben): array') >= 0
       && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
+  })());
+
+  ok('Versionsstempel in allen Werkzeugen: jedes Skript nennt seine Fassung in der ersten Kommentarzeile; die eigenstaendigen Werkzeuge zusaetzlich in const SKRIPT_VERSION und in der ersten Ausgabezeile (import-geonames, import-delta, import-postal, fill-iata, fill-dem-etopo1, pruef-db); Bibliotheken und der Web-Wrapper (alt-auswahl, geo-util, delta-parse, test-alt-auswahl, test-import-delta, run-import) tragen bewusst keine Konstante, weil sie eingebunden werden - ihre Nummer liest tools/pruef-dateien.php aus der Kopfzeile', (function () {
+    const mitKonstante = [
+      'tools/import-geonames.php', 'tools/import-delta.php', 'tools/import-postal.php',
+      'tools/fill-iata.php', 'tools/fill-dem-etopo1.php', 'tools/pruef-db.php',
+    ];
+    const nurKopf = [
+      'tools/alt-auswahl.php', 'tools/geo-util.php', 'tools/delta-parse.php',
+      'tools/test-alt-auswahl.php', 'tools/test-import-delta.php', 'run-import.php',
+    ];
+    let gut = true;
+    for (const rel of mitKonstante) {
+      const src = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+      const name = rel.split('/').pop();
+      const m1 = src.match(/const SKRIPT_VERSION = '([^']+)'/);
+      const m2 = src.match(new RegExp('^ \\* ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \u2013 Version (\\S+)', 'm'));
+      gut = gut && m1 !== null && m2 !== null && m1[1] === m2[1]
+        && src.indexOf("'" + name + " Version ' . SKRIPT_VERSION") >= 0;
+    }
+    for (const rel of nurKopf) {
+      const src = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+      const name = rel.split('/').pop();
+      gut = gut && src.slice(0, 600).indexOf(name + ' \u2013 Version 2026-12-15.1') >= 0
+        && !/^const SKRIPT_VERSION/m.test(src);
+    }
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return gut && c.indexOf('php -l run-import.php') >= 0
+      && c.indexOf('php -l tools/import-geonames.php') >= 0
+      && c.indexOf('php -l tools/pruef-db.php') >= 0;
   })());
 
   ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden, Vergleiche NULL-sicher per COALESCE - sonst sortiert NULL bei DESC ans Ende und jeder Flughafen steht vor der Stadt; danach Einwohnerzahl als Tiebreaker), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {

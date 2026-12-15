@@ -1,6 +1,10 @@
 <?php
 /*
- * delta-parse.php – reine Hilfsfunktionen fuer den Tagesdelta-Import (ohne DB, ohne Netz).
+ * delta-parse.php – Version 2026-12-15.1
+ * Reine Hilfsfunktionen fuer den Tagesdelta-Import (ohne DB, ohne Netz).
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile (kein const
+ * SKRIPT_VERSION: die Datei ist eine Bibliothek und wird eingebunden).
  *
  * Dateiformate von https://download.geonames.org/export/dump/ :
  *   modifications-<YYYY-MM-DD>.txt : 19 Spalten, tab-getrennt (wie allCountries.txt)

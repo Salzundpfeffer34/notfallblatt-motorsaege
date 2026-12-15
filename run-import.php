@@ -1,6 +1,14 @@
 <?php
 /*
- * run-import.php – Web-Wrapper für tools/import-geonames.php (Voll-Import allCountries.txt).
+ * run-import.php – Version 2026-12-15.1
+ * Web-Wrapper für tools/import-geonames.php (Voll-Import allCountries.txt).
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile. Bewusst KEIN
+ * eigenes const SKRIPT_VERSION: diese Datei bindet tools/import-geonames.php
+ * ein, und dort heisst die Konstante bereits so – zwei gleiche Konstanten
+ * wuerden eine Warnung ausloesen. Die im Browser angezeigte Version stammt
+ * darum aus der eingebundenen Datei; tools/pruef-dateien.php liest hier die
+ * Kopfzeile (Eintrag mit leerem Konstanten-Namen).
  *
  * Aufruf:  https://<domain>/run-import.php?fresh=1   (einmalig: alte Tabelle leeren)
  *          https://<domain>/run-import.php?nur_alt=1 (nur alt/alt2 der bestehenden Zeilen nachziehen)

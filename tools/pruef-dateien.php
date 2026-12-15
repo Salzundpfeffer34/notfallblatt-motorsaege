@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.1
+ * pruef-dateien.php - Version 2026-12-15.2
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -12,6 +12,12 @@
  *   1. Anwesenheit und Versionsstempel (SKRIPT_VERSION / ORT_DB_VERSION) gegen
  *      die Werte, die in diesem Skript stehen. Weicht eine Datei ab, steht das
  *      hier - nicht erst im Log eines Laufs, der nur halb funktioniert.
+ *      Bibliotheken und der Web-Wrapper (alt-auswahl.php, geo-util.php,
+ *      delta-parse.php, test-*.php, run-import.php) haben bewusst KEIN
+ *      const SKRIPT_VERSION - sie werden eingebunden und wuerden mit der
+ *      Konstante des einbindenden Skripts kollidieren. Bei ihnen wird die
+ *      Versionsnummer aus der ersten Kommentarzeile gelesen (Soll-Eintrag mit
+ *      leerem Konstanten-Namen).
  *   2. den Stand gegen den letzten Pruefaufruf: was beim letzten Mal da war und
  *      jetzt fehlt, wird als VERSCHWUNDEN gemeldet. Der Stand liegt in
  *      private/.datei-stand.json (nur Groesse und SHA1, keine Inhalte).
@@ -37,7 +43,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -79,6 +85,17 @@ function groesse(string $pfad): string
 }
 
 /**
+ * Liest die Versionsnummer aus dem Kopf der Datei: die erste Stelle im Text,
+ * die "Version JJJJ-MM-TT.N" nennt. So tragen auch Bibliotheken und der
+ * Web-Wrapper eine pruefbare Nummer, ohne eine Konstante zu definieren (die
+ * waere in einer eingebundenen Datei ein Namenskonflikt).
+ */
+function kopfVersion(string $inhalt): string
+{
+    return preg_match('/Version\s+(\d{4}-\d{2}-\d{2}\.\d+)/', $inhalt, $m) === 1 ? $m[1] : '';
+}
+
+/**
  * Liest einen Versionsstempel aus der Datei. Gesucht wird die Konstante
  * (SKRIPT_VERSION oder ORT_DB_VERSION); zusaetzlich wird geprueft, ob derselbe
  * Wert in der ersten Kommentarzeile steht - genau die Doppelung, die nach einem
@@ -94,10 +111,7 @@ function stempel(string $pfad, string $konstante): array
     if (preg_match('/const\s+' . preg_quote($konstante, '/') . '\s*=\s*\'([^\']+)\'/', $s, $m) === 1) {
         $konst = $m[1];
     }
-    $kopf = '';
-    if (preg_match('/Version\s+(\d{4}-\d{2}-\d{2}\.\d+)/', $s, $m2) === 1) {
-        $kopf = $m2[1];
-    }
+    $kopf = kopfVersion($s);
     return [$konst, $kopf !== '' && $konst !== '' && $kopf === $konst];
 }
 
@@ -199,9 +213,14 @@ sagen(str_repeat('-', 72));
 /*
  * Soll-Stand. Die Versionsnummern werden bei jeder Aenderung hier mitgezogen -
  * dann ist diese Tabelle die einzige Stelle, an der man nachsehen muss, ob der
- * Server den aktuellen Stand hat. Dateien ohne Versionsstempel werden nur auf
- * Anwesenheit und Groesse geprueft (ihr Inhalt laesst sich nicht am Namen
- * ablesen); fuer sie greift der Standvergleich weiter unten.
+ * Server den aktuellen Stand hat.
+ *
+ * Drei Arten von Eintraegen:
+ *   [Datei, Konstante, Wunsch]        Konstante UND Kopfzeile muessen passen.
+ *   [Datei, '', Wunsch]               Bibliothek/Wrapper ohne eigene Konstante:
+ *                                     geprueft wird die Kopfzeile.
+ *   [Datei, '', '']                   kein Stempel (Vorlagen): nur Anwesenheit;
+ *                                     fuer sie greift der Standvergleich unten.
  */
 $soll = [
     ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.4'],
@@ -209,17 +228,21 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/alt-auswahl.php', '', ''],
-    ['tools/import-geonames.php', '', ''],
-    ['tools/import-delta.php', '', ''],
-    ['tools/import-postal.php', '', ''],
-    ['tools/fill-iata.php', '', ''],
-    ['tools/fill-dem-etopo1.php', '', ''],
-    ['tools/pruef-db.php', '', ''],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['tools/alt-auswahl.php', '', '2026-12-15.1'],
+    ['tools/geo-util.php', '', '2026-12-15.1'],
+    ['tools/delta-parse.php', '', '2026-12-15.1'],
+    ['tools/test-alt-auswahl.php', '', '2026-12-15.1'],
+    ['tools/test-import-delta.php', '', '2026-12-15.1'],
+    ['run-import.php', '', '2026-12-15.1'],
     ['tools/db-lesen.example.php', '', ''],
     ['tools/db-schreiben.example.php', '', ''],
-    ['run-import.php', '', ''],
 ];
 
 sagen('');
@@ -253,6 +276,18 @@ foreach ($soll as $e) {
         if ($gefunden !== '' && !$kopfStimmt) {
             $zeile .= ' | Kopfzeile weicht ab';
             $stempelFalsch++;
+        }
+    } elseif ($wunsch !== '') {
+        // Bibliothek oder Web-Wrapper: keine eigene Konstante, nur die Kopfzeile.
+        $kopf = kopfVersion((string) @file_get_contents($pfad));
+        if ($kopf === '') {
+            $zeile .= ' | Kopfzeile: keine Version';
+            $stempelFalsch++;
+        } elseif ($kopf !== $wunsch) {
+            $zeile .= ' | Kopfzeile Version ' . $kopf . ' (erwartet ' . $wunsch . ')';
+            $veraltet++;
+        } else {
+            $zeile .= ' | Version ' . $kopf . ' (Kopfzeile)';
         }
     }
     sagen($zeile);

@@ -1,7 +1,8 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-db.php – prueft die Datenbank-Verbindung und die Schreibrechte fuer den
+ * pruef-db.php – Version 2026-12-15.1
+ * Prueft die Datenbank-Verbindung und die Schreibrechte fuer den
  * alt/alt2/alt3-Nachlauf, OHNE etwas zu aendern.
  *
  * Aufruf:  php tools/pruef-db.php
@@ -18,12 +19,21 @@
  * Das Passwort wird nie ausgegeben.
  */
 
+// Versionsstempel: steht (ausser bei --quiet) in der ersten Ausgabezeile.
+// Bei jeder Aenderung mitziehen - tools/pruef-dateien.php vergleicht
+// Konstante und Kopfzeile.
+const SKRIPT_VERSION = '2026-12-15.1';
+
 $stumm = in_array('--quiet', $argv, true);
 
 function sagen(string $text): void
 {
     echo $text . "\n";
     flush();
+}
+
+if (!$stumm) {
+    sagen('pruef-db.php Version ' . SKRIPT_VERSION);
 }
 
 if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {

@@ -1,6 +1,10 @@
 <?php
 /*
- * geo-util.php – gemeinsame Rechen-Helfer fuer die Ort-DB-Werkzeuge.
+ * geo-util.php – Version 2026-12-15.1
+ * Gemeinsame Rechen-Helfer fuer die Ort-DB-Werkzeuge.
+ *
+ * Die Versionsnummer steht in dieser ersten Kommentarzeile (kein const
+ * SKRIPT_VERSION: die Datei ist eine Bibliothek und wird eingebunden).
  *
  * nf_gh_encode(): Geohash (9 Zeichen, gleiche Basis32 wie tools/upgrade-ort-db.py und
  *                 tools/sync-ort-db-daily.py – der Wert landet in orte.gh und wird von

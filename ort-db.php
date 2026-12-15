@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-15.2
+ * ort-db.php – Version 2026-12-15.3
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
  * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
- * ort-db.php?version=1 -> {"version":"2026-12-15.2"} (ohne Datenbankzugriff).
+ * ort-db.php?version=1 -> {"version":"2026-12-15.3"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -20,7 +20,7 @@ declare(strict_types=1);
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
- *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.2"} (welche Fassung laeuft)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.3"} (welche Fassung laeuft)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
  *
  * Setup: ort-db.sql in eine MySQL/MariaDB-Datenbank importieren, dann Zugangsdaten
@@ -60,7 +60,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-15.2';
+const ORT_DB_VERSION = '2026-12-15.3';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -146,6 +146,19 @@ function ortDbConnect(): PDO
  * Datenbankname sehen dort alle gleich aus.
  */
 function ortDbGrund(Throwable $e, string $zugangDatei): string
+{
+    $grund = ortDbGrundText($e, $zugangDatei);
+    // Nur mit define('ORT_DB_DEBUG', true) in ort-db.local.php: Datei, Benutzer
+    // und Passwortlaenge anhaengen. Das Passwort selbst wird nie ausgegeben -
+    // die Laenge genuegt, um "falscher Wert" von "falsche Datei" zu trennen.
+    if (defined('ORT_DB_DEBUG') && ORT_DB_DEBUG) {
+        $grund .= ' [Datei: ' . ($zugangDatei === '' ? '(keine)' : $zugangDatei)
+            . ', Benutzer: ' . DB_USER . ', Passwortlaenge: ' . strlen(DB_PASS) . ']';
+    }
+    return $grund;
+}
+
+function ortDbGrundText(Throwable $e, string $zugangDatei): string
 {
     if ($zugangDatei === '') {
         return 'keine Zugangsdatei gefunden (gesucht: ort-db.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';

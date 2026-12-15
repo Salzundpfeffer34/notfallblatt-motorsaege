@@ -2743,10 +2743,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
@@ -2772,10 +2773,28 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
   })());
 
+  ok('tools/update-kurse.php (Cron, stuendlich): Versionsstempel in Kopfzeile/Konstante/erster Logzeile; Log geht nach ../../private (ausserhalb httpdocs), sonst nach ../geschuetzt - NICHT nach ../private, denn das war der Ordner im Docroot, der seit dem 15.12.2026 geschuetzt heisst (sonst haette der Job ihn jede Stunde neu angelegt); schreibt kurse.json atomar (Temp + rename) und laesst sie bei Fehlern stehen; kurse.json ist nicht mehr versioniert (.gitignore), damit der stuendliche Lauf die Arbeitskopie nicht "dirty" macht und git pull nicht blockiert; CI lintet', (function () {
+    const u = fs.readFileSync(path.join(__dirname, '..', 'tools', 'update-kurse.php'), 'utf8');
+    const gi = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    const m1 = u.match(/const SKRIPT_VERSION = '([^']+)'/);
+    const m2 = u.match(/^ \* update-kurse\.php \u2013 Version (\S+)/m);
+    return m1 !== null && m2 !== null && m1[1] === m2[1]
+      && u.indexOf("out('update-kurse.php Version ' . SKRIPT_VERSION);") >= 0
+      && u.indexOf("foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {") >= 0
+      && u.indexOf("__DIR__ . '/../private'") < 0
+      && u.indexOf("$tmp = $ziel . '.tmp';") >= 0
+      && u.indexOf('if (!@rename($tmp, $ziel)) {') >= 0
+      && u.indexOf("$ziel = __DIR__ . '/../kurse.json';") >= 0
+      && gi.indexOf('kurse.json') >= 0 && gi.indexOf('kurse.json.tmp') >= 0
+      && c.indexOf('php -l tools/update-kurse.php') >= 0;
+  })());
+
   ok('Versionsstempel in allen Werkzeugen: jedes Skript nennt seine Fassung in der ersten Kommentarzeile; die eigenstaendigen Werkzeuge zusaetzlich in const SKRIPT_VERSION und in der ersten Ausgabezeile (import-geonames, import-delta, import-postal, fill-iata, fill-dem-etopo1, pruef-db); Bibliotheken und der Web-Wrapper (alt-auswahl, geo-util, delta-parse, test-alt-auswahl, test-import-delta, run-import) tragen bewusst keine Konstante, weil sie eingebunden werden - ihre Nummer liest tools/pruef-dateien.php aus der Kopfzeile', (function () {
     const mitKonstante = [
       'tools/import-geonames.php', 'tools/import-delta.php', 'tools/import-postal.php',
       'tools/fill-iata.php', 'tools/fill-dem-etopo1.php', 'tools/pruef-db.php',
+      'tools/update-kurse.php',
     ];
     const nurKopf = [
       'tools/alt-auswahl.php', 'tools/geo-util.php', 'tools/delta-parse.php',

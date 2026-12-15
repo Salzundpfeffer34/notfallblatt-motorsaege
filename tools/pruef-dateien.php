@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.5
+ * pruef-dateien.php - Version 2026-12-15.7
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -47,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.5';
+const SKRIPT_VERSION = '2026-12-15.7';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -77,6 +77,22 @@ function kurz($wert, int $max = 40): string
         return mb_strlen($s, 'UTF-8') > $max ? mb_substr($s, 0, $max - 1, 'UTF-8') . '...' : $s;
     }
     return strlen($s) > $max ? substr($s, 0, $max - 3) . '...' : $s;
+}
+
+function rechte(string $pfad): string
+{
+    $p = @fileperms($pfad);
+    return $p === false ? '?' : substr(sprintf('%o', $p), -4);
+}
+
+function eigentuemer(string $pfad): string
+{
+    $uid = @fileowner($pfad);
+    if ($uid === false) {
+        return '?';
+    }
+    $pw = function_exists('posix_getpwuid') ? @posix_getpwuid($uid) : false;
+    return is_array($pw) ? (string) $pw['name'] : (string) $uid;
 }
 
 function groesse(string $pfad): string
@@ -277,14 +293,14 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.5'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.7'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4'],
     ['tools/alt-auswahl.php', '', '2026-12-15.1'],
     ['tools/geo-util.php', '', '2026-12-15.1'],
     ['tools/delta-parse.php', '', '2026-12-15.1'],
@@ -404,6 +420,73 @@ foreach (['Schreib-User' => true, 'Lese-User' => false] as $rolle => $schreiben)
     if (!$ok) {
         $probeFehler++;
     }
+}
+
+/* --------------------------------------------------------- Kurse (kurse.json) */
+
+/*
+ * Die Kette Kurse -> Rechner hat drei Stellen, an denen sie reissen kann:
+ * der Cron (tools/update-kurse.php), die Datei (httpdocs/kurse.json) und der
+ * Rechner (preisrechner.php). Hier wird die Mitte geprueft - und zwar dort, wo
+ * PHP sie liest, nicht dort, wo sie im Browser erreichbar waere.
+ * Ein fehlender Kurs ist kein Fehler (der Rechner hat Standardwerte), aber er
+ * ist erklaerungsbeduerftig: dann steht im Rechner 0.93 statt des Tageskurses.
+ */
+sagen('');
+sagen('Kurse (httpdocs/kurse.json, gelesen von preisrechner.php):');
+$kurseDatei = dirname(__DIR__) . '/kurse.json';
+$kurseAlt = dirname(__DIR__) . '/js/kurse.json'; // frueherer Ort (vor ec6499c)
+if (!is_file($kurseDatei)) {
+    sagen('  FEHLT      ' . klarPfad($kurseDatei) . ' - der Rechner nutzt seine Standardwerte (CHF 0.93)');
+    if (is_file($kurseAlt)) {
+        sagen('  HINWEIS    alte Datei liegt noch in ' . klarPfad($kurseAlt) . ' (frueherer Ort) - der Cron schreibt seit ec6499c nach httpdocs/kurse.json');
+    }
+    sagen('  naechster Schritt: php tools/update-kurse.php (schreibt die Datei), danach diese Pruefung wiederholen');
+} else {
+    $roh = (string) @file_get_contents($kurseDatei);
+    $daten = json_decode($roh, true);
+    $alter = time() - (int) @filemtime($kurseDatei);
+    sagen('  ' . str_pad('kurse.json', 34, ' ') . groesse($kurseDatei)
+        . ' | geaendert vor ' . round($alter / 3600, 1) . ' h | ' . rechte($kurseDatei)
+        . ' | ' . eigentuemer($kurseDatei));
+    if (!is_array($daten) || !isset($daten['rates']) || !is_array($daten['rates']) || $daten['rates'] === []) {
+        sagen('  FEHLER     kein gueltiges JSON mit "rates" - preisrechner.php faellt auf die Standardwerte zurueck');
+        $stempelFalsch++;
+    } else {
+        $chf = $daten['rates']['CHF'] ?? null;
+        $stand = (string) ($daten['stand'] ?? '-');
+        $abgerufen = (string) ($daten['abgerufen'] ?? '-');
+        $quelle = (string) ($daten['quelle'] ?? '-');
+        sagen('  Stand ' . $stand . ' | abgerufen ' . $abgerufen . ' | Quelle ' . $quelle);
+        sagen('  Waehrungen: ' . count($daten['rates']) . ' (' . implode(', ', array_slice(array_keys($daten['rates']), 0, 12)) . ')'
+            . ' | CHF je 1 EUR: ' . (is_numeric($chf) ? (string) $chf : 'FEHLT'));
+        if (!is_numeric($chf) || (float) $chf <= 0) {
+            sagen('  FEHLER     rates.CHF fehlt - ohne diesen Wert rechnet der Rechner mit 0.93');
+            $stempelFalsch++;
+        } elseif ($alter > 48 * 3600) {
+            sagen('  HINWEIS    aelter als 48 h - laeuft der Cron noch? (0 * * * * .../tools/update-kurse.php)');
+        }
+    }
+}
+
+// Wohin der Cron loggt (nur im Cron-Betrieb; von Hand ausgegeben = Konsole).
+$logKandidaten = [dirname(__DIR__) . '/geschuetzt/kurse.log', dirname(__DIR__, 2) . '/private/kurse.log'];
+$logGefunden = '';
+foreach ($logKandidaten as $k) {
+    if (is_file($k)) { $logGefunden = $k; break; }
+}
+if ($logGefunden === '') {
+    sagen('  Log        keines vorhanden (' . klarPfad($logKandidaten[0]) . ' / ' . klarPfad($logKandidaten[1]) . ')');
+    sagen('             im Cron-Betrieb wird nur geloggt, wenn einer der Ordner existiert - sonst steht alles nur im Panel');
+} else {
+    $letzte = '';
+    $zeilenLog = @file($logGefunden, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($zeilenLog) && $zeilenLog !== []) {
+        $letzte = (string) end($zeilenLog);
+    }
+    sagen('  Log        ' . klarPfad($logGefunden) . ' ' . groesse($logGefunden)
+        . ' | Rechte ' . rechte($logGefunden) . ' | geaendert vor ' . round((time() - (int) @filemtime($logGefunden)) / 3600, 1) . ' h');
+    sagen('             letzte Zeile: ' . kurz($letzte, 100));
 }
 
 /* --------------------------------------------------- Standvergleich (Diff) */

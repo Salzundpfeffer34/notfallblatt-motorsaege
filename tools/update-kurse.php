@@ -1,6 +1,6 @@
 <?php
 /**
- * update-kurse.php – Version 2026-12-15.2
+ * update-kurse.php – Version 2026-12-15.4
  * Wechselkurse aktualisieren (Cron-Job).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile, in der Konstante
@@ -14,7 +14,7 @@
  * Cron (Hosttech/Plesk) – stündlich zur vollen Stunde; WICHTIG: KEINE Umleitung (>> log)
  * im Plesk-Feld eintragen! Eine Umleitung in ein nicht existierendes Verzeichnis bricht
  * die Shell ab, bevor das Skript läuft (Job endet nach 1 Sekunde ohne Log). Das Skript
- * loggt selbst nach private/kurse.log (../../private, sonst ../geschuetzt), sobald stdout kein TTY ist.
+ * loggt selbst nach kurse.log (httpdocs/geschuetzt zuerst, sonst private neben httpdocs), sobald stdout kein TTY ist.
  *
  *   0 * * * * /opt/plesk/php/8.5/bin/php /var/www/vhosts/fotoweb.li/httpdocs/tools/update-kurse.php
  *
@@ -22,19 +22,23 @@
  */
 
 // Versionsstempel: erste Logzeile jedes Laufs (und Konstante fuer pruef-dateien.php).
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.4';
 
 $dryRun = in_array('--dry-run', $argv ?? [], true);
 
 // Cron-Modus (stdout kein TTY): selbst nach private/ loggen statt stdout
 $logPfad = null;
 if (!function_exists('posix_isatty') || !@posix_isatty(STDOUT)) {
-    // Reihenfolge wie bei allen Werkzeugen: das Datenverzeichnis AUSSERHALB des
-    // Docroots zuerst (../../private), dann die gesperrte Reserve-Ebene
-    // (../geschuetzt). Frueher stand hier ../private - das war der Ordner IM
-    // Docroot, der seit 15.12.2026 geschuetzt heisst; ein Schreibzugriff haette
-    // ihn jede Stunde neu angelegt.
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {
+    // Reihenfolge: httpdocs/geschuetzt zuerst - dieser Ordner ist per .htaccess
+    // (und zusaetzlich per RedirectMatch in der Root-.htaccess) gesperrt und im
+    // Dateimanager zu finden, ohne dass man httpdocs verlaesst. Danach das
+    // Datenverzeichnis neben httpdocs. Ist keiner der beiden vorhanden, bleibt
+    // es bei der Ausgabe ins Panel (kein Fehler).
+    //
+    // Frueher stand hier ../private - der Ordner IM Docroot, der seit
+    // 15.12.2026 geschuetzt heisst. Ein Log ist nicht geheim (Kursdatum und
+    // Zahlen), darum ist die gesperrte Reserve-Ebene der richtige Ort dafuer.
+    foreach ([__DIR__ . '/../geschuetzt', __DIR__ . '/../../private'] as $d) {
         if (is_dir($d) && is_writable($d)) {
             $logPfad = $d . '/kurse.log';
             break;
@@ -107,6 +111,14 @@ if (!@rename($tmp, $ziel)) {
     @unlink($tmp);
     out("Kurs-Update fehlgeschlagen: Umbenennen nach $ziel nicht möglich", true);
     exit(1);
+}
+// Rechte ausdruecklich LESBAR setzen: laeuft der Cron als anderer Benutzer
+// (z. B. root) und gilt eine umask von 077, entsteht eine Datei, die
+// preisrechner.php nicht lesen kann. Der Rechner zeigt dann stillschweigend
+// wieder seine Standardwerte (0.93), und im Browser ist kurse.json ein 404 -
+// genau das war am 15.12.2026 der Fall. In der Datei steht nur der Tageskurs.
+if (!@chmod($ziel, 0644)) {
+    out("Hinweis: chmod 0644 auf $ziel nicht moeglich - Rechte mit ls -l pruefen", true);
 }
 
 out('Kurse aktualisiert (Stand ' . $payload['stand'] . ', abgerufen ' . $payload['abgerufen'] . '): '

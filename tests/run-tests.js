@@ -2729,7 +2729,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-sprachspalten.php') >= 0;
   })());
 
-  ok('tools/pruef-dateien.php: prueft Anwesenheit, Versionsstempel (SKRIPT_VERSION/ORT_DB_VERSION gegen eine Soll-Tabelle) und die echte Verbindung beider Zugangsdateien; merkt sich den Stand in private/datei-stand.json (frueher .datei-stand.json, wird weiter gelesen) und meldet VERSCHWUNDEN, wenn eine Datei seit dem letzten Lauf fehlt; Schreibprobe in einer Transaktion mit rollBack; Rueckgabewert 1 bei Problemen; CI lintet', (function () {
+  ok('tools/pruef-dateien.php: prueft Anwesenheit, Versionsstempel (SKRIPT_VERSION/ORT_DB_VERSION gegen eine Soll-Tabelle) und die echte Verbindung beider Zugangsdateien; merkt sich den Stand in private/datei-stand.json (frueher .datei-stand.json, wird weiter gelesen) und meldet VERSCHWUNDEN, wenn eine Datei seit dem letzten Lauf fehlt; Schreibprobe in einer Transaktion mit rollBack; prueft die Kurs-Kette (httpdocs/kurse.json + Cron-Log in httpdocs/geschuetzt) und rechnet aus den Log-Zeitstempeln den Takt der Laeufe aus (Zeilen unter 1 min = ein Lauf, HINWEIS wenn letzter Abstand oder Mittel ueber 90 min oder letzter Lauf ueber 2 h her); Rueckgabewert 1 bei Problemen; CI lintet', (function () {
     const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
     return p.indexOf("if (PHP_SAPI !== 'cli')") >= 0
@@ -2762,6 +2762,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("dirname(__DIR__) . '/geschuetzt/kurse.log'") >= 0
       && p.indexOf('  Log        ') >= 0
       && p.indexOf('letzte Zeile: ') >= 0
+      && p.indexOf("sagen('  Laeufe     '") >= 0
+      && p.indexOf("sagen('  Takt       letzter Abstand '") >= 0
+      && p.indexOf('$t - (int) end($laeufe) > 60') >= 0
+      && p.indexOf('Takt ist groesser als 90 min') >= 0
+      && p.indexOf('letzter Lauf ist ueber 2 h her') >= 0
       && p.indexOf('Kopfzeile: keine Version') >= 0
       && p.indexOf('Kopfzeile Version ') >= 0
       && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0

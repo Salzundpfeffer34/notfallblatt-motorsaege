@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.7
+ * pruef-dateien.php - Version 2026-12-15.8
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -40,6 +40,13 @@
  * einer Transaktion mit rollBack, es bleibt also keine Aenderung zurueck, und
  * sie laeuft in einem eigenen PHP-Prozess (die Zugangsdateien definieren
  * dieselben Konstanten und wuerden sich sonst gegenseitig ueberschreiben).
+ *
+ * Seit 2026-12-15.8 wird auch die Kurs-Kette geprueft (httpdocs/kurse.json,
+ * gelesen von preisrechner.php) und aus dem Cron-Log der Takt der Laeufe: das
+ * Log traegt in jeder Zeile den Zeitstempel, also laesst sich der Abstand
+ * zwischen zwei Laeufen ausrechnen. Damit beantwortet diese Pruefung die Frage
+ * "laeuft der Stunden-Cron?" - ohne Blick ins Cron-Feld und ohne Scrollen im
+ * gekuerzten Panel-Fenster.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -47,7 +54,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.7';
+const SKRIPT_VERSION = '2026-12-15.8';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -293,7 +300,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.7'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.8'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
@@ -487,6 +494,59 @@ if ($logGefunden === '') {
     sagen('  Log        ' . klarPfad($logGefunden) . ' ' . groesse($logGefunden)
         . ' | Rechte ' . rechte($logGefunden) . ' | geaendert vor ' . round((time() - (int) @filemtime($logGefunden)) / 3600, 1) . ' h');
     sagen('             letzte Zeile: ' . kurz($letzte, 100));
+
+    /*
+     * Laeuft der Cron wirklich stuendlich? Jede Logzeile beginnt mit
+     * date('c'), also lassen sich die Zeitpunkte der letzten Laeufe auslesen
+     * und ihre Abstaende ausrechnen. Damit beantwortet diese Pruefung die
+     * Frage "laeuft der Job?", ohne dass man im Plesk-Panel im (gekuerzten)
+     * Ausgabefenster scrollen oder das Cron-Feld nachschauen muss.
+     */
+    $stempel = [];
+    foreach ((array) $zeilenLog as $z) {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/', (string) $z, $m)) {
+            $t = strtotime($m[1]);
+            if ($t !== false) {
+                $stempel[] = $t;
+            }
+        }
+    }
+    sort($stempel);
+    // Ein Lauf schreibt MEHRERE Zeilen (Version, Ergebnis). Zeilen, die weniger
+    // als eine Minute auseinander liegen, gehoeren also zum selben Lauf - sonst
+    // entstehen 0-Minuten-Abstaende und der "Takt" waere Unsinn.
+    $laeufe = [];
+    foreach ($stempel as $t) {
+        if ($laeufe === [] || $t - (int) end($laeufe) > 60) {
+            $laeufe[] = $t;
+        }
+    }
+    if (count($laeufe) < 2) {
+        sagen('  Takt       noch keine zwei Laeufe im Log - Abstand nicht messbar');
+    } else {
+        $letzte24 = array_slice($laeufe, -24); // nur die juengsten Laeufe
+        $abstaende = [];
+        for ($i = 1, $n = count($letzte24); $i < $n; $i++) {
+            $abstaende[] = $letzte24[$i] - $letzte24[$i - 1];
+        }
+        $letzterAbstand = (int) end($abstaende);
+        $sortiert = $abstaende;
+        sort($sortiert);
+        $mitte = (int) $sortiert[(int) floor(count($sortiert) / 2)];
+        $seitLetztem = time() - (int) end($laeufe);
+        sagen('  Laeufe     ' . count($laeufe) . ' im Log, letzter vor '
+            . ($seitLetztem < 3600 ? max(0, (int) round($seitLetztem / 60)) . ' min' : round($seitLetztem / 3600, 1) . ' h'));
+        sagen('  Takt       letzter Abstand ' . round($letzterAbstand / 60) . ' min, Mittel '
+            . round($mitte / 60) . ' min (Stunden-Cron = 60 min)');
+        if ($letzterAbstand > 90 * 60 || $mitte > 90 * 60) {
+            sagen('  HINWEIS    Takt ist groesser als 90 min - der Cron laeuft nicht stuendlich.');
+            sagen('             Feld pruefen: 0 * * * * /opt/plesk/php/8.5/bin/php ' . klarPfad(dirname(__DIR__) . '/tools/update-kurse.php'));
+        }
+        if ($seitLetztem > 2 * 3600) {
+            sagen('  HINWEIS    letzter Lauf ist ueber 2 h her - Aufgabe deaktiviert oder Cron-Feld falsch?');
+            sagen('             Das Log wird nur im Cron-Betrieb geschrieben; ein Start von Hand schreibt ins Panel.');
+        }
+    }
 }
 
 /* --------------------------------------------------- Standvergleich (Diff) */

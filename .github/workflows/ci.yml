@@ -35,7 +35,6 @@ jobs:
           php -l koordinaten/counter.php
           php -l koordinaten/index.php
           php -l ort-db.php
-          php -l run-import.php
           php -l foto-konv.php
           php -l tools/alt-auswahl.php
           php -l tools/geo-util.php

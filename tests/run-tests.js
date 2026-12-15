@@ -760,8 +760,19 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
   ok('sonne-mond.js: applyCoords("") loescht alten Namen; coordForm-Submit + posBtn + Geraetestandort-Treffer rufen danach reverseGeocode()', sm.indexOf('if (name != null) { state.name = String(name); }') >= 0 && (sm.match(/applyCoords\(r\.lat, r\.lon, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1 && (sm.match(/applyCoords\(pos\.coords\.latitude, pos\.coords\.longitude, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1 && (sm.match(/applyCoords\(devPos\.lat, devPos\.lon, ''\);\s*\n\s*reverseGeocode\(\);/) || []).length === 1);
   ok('sonne-mond.js: reverseGeocode(force) + Offline-Fallback ortDbLocal -> loadOrtDb (js/ort-db.js, lazy) + ortDbLookup(...,60) + Anzeige "≈ Name (ca. x km)"', sm.indexOf('function ortDbLocal()') >= 0 && sm.indexOf("sc.src = 'js/ort-db.js'") >= 0 && sm.indexOf('function loadOrtDb(cb)') >= 0 && sm.indexOf('function ortDbLoaded()') >= 0 && sm.indexOf('var hit = ortDbLookup(ORT_DB, state.lat, state.lon, 60);') >= 0 && sm.indexOf("'\u2248 ' + hit.name") >= 0 && sm.indexOf("location.protocol === 'http:' || location.protocol === 'https:'") >= 0);
   ok('sonne-mond.js: URL-Parameter lat/lon abweichend von gespeicherten -> alter Name wird verworfen', sm.indexOf('var sameAsSaved = state.locKnown') >= 0 && sm.indexOf("if (!sameAsSaved) { state.name = ''; }") >= 0);
-  ok('ort-db.sql: EINZIGE SQL-DB (ort-db-10.sql entfernt), harmonisiert: 8-Spalten-Schema (name,norm,lat,lon,cc,dem,gh,lastmod) InnoDB utf8mb4, gebatchte INSERTs, >= 280000 Datensaetze, 6 Dezimalstellen, Eiffelturm + dem enthalten', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.sql'), 'utf8'); return !fs.existsSync(path.join(__dirname, '..', 'ort-db-10.sql')) && f.indexOf('CREATE TABLE orte') >= 0 && f.indexOf('ENGINE=InnoDB') >= 0 && f.indexOf('utf8mb4') >= 0 && f.indexOf('INSERT INTO orte (name, norm, lat, lon, cc, dem, gh, lastmod)') >= 0 && (f.match(/INSERT INTO orte/g) || []).length >= 100 && (parseInt((f.match(/-- (\d+) Datensaetze/) || [0, 0])[1], 10) >= 280000) && f.indexOf("('Eiffelturm','eiffelturm',48.858000,2.294000,'FR',42,") >= 0 && f.indexOf("('Aixirivall','aixirivall',42.462000,1.502000,'AD',1169,") >= 0; })());
-  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter, Zugangsdatei an drei Stellen gesucht: Docroot, geschuetzt/, ../private/; ?plz= sortiert exakten Treffer und Land CH zuerst, &cc= erzwingt ein Land)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "(COALESCE(iata, '') = ?) DESC", "(COALESCE(norm, '') = ?) DESC", 'pop DESC, ', 'ortDbGrund', 'keine Zugangsdatei gefunden', 'Access denied', 'to database', 'ortDbGrundText', 'ORT_DB_DEBUG', 'Passwortlaenge: ', "isset($_GET['debug'])", 'debug=1', "enthaelt noch DB_USER/DB_PASS = CHANGEME", 'Unknown database', "define('DB_PASS', 'CHANGEME')", "db-lesen.local.php", "__DIR__ . '/geschuetzt/db-lesen.local.php'", "__DIR__ . '/../private/db-lesen.local.php'", "ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC", "AND cc = ?", "$vorLand = $landWunsch !== '' ? $landWunsch : 'CH';", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('db-lesen.local.php') >= 0; })());
+  ok('Daten-Dumps bleiben aus dem Repo: ort-db.sql und dem-etopo1.patch.sql sind entfernt (33 MB bzw. 3 MB, veraltetes Schema), in .gitignore eingetragen und entstehen lokal neu - das Schema legt tools/import-geonames.php an (CREATE TABLE/ALTER fuer geonameid, alt, alt2, alt3, name_xx, iata, dem)', (function () {
+    const w = path.join(__dirname, '..');
+    const gi = fs.readFileSync(path.join(w, '.gitignore'), 'utf8');
+    const imp = fs.readFileSync(path.join(w, 'tools', 'import-geonames.php'), 'utf8');
+    return !fs.existsSync(path.join(w, 'ort-db.sql'))
+      && !fs.existsSync(path.join(w, 'dem-etopo1.patch.sql'))
+      && !fs.existsSync(path.join(w, 'ort-db-10.sql'))
+      && gi.indexOf('ort-db.sql') >= 0 && gi.indexOf('*.patch.sql') >= 0
+      && imp.indexOf('ALTER TABLE orte ADD COLUMN') >= 0
+      && imp.indexOf('uq_geonameid') >= 0
+      && fs.readFileSync(path.join(w, 'README.md'), 'utf8').indexOf('Release-Asset') >= 0;
+  })());
+  ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter, Zugangsdatei an drei Stellen gesucht: Docroot, geschuetzt/, ../private/; ?plz= sortiert exakten Treffer und Land CH zuerst, &cc= erzwingt ein Land)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "(COALESCE(iata, '') = ?) DESC", "(COALESCE(norm, '') = ?) DESC", 'pop DESC, ', 'ortDbGrund', 'keine Zugangsdatei gefunden', 'Access denied', 'to database', 'ortDbGrundText', 'ORT_DB_DEBUG', 'Passwortlaenge: ', 'debugVoll', "enthaelt noch DB_USER/DB_PASS = CHANGEME", 'Unknown database', "define('DB_PASS', 'CHANGEME')", "db-lesen.local.php", "__DIR__ . '/geschuetzt/db-lesen.local.php'", "__DIR__ . '/../private/db-lesen.local.php'", "ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC", "AND cc = ?", "$vorLand = $landWunsch !== '' ? $landWunsch : 'CH';", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && f.indexOf("isset($_GET['debug'])") < 0 && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('db-lesen.local.php') >= 0; })());
   ok('ci.yml: php -l prueft auch ort-db.php', fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l ort-db.php') >= 0);
   ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
   ok('ort-db.php: der naechste Treffer ist bevorzugt eine Siedlung (feat PPL/PPLX ...) statt Gipfel/Wald/Bach, und die Antwort enthaelt feat/admin1/admin2/pop/tz – schema-tolerant (aeltere ort-db.sql ohne diese Spalten)', (function () {
@@ -1822,7 +1833,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const t = path.join(__dirname, '..', 'tools', 'import-geonames.php');
     if (!fs.existsSync(t)) return false;
     const s = fs.readFileSync(t, 'utf8');
-    return s.indexOf("php_sapi_name() !== 'cli'") >= 0 && s.indexOf('http_response_code(404)') >= 0
+    return s.indexOf("PHP_SAPI !== 'cli'") >= 0 && s.indexOf('http_response_code(404)') >= 0
       && s.indexOf("db-lesen.local.php") >= 0 && s.indexOf('INFORMATION_SCHEMA.COLUMNS') >= 0
       && s.indexOf('prepare(') >= 0 && s.indexOf('beginTransaction') >= 0 && s.indexOf('--dry-run') >= 0
       && s.indexOf("'0123456789bcdefghjkmnpqrstuvwxyz'") >= 0 && s.indexOf('function norm_sql') >= 0
@@ -2151,9 +2162,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && b.indexOf('/opt/plesk/php/8.5/bin/php') >= 0;
   })());
 
-  ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2/alt3 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; run-import.php?nur_alt=1 reicht es durch', (function () {
+  ok('Nachlauf fuer bestehende Zeilen: tools/import-geonames.php --nur-alt setzt alt/alt2/alt3 per UPDATE (kein INSERT/TRUNCATE), merkt den Byte-Offset in --state, macht beim naechsten Lauf weiter und schreibt am Ende FERTIG; --reset startet neu; der fruehere Web-Wrapper run-import.php ist geloescht', (function () {
     const i = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
-    const r = fs.readFileSync(path.join(__dirname, '..', 'run-import.php'), 'utf8');
     const rd = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
     return i.indexOf("'nur-alt'") >= 0 && i.indexOf("'state:'") >= 0 && i.indexOf("'reset'") >= 0
       && i.indexOf("$nurAlt = isset($opts['nur-alt']);") >= 0
@@ -2166,7 +2176,6 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && i.indexOf('@file_put_contents($statePfad, (string) $statePos);') >= 0
       && i.indexOf('$statePos = ftell($fh);') < i.indexOf('fclose($fh);')
       && i.indexOf("['alt'], $map['alt2'], $map['alt3'], $map['geonameid']") >= 0
-      && r.indexOf("'nur-alt'  => isset($_GET['nur_alt'])") >= 0
       && rd.indexOf('--nur-alt') >= 0;
   })());
 
@@ -2195,7 +2204,6 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && abschnitt.indexOf('**Schreib-User** (hat alle Rechte') >= 0
       && abschnitt.indexOf('ort-db.php') >= 0
       && abschnitt.indexOf('tools/import-delta.php') >= 0
-      && abschnitt.indexOf('run-import.php') >= 0
       && abschnitt.indexOf('Nie** den Schreib-User in `db-lesen.local.php`') >= 0
       && abschnitt.indexOf('Nie** den SELECT-User in `db-schreiben.local.php`') >= 0
       && abschnitt.indexOf('keine Schreibrechte auf orte') >= 0
@@ -2231,7 +2239,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'delta-parse.php'), 'utf8');
     const t = fs.readFileSync(path.join(__dirname, '..', 'tools', 'test-import-delta.php'), 'utf8');
     const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-    return d.indexOf("php_sapi_name() !== 'cli'") >= 0
+    return d.indexOf("PHP_SAPI !== 'cli'") >= 0
       && d.indexOf('download.geonames.org/export/dump/') >= 0
       && d.indexOf('nf_delta_datum_kandidaten(') >= 0
       && d.indexOf('nf_delta_gewuenscht($z, $features, $minPop)') >= 0
@@ -2347,9 +2355,13 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     return f.indexOf("ESCAPE ?") >= 0 && f.indexOf("ESCAPE \\") < 0 && f.indexOf("'" + "!" + "'") >= 0 && f.indexOf("['!!', '!%', '!_']") >= 0;
   })());
 
-  ok('tools/import-geonames.php: Optionen auch per $_GET (Web-Import ohne CLI)', (function () {
+  ok('tools/import-geonames.php: kein Web-Pfad mehr (der fruehere run-import.php ist geloescht) - Optionen kommen ausschliesslich von getopt(), und ohne --geonames gibt es nur die Aufrufhilfe; zusaetzlich CLI-Guard + tools/.htaccess', (function () {
     const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-geonames.php'), 'utf8');
-    return f.indexOf('foreach ($_GET as $k => $v)') >= 0;
+    const h = fs.readFileSync(path.join(__dirname, '..', 'tools', '.htaccess'), 'utf8');
+    return f.indexOf('foreach ($_GET as $k => $v)') < 0
+      && f.indexOf("PHP_SAPI !== 'cli'") >= 0
+      && f.indexOf("getopt('', ['geonames:'") >= 0
+      && h.indexOf('Require all denied') >= 0;
   })());
 
 }
@@ -2794,19 +2806,20 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         const m2 = p.match(/^ \* pruef-dateien\.php - Version (\S+)/m);
         return m1 !== null && m2 !== null && m1[1] === m2[1];
       })()
-      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.5']") >= 0
+      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.6']") >= 0
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
-      && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4']") >= 0
-      && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
-      && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
-      && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
-      && p.indexOf("['run-import.php', '', '2026-12-15.1']") >= 0
+      && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4']") >= 0
+      && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.5']") >= 0
+      && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/geo-util.php', '', '2026-12-15.2']") >= 0
+      && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.2']") >= 0
+      && p.indexOf("['.htaccess', '', '']") >= 0
+      && p.indexOf("['tools/.htaccess', '', '']") >= 0
       && p.indexOf('function kopfVersion(string $inhalt): string') >= 0
       && p.indexOf("sagen('Kurse (httpdocs/kurse.json, gelesen von preisrechner.php):');") >= 0
       && p.indexOf("dirname(__DIR__) . '/kurse.json'") >= 0
@@ -2870,7 +2883,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     ];
     const nurKopf = [
       'tools/alt-auswahl.php', 'tools/geo-util.php', 'tools/delta-parse.php',
-      'tools/test-alt-auswahl.php', 'tools/test-import-delta.php', 'run-import.php',
+      'tools/test-alt-auswahl.php', 'tools/test-import-delta.php',
     ];
     let gut = true;
     for (const rel of mitKonstante) {
@@ -2888,7 +2901,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         && !/^const SKRIPT_VERSION/m.test(src);
     }
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-    return gut && c.indexOf('php -l run-import.php') >= 0
+    return gut && c.indexOf('php -l run-import.php') < 0
       && c.indexOf('php -l tools/import-geonames.php') >= 0
       && c.indexOf('php -l tools/pruef-db.php') >= 0;
   })());

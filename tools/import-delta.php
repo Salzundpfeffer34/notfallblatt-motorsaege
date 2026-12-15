@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-delta.php – Version 2026-12-15.2
+ * import-delta.php – Version 2026-12-15.3
  * GeoNames-Tagesdelta direkt in die Ort-DB einspielen (nur Kommandozeile).
  *
  * Ersetzt den bisherigen Shell-Einzeiler (curl + python3 + mysql): kein Python, kein
@@ -30,24 +30,26 @@
  * Optionen: --date YYYY-MM-DD   --dir PFAD   --features P,S,H,PASS,PK   --min-pop 1
  *           --alt-max 240   --maxtime 600   --dry-run   --keep   --help
  *
- * SICHERHEIT: Web-Aufruf nur mit Token (run-import.php setzt IMPORT_WEB_TOKEN); sonst 404.
+ * SICHERHEIT: laeuft nur auf der Konsole (PHP_SAPI === 'cli'), sonst 404; tools/.htaccess sperrt zusaetzlich.
  * Lizenz der Daten: (c) GeoNames, https://www.geonames.org – CC BY 4.0
  */
-if (php_sapi_name() !== 'cli') {
-    $tok = defined('IMPORT_WEB_TOKEN') ? IMPORT_WEB_TOKEN : '';
-    if ($tok === '' || !isset($_GET['token']) || !hash_equals($tok, (string) $_GET['token'])) { http_response_code(404); exit; }
+// Nur CLI/Plesk-Aufgabe, sonst 404 (der fruehere Web-Wrapper run-import.php ist
+// geloescht). tools/.htaccess sperrt das Verzeichnis zusaetzlich.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
 }
 
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 echo 'import-delta.php Version ' . SKRIPT_VERSION . "\n";
 
 /* Schreib-User noetig: db-schreiben.local.php (wie beim Voll-Import). db-lesen.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
    er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar).
-   Reihenfolge: privates Verzeichnis AUSSERHALB des Web-Roots (../../private, wie in
-   run-import.php) zuerst, dann httpdocs/geschuetzt (.htaccess-gesperrt), dann der Docroot. */
+   Reihenfolge: privates Verzeichnis AUSSERHALB des Web-Roots (../../private) zuerst,
+   dann httpdocs/geschuetzt (.htaccess-gesperrt), dann der Docroot. */
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
     __DIR__ . '/../geschuetzt/db-schreiben.local.php',

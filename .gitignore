@@ -14,3 +14,9 @@ kurse.json
 kurse.json.tmp
 geschuetzt/*
 !geschuetzt/.htaccess
+# Grosse Daten-Dumps bleiben aus dem Repo (33 MB bzw. 3 MB, veraltetes Schema).
+# ort-db.sql/ort-db-index.sql entstehen lokal aus import-geonames.php,
+# dem-etopo1.patch.sql aus tools/fill-dem-etopo1.php.
+ort-db.sql
+ort-db-index.sql
+*.patch.sql

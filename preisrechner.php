@@ -1,6 +1,21 @@
 <?php
+/*
+ * Ist die Verbindung HTTPS? $_SERVER['HTTPS'] ist bei PHP-FPM hinter einem
+ * TLS-Proxy (hosttech) leer, obwohl der Besucher ueber https kommt - dann ginge
+ * das Session-Cookie ohne Secure-Flag raus. Darum zusaetzlich X-Forwarded-Proto
+ * pruefen.
+ */
+function ist_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    $proto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    return $proto === 'https';
+}
+
 // Session-Cookie härten (vor session_start, vor jeglicher Ausgabe)
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => ist_https()]);
 session_start();
 
 if (empty($_SESSION['csrf_token'])) {
@@ -152,7 +167,7 @@ if ($post_ok) {
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => !empty($_SERVER['HTTPS']),
+        'secure'   => ist_https(),
     ]);
 } else {
     $preis     = cookie_float($letzter['preis'] ?? '', 0.0);

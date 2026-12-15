@@ -1,0 +1,17 @@
+# Sperrt dieses Verzeichnis komplett gegen Web-Zugriff.
+#
+# Die Werkzeuge hier laden den SCHREIB-Benutzer (db-schreiben.local.php) und
+# setzen TRUNCATE, ALTER TABLE und Massen-UPDATEs ab. Sie werden ausschliesslich
+# ueber die Konsole/Plesk-Aufgaben aufgerufen (Typ "PHP-Skript ausfuehren").
+#
+# Bisher verliess sich das nur auf "RedirectMatch 404 ^/tools(/|$)" in der
+# Root-.htaccess. Faellt mod_rewrite aus oder wird die Regel von einem Proxy
+# nicht angewandt, laufen die Dateien sonst im Web-Kontext. Darum hier eine
+# zweite, unabhaengige Ebene (wie in geschuetzt/.htaccess).
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

@@ -1,6 +1,13 @@
 <?php
+
+// Nur auf der Konsole: Testwerkzeug zu alt-auswahl.php.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * test-alt-auswahl.php – Version 2026-12-15.1
+ * test-alt-auswahl.php – Version 2026-12-15.2
  * Selbsttest fuer tools/alt-auswahl.php (alt-Spalte, VARCHAR(255)).
  *
  * Aufruf:  php tools/test-alt-auswahl.php

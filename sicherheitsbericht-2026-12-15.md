@@ -51,6 +51,10 @@ vorbereitete Statements, der Zähler speichert **keine** IP-Adressen, und die Sc
 | N6 | 🟡 NIEDRIG | `foto-konv.php` | Fehlermeldungen nennen erkannten MIME-Typ und Endung |
 | N7 | 🟡 NIEDRIG | `examples/` | `testroute-1000-punkte.zip` öffentlich abrufbar (harmlos) |
 
+**Nachtrag:** Die Befunde H1, M1–M6 und N1, N2, N4, N6 sind am selben Tag im Code behoben worden –
+siehe Abschnitt 12 («Umgesetzt») am Ende. Dort steht auch, was nur noch auf dem Server bzw. in
+GitHub zu tun ist.
+
 ---
 
 ## 3. HOCH
@@ -462,6 +466,105 @@ done
 
 **Empfehlung:** Punkt 2 und 3 als tägliche Plesk-Aufgabe (`0 5 * * *`). Dann fällt auf, wenn ein
 Endpunkt zurückkommt oder eine Zugangsdatei verschwindet — statt erst beim nächsten Fehlschlag.
+
+---
+
+
+## 12. Umgesetzt am 15.12.2026 (Code)
+
+| Befund | Massnahme | Datei |
+|---|---|---|
+| **H1** | Web-Wrapper **gelöscht**, Import nur noch CLI; `RedirectMatch 404 ^/run-import\.php$` als Netz | `run-import.php` (entfernt), `.htaccess` |
+| **M1** | **`tools/.htaccess`** mit `Require all denied` (zweite Ebene, unabhängig von `mod_rewrite`); **CLI-Guard in allen 12 Werkzeugen**, die ihn noch nicht hatten; der Web-Zweig in `import-geonames.php`/`import-delta.php` (`IMPORT_WEB_TOKEN`, `$_GET`-Optionen) ist **entfernt** | `tools/.htaccess`, `tools/*.php` |
+| **M2** | `KONV_MAX_DIM` 30000 → **8000**; neu `KONV_MAX_PIXEL` = 40 MP, geprüft per `getimagesize()` **vor** dem Dekodieren; `set_time_limit(30)`; Rate-Limit 1 Auftrag / 5 s pro IP (IP nur als `sha256`); Fehlermeldungen ohne Endung/MIME | `foto-konv.php` |
+| **M3** | `?debug=1` verrät den Pfad **nicht mehr** – nur noch `ORT_DB_DEBUG` in der Zugangsdatei | `ort-db.php` |
+| **M4** | Rate-Limit **120 Anfragen/Minute** pro IP (429 + `Retry-After`), `?count=1` 60 s aus dem Cache; IP nur als `sha256`, keine Speicherung | `ort-db.php` |
+| **M5** | `ort-db.sql` (33 MB) und `dem-etopo1.patch.sql` (3 MB) **aus dem Repo entfernt** und in `.gitignore` (Volldump bleibt Release-Asset) | `.gitignore`, Repo |
+| **N1** | `escHtml()` für `name`/`staat`/`bezug` | `js/schweizer-orte-usa.js` |
+| **N2** | `FilesMatch` deckt jetzt auch `.import-*`, `.alt-*`, `.datei-*` (Dateien ohne Endung) | `.htaccess` |
+| **N4** | `ist_https()` prüft zusätzlich `X-Forwarded-Proto` → Cookie bekommt `Secure` auch hinter dem TLS-Proxy | `preisrechner.php` |
+| **N6** | Fehlermeldungen im Konverter nennen weder Endung noch MIME-Typ | `foto-konv.php` |
+
+**Neue Versionen** (Kontrolle über `tools/pruef-dateien.php`, Soll-Tabelle ist mitgezogen):
+
+| Datei | Version |
+|---|---|
+| `ort-db.php` | **2026-12-15.6** |
+| `tools/pruef-dateien.php` | **2026-12-15.10** (prüft zusätzlich `.htaccess` und `tools/.htaccess`) |
+| `tools/update-kurse.php` | 2026-12-15.5 |
+| `tools/import-geonames.php`, `import-delta.php`, `fill-iata.php`, `fill-dem-etopo1.php`, `pruef-db.php` | 2026-12-15.3 |
+| `tools/import-postal.php` | 2026-12-15.4 |
+| `tools/alt-auswahl.php`, `geo-util.php`, `delta-parse.php`, `test-alt-auswahl.php` | 2026-12-15.2 |
+| `tools/test-import-delta.php` | 2026-12-15.3 |
+
+**Tests:** `node tests/run-tests.js` → **ALLE TESTS OK**. Die Zusicherungen wurden mitgezogen
+(kein Web-Import, CLI-Guard überall, `tools/.htaccess`, Dumps nicht im Repo, `?debug` gesperrt).
+
+---
+
+## 13. Was jetzt noch offen ist — und nur du machen kannst
+
+### Direkt nach dem `git pull`
+
+```bash
+/usr/bin/git -C /var/www/vhosts/fotoweb.li/httpdocs pull
+```
+
+Zwei Punkte beachten:
+
+1. **`run-import.php`, `ort-db.sql`, `dem-etopo1.patch.sql` werden vom Pull gelöscht** (waren versioniert).
+   Hat der Server eine lokal geänderte Kopie, bricht der Pull ab. Dann vorher:
+   `git -C /var/www/vhosts/fotoweb.li/httpdocs checkout -- ort-db.sql dem-etopo1.patch.sql`
+2. Der Pull legt **`tools/.htaccess`** an – danach ist `/tools/*` doppelt gesperrt.
+
+**Kontrolle danach (jede Zeile muss stimmen):**
+
+```bash
+# Version
+curl -s 'https://fotoweb.li/ort-db.php?version=1'          # -> {"version":"2026-12-15.6"}
+
+# gesperrt
+curl -s -o /dev/null -w '%{http_code}\n' https://fotoweb.li/tools/pruef-umgebung.php   # 403 oder 404
+curl -s -o /dev/null -w '%{http_code}\n' https://fotoweb.li/run-import.php             # 404
+
+# Rechner läuft weiter
+curl -s https://fotoweb.li/kurse.json | head -3
+```
+
+### Datenbank (5 Minuten)
+
+1. **Beide DB-Passwörter rotieren** (Ablauf in Abschnitt 8) – sie sind in dieser Sitzung im Klartext
+   durch den Chat gegangen.
+2. `SHOW GRANTS FOR 'fmuller_fotoweb_ro'@'localhost';` und für `fmuller_fotoli` prüfen
+   (Soll-Zustand in Abschnitt 8): kein `FILE`, kein `SUPER`, kein `GRANT OPTION`.
+3. Backup anlegen und **einmal zurückspielen** (Testdatenbank).
+
+### GitHub (Klickarbeit – die API ist für mich gesperrt)
+
+| Aufgabe | Wo |
+|---|---|
+| **GitHub Pages abschalten** (die Seite läuft auf hosttech) | Settings → Pages → Source: *None* |
+| **Branch-Schutz für `main`**: «Require a pull request before merging» | Settings → Branches |
+| **Dependabot-Alerts** und **Secret-Scanning** einschalten | Settings → Code security and analysis |
+| **2FA** auf GitHub und Plesk prüfen | Account Settings |
+
+### Hosting/Plesk
+
+| Aufgabe | Wirkung |
+|---|---|
+| `expose_php = Off` | keine `X-Powered-By`-Version mehr (N3) |
+| ImageMagick-`policy.xml`: `rights="none"` für `URL`, `HTTPS`, `MVG`, `MSL`, `EPHEMERAL`, `LABEL`, `TXT` | ImageTragick-Klasse entschärft |
+| Tägliche Aufgabe `0 5 * * *` für `tools/pruef-dateien.php` | merkt, wenn eine Datei oder `.htaccess` verschwindet |
+| `tools/sprachnamen-v2.php`-Aufgabe löschen | Einmal-Job, siehe PR #444 |
+
+### Was bewusst offen bleibt
+
+- **Kein CSP-Header** für die HTML-Seiten (nur `<meta>` pro Seite) – so gewollt und begründet (N5).
+- **Git-Historie** enthält weiterhin `ort-db.sql` (33 MB) in alten Commits. Entfernen würde einen
+  History-Rewrite mit neuen Klonen für alle bedeuten – nicht empfohlen: die Daten sind öffentlich
+  (GeoNames CC BY 4.0) und enthalten keine Zugangsdaten.
+- **Scraping** der Ortsdaten lässt sich mit Bordmitteln nur bremsen, nicht verhindern (M4). Wer es
+  ganz dicht will, braucht einen Proxy/CDN mit Quote vor der Domain.
 
 ---
 

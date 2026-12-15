@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-sprachspalten.php – Version 2026-12-14.10
+ * pruef-sprachspalten.php – Version 2026-12-15.1
  * Prueft die Sprachspalten (name_de, name_fr, ...) in der Tabelle `orte`:
  * wie viele Zeilen gefuellt sind, ob die Indizes stehen und ob bekannte Orte
  * den erwarteten Namen in der erwarteten Sprache tragen.
@@ -38,7 +38,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-14.10';
+const SKRIPT_VERSION = '2026-12-15.1';
 
 $opts = getopt('', ['log:', 'help']);
 if ($opts === false) {

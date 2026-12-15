@@ -2728,6 +2728,31 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-sprachspalten.php') >= 0;
   })());
 
+  ok('tools/pruef-dateien.php: prueft Anwesenheit, Versionsstempel (SKRIPT_VERSION/ORT_DB_VERSION gegen eine Soll-Tabelle) und die echte Verbindung beider Zugangsdateien; merkt sich den Stand in private/.datei-stand.json und meldet VERSCHWUNDEN, wenn eine Datei seit dem letzten Lauf fehlt; Schreibprobe in einer Transaktion mit rollBack; Rueckgabewert 1 bei Problemen; CI lintet', (function () {
+    const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8');
+    const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    return p.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && p.indexOf("const SKRIPT_VERSION = '") >= 0
+      && (function () {
+        const m1 = p.match(/const SKRIPT_VERSION = '([^']+)'/);
+        const m2 = p.match(/^ \* pruef-dateien\.php - Version (\S+)/m);
+        return m1 !== null && m2 !== null && m1[1] === m2[1];
+      })()
+      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.4']") >= 0
+      && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.1']") >= 0
+      && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0
+      && p.indexOf("'../../private/db-lesen.local.php', 'Lese-User'") >= 0
+      && p.indexOf("'../../private/import.local.php', '../private/import.local.php'") >= 0
+      && p.indexOf("DELETE FROM orte WHERE geonameid = -1") >= 0
+      && p.indexOf('rollBack()') >= 0
+      && p.indexOf('.datei-stand.json') >= 0
+      && p.indexOf('VERSCHWUNDEN') >= 0
+      && p.indexOf('--kein-state') >= 0
+      && p.indexOf('exit($probleme === 0') >= 0
+      && p.indexOf('function probe(string $datei, bool $schreiben): array') >= 0
+      && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
+  })());
+
   ok('Ortsuche nach IATA-Code (ZRH): ort-db.php sortiert einen exakten iata-Treffer nach vorne (Parameter in SQL-Reihenfolge gebunden, Vergleiche NULL-sicher per COALESCE - sonst sortiert NULL bei DESC ans Ende und jeder Flughafen steht vor der Stadt; danach Einwohnerzahl als Tiebreaker), die Ortssuche auf sonne-mond.html fragt die Host-DB mit ort-db.php?q= mit ab (dbUrls/dbJobs vor Nominatim/Photon), import-geonames.php und import-delta.php setzen iata bei AIRP selbst (nf_alt_iata), fill-iata.php bleibt nur Reparatur', (function () {
     const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
     const alt = fs.readFileSync(path.join(__dirname, '..', 'tools', 'alt-auswahl.php'), 'utf8');

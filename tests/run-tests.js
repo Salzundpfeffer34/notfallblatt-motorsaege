@@ -2747,7 +2747,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
-      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
+      && p.indexOf("['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4']") >= 0
       && p.indexOf("['tools/alt-auswahl.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/geo-util.php', '', '2026-12-15.1']") >= 0
       && p.indexOf("['tools/delta-parse.php', '', '2026-12-15.1']") >= 0
@@ -2759,6 +2759,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('CHF je 1 EUR: ') >= 0
       && p.indexOf('aelter als 48 h') >= 0
       && p.indexOf('function rechte(string $pfad): string') >= 0
+      && p.indexOf("dirname(__DIR__) . '/geschuetzt/kurse.log'") >= 0
+      && p.indexOf('  Log        ') >= 0
+      && p.indexOf('letzte Zeile: ') >= 0
       && p.indexOf('Kopfzeile: keine Version') >= 0
       && p.indexOf('Kopfzeile Version ') >= 0
       && p.indexOf("'../../private/db-schreiben.local.php', 'Schreib-User'") >= 0
@@ -2787,7 +2790,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const m2 = u.match(/^ \* update-kurse\.php \u2013 Version (\S+)/m);
     return m1 !== null && m2 !== null && m1[1] === m2[1]
       && u.indexOf("out('update-kurse.php Version ' . SKRIPT_VERSION);") >= 0
-      && u.indexOf("foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {") >= 0
+      && u.indexOf("foreach ([__DIR__ . '/../geschuetzt', __DIR__ . '/../../private'] as $d) {") >= 0
       && u.indexOf("__DIR__ . '/../private'") < 0
       && u.indexOf("$tmp = $ziel . '.tmp';") >= 0
       && u.indexOf('if (!@rename($tmp, $ziel)) {') >= 0

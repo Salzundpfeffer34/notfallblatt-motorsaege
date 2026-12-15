@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.6
+ * pruef-dateien.php - Version 2026-12-15.7
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -47,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.6';
+const SKRIPT_VERSION = '2026-12-15.7';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -293,14 +293,14 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.6'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.7'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4'],
     ['tools/alt-auswahl.php', '', '2026-12-15.1'],
     ['tools/geo-util.php', '', '2026-12-15.1'],
     ['tools/delta-parse.php', '', '2026-12-15.1'],
@@ -467,6 +467,26 @@ if (!is_file($kurseDatei)) {
             sagen('  HINWEIS    aelter als 48 h - laeuft der Cron noch? (0 * * * * .../tools/update-kurse.php)');
         }
     }
+}
+
+// Wohin der Cron loggt (nur im Cron-Betrieb; von Hand ausgegeben = Konsole).
+$logKandidaten = [dirname(__DIR__) . '/geschuetzt/kurse.log', dirname(__DIR__, 2) . '/private/kurse.log'];
+$logGefunden = '';
+foreach ($logKandidaten as $k) {
+    if (is_file($k)) { $logGefunden = $k; break; }
+}
+if ($logGefunden === '') {
+    sagen('  Log        keines vorhanden (' . klarPfad($logKandidaten[0]) . ' / ' . klarPfad($logKandidaten[1]) . ')');
+    sagen('             im Cron-Betrieb wird nur geloggt, wenn einer der Ordner existiert - sonst steht alles nur im Panel');
+} else {
+    $letzte = '';
+    $zeilenLog = @file($logGefunden, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($zeilenLog) && $zeilenLog !== []) {
+        $letzte = (string) end($zeilenLog);
+    }
+    sagen('  Log        ' . klarPfad($logGefunden) . ' ' . groesse($logGefunden)
+        . ' | Rechte ' . rechte($logGefunden) . ' | geaendert vor ' . round((time() - (int) @filemtime($logGefunden)) / 3600, 1) . ' h');
+    sagen('             letzte Zeile: ' . kurz($letzte, 100));
 }
 
 /* --------------------------------------------------- Standvergleich (Diff) */

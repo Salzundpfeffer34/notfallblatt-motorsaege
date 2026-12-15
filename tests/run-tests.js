@@ -2728,7 +2728,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && c.indexOf('php -l tools/pruef-sprachspalten.php') >= 0;
   })());
 
-  ok('tools/pruef-dateien.php: prueft Anwesenheit, Versionsstempel (SKRIPT_VERSION/ORT_DB_VERSION gegen eine Soll-Tabelle) und die echte Verbindung beider Zugangsdateien; merkt sich den Stand in private/.datei-stand.json und meldet VERSCHWUNDEN, wenn eine Datei seit dem letzten Lauf fehlt; Schreibprobe in einer Transaktion mit rollBack; Rueckgabewert 1 bei Problemen; CI lintet', (function () {
+  ok('tools/pruef-dateien.php: prueft Anwesenheit, Versionsstempel (SKRIPT_VERSION/ORT_DB_VERSION gegen eine Soll-Tabelle) und die echte Verbindung beider Zugangsdateien; merkt sich den Stand in private/datei-stand.json (frueher .datei-stand.json, wird weiter gelesen) und meldet VERSCHWUNDEN, wenn eine Datei seit dem letzten Lauf fehlt; Schreibprobe in einer Transaktion mit rollBack; Rueckgabewert 1 bei Problemen; CI lintet', (function () {
     const p = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8');
     const c = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
     return p.indexOf("if (PHP_SAPI !== 'cli')") >= 0
@@ -2759,6 +2759,11 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf("DELETE FROM orte WHERE geonameid = -1") >= 0
       && p.indexOf('rollBack()') >= 0
       && p.indexOf('.datei-stand.json') >= 0
+      && p.indexOf("return $d . '/datei-stand.json';") >= 0
+      && p.indexOf('function stand_datei_alt(): string') >= 0
+      && p.indexOf('function klarPfad(string $pfad): string') >= 0
+      && p.indexOf('klarPfad($logDatei)') >= 0
+      && p.indexOf('im Plesk-Dateimanager: Domain -> private') >= 0
       && p.indexOf('VERSCHWUNDEN') >= 0
       && p.indexOf('--kein-state') >= 0
       && p.indexOf('exit($probleme === 0') >= 0

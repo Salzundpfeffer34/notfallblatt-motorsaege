@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.2
+ * pruef-dateien.php - Version 2026-12-15.3
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -20,7 +20,11 @@
  *      leerem Konstanten-Namen).
  *   2. den Stand gegen den letzten Pruefaufruf: was beim letzten Mal da war und
  *      jetzt fehlt, wird als VERSCHWUNDEN gemeldet. Der Stand liegt in
- *      private/.datei-stand.json (nur Groesse und SHA1, keine Inhalte).
+ *      private/datei-stand.json (nur Groesse und SHA1, keine Inhalte).
+ *
+ * Alle Pfade in der Ausgabe sind gekuerzt (../../ aufgeloest), damit man sie
+ * im Plesk-Dateimanager wiederfindet: /var/www/vhosts/<domain>/private liegt
+ * NEBEN httpdocs, nicht darin - httpdocs/private ist ein anderes Verzeichnis.
  *
  * Aufruf (Plesk: Aufgabentyp "PHP-Skript ausfuehren", keine Argumente):
  *   httpdocs/tools/pruef-dateien.php
@@ -43,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -158,10 +162,50 @@ function probe(string $datei, bool $schreiben): array
     return [preg_replace('/^FEHLER:\s*/', '', $text), false];
 }
 
+/**
+ * Kuerzt einen Pfad: aus /var/www/vhosts/x/httpdocs/tools/../../private/y.txt
+ * wird /var/www/vhosts/x/private/y.txt. Genau das ist die Stelle, an der man im
+ * Plesk-Dateimanager sonst nichts findet - ../.. zeigt aus httpdocs heraus.
+ * Rein rechnerisch (kein Zugriff auf das Dateisystem), damit es auch fuer noch
+ * nicht existierende Dateien funktioniert.
+ */
+function klarPfad(string $pfad): string
+{
+    $absolut = substr($pfad, 0, 1) === '/';
+    $teile = [];
+    foreach (explode('/', str_replace('\\', '/', $pfad)) as $t) {
+        if ($t === '' || $t === '.') {
+            continue;
+        }
+        if ($t === '..') {
+            array_pop($teile);
+            continue;
+        }
+        $teile[] = $t;
+    }
+    return ($absolut ? '/' : '') . implode('/', $teile);
+}
+
+/**
+ * Standdatei (Groesse + SHA1 je Datei). Sie heisst absichtlich NICHT mit
+ * Punkt am Anfang: Punktdateien blendet der Plesk-Dateimanager aus, und dann
+ * sucht man wieder nach einer Datei, die es gibt.
+ */
 function stand_datei(): string
 {
     foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
         if (is_dir($d) && is_writable($d)) {
+            return $d . '/datei-stand.json';
+        }
+    }
+    return '';
+}
+
+/** Frueherer Name der Standdatei (Punktdatei) - wird nur noch gelesen. */
+function stand_datei_alt(): string
+{
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+        if (is_file($d . '/.datei-stand.json')) {
             return $d . '/.datei-stand.json';
         }
     }
@@ -207,7 +251,12 @@ if ($logDatei !== '') {
 echo 'pruef-dateien.php Version ' . SKRIPT_VERSION . "\n";
 echo '== ' . basename(__FILE__) . ' ' . SKRIPT_VERSION . ' ' . date('Y-m-d H:i:s') . "\n";
 sagen('PHP: ' . PHP_VERSION . ' | __DIR__: ' . __DIR__);
-sagen('Ausgabe zusaetzlich in: ' . ($logDatei === '' ? '(keine Datei)' : $logDatei));
+sagen('Ausgabe zusaetzlich in: ' . ($logDatei === '' ? '(keine Datei)' : klarPfad($logDatei)));
+if ($logDatei !== '') {
+    // Der Pfad oben ist bewusst aufgeloest: /var/www/vhosts/<domain>/private
+    // liegt NEBEN httpdocs. Wer in httpdocs/private sucht, findet nichts.
+    sagen('  (im Plesk-Dateimanager: Domain -> private, neben httpdocs - nicht httpdocs/private)');
+}
 sagen(str_repeat('-', 72));
 
 /*
@@ -228,7 +277,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.1'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.1'],
@@ -358,9 +407,13 @@ foreach (['Schreib-User' => true, 'Lese-User' => false] as $rolle => $schreiben)
 /* --------------------------------------------------- Standvergleich (Diff) */
 
 $statePfad = stand_datei();
+// Uebergang: frueher hiess die Datei .datei-stand.json (Punkt = im Plesk-
+// Dateimanager versteckt). Existiert nur die alte, wird sie gelesen und beim
+// Speichern durch den sichtbaren Namen ersetzt.
+$lesePfad = ($statePfad !== '' && is_file($statePfad)) ? $statePfad : stand_datei_alt();
 $vorher = [];
-if ($statePfad !== '' && is_file($statePfad)) {
-    $roh = @file_get_contents($statePfad);
+if ($lesePfad !== '') {
+    $roh = @file_get_contents($lesePfad);
     if (is_string($roh)) {
         $j = json_decode($roh, true);
         if (is_array($j) && isset($j['dateien']) && is_array($j['dateien'])) {
@@ -405,7 +458,7 @@ if (!$vorher) {
 if ($statePfad !== '' && !isset($opts['kein-state'])) {
     $neu2 = ['stand' => date('Y-m-d H:i:s'), 'version' => SKRIPT_VERSION, 'dateien' => $aktuell];
     $geschrieben = @file_put_contents($statePfad, json_encode($neu2, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-    sagen('  Stand gespeichert: ' . ($geschrieben === false ? 'FEHLER beim Schreiben' : $statePfad));
+    sagen('  Stand gespeichert: ' . ($geschrieben === false ? 'FEHLER beim Schreiben' : klarPfad($statePfad)));
 } elseif (isset($opts['kein-state'])) {
     sagen('  Stand nicht gespeichert (--kein-state)');
 } else {

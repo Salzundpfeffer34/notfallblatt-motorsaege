@@ -7,5 +7,5 @@ db-schreiben.local.php
 # damit alte Kopien nie versehentlich im Repo landen
 ort-db.local.php
 import.local.php
-private/*
-!private/.htaccess
+geschuetzt/*
+!geschuetzt/.htaccess

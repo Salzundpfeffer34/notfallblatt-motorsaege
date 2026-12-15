@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-15.4
+ * ort-db.php – Version 2026-12-15.5
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
  * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
- * ort-db.php?version=1 -> {"version":"2026-12-15.4"} (ohne Datenbankzugriff).
+ * ort-db.php?version=1 -> {"version":"2026-12-15.5"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -20,7 +20,7 @@ declare(strict_types=1);
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
- *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.4"} (welche Fassung laeuft)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.5"} (welche Fassung laeuft)
  *   ort-db.php?count=1&debug=1 -> Fehlermeldung nennt zusaetzlich den Pfad der gelesenen
  *                                    Zugangsdatei (diagnose; ohne debug=1 bleibt sie weg)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
@@ -36,7 +36,7 @@ declare(strict_types=1);
  *   define('DB_PASS', 'DB_PASSWORT');
  * Gesucht wird an drei Stellen, die erste vorhandene Datei gewinnt:
  *   <docroot>/db-lesen.local.php
- *   <docroot>/private/db-lesen.local.php      (per .htaccess gesperrt, liegt aber im Git-Bereich)
+ *   <docroot>/geschuetzt/db-lesen.local.php   (per .htaccess gesperrt, liegt aber im Git-Bereich)
  *   <docroot>/../private/db-lesen.local.php    (ausserhalb von httpdocs - ueberlebt jeden Deploy)
  * Die Werkzeuge in tools/ kennen dieselben drei Stellen, dort zuerst mit
  * db-schreiben.local.php (Schreib-User, INSERT/UPDATE/DELETE) und erst als
@@ -51,7 +51,7 @@ declare(strict_types=1);
  */
 
 $nfZugangDatei = '';
-foreach ([__DIR__ . '/db-lesen.local.php', __DIR__ . '/private/db-lesen.local.php', __DIR__ . '/../private/db-lesen.local.php'] as $nfZugang) {
+foreach ([__DIR__ . '/db-lesen.local.php', __DIR__ . '/geschuetzt/db-lesen.local.php', __DIR__ . '/../private/db-lesen.local.php'] as $nfZugang) {
     if (is_file($nfZugang)) {
         require $nfZugang;
         $nfZugangDatei = $nfZugang;
@@ -66,7 +66,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-15.4';
+const ORT_DB_VERSION = '2026-12-15.5';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -172,7 +172,7 @@ function ortDbGrund(Throwable $e, string $zugangDatei): string
 function ortDbGrundText(Throwable $e, string $zugangDatei): string
 {
     if ($zugangDatei === '') {
-        return 'keine Zugangsdatei gefunden (gesucht: db-lesen.local.php in httpdocs/, in httpdocs/private/ und neben httpdocs)';
+        return 'keine Zugangsdatei gefunden (gesucht: db-lesen.local.php in httpdocs/, in httpdocs/geschuetzt/ und neben httpdocs)';
     }
     if (DB_USER === 'CHANGEME' || DB_PASS === 'CHANGEME') {
         return 'Zugangsdatei ' . basename($zugangDatei) . ' enthaelt noch DB_USER/DB_PASS = CHANGEME';

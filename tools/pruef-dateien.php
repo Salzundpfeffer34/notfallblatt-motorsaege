@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.3
+ * pruef-dateien.php - Version 2026-12-15.4
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -24,7 +24,7 @@
  *
  * Alle Pfade in der Ausgabe sind gekuerzt (../../ aufgeloest), damit man sie
  * im Plesk-Dateimanager wiederfindet: /var/www/vhosts/<domain>/private liegt
- * NEBEN httpdocs, nicht darin - httpdocs/private ist ein anderes Verzeichnis.
+ * NEBEN httpdocs, nicht darin - httpdocs/geschuetzt ist ein anderes Verzeichnis.
  *
  * Aufruf (Plesk: Aufgabentyp "PHP-Skript ausfuehren", keine Argumente):
  *   httpdocs/tools/pruef-dateien.php
@@ -47,7 +47,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.3';
+const SKRIPT_VERSION = '2026-12-15.4';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -193,7 +193,7 @@ function klarPfad(string $pfad): string
  */
 function stand_datei(): string
 {
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {
         if (is_dir($d) && is_writable($d)) {
             return $d . '/datei-stand.json';
         }
@@ -204,7 +204,7 @@ function stand_datei(): string
 /** Frueherer Name der Standdatei (Punktdatei) - wird nur noch gelesen. */
 function stand_datei_alt(): string
 {
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {
         if (is_file($d . '/.datei-stand.json')) {
             return $d . '/.datei-stand.json';
         }
@@ -226,7 +226,7 @@ function fingerabdruck(string $pfad): array
 
 $logDatei = (string) ($opts['log'] ?? '');
 if ($logDatei === '') {
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../private'] as $d) {
+    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt'] as $d) {
         if (is_dir($d) && is_writable($d)) {
             $logDatei = $d . '/datei-stand.txt';
             break;
@@ -254,8 +254,8 @@ sagen('PHP: ' . PHP_VERSION . ' | __DIR__: ' . __DIR__);
 sagen('Ausgabe zusaetzlich in: ' . ($logDatei === '' ? '(keine Datei)' : klarPfad($logDatei)));
 if ($logDatei !== '') {
     // Der Pfad oben ist bewusst aufgeloest: /var/www/vhosts/<domain>/private
-    // liegt NEBEN httpdocs. Wer in httpdocs/private sucht, findet nichts.
-    sagen('  (im Plesk-Dateimanager: Domain -> private, neben httpdocs - nicht httpdocs/private)');
+    // liegt NEBEN httpdocs. Wer in httpdocs/geschuetzt sucht, findet nichts.
+    sagen('  (im Plesk-Dateimanager: Domain -> private, neben httpdocs - nicht httpdocs/geschuetzt)');
 }
 sagen(str_repeat('-', 72));
 
@@ -272,27 +272,28 @@ sagen(str_repeat('-', 72));
  *                                     fuer sie greift der Standvergleich unten.
  */
 $soll = [
-    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.4'],
-    ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.3'],
-    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.1'],
-    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.1'],
+    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.5'],
+    ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.4'],
+    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
+    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/alt-auswahl.php', '', '2026-12-15.1'],
     ['tools/geo-util.php', '', '2026-12-15.1'],
     ['tools/delta-parse.php', '', '2026-12-15.1'],
     ['tools/test-alt-auswahl.php', '', '2026-12-15.1'],
-    ['tools/test-import-delta.php', '', '2026-12-15.1'],
+    ['tools/test-import-delta.php', '', '2026-12-15.2'],
     ['run-import.php', '', '2026-12-15.1'],
     ['tools/db-lesen.example.php', '', ''],
     ['tools/db-schreiben.example.php', '', ''],
 ];
+
 
 sagen('');
 sagen('Anwendungsdateien:');
@@ -346,10 +347,10 @@ sagen('');
 sagen('Zugangsdateien (Reihenfolge der Suche):');
 $kandidaten = [
     ['../../private/db-schreiben.local.php', 'Schreib-User'],
-    ['../private/db-schreiben.local.php', 'Schreib-User'],
+    ['../geschuetzt/db-schreiben.local.php', 'Schreib-User'],
     ['../db-schreiben.local.php', 'Schreib-User'],
     ['../../private/db-lesen.local.php', 'Lese-User'],
-    ['../private/db-lesen.local.php', 'Lese-User'],
+    ['../geschuetzt/db-lesen.local.php', 'Lese-User'],
     ['../db-lesen.local.php', 'Lese-User'],
 ];
 $gefunden = ['Schreib-User' => [], 'Lese-User' => []];
@@ -369,8 +370,8 @@ sagen('');
 sagen('Altlasten (werden NICHT mehr gelesen):');
 $altlasten = 0;
 foreach ([
-    '../../private/import.local.php', '../private/import.local.php', '../import.local.php',
-    '../../private/ort-db.local.php', '../private/ort-db.local.php', '../ort-db.local.php',
+    '../../private/import.local.php', '../geschuetzt/import.local.php', '../import.local.php',
+    '../../private/ort-db.local.php', '../geschuetzt/ort-db.local.php', '../ort-db.local.php',
 ] as $rel) {
     $pfad = __DIR__ . '/' . $rel;
     if (is_file($pfad)) {

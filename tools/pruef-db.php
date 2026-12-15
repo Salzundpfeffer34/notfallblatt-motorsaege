@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-db.php – Version 2026-12-15.1
+ * pruef-db.php – Version 2026-12-15.2
  * Prueft die Datenbank-Verbindung und die Schreibrechte fuer den
  * alt/alt2/alt3-Nachlauf, OHNE etwas zu aendern.
  *
@@ -22,7 +22,7 @@
 // Versionsstempel: steht (ausser bei --quiet) in der ersten Ausgabezeile.
 // Bei jeder Aenderung mitziehen - tools/pruef-dateien.php vergleicht
 // Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 
 $stumm = in_array('--quiet', $argv, true);
 
@@ -45,16 +45,16 @@ if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
  * Gleiche Reihenfolge wie tools/import-geonames.php und tools/import-delta.php,
  * damit hier dieselbe Datei geprueft wird, die der Import spaeter liest:
  *   1. private/ AUSSERHALB des Web-Roots (empfohlen)
- *   2. httpdocs/private (per .htaccess gesperrt)
+ *   2. httpdocs/geschuetzt (per .htaccess gesperrt)
  *   3. Docroot
  * danach jeweils der SELECT-only-Rueckfall (db-lesen.local.php).
  */
 $kandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $datei = '';

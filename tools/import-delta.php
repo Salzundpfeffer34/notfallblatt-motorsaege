@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-delta.php – Version 2026-12-15.1
+ * import-delta.php – Version 2026-12-15.2
  * GeoNames-Tagesdelta direkt in die Ort-DB einspielen (nur Kommandozeile).
  *
  * Ersetzt den bisherigen Shell-Einzeiler (curl + python3 + mysql): kein Python, kein
@@ -40,20 +40,20 @@ if (php_sapi_name() !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 echo 'import-delta.php Version ' . SKRIPT_VERSION . "\n";
 
 /* Schreib-User noetig: db-schreiben.local.php (wie beim Voll-Import). db-lesen.local.php ist der
    gehaertete SELECT-only-User von ort-db.php – damit laesst sich hier nichts loeschen/inserten,
    er wird nur als Rueckfall geladen (die Vorabpruefung unten meldet es dann klar).
    Reihenfolge: privates Verzeichnis AUSSERHALB des Web-Roots (../../private, wie in
-   run-import.php) zuerst, dann httpdocs/private (.htaccess-gesperrt), dann der Docroot. */
+   run-import.php) zuerst, dann httpdocs/geschuetzt (.htaccess-gesperrt), dann der Docroot. */
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';
@@ -85,7 +85,7 @@ if (isset($opts['help'])) {
 
 $dir = rtrim((string) ($opts['dir'] ?? ''), '/');
 if ($dir === '') {
-    $dir = is_dir(dirname(__DIR__, 2) . '/private') ? dirname(__DIR__, 2) . '/private' : dirname(__DIR__) . '/private';
+    $dir = is_dir(dirname(__DIR__, 2) . '/private') ? dirname(__DIR__, 2) . '/private' : dirname(__DIR__) . '/geschuetzt';
 }
 $features = array_filter(array_map('trim', explode(',', strtoupper((string) ($opts['features'] ?? 'P,S,H,PASS,PK')))));
 $minPop = (int) ($opts['min-pop'] ?? 1);

@@ -91,7 +91,7 @@ if [ -n "$PHP" ]; then PHP_VERSION=$(php_version "$PHP"); fi
 
 if [ -z "${PRIV:-}" ]; then
     PRIV=""
-    for d in "$ROOT/../private" "$ROOT/private"; do
+    for d in "$ROOT/../private" "$ROOT/geschuetzt"; do
         if [ -d "$d" ]; then
             PRIV="$d"
             if [ -w "$d" ]; then break; fi

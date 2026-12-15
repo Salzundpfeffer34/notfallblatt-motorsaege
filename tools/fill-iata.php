@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * fill-iata.php – Version 2026-12-15.1
+ * fill-iata.php – Version 2026-12-15.2
  * iata-Spalte aus den Alternativnamen der AIRP-Einträge füllen.
  * GeoNames listet den IATA-Code als einen der kommagetrennten Namen (z. B. "ZRH").
  *
@@ -13,18 +13,18 @@
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 echo 'fill-iata.php Version ' . SKRIPT_VERSION . "\n";
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).
 // Gesucht wird an denselben sechs Stellen wie in den uebrigen Werkzeugen: ausserhalb des
-// Web-Roots (../../private), in httpdocs/private (per .htaccess gesperrt) und im Docroot.
+// Web-Roots (../../private), in httpdocs/geschuetzt (per .htaccess gesperrt) und im Docroot.
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';

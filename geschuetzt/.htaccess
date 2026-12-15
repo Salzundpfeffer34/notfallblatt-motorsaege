@@ -1,4 +1,7 @@
 # Sperrt dieses Verzeichnis komplett gegen Web-Zugriff.
+# Frueher hiess dieser Ordner httpdocs/private. Der Name war mit dem
+# Datenverzeichnis /var/www/vhosts/<domain>/private (eine Ebene NEBEN httpdocs)
+# verwechselbar - dort liegen die Zugangsdateien. Darum jetzt "geschuetzt".
 # Reserve-Ebene: Zugangsdaten und Rohdaten (allCountries.txt) gehoeren NACH
 # /var/www/vhosts/<domain>/private (ausserhalb von httpdocs) – dort kommt kein
 # Webserver heran, auch wenn .htaccess einmal nicht gelesen wird.

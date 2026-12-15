@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * sprachnamen-v2.php – Version 2026-12-15.1
+ * sprachnamen-v2.php – Version 2026-12-15.2
  * Sprachspalten (name_de, name_fr, name_it, name_en, name_es, name_rm) aus
  * alternateNamesV2 fuellen.
  *
@@ -48,7 +48,7 @@ if (PHP_SAPI !== 'cli') {
 
 // Versionsstempel: steht in der ersten Ausgabezeile, im Log-Kopf und in
 // <log>-status.txt. Damit laesst sich pruefen, ob der Upload gegriffen hat.
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 
 echo 'sprachnamen-v2.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -89,8 +89,8 @@ if ($altDatei === '') {
     foreach ([
         __DIR__ . '/../../private/alternateNamesV2.zip',
         __DIR__ . '/../../private/alternateNamesV2.txt',
-        __DIR__ . '/../private/alternateNamesV2.zip',
-        __DIR__ . '/../private/alternateNamesV2.txt',
+        __DIR__ . '/../geschuetzt/alternateNamesV2.zip',
+        __DIR__ . '/../geschuetzt/alternateNamesV2.txt',
         __DIR__ . '/../../private/postal/allCountries.txt',
     ] as $k) {
         if (is_file($k)) { $altDatei = $k; echo 'Quelle (Standard): ' . $k . "\n"; break; }
@@ -160,10 +160,10 @@ if (!is_file($altDatei)) {
 
 $zusKandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 $zusDatei = '';

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-umgebung.php - Version 2026-12-15.1
+ * pruef-umgebung.php - Version 2026-12-15.2
  * Zeigt, unter welchen Bedingungen eine geplante Aufgabe laeuft und wo sie die
  * Zugangsdatei sieht (oder eben nicht).
  *
@@ -25,7 +25,7 @@
  * Ausgabe:
  *   1. PHP-Version/SAPI/php.ini, __FILE__, __DIR__, getcwd(), DOCUMENT_ROOT,
  *      argv, Benutzer, open_basedir, memory_limit, max_execution_time
- *   2. die drei Verzeichnisse, um die es geht (vhost-private, httpdocs/private,
+ *   2. die drei Verzeichnisse, um die es geht (vhost-private, httpdocs/geschuetzt,
  *      httpdocs) mit is_dir/lesbar/realpath/Anzahl Eintraegen
  *   3. jede der sechs Fundstellen mit is_file/is_readable/Groesse/Rechten/
  *      Eigentuemer, dazu drei Stellen aus DOCUMENT_ROOT
@@ -40,7 +40,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.1';
+const SKRIPT_VERSION = '2026-12-15.2';
 
 function sagen(string $text = ''): void
 {
@@ -110,7 +110,7 @@ sagen('');
 sagen('Verzeichnisse:');
 $verzeichnisse = [
     'vhost-private (Daten, db-schreiben.local.php)' => __DIR__ . '/../../private',
-    'httpdocs/private (per .htaccess gesperrt)' => __DIR__ . '/../private',
+    'httpdocs/geschuetzt (per .htaccess gesperrt)' => __DIR__ . '/../geschuetzt',
     'httpdocs (Docroot, ort-db.php, db-lesen.local.php)' => __DIR__ . '/..',
 ];
 foreach ($verzeichnisse as $titel => $pfad) {
@@ -128,22 +128,34 @@ foreach ($verzeichnisse as $titel => $pfad) {
     sagen('    Rechte: ' . rechte($pfad) . ' | Eigentuemer: ' . eigentuemer($pfad) . ' | Eintraege: ' . $n);
 }
 
+// Der Ordner IM Docroot hiess bis 15.12.2026 "private" - derselbe Name wie das
+// Datenverzeichnis daneben. Liegt noch ein httpdocs/private herum (z. B. weil ein
+// Cron-Job ihn neu angelegt hat), ist das die naechste Verwechslung.
+$altOrdner = __DIR__ . '/../private';
+if (is_dir($altOrdner)) {
+    sagen('');
+    sagen('Hinweis: ' . $altOrdner . ' existiert noch (frueherer Name des Docroot-Ordners).');
+    sagen('  umbenennen:  mv ' . $altOrdner . ' ' . __DIR__ . '/../geschuetzt');
+    sagen('  Vorher den Job anpassen, der dorthin schreibt - sonst legt PHP den alten Ordner wieder an.');
+    sagen('  Gesperrt bleibt er trotzdem: die Root-.htaccess verbietet ^/private und ^/geschuetzt.');
+}
+
 $kandidaten = [
     __DIR__ . '/../../private/db-schreiben.local.php',
-    __DIR__ . '/../private/db-schreiben.local.php',
+    __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
     __DIR__ . '/../../private/db-lesen.local.php',
-    __DIR__ . '/../private/db-lesen.local.php',
+    __DIR__ . '/../geschuetzt/db-lesen.local.php',
     __DIR__ . '/../db-lesen.local.php',
 ];
 // Fruehere Namen: werden von den Werkzeugen NICHT mehr gelesen, liegen aber
 // leicht noch herum und stiften dann Verwirrung. Darum hier ausdruecklich zeigen.
 $altnamen = [
     __DIR__ . '/../../private/import.local.php',
-    __DIR__ . '/../private/import.local.php',
+    __DIR__ . '/../geschuetzt/import.local.php',
     __DIR__ . '/../import.local.php',
     __DIR__ . '/../../private/ort-db.local.php',
-    __DIR__ . '/../private/ort-db.local.php',
+    __DIR__ . '/../geschuetzt/ort-db.local.php',
     __DIR__ . '/../ort-db.local.php',
 ];
 
@@ -186,7 +198,7 @@ $docroot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
 if ($docroot !== '') {
     sagen('');
     sagen('Zusatzprobe aus DOCUMENT_ROOT (nur zur Information):');
-    foreach ([$docroot . '/db-lesen.local.php', $docroot . '/private/db-lesen.local.php', $docroot . '/private/db-schreiben.local.php'] as $pfad) {
+    foreach ([$docroot . '/db-lesen.local.php', $docroot . '/geschuetzt/db-lesen.local.php', $docroot . '/geschuetzt/db-schreiben.local.php'] as $pfad) {
         $ist = is_file($pfad);
         sagen('  ' . $pfad . ' -> is_file: ' . ($ist ? 'ja' : 'NEIN')
             . ($ist ? ' | lesbar: ' . (is_readable($pfad) ? 'ja' : 'NEIN') . ' | ' . groesse($pfad) : ''));
@@ -207,13 +219,13 @@ if ($treffer !== '') {
     sagen('Fazit: Datei vorhanden, aber NICHT lesbar -> ' . $vorhanden);
     sagen('       Rechte/Eigentuemer oben mit dem Benutzer vergleichen, unter dem der Task laeuft.');
     sagen('       Abhilfe: chmod 640 und Gruppe des Task-Benutzers, oder Datei an die zweite');
-    sagen('       Fundstelle httpdocs/private/ kopieren.');
+    sagen('       Fundstelle httpdocs/geschuetzt/ kopieren.');
 } else {
     sagen('Fazit: an keiner der sechs Stellen eine Zugangsdatei.');
     if ($basedir !== '') {
         sagen('       open_basedir ist gesetzt (' . $basedir . '). Liegt der vhost-Ordner private/');
         sagen('       ausserhalb, sieht PHP ihn nicht: open_basedir in den PHP-Einstellungen der');
-        sagen('       Domain erweitern oder db-schreiben.local.php nach httpdocs/private/ kopieren.');
+        sagen('       Domain erweitern oder db-schreiben.local.php nach httpdocs/geschuetzt/ kopieren.');
     } else {
         sagen('       Kein open_basedir gesetzt -> anderer Systembenutzer (Rechte) oder chroot-Jail.');
         sagen('       Vergleich: __DIR__ oben muss den echten Pfad zeigen, und ../../private muss');

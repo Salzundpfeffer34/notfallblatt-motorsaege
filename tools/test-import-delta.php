@@ -1,6 +1,13 @@
 <?php
+
+// Nur auf der Konsole: Testwerkzeug zu delta-parse.php/geo-util.php.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * test-import-delta.php – Version 2026-12-15.2
+ * test-import-delta.php – Version 2026-12-15.3
  * Selbsttest fuer den Tagesdelta-Import (ohne DB, ohne Netz).
  *
  * Prueft tools/geo-util.php (Geohash/norm wie die Python-Werkzeuge) und

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.9
+ * pruef-dateien.php - Version 2026-12-15.10
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -13,7 +13,7 @@
  *      die Werte, die in diesem Skript stehen. Weicht eine Datei ab, steht das
  *      hier - nicht erst im Log eines Laufs, der nur halb funktioniert.
  *      Bibliotheken und der Web-Wrapper (alt-auswahl.php, geo-util.php,
- *      delta-parse.php, test-*.php, run-import.php) haben bewusst KEIN
+ *      delta-parse.php, test-*.php) haben bewusst KEIN
  *      const SKRIPT_VERSION - sie werden eingebunden und wuerden mit der
  *      Konstante des einbindenden Skripts kollidieren. Bei ihnen wird die
  *      Versionsnummer aus der ersten Kommentarzeile gelesen (Soll-Eintrag mit
@@ -54,7 +54,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.9';
+const SKRIPT_VERSION = '2026-12-15.10';
 
 $opts = getopt('', ['log:', 'kein-state', 'help']);
 if ($opts === false) {
@@ -295,25 +295,26 @@ sagen(str_repeat('-', 72));
  *                                     fuer sie greift der Standvergleich unten.
  */
 $soll = [
-    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.5'],
+    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.6'],
     ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.9'],
-    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.3'],
-    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.4'],
-    ['tools/alt-auswahl.php', '', '2026-12-15.1'],
-    ['tools/geo-util.php', '', '2026-12-15.1'],
-    ['tools/delta-parse.php', '', '2026-12-15.1'],
-    ['tools/test-alt-auswahl.php', '', '2026-12-15.1'],
-    ['tools/test-import-delta.php', '', '2026-12-15.2'],
-    ['run-import.php', '', '2026-12-15.1'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.10'],
+    ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],
+    ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],
+    ['tools/update-kurse.php', 'SKRIPT_VERSION', '2026-12-15.5'],
+    ['tools/alt-auswahl.php', '', '2026-12-15.2'],
+    ['tools/geo-util.php', '', '2026-12-15.2'],
+    ['tools/delta-parse.php', '', '2026-12-15.2'],
+    ['tools/test-alt-auswahl.php', '', '2026-12-15.2'],
+    ['tools/test-import-delta.php', '', '2026-12-15.3'],
+    ['.htaccess', '', ''],
+    ['tools/.htaccess', '', ''],
     ['tools/db-lesen.example.php', '', ''],
     ['tools/db-schreiben.example.php', '', ''],
 ];

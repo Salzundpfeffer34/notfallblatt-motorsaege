@@ -2,7 +2,9 @@
 # Schützt Credentials, Import-Tools, Patches und private Daten vor Web-Zugriff.
 
 # Niemals ausliefern: lokale Zugangsdaten, State/Log, SQL-Dumps, Tools
-<FilesMatch "^(ort-db\.local\.php|.*\.local\.php|\.import-.*|.*\.log|.*\.sql|dem-etopo1\.patch\.sql)$">
+# (.import-state / .alt-state / .datei-stand.json sind Fortschritts- und
+#  Standdateien ohne Endung - sie brauchen den Namen, nicht die Endung)
+<FilesMatch "^(ort-db\.local\.php|.*\.local\.php|\.import-.*|\.alt-.*|\.datei-.*|.*\.log|.*\.sql|dem-etopo1\.patch\.sql)$">
     Require all denied
 </FilesMatch>
 
@@ -14,6 +16,10 @@
 RedirectMatch 404 ^/private(/|$)
 RedirectMatch 404 ^/geschuetzt(/|$)
 RedirectMatch 404 ^/tools(/|$)
+# Der frühere Web-Import-Auslöser: lag im Docroot (nicht unter /tools), löste den
+# Vollimport aus und leerte mit ?fresh=1 die Tabelle. Datei ist gelöscht, die Regel
+# bleibt als Sicherheitsnetz (ein alter Klon oder ein Upload bringt sie zurück).
+RedirectMatch 404 ^/run-import\.php$
 
 # Rohdaten/Backups sperren
 <FilesMatch "\.(sql|log|bak|old|zip|gz|bin)$">

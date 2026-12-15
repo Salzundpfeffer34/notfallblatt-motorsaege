@@ -1,7 +1,15 @@
 #!/usr/bin/env php
 <?php
+
+// Nur auf der Konsole. Dieses Werkzeug laedt den SCHREIB-Benutzer und setzt
+// TRUNCATE/ALTER/Massen-UPDATEs ab - es darf nie ueber HTTP laufen.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * pruef-db.php – Version 2026-12-15.2
+ * pruef-db.php – Version 2026-12-15.3
  * Prueft die Datenbank-Verbindung und die Schreibrechte fuer den
  * alt/alt2/alt3-Nachlauf, OHNE etwas zu aendern.
  *
@@ -22,7 +30,7 @@
 // Versionsstempel: steht (ausser bei --quiet) in der ersten Ausgabezeile.
 // Bei jeder Aenderung mitziehen - tools/pruef-dateien.php vergleicht
 // Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 
 $stumm = in_array('--quiet', $argv, true);
 

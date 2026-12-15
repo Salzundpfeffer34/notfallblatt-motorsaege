@@ -8,6 +8,14 @@
     Require all denied
 </FilesMatch>
 
+# Kopien von PHP-Dateien: "run-import.php.alt", "x.php.bak", "x.php.orig" usw.
+# PHP fuehrt solche Namen NICHT aus - aber Apache liefert sie als Text aus, und
+# damit waere der Quelltext (Pfade, frueher auch Tokens) im Browser lesbar. Eine
+# Umbenennung neutralisiert eine Datei also NICHT; deshalb ist dieser Block hier.
+<FilesMatch "\.php\..+$">
+    Require all denied
+</FilesMatch>
+
 # Verzeichnisse sperren
 # Das Datenverzeichnis IM Docroot heisst seit dem 15.12.2026 "geschuetzt" (vorher
 # "private" - der Name war mit dem Datenverzeichnis NEBEN httpdocs verwechselbar).

@@ -2225,6 +2225,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && h.indexOf('Require all denied') >= 0
       && ph.indexOf('Require all denied') >= 0
       && ph.indexOf('Order allow,deny') >= 0
+      && h.indexOf('\\.php\\..+$') >= 0
+      && h.indexOf('run-import.php.alt') >= 0
       && gi.indexOf('db-lesen.local.php') >= 0 && gi.indexOf('db-schreiben.local.php') >= 0
       && gi.indexOf('geschuetzt/*') >= 0 && gi.indexOf('!geschuetzt/.htaccess') >= 0
       && d.indexOf("__DIR__ . '/../../private/db-schreiben.local.php'") >= 0

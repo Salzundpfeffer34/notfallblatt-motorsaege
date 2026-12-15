@@ -249,6 +249,7 @@ if (isset($_GET['q'])) {
     $hasAlt2 = isset($cols['alt2']);
     $hasAlt3 = isset($cols['alt3']);
     $hasNorm = isset($cols['norm']);
+$hasPop = isset($cols['pop']);
 $hasIata = isset($cols['iata']);
 $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     /* Sprache aus ?lang=fr: die passende Sprachspalte (name_fr) wird indexiert
@@ -272,8 +273,16 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(norm = ?) DESC, (name = ?) DESC, name
-                LIMIT 10';
+                ORDER BY '
+                // COALESCE: ohne das ist (iata = ?) bei den meisten Zeilen NULL,
+                // und NULL landet bei DESC am Ende - dann steht jeder Flughafen
+                // vor der Stadt, nur weil er ueberhaupt einen IATA-Code hat.
+                . ($hasIata ? "(COALESCE(iata, '') = ?) DESC, " : '')
+                . ($sprachSpalte !== '' ? '(COALESCE(`' . $sprachSpalte . "`, '') = ?) DESC, " : '')
+                . "(COALESCE(norm, '') = ?) DESC, "
+                . ($hasPop ? 'pop DESC, ' : '')
+                . "(COALESCE(name, '') = ?) DESC, name\n"
+                . '                LIMIT 10';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
@@ -289,8 +298,13 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
                 FROM orte
                 WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
-                ORDER BY ' . ($hasIata ? '(iata = ?) DESC, ' : '') . ($sprachSpalte !== '' ? '(' . $sprachSpalte . ' = ?) DESC, ' : '') . '(name = ?) DESC, (name LIKE ?) DESC, name
-                LIMIT 10';
+                ORDER BY '
+                . ($hasIata ? "(COALESCE(iata, '') = ?) DESC, " : '')
+                . ($sprachSpalte !== '' ? '(COALESCE(`' . $sprachSpalte . "`, '') = ?) DESC, " : '')
+                . "(COALESCE(name, '') = ?) DESC, (COALESCE(name, '') LIKE ?) DESC, "
+                . ($hasPop ? 'pop DESC, ' : '')
+                . "name\n"
+                . '                LIMIT 10';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }

@@ -4,7 +4,21 @@
 # Niemals ausliefern: lokale Zugangsdaten, State/Log, SQL-Dumps, Tools
 # (.import-state / .alt-state / .datei-stand.json sind Fortschritts- und
 #  Standdateien ohne Endung - sie brauchen den Namen, nicht die Endung)
-<FilesMatch "^(ort-db\.local\.php|.*\.local\.php|\.import-.*|\.alt-.*|\.datei-.*|.*\.log|.*\.sql|dem-etopo1\.patch\.sql)$">
+<FilesMatch "^(ort-db\.local\.php|.*\.local\.php|\.import-.*|\.alt-.*|\.datei-.*|.*\.log|.*\.sql|dem-etopo1\.patch\.sql|.*\.md|.*\.markdown|README.*)$">
+    Require all denied
+</FilesMatch>
+
+# Die Runbooks (*.md) liegen aus Bequemlichkeit im Docroot und wurden bisher als
+# reiner Text ausgeliefert: cron-db-aktualisierung.md nennt alle Serverpfade, die
+# Werkzeuge und ihre Aufrufe; sicherheitsbericht-2026-12-15.md beschreibt die
+# offenen Schwachstellen. Kein Passwort, aber eine Wegbeschreibung. Darum sind
+# .md/.markdown/README* oben mitgesperrt - robots.txt bleibt erreichbar.
+
+# Kopien von PHP-Dateien: "run-import.php.alt", "x.php.bak", "x.php.orig" usw.
+# PHP fuehrt solche Namen NICHT aus - aber Apache liefert sie als Text aus, und
+# damit waere der Quelltext (Pfade, frueher auch Tokens) im Browser lesbar. Eine
+# Umbenennung neutralisiert eine Datei also NICHT; deshalb ist dieser Block hier.
+<FilesMatch "\.php\..+$">
     Require all denied
 </FilesMatch>
 

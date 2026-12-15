@@ -20,6 +20,7 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 | `tools/rebuild-orte.sh` | Docroot | Neuaufbau inkl. Nacharbeit: `--fresh`, dann `fill-iata`, dann `fill-dem` | `TRUNCATE` + alles oben | **nur Wartungsfenster** |
 | `tools/alt-auswahl.php` | Docroot | Hilfsmodul: wählt Alternativnamen, wirft reine Kennungen (`ZRH`) weg, priorisiert gleicher Anfangsbuchstabe → natürliche Schreibweise → lateinische Schrift → kurz vor lang (damit `Zurigo`/`Zirik` nicht dem 240-Zeichen-Budget zum Opfer fallen), hält das Budget ein | – (wird eingebunden) | immer, wenn importiert wird |
 | `tools/alt-v2-nachziehen.php` | Docroot | einmaliger Qualitätslauf: Vorzugsnamen je Sprache aus `alternateNamesV2` nach vorne holen | `UPDATE` auf `alt`, `alt2`, `alt3` | **einmalig**, danach nicht mehr |
+| `tools/sprachnamen-v2.php` | Docroot | füllt die Sprachspalten `name_de`/`name_fr`/`name_it`/`name_en`/`name_es`/`name_rm` aus `alternateNamesV2`; ohne `--schreiben` nur Trockenlauf | `ALTER TABLE` (Spalten, mit `--index` je Sprache ein Index) + ein `UPDATE` je Sprache | **einmalig**, nach einem `--fresh`-Neuaufbau wiederholen |
 | `private/db-schreiben.local.php` | **ausserhalb** des Docroots | Zugangsdaten des **Schreib-Users** | – | Voraussetzung |
 | `private/allCountries.txt` | ausserhalb | GeoNames-Volldump (~1,6 GB) | – | Voraussetzung |
 | `private/alt.log`, `delta.log`, `import.log`, `rebuild.log` | ausserhalb | Protokolle | – | entstehen beim Laufen |
@@ -35,6 +36,26 @@ Schritt für Schritt zum Abarbeiten. Alle Befehle sind **eine Zeile** und enthal
 4. **Kontrolle**: Log, `.alt-state`, SQL-Zählung
 5. **Dauerbetrieb**: Delta (täglich 04:00) und Vollimport (1. des Monats 03:00) als Cronjobs
 6. **Aufräumen**: Einmal-Job löschen, sobald `FERTIG` im Log steht
+
+   Das gilt ausdrücklich auch für `tools/sprachnamen-v2.php` und `tools/alt-v2-nachziehen.php`:
+   beide sind **keine Daueraufgaben**. Die Plesk-Aufgabe nach dem Lauf **löschen** – nicht nur
+   deaktivieren. Zwei Gründe:
+   - Die Bezeichnung in der Aufgabenliste ist irreführend: eine Aufgabe mit `--schreiben` (und
+     ohne `--dry-run`) **schreibt wirklich**. Sie legt Spalten an und setzt rund zwei Millionen
+     `UPDATE`s ab; bei 5,7 Mio. Zeilen ist die Tabelle während Minuten ausgelastet.
+   - Mit `--entpacken` wird bei **jedem** Lauf erneut die 787 MB grosse `alternateNamesV2.txt`
+     entpackt (ohne `--behalten` am Ende wieder gelöscht). Das dauert einige Minuten und ist
+     reine Verschwendung, wenn die Spalten schon gefüllt sind.
+
+   Ein erneuter Lauf ist nur nötig, wenn die Spalten leer sind – also nach einem `--fresh`-Neuaufbau
+   oder wenn eine neue Sprache dazukommt (`--langs de,fr,it,en,es,rm,pt`). Ein Lauf über bereits
+   gefüllte Spalten schadet nicht (er schreibt dieselben Werte), kostet aber die genannten Minuten.
+   Ob die Spalten gefüllt sind, sagt `tools/pruef-sprachspalten.php` (gefüllte Zeilen je Sprache,
+   Indizes, sechs Stichproben).
+
+   Voraussetzung für einen erneuten Lauf: `private/alternateNamesV2.zip` (205 MB) muss noch da sein –
+   wird das ZIP gelöscht, endet die Aufgabe mit «Datei fehlt» und schreibt bei jedem Lauf eine
+   Fehlermeldung.
 
 Nie gleichzeitig starten: Nachlauf/Vollimport lesen beide die 1,6-GB-Datei und schreiben massenhaft.
 

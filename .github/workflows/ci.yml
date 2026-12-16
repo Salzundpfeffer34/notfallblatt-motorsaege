@@ -35,7 +35,6 @@ jobs:
           php -l koordinaten/counter.php
           php -l koordinaten/index.php
           php -l ort-db.php
-          php -l run-import.php
           php -l foto-konv.php
           php -l tools/alt-auswahl.php
           php -l tools/geo-util.php
@@ -52,6 +51,7 @@ jobs:
           php -l tools/sprachnamen-v2.php
           php -l tools/pruef-sprachspalten.php
           php -l tools/pruef-dateien.php
+          php -l tools/pruef-index.php
           php -l tools/update-kurse.php
           php -l tools/db-lesen.example.php
           php -l tools/db-schreiben.example.php

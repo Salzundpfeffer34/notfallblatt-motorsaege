@@ -1,6 +1,13 @@
 <?php
+
+// Nur auf der Konsole: Bibliothek (Geohash/norm) fuer den Tagesdelta-Import.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * geo-util.php – Version 2026-12-15.1
+ * geo-util.php – Version 2026-12-15.2
  * Gemeinsame Rechen-Helfer fuer die Ort-DB-Werkzeuge.
  *
  * Die Versionsnummer steht in dieser ersten Kommentarzeile (kein const

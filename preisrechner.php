@@ -1,6 +1,21 @@
 <?php
+/*
+ * Ist die Verbindung HTTPS? $_SERVER['HTTPS'] ist bei PHP-FPM hinter einem
+ * TLS-Proxy (hosttech) leer, obwohl der Besucher ueber https kommt - dann ginge
+ * das Session-Cookie ohne Secure-Flag raus. Darum zusaetzlich X-Forwarded-Proto
+ * pruefen.
+ */
+function ist_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    $proto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    return $proto === 'https';
+}
+
 // Session-Cookie härten (vor session_start, vor jeglicher Ausgabe)
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => ist_https()]);
 session_start();
 
 if (empty($_SESSION['csrf_token'])) {
@@ -55,6 +70,21 @@ function cookie_float(string $wert, float $default): float
 function e(?string $wert): string
 {
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
+}
+
+// Freitext-Feld (Titel): Steuerzeichen + Cookie-Trenner '|' entfernen, Länge begrenzen
+function post_text(string $feld, string $default, int $maxlen): string
+{
+    $roh = trim((string) (filter_input(INPUT_POST, $feld) ?? ''));
+    $roh = str_replace(["|", "\r", "\n", "\0"], ' ', $roh);
+    $roh = function_exists('mb_substr') ? mb_substr($roh, 0, $maxlen, 'UTF-8') : substr($roh, 0, $maxlen);
+    return $roh === '' ? $default : $roh;
+}
+
+// de-CH-Zahlformat fürs CSV (Excel): 1'234.56 -> 1'234,56
+function num_chf(float $v, int $stellen = 2): string
+{
+    return number_format($v, $stellen, ',', "'");
 }
 
 // Quellländer: Code => [Name, Währung, MwSt-Satz in %]. Ziel ist immer CHF (Schweiz).
@@ -116,10 +146,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0', 'bank_an' => '0', 'bank_aufschlag' => '0.05', 'titel' => ''];
+// Reset-Knopf: ?reset=1 löscht das Cookie serverseitig (httponly -> nicht per JS möglich) und alles Gespeicherte
+if (isset($_GET['reset'])) {
+    setcookie('handel_cookie', '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => ist_https(),
+    ]);
+    $_COOKIE['handel_cookie'] = '';
+}
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 7) {
+    if (count($teile) >= 7) {
         $letzter = [
             'preis'       => e($teile[0]),
             'rabatt1'     => e($teile[1]),
@@ -128,6 +169,9 @@ if (!empty($_COOKIE['handel_cookie'])) {
             'land'        => e($teile[4]),
             'zollfrei'    => e($teile[5]),
             'verzollung'  => e($teile[6]),
+            'bank_an'     => e($teile[7] ?? '0'),
+            'bank_aufschlag' => e($teile[8] ?? '0.05'),
+            'titel'       => (string) ($teile[9] ?? ''), // roh; erst bei Ausgabe escapen
         ];
     }
 }
@@ -135,6 +179,10 @@ if (!empty($_COOKIE['handel_cookie'])) {
 // Jackbox: Zollfreigrenze anwenden? Abgewählt = null (keine Freigrenze, immer MwSt)
 $zollfrei_anwenden = true;
 $verzollung_anwenden = false;
+// Jackbox: Bank-Aufschlag auf den EZB-Mittelkurs addieren? Default AUS (reiner EZB-Kurs)
+$bank_an = false;
+$bank_aufschlag = 0.05; // Default 5 Rappen, überschreibbar
+$titel = ''; // freier Titel fürs Exportieren, default leer
 
 if ($post_ok) {
     $preis     = post_float('preis', 0.0);
@@ -146,13 +194,16 @@ if ($post_ok) {
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
     $verzollung_anwenden = isset($_POST['verzollung']) && $_POST['verzollung'] === '1';
     if ($verzollung_anwenden) { $zollfrei_anwenden = true; } // Paket-Verzollung nur mit Zollfreigrenze
+    $bank_an = isset($_POST['bankaufschlag_an']) && $_POST['bankaufschlag_an'] === '1';
+    $bank_aufschlag = min(post_float('bankaufschlag', 0.05), 1.0); // max 1 CHF Aufschlag pro Einheit
+    $titel = post_text('titel', '', 80);
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0', $bank_an ? '1' : '0', $bank_aufschlag, $titel]), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => !empty($_SERVER['HTTPS']),
+        'secure'   => ist_https(),
     ]);
 } else {
     $preis     = cookie_float($letzter['preis'] ?? '', 0.0);
@@ -163,6 +214,9 @@ if ($post_ok) {
     $land      = in_array($letzter['land'] ?? '', $laender, true) ? $letzter['land'] : 'DE';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
     $verzollung_anwenden = ($letzter['verzollung'] ?? '0') === '1';
+    $bank_an = ($letzter['bank_an'] ?? '0') === '1';
+    $bank_aufschlag = min(cookie_float($letzter['bank_aufschlag'] ?? '', 0.05), 1.0);
+    $titel = (string) ($letzter['titel'] ?? '');
 }
 
 // Quellland -> Währung, Zeichen und MwSt-Satz
@@ -175,8 +229,11 @@ $land_name = LAENDER[$land][0] ?? $land;
 $waehrung = 'CHF';
 $symbol_z = SYMBOLE['CHF'];
 
-// Kreuzkurs: 1 Quellwährung = X CHF
+// Kreuzkurs: 1 Quellwährung = X CHF (EZB-Mittelkurs)
 $notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$q_w] ?? 1.0);
+// Bank-Aufschlag (z. B. 5 Rappen) auf den EZB-Kurs, nur wenn Jackbox aktiv UND Fremdwährung
+// (bei Quellland Schweiz gibt es keinen Devisenhandel -> kein Aufschlag)
+$kurs_effektiv = ($q_w !== 'CHF' && $bank_an) ? $notenkurs + $bank_aufschlag : $notenkurs;
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
@@ -196,8 +253,8 @@ $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2) - $rabatt_fix;
 $d_mwst = ($bruttopreis * $mwst_quelle) / (100 + $mwst_quelle);
 // 3) Transport dazu, Einstandspreis in Quellwährung
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
-// 4) In CHF umrechnen
-$brutto_chf = $einstandspreis * $notenkurs;
+// 4) In CHF umrechnen (mit effektivem Kurs: EZB + optionaler Bank-Aufschlag)
+$brutto_chf = $einstandspreis * $kurs_effektiv;
 // 5) Schweizer MwSt wieder dazu (8,1%), außer unter der Zollfreigrenze (nur wenn Jackbox aktiv)
 $chf_mwst = ($grenze !== null && $brutto_chf <= $grenze) ? 0.0 : $brutto_chf * ch_mwst / 100;
 // 6) Paket per Post: Verzollungsgebühr (post.ch: Grundgebühr EU 13 CHF / Nicht-EU 16 CHF + 3% Warenwert, max 70 CHF)
@@ -213,6 +270,35 @@ $fehler = '<span data-i18n="prFehler">Fehler:</span> ';
 // Kompakter Kursstand-Text: Datum als TT.MM.JJ, Uhrzeit nur wenn vorhanden
 $kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
 $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
+
+// CSV-Export der Berechnung (de-CH-Zahlen, Semikolon-Trenner, BOM fürs Excel)
+$export_rows = [
+    ['Berechnet am', date('d.m.Y, H:i') . ' Uhr'],
+    ['Titel', $titel !== '' ? $titel : '-'],
+    ['Quellland', $land_name . ' (' . $land . ')'],
+    ['Preis', num_chf($preis) . ' ' . $symbol_q],
+    ['Rabatt 1 (%)', num_chf($rabatt1)],
+    ['Rabatt 2 (%)', num_chf($rabatt2)],
+    ['Rabatt fix', num_chf($rabatt_fix) . ' ' . $symbol_q],
+    ['Totalrabatt', num_chf($totalrabatt) . ' ' . $symbol_q],
+    ['Bruttopreis (inkl. ausl. MwSt)', num_chf($bruttopreis) . ' ' . $symbol_q],
+    ['MwSt ' . num_chf($mwst_quelle, 1) . '% (' . $land . ')', num_chf($d_mwst) . ' ' . $symbol_q],
+    ['Transport', num_chf($transport) . ' ' . $symbol_q],
+    ['Einstandspreis', num_chf($einstandspreis) . ' ' . $symbol_q],
+    ['Wechselkurs EZB (1 ' . $q_w . ')', num_chf($notenkurs, 4) . ' CHF'],
+    ['Bank-Aufschlag', ($bank_an && $q_w !== 'CHF') ? num_chf($bank_aufschlag) . ' CHF' : '-'],
+    ['Wechselkurs effektiv (1 ' . $q_w . ')', num_chf($kurs_effektiv, 4) . ' CHF'],
+    ['Bruttopreis CHF', num_chf($brutto_chf) . ' CHF'],
+    ['MwSt ' . num_chf(ch_mwst, 1) . '% (CH)', num_chf($chf_mwst) . ' CHF'],
+    ['Verzollungsgebuehr Post', num_chf($verzollung) . ' CHF'],
+    ['Nettopreis CHF', num_chf($nettopreis_chf) . ' CHF'],
+    ['Kursstand', $kurs_text],
+];
+$export_name = 'einstandspreis.csv';
+if ($titel !== '') {
+    $slug = trim((string) preg_replace('/[^A-Za-z0-9._-]+/u', '-', $titel), '-');
+    if ($slug !== '') { $export_name = $slug . '-einstandspreis.csv'; }
+}
 ?>
 <!DOCTYPE html>
 <html lang="de" data-i18n-title="prTitel">
@@ -280,6 +366,7 @@ input[type="submit"], input[type="reset"], button[type="submit"], button[type="r
 input[type="submit"], button[type="submit"] { background: var(--rot); border-color: var(--rot-dunkel); color:#fff; font-weight:bold; }
 input[type="submit"]:hover, input[type="submit"]:focus, button[type="submit"]:hover, button[type="submit"]:focus { background: var(--rot-dunkel); }
 input[type="reset"]:hover, input[type="reset"]:focus, button[type="reset"]:hover, button[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
 input[type="checkbox"] { width:auto; height:auto; }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
@@ -356,6 +443,12 @@ tr.rabatt-zeile input { height: 2em; }
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
   <tr>
+  <td>&nbsp;</td>
+    <td style="text-align:left;" data-i18n="prTitelFeld">Titel (optional)</td>
+    <td>&nbsp;</td>
+    <td><input type="text" name="titel" id="titel" placeholder="z. B. Motorsäge Stihl MS 261" value="<?php echo e($titel); ?>" maxlength="80" style="width:100%;"></td>
+  </tr>
+  <tr>
   <td width="20" align="center">&nbsp;</td>
     <td width="260" style="text-align:left;" data-i18n="prQuellland">Quellland</td>
     <td width="92">&nbsp;</td>
@@ -427,8 +520,16 @@ tr.rabatt-zeile input { height: 2em; }
    <td>*</td>
     <td><p><span data-i18n="prWechselkurs">Wechselkurs</span> <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF';
+      if ($bank_an && $q_w !== 'CHF') { echo ' + <span class="kurs-aufschlag">' . e((string) round($bank_aufschlag, 2)) . '</span> = <b class="kurs-eff">' . e((string) round($kurs_effektiv, 4)) . '</b> CHF'; }
+    ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
   </tr>
+   <tr>
+   <td>&nbsp;</td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="bankaufschlag_an" value="1" <?php if ($bank_an) echo 'checked'; ?>><span data-i18n="prBankAufschlag">Bank-Aufschlag addieren</span></label>
+      <input type="text" name="bankaufschlag" value="<?php echo e((string) $bank_aufschlag); ?>" maxlength="6" inputmode="decimal" style="width:5em;"> CHF
+      <small class="hint" data-i18n="prBankAufschlagHint">Aufschlag auf den EZB-Kurs (0.05 = 5 Rappen)</small></td>
+   </tr>
    <tr>
    <td>=</td>
     <td><p data-i18n="prBruttoChf">Bruttopreis CHF </p></td>
@@ -496,7 +597,7 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button>
+<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>⬇ Export (CSV)</button><button type="button" id="btn-copy" data-i18n="prCopy"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>📋 Kopieren</button>
 </form>
 </section>
 
@@ -542,6 +643,8 @@ foreach ($laender as $l) {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var KURS_STAND = <?php echo json_encode($kurs_text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var EXPORT_ROWS = <?php echo json_encode($export_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var EXPORT_NAME = <?php echo json_encode($export_name, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var AKTUELL = <?php echo json_encode($land, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var sel = document.getElementById('land');
   // Auswahl aus dem Array befüllen
@@ -604,19 +707,46 @@ foreach ($laender as $l) {
       if (this.value === '0' || this.value === '0.0') { this.value = ''; }
     });
   }
+  // Export: CSV mit Kopfzeile + BOM (Excel) als Download; Zwischenablage als TSV
+  function exportLines(sep, quote) {
+    var lines = [quote + 'Feld' + quote + sep + quote + 'Wert' + quote];
+    for (var i = 0; i < EXPORT_ROWS.length; i++) {
+      lines.push(quote + String(EXPORT_ROWS[i][0]).replace(/"/g, '""') + quote + sep + quote + String(EXPORT_ROWS[i][1]).replace(/"/g, '""') + quote);
+    }
+    return lines;
+  }
+  var exportBtn = document.getElementById('btn-export');
+  if (exportBtn) exportBtn.addEventListener('click', function () {
+    var csv = '\ufeff' + exportLines(';', '"').join('\r\n'); // BOM, damit Excel UTF-8 erkennt
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = EXPORT_NAME; // Titel als Dateiname, wenn gesetzt
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  var copyBtn = document.getElementById('btn-copy');
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var text = exportLines('\t', '').join('\n');
+    function ok() { copyBtn.textContent = '\u2713'; setTimeout(function () { copyBtn.textContent = '\ud83d\udccb'; }, 1200); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+  });
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();
-    var inputs = form.querySelectorAll('input[type="text"]');
-    for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
-    var zoll = form.querySelector('input[name="zollfrei"]');
-    if (zoll) { zoll.checked = true; }
-    var vz = form.querySelector('input[name="verzollung"]');
-    if (vz) { vz.checked = false; }
-    // berechnete Beträge auf 0 setzen (inkl. Verzollungs-Anteil)
-    var betraege = form.querySelectorAll('.betrag, .vz-anteil');
-    for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
-    sel.selectedIndex = 0; // erstes Land (DE)
-    update();
+    // Reset inkl. gespeicherter Werte (Titel, Zahlen, Jackboxen): Cookie serverseitig leeren
+    window.location.href = 'preisrechner.php?reset=1';
   });
 })();
 </script>

@@ -35,7 +35,17 @@ declare(strict_types=1);
  */
 
 const KONV_MAX_BYTES = 31457280; // 30 MB
-const KONV_MAX_DIM = 30000;
+// Zielmasse: 8000 px reichen fuer jeden Druck bis A2. Frueher 30000 - damit liess
+// sich ein 30-MB-Upload als 30000x30000-Bild (900 Megapixel) ausgeben, das GD/Imagick
+// vollstaendig in den Speicher laedt. Zusammen mit KONV_MAX_PIXEL ist das dicht.
+const KONV_MAX_DIM = 8000;
+// Obergrenze fuer das Quellbild: 40 Megapixel (z. B. 7300x5500). Wird per
+// getimagesize() geprueft, BEVOR der Decoder das Bild in den Speicher holt.
+const KONV_MAX_PIXEL = 40000000;
+// Ratenbegrenzung pro IP: ein Auftrag alle KONV_MIN_ABSTAND Sekunden. Die IP wird
+// nicht gespeichert, nur sha256(IP|KONV_SALT) als Dateiname in sys_get_temp_dir().
+const KONV_MIN_ABSTAND = 5;
+const KONV_SALT = 'foto-konv';
 const KONV_INPUT_EXT = [
     'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'tif', 'tiff', 'heic', 'heif',
     'dng', 'cr2', 'cr3', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'orf', 'rw2', 'rwl', 'raf', 'pef', 'srw',
@@ -48,6 +58,31 @@ function konvHeaders(): void
     header('X-Robots-Tag: noindex, nofollow');
     header('Referrer-Policy: no-referrer');
     header("Content-Security-Policy: default-src 'none'");
+}
+
+/**
+ * Ratenbegrenzung pro IP. Gibt true zurueck, wenn zu schnell (dann 429).
+ * Es wird nichts Persistierendes geschrieben: eine Datei je IP-Hash in
+ * sys_get_temp_dir(), die beim naechsten Treffer neu gesetzt wird. IP-Adressen
+ * selbst werden nicht gespeichert.
+ */
+function konvZuSchnell(): bool
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    if ($ip === '') {
+        return false;
+    }
+    $datei = sys_get_temp_dir() . '/konv-rl-' . hash('sha256', KONV_SALT . '|' . $ip);
+    $jetzt = time();
+    clearstatcache(true, $datei);
+    if (is_file($datei)) {
+        $letzte = (int) @filemtime($datei);
+        if ($letzte > 0 && ($jetzt - $letzte) < KONV_MIN_ABSTAND) {
+            return true;
+        }
+    }
+    @touch($datei);
+    return false;
 }
 
 function konvFail(int $code, string $msg): void
@@ -78,6 +113,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 konvHeaders();
+@set_time_limit(30);
+
+if (konvZuSchnell()) {
+    header('Retry-After: ' . KONV_MIN_ABSTAND);
+    konvFail(429, 'Zu viele Anfragen - bitte einen Moment warten.');
+}
 
 if (!isset($_FILES['file']) || !is_array($_FILES['file'])) {
     konvFail(400, 'Kein Datei-Upload (Feld "file") erhalten.');
@@ -92,12 +133,24 @@ if ($up['size'] <= 0 || $up['size'] > KONV_MAX_BYTES) {
 $name = (string)$up['name'];
 $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 if (!in_array($ext, KONV_INPUT_EXT, true)) {
-    konvFail(415, 'Dateityp nicht unterstuetzt: .' . $ext);
+    // Bewusst ohne die hochgeladene Endung: die Antwort soll nichts ueber den
+    // Aufbau der Datei verraten.
+    konvFail(415, 'Dateityp nicht unterstuetzt.');
 }
 $finfo = new finfo(FILEINFO_MIME_TYPE);
 $mime = (string)$finfo->file($up['tmp_name']);
 if (strpos($mime, 'image/') !== 0 && $mime !== 'application/octet-stream') {
-    konvFail(415, 'Inhalt ist kein Bild (erkannt: ' . $mime . ').');
+    konvFail(415, 'Inhalt ist kein Bild.');
+}
+
+// Pixelmenge begrenzen, BEVOR der Decoder das Bild laedt. getimagesize() liest nur
+// den Kopf; bei RAW/TIFF/HEIC kann es scheitern - dann greift die Pruefung nicht,
+// aber KONV_MAX_BYTES und das Zeitlimit bleiben.
+$kopf = @getimagesize($up['tmp_name']);
+if (is_array($kopf) && (int) $kopf[0] > 0 && (int) $kopf[1] > 0) {
+    if ((int) $kopf[0] * (int) $kopf[1] > KONV_MAX_PIXEL) {
+        konvFail(413, 'Bild hat zu viele Bildpunkte (max. ' . (int) (KONV_MAX_PIXEL / 1000000) . ' Megapixel).');
+    }
 }
 
 $format = isset($_POST['format']) ? strtolower((string)$_POST['format']) : 'jpeg';

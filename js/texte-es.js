@@ -3,6 +3,11 @@ window.NOTFALL_TEXTE.es = {
   texte: {
   // Preisrechner
   prTitel: "Precio de coste",
+  prTitelFeld: "Título (opcional)",
+  prExport: "⬇ Exportar (CSV)",
+  prCopy: "📋 Copiar",
+  prBankAufschlag: "Añadir margen bancario",
+  prBankAufschlagHint: "Margen sobre el tipo del BCE en CHF (0,05 = 5 céntimos)",
   naviPreisrechner: "Precio de coste",
   naviPreisrechnerD: "Precio → descuentos → IVA → CHF, incl. conversor de divisas",
   prQuellland: "País de origen",

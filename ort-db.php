@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-15.5
+ * ort-db.php – Version 2026-12-16.1
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
  * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
- * ort-db.php?version=1 -> {"version":"2026-12-15.5"} (ohne Datenbankzugriff).
+ * ort-db.php?version=1 -> {"version":"2026-12-15.8"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -19,8 +19,17 @@ declare(strict_types=1);
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
+ *      Suchstrategie in drei Stufen (seit 2026-12-15.7):
+ *        Stufe 1  Praefix auf norm und auf die Sprachspalte - Bereichsscan ueber idx_norm.
+ *        Stufe 1b IATA-Code, indexiert (ZRH).
+ *        Stufe 2  die OR-Abfrage ueber alt/alt2/alt3 - ein Vollscan ueber alle Zeilen und
+ *                 deshalb NUR als Rueckfall, wenn Stufe 1 weniger als 10 Treffer hatte.
+ *        Stufe 3  Tippfehler: an den ersten drei Zeichen ansetzen, Abstand (Levenshtein)
+ *                 in PHP messen - erst wenn beide Stufen leer blieben.
+ *      Gerankt wird in PHP (ortDbTrefferWert): exakter Name vor Praefix vor Wortanfang vor
+ *      Teilstring, dazu Einwohnerzahl und - wenn &lat=&lon= mitkommt - die Naehe.
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
- *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.5"} (welche Fassung laeuft)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.8"} (welche Fassung laeuft)
  *   ort-db.php?count=1&debug=1 -> Fehlermeldung nennt zusaetzlich den Pfad der gelesenen
  *                                    Zugangsdatei (diagnose; ohne debug=1 bleibt sie weg)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
@@ -66,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-15.5';
+const ORT_DB_VERSION = '2026-12-16.1';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -90,6 +99,58 @@ function ortDbOut(int $code, array $payload): void
 function ortDbFail(int $code, string $msg): void
 {
     ortDbOut($code, ['error' => $msg]);
+}
+
+/*
+ * Ratenbegrenzung: 120 Anfragen pro IP und Minute. Die Abfrage mit den
+ * OR-Ketten ueber 5,75 Mio. Zeilen ist teuer; ohne Bremse kann ein einzelner
+ * Client den Datenbankserver auslasten oder die Tabelle seitenweise abschoepfen.
+ * Gespeichert wird nur sha256(IP) mit Zeitstempel im Temp-Verzeichnis, keine
+ * IP-Adresse und kein Verlauf.
+ */
+function ortDbThrottle(): void
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    if ($ip === '') {
+        return;
+    }
+    $datei = sys_get_temp_dir() . '/ort-db-rl-' . hash('sha256', 'ort-db|' . $ip);
+    $jetzt = time();
+    $fenster = 60;
+    $max = 120;
+    $stand = ['t' => $jetzt, 'n' => 0];
+    if (is_file($datei)) {
+        $roh = (string) @file_get_contents($datei);
+        $j = json_decode($roh, true);
+        if (is_array($j) && isset($j['t'], $j['n']) && $jetzt - (int) $j['t'] < $fenster) {
+            $stand = ['t' => (int) $j['t'], 'n' => (int) $j['n']];
+        }
+    }
+    $stand['n']++;
+    @file_put_contents($datei, json_encode($stand), LOCK_EX);
+    if ($stand['n'] > $max) {
+        header('Retry-After: ' . ($fenster - ($jetzt - $stand['t'])));
+        ortDbFail(429, 'Zu viele Anfragen - bitte kurz warten.');
+    }
+}
+
+/** Zaehlerstand fuer ?count=1: 60 s aus dem Temp-Verzeichnis, spart die COUNT(*)-Abfrage. */
+function ortDbCountCache(): ?int
+{
+    $datei = sys_get_temp_dir() . '/ort-db-count.json';
+    if (!is_file($datei)) {
+        return null;
+    }
+    $j = json_decode((string) @file_get_contents($datei), true);
+    if (!is_array($j) || !isset($j['t'], $j['n']) || time() - (int) $j['t'] > 60) {
+        return null;
+    }
+    return (int) $j['n'];
+}
+
+function ortDbCountMerken(int $n): void
+{
+    @file_put_contents(sys_get_temp_dir() . '/ort-db-count.json', json_encode(['t' => time(), 'n' => $n]), LOCK_EX);
 }
 
 function geohashOf(float $lat, float $lon, int $prec): string
@@ -122,6 +183,74 @@ function normQuery(string $q): string
     $s = strtolower($s);
     $s = preg_replace('/[^a-z0-9 ]+/', ' ', $s);
     return trim(preg_replace('/\s+/', ' ', $s));
+}
+
+/*
+ * Bewertet einen Treffer fuer die Rangliste der Namenssuche (ort-db.php?q=).
+ * Hoeher ist besser. Reihenfolge: exakter Name (1000) > IATA-Code (900) >
+ * exakter Sprachtreffer (880) > Praefix (800) > Wortanfang (700) >
+ * Teilstring im Namen (600) > Teilstring in den Alternativnamen (500) >
+ * Tippfehler (450, minus 25 je Zeichen Abstand).
+ *
+ * Dazu zwei Zugaben, die die frueheren Sortierungen im SQL nachbilden, aber
+ * getrennt von der Trefferart: hoechstens 120 Punkte nach Einwohnerzahl
+ * (logarithmisch, damit eine Metropole nicht alle Nachbardorfer verdraengt) und
+ * 100 Punkte, wenn der Ort hoechstens 25 km von der mitgegebenen Koordinate
+ * entfernt liegt. Damit kommt bei "zurich" die Stadt in der Schweiz vor
+ * Zurich, Kansas - und bei "springfield" die naechste der vielen Staedte.
+ */
+function ortDbTrefferWert(array $r, string $q, string $nq, ?float $latW, ?float $lonW): int
+{
+    $wert = 0;
+    $nameN = normQuery((string) ($r['name'] ?? ''));
+    if ($nq === '') {
+        $wert = 0;
+    } elseif ($nameN === $nq) {
+        $wert = 1000;
+    } elseif (strncmp($nameN, $nq, strlen($nq)) === 0) {
+        $wert = 800;
+    } elseif (strpos(' ' . $nameN, ' ' . $nq) !== false) {
+        $wert = 700;
+    } elseif (strpos($nameN, $nq) !== false) {
+        $wert = 600;
+    }
+    if (isset($r['iata']) && $r['iata'] !== null && $r['iata'] !== ''
+        && strtoupper((string) $r['iata']) === strtoupper($q)) {
+        $wert = max($wert, 900);
+    }
+    if ($nq !== '' && isset($r['nameLang']) && $r['nameLang'] !== null
+        && normQuery((string) $r['nameLang']) === $nq) {
+        $wert = max($wert, 880);
+    }
+    if ($wert < 500 && $nq !== '') {
+        $alle = mb_strtolower((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''));
+        if (strpos($alle, $nq) !== false) {
+            // Steht der Begriff als eigener Name in der Liste (",zirik,.."), ist das ein
+            // starkes Signal - staerker als ein Praefix eines fremden Ortes. Live gesehen:
+            // "zirik" lieferte Zirikan/Zirike Bulake/Zirikla vor Zuerich, obwohl "Zirik"
+            // ein echter Alternativname von Zuerich ist.
+            $wert = (strpos(',' . $alle . ',', ',' . $nq . ',') !== false) ? 860 : 500;
+        }
+    }
+    if ($wert === 0 && $nq !== '') {
+        // substr: levenshtein() wirft ab 256 Zeichen einen Fehler - Ortsnamen sind
+        // kurz, aber die Absicherung kostet nichts.
+        $abstand = levenshtein(substr($nq, 0, 255), substr($nameN, 0, 255));
+        if ($abstand <= 2) { $wert = 450 - $abstand * 25; }
+    }
+    $pop = isset($r['pop']) && $r['pop'] !== null ? (int) $r['pop'] : 0;
+    if ($pop > 0) {
+        $wert += min(120, (int) round(log10($pop + 1) * 25));
+    }
+    if ($latW !== null && $lonW !== null && isset($r['lat'], $r['lon'])) {
+        $la = (float) $r['lat'];
+        $lo = (float) $r['lon'];
+        $cos = cos(deg2rad($latW)) * cos(deg2rad($la)) * cos(deg2rad($lonW) - deg2rad($lo))
+            + sin(deg2rad($latW)) * sin(deg2rad($la));
+        $d = 6371.0 * acos(max(-1.0, min(1.0, $cos)));
+        if ($d <= 25.0) { $wert += 100; } elseif ($d <= 100.0) { $wert += 40; }
+    }
+    return $wert;
 }
 
 function ortDbColumns(PDO $pdo): array
@@ -188,8 +317,12 @@ function ortDbGrund(Throwable $e, string $zugangDatei): string
     // Geheimnis, aber ohne den Schalter unnoetig). Zusaetzlich Benutzer und
     // Passwortlaenge - die aber NUR, wenn die Datei selbst define('ORT_DB_DEBUG',
     // true) setzt. So verraet der oeffentliche Aufruf nie mehr als den Pfad.
+    // Frueher haengte auch ?debug=1 den Pfad an. Das verriet einem Fremden den
+    // absoluten Serverpfad der Zugangsdatei. Jetzt nur noch, wenn die Datei
+    // selbst define('ORT_DB_DEBUG', true) setzt - der oeffentliche Aufruf nennt
+    // nur die Ursache, nie den Pfad.
     $debugVoll = defined('ORT_DB_DEBUG') && ORT_DB_DEBUG;
-    if ($debugVoll || isset($_GET['debug'])) {
+    if ($debugVoll) {
         $grund .= ' [Datei: ' . ($zugangDatei === '' ? '(keine)' : $zugangDatei);
         if ($debugVoll) {
             $grund .= ', Benutzer: ' . DB_USER . ', Passwortlaenge: ' . strlen(DB_PASS);
@@ -276,6 +409,10 @@ if (isset($_GET['version'])) {
     ortDbOut(200, ['version' => ORT_DB_VERSION]);
 }
 
+// Bremse fuer alles Weitere (die Versionsabfrage bleibt frei, damit man nach dem
+// Upload jederzeit pruefen kann).
+ortDbThrottle();
+
 if (isset($_GET['selftest'])) {
     try { ortDbSelfTest(ortDbConnect()); } catch (Throwable $e) { ortDbFail(500, 'Datenbank nicht erreichbar: ' . ortDbGrund($e, $nfZugangDatei)); }
 }
@@ -344,11 +481,115 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     $alt2Sel = $hasAlt2 ? 'alt2' : "CAST('' AS CHAR(255))";
     $alt3Sel = $hasAlt3 ? 'alt3' : "CAST('' AS CHAR(255))";
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
+
+    /*
+     * Suchstrategie seit 2026-12-15.8 - drei Stufen statt eines Vollscans:
+     *
+     *   Stufe 1 (billig)  Praefix auf norm und auf die Sprachspalte. Kann idx_norm
+     *                     benutzen und ist damit ein Bereichsscan: Millisekunden.
+     *   Stufe 1b          IATA-Code, wenn die Eingabe wie ein Code aussieht (ZRH).
+     *   Stufe 2 (teuer)   die bisherige OR-Abfrage ueber alt/alt2/alt3 - ein Vollscan
+     *                     ueber alle 5,75 Mio. Zeilen. Laeuft NUR, wenn Stufe 1 weniger
+     *                     als 10 Treffer gebracht hat. Genau dafuer ist sie da: sie
+     *                     findet "Zirik", "Zurigo" oder "ZRH", die nur in alt stehen.
+     *   Stufe 3           Tippfehler, erst wenn beide Stufen leer blieben: an den ersten
+     *                     drei Zeichen ansetzen (Bereichsscan) und den Abstand in PHP messen.
+     *
+     * Am Ende rankt ortDbTrefferWert() die gesammelten Treffer.
+     */
+    $nq = normQuery($q);
+    $hasGeo = isset($cols['geonameid']);
+    $popSel = $hasPop ? 'pop' : 'CAST(NULL AS SIGNED)';
+    $felder = ($hasGeo ? 'geonameid, ' : '')
+        . 'name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $popSel . ' AS pop, '
+        . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata'
+        . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '');
+    $popSort = $hasPop ? 'pop DESC, ' : '';
+    // Koordinate ist bei der Namenssuche optional - wer sie mitgibt, bekommt den
+    // naechsten Ort zuerst ("springfield" in Massachusetts vor Springfield, Missouri).
+    $latW = is_numeric($_GET['lat'] ?? null) ? (float) $_GET['lat'] : null;
+    $lonW = is_numeric($_GET['lon'] ?? null) ? (float) $_GET['lon'] : null;
+
+    // Treffer sammeln: nach geonameid entdoppelt, die fruehere Stufe gewinnt.
+    // Rueckgabe: Anzahl der neu aufgenommenen Zeilen (fuer die IATA-Abkennung).
+    $rows = [];
+    $gesehen = [];
+    $merken = function (array $treffer) use (&$rows, &$gesehen, $hasGeo): int {
+        $neu = 0;
+        foreach ($treffer as $r) {
+            $k = ($hasGeo && isset($r['geonameid']) && $r['geonameid'] !== null)
+                ? 'g' . (int) $r['geonameid']
+                : 'n' . strtolower((string) $r['name']) . '|' . $r['lat'] . '|' . $r['lon'];
+            if (isset($gesehen[$k])) {
+                continue;
+            }
+            $gesehen[$k] = true;
+            $rows[] = $r;
+            $neu++;
+        }
+        return $neu;
+    };
+    // Stufe 1: Praefix auf norm/Sprachspalte. Scheitert sie (altes Schema ohne norm,
+    // fehlender Index, Rechte), bleibt es still - dann macht Stufe 2 die Arbeit.
+    $stufe1 = function (array $kandidaten) use ($pdo, $felder, $popSort, $esc, $sprachSpalte, $merken): void {
+        foreach ($kandidaten as $kand) {
+            $kand = trim($kand);
+            if ($kand === '') {
+                continue;
+            }
+            $sql1 = 'SELECT ' . $felder . '
+                FROM orte
+                WHERE norm LIKE ? ESCAPE ?' . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
+                ORDER BY (norm = ?) DESC, ' . $popSort . 'name
+                LIMIT 25';
+            $p1 = [$esc($kand) . '%', '!'];
+            if ($sprachSpalte !== '') {
+                $p1[] = $esc($kand) . '%';
+                $p1[] = '!';
+            }
+            // exakte Treffer zuerst: sonst verdraengen grosse Praefix-Nachbarn (Zuerich
+            // mit seinen Stadtkreisen) die kleinen exakten Namen (Zurich/Kansas, pop 679)
+            $p1[] = $kand;
+            try {
+                $st = $pdo->prepare($sql1);
+                $st->execute($p1);
+                $merken($st->fetchAll(PDO::FETCH_ASSOC));
+            } catch (Throwable $e) {
+                // absichtlich still: Stufe 2 faengt es auf
+            }
+        }
+    };
+    // Kandidaten: die Eingabe selbst, bei mehreren Woertern auch ohne das letzte
+    // ("zurich schweiz" -> "zurich"), wie es die Ortssuche auf sonne-mond.html macht.
+    $kandidaten = [$nq];
+    $teile = explode(' ', $nq);
+    if (count($teile) > 1) {
+        $kandidaten[] = implode(' ', array_slice($teile, 0, -1));
+    }
+    if ($hasNorm && $nq !== '') {
+        $stufe1($kandidaten);
+    }
+    // Stufe 1b: IATA-Code (ZRH) - eigener, indexierter Zugriff. Ein exakter
+    // Code-Treffer beendet die Suche: dann braucht es keinen Vollscan mehr.
+    $iataExakt = false;
+    if ($hasIata) {
+        try {
+            $st = $pdo->prepare('SELECT ' . $felder . ' FROM orte WHERE iata = ? LIMIT 5');
+            $st->execute([strtoupper($q)]);
+            $iataExakt = $merken($st->fetchAll(PDO::FETCH_ASSOC)) > 0;
+        } catch (Throwable $e) {
+            // iata-Spalte fehlt in ganz alten Schemas - kein Fehler
+        }
+    }
+    $rowsStufe1 = count($rows);
+
+    // Stufe 2: Vollscan nur als Rueckfall - wenn Stufe 1 weniger als 10 Treffer hat
+    // und kein IATA-Code exakt gepasst hat (sonst waere der Vollscan reine Arbeit).
+    if ($rowsStufe1 < 10 && !$iataExakt) {
     if ($hasNorm) {
         // indexierte Praefix-Suche ueber norm (akzentfrei/klein), alt nur als Volltext-Ergaenzung
-        $nq = normQuery($q);
         $normLike = $esc($nq) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
+        $sql = 'SELECT ' . $felder . '
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
                 ORDER BY '
@@ -360,7 +601,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
                 . "(COALESCE(norm, '') = ?) DESC, "
                 . ($hasPop ? 'pop DESC, ' : '')
                 . "(COALESCE(name, '') = ?) DESC, name\n"
-                . '                LIMIT 10';
+                . '                LIMIT 30';
         $params = [$normLike, '!'];
         if ($hasAlt) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
         if ($hasAlt2) { $params[] = '%' . $esc($q) . '%'; $params[] = '!'; }
@@ -373,7 +614,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         $params[] = $q;
     } else {
         $like = '%' . $esc($q) . '%';
-        $sql = 'SELECT name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata' . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '') . '
+        $sql = 'SELECT ' . $felder . '
                 FROM orte
                 WHERE name LIKE ? ESCAPE ?' . ($hasAlt ? ' OR alt LIKE ? ESCAPE ?' : '') . ($hasAlt2 ? ' OR alt2 LIKE ? ESCAPE ?' : '') . ($hasAlt3 ? ' OR alt3 LIKE ? ESCAPE ?' : '') . ($hasIata ? ' OR iata = ?' : '') . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
                 ORDER BY '
@@ -382,7 +623,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
                 . "(COALESCE(name, '') = ?) DESC, (COALESCE(name, '') LIKE ?) DESC, "
                 . ($hasPop ? 'pop DESC, ' : '')
                 . "name\n"
-                . '                LIMIT 10';
+                . '                LIMIT 30';
         $params = [$like, '!'];
         if ($hasAlt) { $params[] = $like; $params[] = '!'; }
         if ($hasAlt2) { $params[] = $like; $params[] = '!'; }
@@ -397,10 +638,48 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $merken($stmt->fetchAll(PDO::FETCH_ASSOC));
     } catch (Throwable $e) {
         ortDbFail(500, 'Abfrage fehlgeschlagen.');
     }
+    } // Ende Stufe 2: der Vollscan laeuft nur, wenn Stufe 1 zu wenig Treffer hatte.
+
+    // Stufe 3: Tippfehler. Erst wenn beide Stufen leer geblieben sind, an den ersten
+    // drei Zeichen ansetzen und den Abstand in PHP messen (Levenshtein). Das bleibt ein
+    // Bereichsscan ueber den Index und findet "Zuerich" fuer "Zuerihc".
+    if ($hasNorm && count($rows) === 0 && mb_strlen($nq) >= 4) {
+        try {
+            $st = $pdo->prepare('SELECT ' . $felder . ' FROM orte WHERE norm LIKE ? ESCAPE ? ORDER BY '
+                . $popSort . 'name LIMIT 200');
+            $st->execute([$esc(mb_substr($nq, 0, 3)) . '%', '!']);
+            $nahe = [];
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                if (levenshtein(substr($nq, 0, 255), substr(normQuery((string) $r['name']), 0, 255)) <= 2) {
+                    $nahe[] = $r;
+                }
+            }
+            $merken($nahe);
+        } catch (Throwable $e) {
+            // Tippfehler-Toleranz ist eine Zugabe, kein Muss
+        }
+    }
+
+    // Rangliste: die Stufen liefern verschiedene Trefferarten, darum in PHP bewerten.
+    // Exakter Name vor Praefix vor Wortanfang vor Teilstring, danach Einwohner und Naehe.
+    usort($rows, function (array $a, array $b) use ($q, $nq, $latW, $lonW): int {
+        $wa = ortDbTrefferWert($a, $q, $nq, $latW, $lonW);
+        $wb = ortDbTrefferWert($b, $q, $nq, $latW, $lonW);
+        if ($wa !== $wb) {
+            return $wb <=> $wa;
+        }
+        $pa = isset($a['pop']) ? (int) $a['pop'] : 0;
+        $pb = isset($b['pop']) ? (int) $b['pop'] : 0;
+        if ($pa !== $pb) {
+            return $pb <=> $pa;
+        }
+        return strcmp((string) $a['name'], (string) $b['name']);
+    });
+    $rows = array_slice($rows, 0, 10);
     $out = [];
     foreach ($rows as $r) {
         $e = [
@@ -428,8 +707,13 @@ try {
 
 // Import-Kontrolle: ort-db.php?count=1 (vor der lat/lon-Validierung, damit count=1 ohne Koordinaten klappt)
 if (isset($_GET['count'])) {
+    $ausCache = ortDbCountCache();
+    if ($ausCache !== null) {
+        ortDbOut(200, ['count' => $ausCache]);
+    }
     try {
         $c = (int) $pdo->query('SELECT COUNT(*) FROM orte')->fetchColumn();
+        ortDbCountMerken($c);
         ortDbOut(200, ['count' => $c]);
     } catch (Throwable $e) {
         ortDbFail(500, 'Tabelle orte fehlt – ort-db.sql importieren.');

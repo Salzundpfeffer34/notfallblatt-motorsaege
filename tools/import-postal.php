@@ -1,7 +1,15 @@
 #!/usr/bin/env php
 <?php
+
+// Nur auf der Konsole. Dieses Werkzeug laedt den SCHREIB-Benutzer und setzt
+// TRUNCATE/ALTER/Massen-UPDATEs ab - es darf nie ueber HTTP laufen.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * import-postal.php – Version 2026-12-15.3
+ * import-postal.php – Version 2026-12-15.4
  * GeoNames Postal Codes (allCountries.zip -> allCountries.txt) in Tabelle `plz`.
  * Quelle: https://download.geonames.org/export/zip/allCountries.zip  (CC BY 4.0)
  * Aufruf:
@@ -20,7 +28,7 @@
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.3';
+const SKRIPT_VERSION = '2026-12-15.4';
 echo 'import-postal.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);

@@ -1,7 +1,15 @@
 #!/usr/bin/env php
 <?php
+
+// Nur auf der Konsole. Dieses Werkzeug laedt den SCHREIB-Benutzer und setzt
+// TRUNCATE/ALTER/Massen-UPDATEs ab - es darf nie ueber HTTP laufen.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * fill-iata.php – Version 2026-12-15.2
+ * fill-iata.php – Version 2026-12-15.3
  * iata-Spalte aus den Alternativnamen der AIRP-Einträge füllen.
  * GeoNames listet den IATA-Code als einen der kommagetrennten Namen (z. B. "ZRH").
  *
@@ -13,7 +21,7 @@
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 echo 'fill-iata.php Version ' . SKRIPT_VERSION . "\n";
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php (SELECT-only).

@@ -1,7 +1,15 @@
 #!/usr/bin/env php
 <?php
+
+// Nur auf der Konsole. Dieses Werkzeug laedt den SCHREIB-Benutzer und setzt
+// TRUNCATE/ALTER/Massen-UPDATEs ab - es darf nie ueber HTTP laufen.
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /*
- * fill-dem-etopo1.php – Version 2026-12-15.2
+ * fill-dem-etopo1.php – Version 2026-12-15.3
  * dem = -9999 ("unbekannt") und NULL per ETOPO1-Gitter füllen (PHP/Cron-Version).
  *
  * Gleiche Gitter-Mathematik wie js/etopo1.js (int16 LE, 21601x10801, 1/60°, NODATA -32768).
@@ -19,7 +27,7 @@
 
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.2';
+const SKRIPT_VERSION = '2026-12-15.3';
 echo 'fill-dem-etopo1.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['grid:', 'out:', 'sea-null', 'batch:', 'help']);

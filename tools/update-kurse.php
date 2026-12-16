@@ -1,6 +1,13 @@
 <?php
+
+// Nur auf der Konsole: Cron-Werkzeug, schreibt kurse.json (kein DB-Zugriff).
+// tools/.htaccess sperrt das Verzeichnis zusaetzlich auf Webserver-Ebene.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
- * update-kurse.php – Version 2026-12-15.4
+ * update-kurse.php – Version 2026-12-15.5
  * Wechselkurse aktualisieren (Cron-Job).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile, in der Konstante
@@ -22,7 +29,7 @@
  */
 
 // Versionsstempel: erste Logzeile jedes Laufs (und Konstante fuer pruef-dateien.php).
-const SKRIPT_VERSION = '2026-12-15.4';
+const SKRIPT_VERSION = '2026-12-15.5';
 
 $dryRun = in_array('--dry-run', $argv ?? [], true);
 

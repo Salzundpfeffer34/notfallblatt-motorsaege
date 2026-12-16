@@ -1,10 +1,90 @@
 /* ort-suche-page.js – Ort-Suche über ort-db.php (q/plz/lat-lon) mit Koordinaten-Parser
- * (dezimal, DMS, Dezimalminuten, LV95), Detailkarte (Leaflet), Ortszeit/UTC-Offset und SVG-Illustration. */
+ * (dezimal, DMS, Dezimalminuten, LV95), Detailkarte (Leaflet), Ortszeit/UTC-Offset und SVG-Illustration.
+ * Fällt ohne PHP (z. B. GitHub Pages) auf die lokale js/ort-db.js (ORT_DB) zurück. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('osQ'), resEl = $('osRes'), detEl = $('osDetail'), infoEl = $('osInfo'), mapEl = $('osMap'), illu = $('osIllu');
   var map = null, marker = null, clockTimer = null, cur = null;
+
+  // ---------- Lokale Offline-DB (js/ort-db.js) ----------
+  var _ortDbLoading = null;
+  function ortDbLoaded() { return typeof ORT_DB !== 'undefined'; }
+  function loadOrtDb(cb) {
+    if (ortDbLoaded()) { cb(true); return; }
+    if (_ortDbLoading) { _ortDbLoading.push(cb); return; }
+    _ortDbLoading = [cb];
+    try {
+      var sc = document.createElement('script');
+      sc.src = 'js/ort-db.js';
+      sc.onload = function () { var c = _ortDbLoading; _ortDbLoading = null; for (var i = 0; i < c.length; i++) { c[i](ortDbLoaded()); } };
+      sc.onerror = function () { var c = _ortDbLoading; _ortDbLoading = null; for (var i = 0; i < c.length; i++) { c[i](false); } };
+      document.head.appendChild(sc);
+    } catch (e) { _ortDbLoading = null; cb(false); }
+  }
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    var R = 6371, p = Math.PI / 180;
+    var dLat = (lat2 - lat1) * p, dLon = (lon2 - lon1) * p;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function normalizeQuery(q) {
+    return String(q || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var _ortDbCache = null;
+  function ortDbParse(db) {
+    if (_ortDbCache && _ortDbCache.db === db) { return _ortDbCache.list; }
+    var list = [];
+    String(db || '').split('\n').forEach(function (line) {
+      var p = line.split('|');
+      if (p.length < 3) { return; }
+      var la = parseFloat(p[1]), lo = parseFloat(p[2]);
+      if (!p[0] || !isFinite(la) || !isFinite(lo)) { return; }
+      list.push({ name: p[0], lat: la, lon: lo, cc: p[3] || '' });
+    });
+    _ortDbCache = { db: db, list: list };
+    return list;
+  }
+  function ortDbLookupLocal(lat, lon, maxKm) {
+    if (!ortDbLoaded()) { return null; }
+    var best = null, bd = (isFinite(maxKm) && maxKm > 0) ? maxKm : 60;
+    var list = ortDbParse(ORT_DB);
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var d = haversineKm(lat, lon, e.lat, e.lon);
+      if (d <= bd) { bd = d; best = { name: e.name, lat: e.lat, lon: e.lon, cc: e.cc, distKm: d }; }
+    }
+    return best;
+  }
+  var _ortDbSearchCache = null;
+  function ortDbSearchLocal(q, limit) {
+    if (!ortDbLoaded()) { return []; }
+    if (!_ortDbSearchCache || _ortDbSearchCache.db !== ORT_DB) {
+      var list = ortDbParse(ORT_DB), items = [];
+      for (var i = 0; i < list.length; i++) {
+        items.push({ e: list[i], hay: normalizeQuery(list[i].name) });
+      }
+      _ortDbSearchCache = { db: ORT_DB, items: items };
+    }
+    var nq = normalizeQuery(q);
+    if (!nq) { return []; }
+    var terms = nq.split(' ').filter(Boolean);
+    var out = [];
+    var items = _ortDbSearchCache.items;
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j], score = 0, nameN = it.hay;
+      for (var t = 0; t < terms.length; t++) {
+        var term = terms[t];
+        if (!term) { continue; }
+        if (nameN === term) { score += 100; }
+        else if (nameN.indexOf(term) === 0) { score += 50; }
+        else if (it.hay.indexOf(term) !== -1) { score += 10; }
+      }
+      if (score > 0) { out.push({ name: it.e.name, lat: it.e.lat, lon: it.e.lon, cc: it.e.cc, score: score }); }
+    }
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, limit || 10);
+  }
 
   // ---------- Koordinaten-Parser ----------
   function parseCoords(raw) {
@@ -57,15 +137,25 @@
     var c = parseCoords(q);
     if (c && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180) {
       api('ort-db.php?lat=' + c.lat + '&lon=' + c.lon + '&maxkm=60').then(function (j) {
-        if (j && j.name) { showDetail({ name: j.name, lat: j.lat, lon: j.lon, cc: j.cc, dem: j.dem, distKm: j.distKm }); }
-        else { resEl.innerHTML = '<li>kein Ort im Umkreis (60 km)</li>'; }
+        if (j && j.name) { showDetail({ name: j.name, lat: j.lat, lon: j.lon, cc: j.cc, dem: j.dem, distKm: j.distKm }); return; }
+        loadOrtDb(function (ok) {
+          var hit = ok ? ortDbLookupLocal(c.lat, c.lon, 60) : null;
+          if (hit) { showDetail(hit); } else { resEl.innerHTML = '<li>kein Ort im Umkreis (60 km)</li>'; }
+        });
       });
       return;
     }
     var up = q.toUpperCase();
-    if (/^[A-Z]{3}$/.test(up)) { api('ort-db.php?q=' + encodeURIComponent(up) + sprachParam()).then(render); return; }       // IATA
-    if (/^\d{4,6}$/.test(q)) { api('ort-db.php?plz=' + encodeURIComponent(q)).then(render); return; }             // PLZ
-    api('ort-db.php?q=' + encodeURIComponent(q) + sprachParam()).then(render);                                                  // Name/alt
+    var isIata = /^[A-Z]{3}$/.test(up);
+    var isPlz = /^\d{4,6}$/.test(q);
+    var url = isPlz ? 'ort-db.php?plz=' + encodeURIComponent(q) : 'ort-db.php?q=' + encodeURIComponent(q) + sprachParam();
+    api(url).then(function (list) {
+      if (list && list.length) { render(list); return; }
+      loadOrtDb(function (ok) {
+        var list2 = ok ? ortDbSearchLocal(q, 10) : [];
+        render(list2);
+      });
+    });
   }
   // andere Namen (alt) fuer die Trefferliste: ohne den Hauptnamen selbst, hoechstens zwei
   function altKurz(alt, name) {

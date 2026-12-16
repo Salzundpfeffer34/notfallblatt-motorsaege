@@ -329,13 +329,29 @@
   var baseLayer = null;
   // Schweiz-BBOX (ca.): lon 5.9-10.5, lat 45.8-47.9
   function chImBbox(lat, lon) { return lat >= 45.8 && lat <= 47.9 && lon >= 5.9 && lon <= 10.5; }
+  // USA-BBOX (inkl. AK/HI/PR, ca.): lon -180..-66, lat 17..72
+  function usImBbox(lat, lon) { return lat >= 17 && lat <= 72 && lon >= -180 && lon <= -66; }
+  // Österreich-BBOX (ca.): lon 9.5-17.2, lat 46.3-49.1
+  function atImBbox(lat, lon) { return lat >= 46.3 && lat <= 49.1 && lon >= 9.5 && lon <= 17.2; }
+  // Japan-BBOX (inkl. Okinawa, ca.): lon 122..154, lat 24..46
+  function jpImBbox(lat, lon) { return lat >= 24 && lat <= 46 && lon >= 122 && lon <= 154; }
   function drawMap(lat, lon) {
     if (typeof L === 'undefined') { mapEl.textContent = 'Karte lädt…'; return; }
     if (!map) { map = L.map(mapEl).setView([lat, lon], 11); } else { map.setView([lat, lon], 11); }
-    // In der Schweiz die genauere Swisstopo-Karte (WMTS), sonst OpenStreetMap.
-    var want = chImBbox(lat, lon)
-      ? L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch/">swisstopo</a>' })
-      : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
+    // Regionale amtliche Karten (keyfrei): CH -> Swisstopo, US -> USGS National Map,
+    // AT -> basemap.at, JP -> GSI; sonst OpenStreetMap.
+    var want;
+    if (chImBbox(lat, lon)) {
+      want = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch/">swisstopo</a>' });
+    } else if (usImBbox(lat, lon)) {
+      want = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'USGS National Map (public domain)' });
+    } else if (atImBbox(lat, lon)) {
+      want = L.tileLayer('https://maps.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', { maxZoom: 19, attribution: '&copy; <a href="https://basemap.at/">basemap.at</a>' });
+    } else if (jpImBbox(lat, lon)) {
+      want = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.gsi.go.jp/">GSI Japan</a>' });
+    } else {
+      want = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
+    }
     if (baseLayer) { map.removeLayer(baseLayer); }
     baseLayer = want.addTo(map);
     if (marker) { marker.setLatLng([lat, lon]); } else { marker = L.marker([lat, lon]).addTo(map); }

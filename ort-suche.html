@@ -44,6 +44,10 @@
   .os-chip-clear { font-size: .75rem; opacity: .6; border: none; background: none; cursor: pointer; color: var(--text, #1c1c1c); text-decoration: underline; padding: 4px 6px; }
   #osGeoBtn { margin-top: 8px; }
   #osGeoRes { margin-top: 6px; font-size: .95rem; font-weight: 600; }
+  .os-fav-btn { font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 0 6px; color: var(--grau-dunkel, #6b6b6b); vertical-align: middle; }
+  .os-fav-btn.aktiv { color: #f5a623; }
+  .os-chip.fav { border-color: #f5a623; }
+  .os-chip .fav-x { margin-left: 4px; opacity: .5; font-size: .8em; }
   #osRes { list-style: none; margin: 0 0 14px; padding: 0; }
   #osRes li { padding: 8px 10px; border: 1px solid var(--linie, #d8d8d4); border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: var(--card, #fff); }
   #osRes li:hover { background: var(--rot, #d52b1e); color: #fff; border-color: var(--rot, #d52b1e); }
@@ -76,7 +80,10 @@
   <div id="osDetail">
     <div>
       <div id="osInfo"></div>
-      <button id="osGeoBtn" type="button" class="btn">📍 Von hier messen</button>
+      <div>
+        <button id="osFavBtn" type="button" class="os-fav-btn" title="Als Favorit markieren" aria-label="Favorit">☆</button>
+        <button id="osGeoBtn" type="button" class="btn">📍 Von hier messen</button>
+      </div>
       <div id="osGeoRes"></div>
       <svg id="osIllu" viewBox="0 0 400 190" role="img" aria-label="Illustration Ort"></svg>
     </div>

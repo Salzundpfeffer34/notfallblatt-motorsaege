@@ -5,14 +5,39 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('osQ'), resEl = $('osRes'), detEl = $('osDetail'), infoEl = $('osInfo'), mapEl = $('osMap'), illu = $('osIllu');
-  var chipsEl = $('osChips'), geoBtn = $('osGeoBtn'), geoRes = $('osGeoRes');
+  var chipsEl = $('osChips'), geoBtn = $('osGeoBtn'), geoRes = $('osGeoRes'), favBtn = $('osFavBtn');
   var map = null, marker = null, clockTimer = null, cur = null;
 
-  // ---------- Zuletzt gesucht (Chips, localStorage) ----------
+  // ---------- Zuletzt gesucht + Favoriten (Chips, localStorage) ----------
   var RECENT_KEY = 'osRecentV1', RECENT_MAX = 8;
+  var FAV_KEY = 'osFavsV1';
   function loadRecent() {
     try { var v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
+  }
+  function loadFavs() {
+    try { var v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function isFav(name) { return loadFavs().some(function (x) { return x.name === name; }); }
+  function toggleFav() {
+    if (!cur || !cur.name) { return; }
+    var favs = loadFavs();
+    if (isFav(cur.name)) {
+      favs = favs.filter(function (x) { return x.name !== cur.name; });
+    } else {
+      favs.unshift({ name: cur.name, lat: +cur.lat, lon: +cur.lon, cc: cur.cc || '' });
+    }
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+    updateFavBtn();
+    renderChips();
+  }
+  function updateFavBtn() {
+    if (!favBtn || !cur) { return; }
+    var aktiv = isFav(cur.name);
+    favBtn.textContent = aktiv ? '⭐' : '☆';
+    favBtn.classList.toggle('aktiv', aktiv);
+    favBtn.title = aktiv ? 'Favorit entfernen' : 'Als Favorit markieren';
   }
   function saveRecent(r) {
     if (!r || !r.name || !isFinite(r.lat) || !isFinite(r.lon)) { return; }
@@ -23,9 +48,29 @@
   }
   function renderChips() {
     if (!chipsEl) { return; }
-    var list = loadRecent();
     chipsEl.innerHTML = '';
-    list.forEach(function (r) {
+    var favs = loadFavs();
+    favs.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'os-chip fav';
+      b.title = (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4);
+      b.innerHTML = '⭐ ' + esc(r.name) + '<span class="fav-x" title="Favorit entfernen">✕</span>';
+      b.addEventListener('click', function (e) {
+        if (e.target.classList.contains('fav-x')) {
+          e.stopPropagation();
+          var neu = loadFavs().filter(function (x) { return x.name !== r.name; });
+          try { localStorage.setItem(FAV_KEY, JSON.stringify(neu)); } catch (ex) {}
+          renderChips();
+          if (cur && cur.name === r.name) { updateFavBtn(); }
+          return;
+        }
+        showDetail(r);
+      });
+      chipsEl.appendChild(b);
+    });
+    loadRecent().forEach(function (r) {
+      if (isFav(r.name)) { return; }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'os-chip';
@@ -34,7 +79,7 @@
       b.addEventListener('click', function () { showDetail(r); });
       chipsEl.appendChild(b);
     });
-    if (list.length) {
+    if (favs.length || loadRecent().length) {
       var clr = document.createElement('button');
       clr.type = 'button';
       clr.className = 'os-chip-clear';
@@ -253,6 +298,7 @@
     detEl.style.display = 'grid';
     if (geoRes) { geoRes.innerHTML = ''; }
     saveRecent(r);
+    updateFavBtn();
     var tz = r.tz || null;
     var rows = [
       ['Ort', esc(r.name)],
@@ -338,5 +384,6 @@
     });
   }
   if (geoBtn) { geoBtn.addEventListener('click', measureFromHere); }
+  if (favBtn) { favBtn.addEventListener('click', toggleFav); }
   renderChips();
 })();

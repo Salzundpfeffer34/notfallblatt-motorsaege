@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.it = {
   texte: {
   // Preisrechner
   prTitel: "Prezzo di costo",
+  prTitelFeld: "Titolo (facoltativo)",
+  prExport: "⬇ Esporta (CSV)",
   prBankAufschlag: "Aggiungi margine bancario",
   prBankAufschlagHint: "Margine sul corso BCE in CHF (0,05 = 5 centesimi)",
   naviPreisrechner: "Prezzo di costo",

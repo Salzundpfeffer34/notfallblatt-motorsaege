@@ -134,6 +134,36 @@ function ortDbColumns(PDO $pdo): array
     }
 }
 
+/* Naechste PLZ zu einer Koordinate im selben Land (Tabelle plz aus tools/import-postal.php).
+   Ohne Tabelle (z. B. GitHub Pages / frisches Schema) oder weiter als 60 km entfernt: null. */
+function ortDbPlzNear(PDO $pdo, float $lat, float $lon, string $cc): ?string
+{
+    static $stmt = null, $ok = null;
+    if ($ok === null) {
+        $ok = false;
+        try {
+            $ok = ((int) $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'plz'")->fetchColumn()) > 0;
+            if ($ok) {
+                $stmt = $pdo->prepare('SELECT plz, 6371.0 * ACOS(LEAST(1.0,
+                    COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
+                    + SIN(RADIANS(?)) * SIN(RADIANS(lat)))) AS distKm
+                    FROM plz WHERE cc = ? ORDER BY distKm ASC LIMIT 1');
+            }
+        } catch (Throwable $e) {
+            $ok = false;
+            $stmt = null;
+        }
+    }
+    if (!$ok || $stmt === null) { return null; }
+    try {
+        $stmt->execute([$lat, $lon, $lat, $cc]);
+        $p = $stmt->fetch(PDO::FETCH_ASSOC);
+        return ($p && (float) $p['distKm'] <= 60.0) ? (string) $p['plz'] : null;
+    } catch (Throwable $e) {
+        return null;
+    }
+}
+
 function ortDbConnect(): PDO
 {
     $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4';
@@ -373,16 +403,19 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     }
     $out = [];
     foreach ($rows as $r) {
-        $out[] = [
+        $e = [
             'name' => (string) $r['name'],
             'lat' => (float) $r['lat'],
             'lon' => (float) $r['lon'],
             'cc' => (string) $r['cc'],
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
             'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''), ','),
-            'iata' => isset($r['iata']) ? (string) $r['iata'] : null,
             'nameLang' => isset($r['nameLang']) ? (string) $r['nameLang'] : null,
         ];
+        $plz = ortDbPlzNear($pdo, (float) $r['lat'], (float) $r['lon'], (string) $r['cc']);
+        if ($plz !== null) { $e['plz'] = $plz; }
+        if (isset($r['iata']) && (string) $r['iata'] !== '') { $e['iata'] = (string) $r['iata']; }
+        $out[] = $e;
     }
     ortDbOut(200, $out);
 }
@@ -488,7 +521,7 @@ if (!$row) {
     ortDbFail(404, 'Kein Ort im Umkreis von ' . $maxkm . ' km.');
 }
 
-ortDbOut(200, [
+$out = [
     'name' => (string) $row['name'],
     'lat' => (float) $row['lat'],
     'lon' => (float) $row['lon'],
@@ -501,4 +534,7 @@ ortDbOut(200, [
     'pop' => $row['pop'] === null ? null : (int) $row['pop'],
     'tz' => (string) ($row['tz'] ?? ''),
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
-]);
+];
+$plz = ortDbPlzNear($pdo, (float) $row['lat'], (float) $row['lon'], (string) $row['cc']);
+if ($plz !== null) { $out['plz'] = $plz; }
+ortDbOut(200, $out);

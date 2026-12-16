@@ -183,15 +183,35 @@ verschlechtern, nur schneller werden.
 
 | Stufe | Abfrage | Kosten | Läuft |
 |---|---|---|---|
-| 1 | `norm LIKE 'zurich%'` (+ Sprachspalte), `ORDER BY pop DESC LIMIT 25` | Bereichsscan über `idx_norm` | immer |
+| 1 | `norm LIKE 'zurich%'` (+ Sprachspalte), `ORDER BY (norm = ?) DESC, pop DESC LIMIT 25` — exakte Treffer zuerst | Bereichsscan über `idx_norm` | immer |
 | 1b | `iata = 'ZRH'` | Index | immer (eigener Zugriff) |
 | 2 | die alte OR-Abfrage über `alt`/`alt2`/`alt3` (= Vollscan) | teuer | **nur wenn Stufe 1 weniger als 10 Treffer hat und kein IATA-Code exakt gepasst hat** |
 | 3 | erste drei Zeichen + Levenshtein in PHP | Bereichsscan | nur wenn 1 und 2 leer bleiben |
 
 Danach werden die Treffer nach `geonameid` entdoppelt, in PHP bewertet (`ortDbTrefferWert`:
-exakter Name 1000 > IATA 900 > exakter Sprachtreffer 880 > Präfix 800 > Wortanfang 700 >
-Teilstring im Namen 600 > Teilstring in `alt*` 500 > Tippfehler 450, dazu bis 120 Punkte nach
-Einwohnerzahl und 100 nach Nähe) und auf 10 gekürzt.
+exakter Name 1000 > IATA 900 > exakter Sprachtreffer 880 > **exakter Alternativname 860** >
+Präfix 800 > Wortanfang 700 > Teilstring im Namen 600 > Teilstring in `alt*` 500 > Tippfehler 450,
+dazu bis 120 Punkte nach Einwohnerzahl und 100 nach Nähe) und auf 10 gekürzt.
+
+### Live-Test vom 16.12.2026 (`2026-12-15.7`, nach dem Merge von #450)
+
+| Aufruf | Ergebnis | Urteil |
+|---|---|---|
+| `?q=zurich` | Zürich (CH) zuerst, danach die Stadtkreise | gut |
+| `?q=zurigo` | Zurigo (IT) vor Zürich (über `alt` gefunden) | gut |
+| `?q=zirik` | Zirikan, Zirike Bulake, Zirikla — **Zürich erst an 4. Stelle** | Nachbesserung |
+| `?q=zrh` | 1 Treffer: Zurich Airport, `iata: ZRH`, ohne Vollscan | sehr gut |
+| `?q=zurihc` | Zürich zuerst (Tippfehler-Stufe) | gut |
+
+Zwei Dinge sind daraus nachgebessert worden (`2026-12-15.8`):
+
+1. **`?q=zurich` verlor „Zurich/Kansas“**: Stufe 1 sortierte nur nach Einwohnerzahl, und der
+   kleine exakte Treffer fiel hinter das `LIMIT 25` der Zürcher Stadtkreise. Jetzt steht
+   `ORDER BY (norm = ?) DESC` davor — exakte Namen zuerst, dann der Rest nach Einwohnern.
+2. **`?q=zirik` zeigte fremde Orte vor Zürich**: „Zirik“ ist ein echter Alternativname von
+   Zürich, ging aber als einfacher Teilstring (500) gegen den Präfix von „Zirikan“ (800) unter.
+   Ein **exakt passender Alternativname** zählt jetzt 860 — stärker als ein Präfix eines fremden
+   Ortes, schwächer als ein exakter Hauptname oder ein Sprachtreffer.
 
 **Damit ist V1 die einzige verbleibende Voraussetzung:** ohne `idx_norm` ist auch Stufe 1 ein
 Vollscan – die Suche funktioniert dann zwar richtig, bleibt aber langsam.

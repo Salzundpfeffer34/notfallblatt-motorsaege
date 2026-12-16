@@ -21,7 +21,7 @@ Plesk-Aufgabe «PHP-Skript ausführen» oder «Befehl ausführen» — nie im Br
 |---|---|---|---|---|---|
 | **V1** | `idx_norm` anlegen (Präfix-Index) | Namenssuche | **hoch** – ohne Index ist jede Suche ein Vollscan | 1 Befehl + Wartezeit | keins (nur Platz) |
 | **V2** | `idx_gh` prüfen/anlegen | Umkreissuche | mittel | 1 Befehl | keins |
-| **V3** | Suche zweistufig (Code) | Namenssuche | **hoch** – der Normalfall wird ~100× schneller | ~1 Stunde | klein, gut testbar |
+| **V3** | Suche zweistufig (Code) — **umgesetzt** in `ort-db.php` 2026-12-15.7 | Namenssuche | **hoch** – der Normalfall wird ~100× schneller | erledigt | – |
 | **V4** | `FULLTEXT` für `alt`/`alt2`/`alt3` | Teilstringsuche | mittel | 1 Befehl + Wartezeit | Verhalten ändert sich |
 | **V5** | Zähler statt `COUNT(*)` | Zähler/Startseite | klein | ~30 Minuten | keins |
 | **V6** | `ANALYZE`/`OPTIMIZE` nach dem Import | alles | klein–mittel | 2 Zeilen SQL | Tabelle kurz blockiert |
@@ -67,10 +67,13 @@ Alles unten ist aus dem Code abgelesen (`ort-db.php`, `tools/import-geonames.php
 | PLZ | `plz LIKE '80%'` | Bereich | Index auf `plz` prüfen |
 | Delta | `WHERE geonameid = ?` | eindeutig | `uq_geonameid` |
 
-**Der Knackpunkt:** Die Suche ist **eine** Abfrage mit `OR` über `norm`, `alt`, `alt2`, `alt3`, `iata`
-und die Sprachspalte. Das `OR` mit drei `%…%`-Bedingungen zwingt MariaDB zum Vollscan über alle
-5,75 Mio. Zeilen — **auch dann**, wenn `norm` über den Index längst zwölf Treffer hätte. Der schnelle
-Weg wird durch den langsamen mitgezogen.
+**Der Knackpunkt (bis 15.12.2026):** Die Suche war **eine** Abfrage mit `OR` über `norm`, `alt`, `alt2`,
+`alt3`, `iata` und die Sprachspalte. Das `OR` mit drei `%…%`-Bedingungen zwingt MariaDB zum Vollscan
+über alle 5,75 Mio. Zeilen — **auch dann**, wenn `norm` über den Index längst zwölf Treffer hatte.
+Der schnelle Weg wurde vom langsamen mitgezogen.
+
+**Behoben in `ort-db.php` 2026-12-15.7** (Massnahme V3): Der Vollscan läuft jetzt nur noch als
+Rückfall, wenn die indexierte Stufe zu wenig liefert. Was noch fehlt, ist der Index selbst — **V1**.
 
 ---
 
@@ -175,6 +178,23 @@ inklusive Tests. Die Daten selbst werden nicht angefasst. Pflicht: Stichproben `
 verschlechtern, nur schneller werden.
 
 **Reihenfolge:** erst V1 (sonst bringt die erste Stufe nichts), dann V3.
+
+**Umgesetzt am 15.12.2026 in `ort-db.php` 2026-12-15.7.** So sieht es jetzt aus:
+
+| Stufe | Abfrage | Kosten | Läuft |
+|---|---|---|---|
+| 1 | `norm LIKE 'zurich%'` (+ Sprachspalte), `ORDER BY pop DESC LIMIT 25` | Bereichsscan über `idx_norm` | immer |
+| 1b | `iata = 'ZRH'` | Index | immer (eigener Zugriff) |
+| 2 | die alte OR-Abfrage über `alt`/`alt2`/`alt3` (= Vollscan) | teuer | **nur wenn Stufe 1 weniger als 10 Treffer hat und kein IATA-Code exakt gepasst hat** |
+| 3 | erste drei Zeichen + Levenshtein in PHP | Bereichsscan | nur wenn 1 und 2 leer bleiben |
+
+Danach werden die Treffer nach `geonameid` entdoppelt, in PHP bewertet (`ortDbTrefferWert`:
+exakter Name 1000 > IATA 900 > exakter Sprachtreffer 880 > Präfix 800 > Wortanfang 700 >
+Teilstring im Namen 600 > Teilstring in `alt*` 500 > Tippfehler 450, dazu bis 120 Punkte nach
+Einwohnerzahl und 100 nach Nähe) und auf 10 gekürzt.
+
+**Damit ist V1 die einzige verbleibende Voraussetzung:** ohne `idx_norm` ist auch Stufe 1 ein
+Vollscan – die Suche funktioniert dann zwar richtig, bleibt aber langsam.
 
 ---
 
@@ -320,7 +340,7 @@ bereich liegt, löst V8 ein Problem, das niemand mehr hat.
 | 2 | **V1** `idx_norm` | phpMyAdmin | Minuten | wirkt sofort |
 | 3 | **V2** `idx_gh` (falls er fehlt) | phpMyAdmin | Minuten | wirkt sofort |
 | 4 | Suche von Hand prüfen | Browser | 2 Min. | `?q=zurich`, `?q=zurigo`, `?q=zirik`, `?lat=47.37&lon=8.54&maxkm=20` |
-| 5 | **V3** zweistufige Suche | Code (PR) | ~1 Std. | erst nach V1 sinnvoll |
+| 5 | ~~**V3** zweistufige Suche~~ | – | – | **erledigt** (2026-12-15.7) – wirkt ab V1 |
 | 6 | **V6** `ANALYZE` in den Import einhängen | Plesk-Aufgabe | Minuten | nach dem nächsten Vollimport |
 | 7 | **V4** nur falls die Teilstringsuche noch stört | phpMyAdmin | Minuten + Bauzeit | Verhalten ändert sich, siehe Grenzen |
 | 8 | **V7** beim nächsten `--fresh`-Neuaufbau | Code + Wartungsfenster | – | nie nebenbei |

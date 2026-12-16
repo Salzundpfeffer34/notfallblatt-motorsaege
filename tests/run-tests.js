@@ -2810,7 +2810,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         const m2 = p.match(/^ \* pruef-dateien\.php - Version (\S+)/m);
         return m1 !== null && m2 !== null && m1[1] === m2[1];
       })()
-      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.6']") >= 0
+      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.7']") >= 0
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
@@ -2866,7 +2866,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.4']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.5']") >= 0
       && p.indexOf("\$z[0] !== '#'") >= 0
       && p.indexOf('ALARM ') >= 0
       && p.indexOf('$mailBetreff') >= 0
@@ -2950,6 +2950,30 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && sm.indexOf('var jobs = dbJobs.concat(allUrls.map(') >= 0
       && sm.indexOf('var dbUrls = [];') < sm.indexOf('var dbJobs = dbUrls.map(')
       && sm.indexOf("String(it.code || '')") >= 0;
+  })());
+
+  ok('ort-db.php: Namenssuche in drei Stufen - Stufe 1 Praefix auf norm/Sprachspalte (idx_norm, LIMIT 25), IATA-Code indexiert, Stufe 2 (die alte OR-Abfrage ueber alt/alt2/alt3 = Vollscan) nur als Rueckfall wenn Stufe 1 weniger als 10 Treffer hat, Stufe 3 Tippfehler per Levenshtein auf den ersten drei Zeichen; Treffer werden nach geonameid entdoppelt, in PHP gerankt (exakt vor Praefix vor Wortanfang vor Teilstring, dazu Einwohner und Naehe) und auf 10 gekuerzt; bei mehreren Woertern wird zusaetzlich ohne das letzte Wort gesucht', (function () {
+    const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8');
+    return odb.indexOf('Suchstrategie seit 2026-12-15.7') >= 0
+      && odb.indexOf('$rowsStufe1 = count($rows);') >= 0
+      && odb.indexOf('if ($rowsStufe1 < 10 && !$iataExakt) {') >= 0
+      && odb.indexOf('$iataExakt = $merken($st->fetchAll(PDO::FETCH_ASSOC)) > 0;') >= 0
+      && odb.indexOf('Stufe 2: Vollscan nur als Rueckfall') >= 0
+      && odb.indexOf('$merken = function (array $treffer) use (&$rows, &$gesehen, $hasGeo): int {') >= 0
+      && odb.indexOf("? 'g' . (int) $r['geonameid']") >= 0
+      && odb.indexOf('$stufe1 = function (array $kandidaten)') >= 0
+      && odb.indexOf("WHERE norm LIKE ? ESCAPE ?' . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '") >= 0
+      && odb.indexOf('LIMIT 25') >= 0
+      && odb.indexOf("FROM orte WHERE iata = ? LIMIT 5") >= 0
+      && odb.split("$sql = 'SELECT ' . $felder . '").length >= 3
+      && odb.indexOf("implode(' ', array_slice($teile, 0, -1))") >= 0
+      && odb.indexOf('Stufe 3: Tippfehler') >= 0
+      && odb.indexOf('levenshtein(substr($nq, 0, 255)') >= 0
+      && odb.indexOf('function ortDbTrefferWert(array $r, string $q, string $nq, ?float $latW, ?float $lonW): int') >= 0
+      && odb.indexOf('usort($rows, function (array $a, array $b)') >= 0
+      && odb.indexOf('$rows = array_slice($rows, 0, 10);') >= 0
+      && odb.indexOf("$params[] = $nq;") >= 0
+      && odb.indexOf("(COALESCE(norm, '') = ?) DESC, ") >= 0;
   })());
 
   console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

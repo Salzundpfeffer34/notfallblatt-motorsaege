@@ -50,6 +50,7 @@ jobs:
           php -l tools/sprachnamen-v2.php
           php -l tools/pruef-sprachspalten.php
           php -l tools/pruef-dateien.php
+          php -l tools/pruef-index.php
           php -l tools/update-kurse.php
           php -l tools/db-lesen.example.php
           php -l tools/db-schreiben.example.php

@@ -56,6 +56,7 @@ Alle Seiten tragen im Footer den Hinweis **„Alle Angaben ohne Gewähr – Verw
 - Koordinaten-Umrechnung WGS84 ↔ LV95/LV03 mit der Näherungslösung von swisstopo (Genauigkeit ca. 1 m), getestet gegen Referenzpunkte (Bern, Zimmerwald, Pfänder, Monte Generoso, Zürich).
 - Sonnen-/Mondberechnung auf `sonne-mond.html`: NOAA-Sonnenposition (Deklination, Zeitgleichung, Höhenwinkel), Mond über Meeus/ELP2000-82 (gekürzte Serie, 60+60 Störungsterme + Gezeiten-Term −25,858″/cy²; Rektaszension/Deklination, Parallaxe, Beleuchtung, Auf-/Untergang per Bisektion; Finsternis-Typ daraus abgeleitet); Ortsnamensuche optional über Nominatim; Zeitabgleich optional über parameterfreie Anfragen (Cloudflare cdn-cgi/trace, worldtimeapi.org/api/ip, Open-Meteo UTC, HTTP-Date-Header) – abschaltbar, Fallback: Systemuhr; Zeitzone des Ortes optional über Open-Meteo (timezone=auto) – alle Zeiten in der Orts-Zeitzone, Fallback: Geräte-Zeitzone.
 - Externe Dienste: Photon (Geocoding), Open-Meteo (Wetter), Overpass (Spital/Arzt-Suche), OpenStreetMap-Kacheln. Alle ohne API-Schlüssel.
+- **Datenbank `orte` (Ortssuche):** Aufbau, Abfragen, Indizes und die moeglichen Verbesserungen stehen in [`datenbank-verbesserungen.md`](datenbank-verbesserungen.md). Der Betrieb (Cron, Import, Nachlauf) steht in [`cron-db-aktualisierung.md`](cron-db-aktualisierung.md).
 
 ## Rechtliches
 

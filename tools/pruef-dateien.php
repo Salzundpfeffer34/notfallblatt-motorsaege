@@ -354,7 +354,7 @@ $soll = [
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],
-    ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.2'],
+    ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.3'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],

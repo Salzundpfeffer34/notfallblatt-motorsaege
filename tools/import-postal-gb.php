@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.2
+ * import-postal-gb.php – Version 2026-12-16.3
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.2';
+const SKRIPT_VERSION = '2026-12-16.3';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -80,6 +80,9 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 
 $file = $hatFile ? (string) $opts['file'] : onspd_holen(isset($opts['behalten']));
 
+// Eingabe ist ZIP -> ALLE .csv-Eintraege entpacken (ONSPD multi_csv: eine Datei pro
+// Outward-Area, z. B. multi_csv/ONSPD_AUG_2026_UK_AB.csv, ..._B.csv usw.); sonst eine Datei.
+$dateien = [];
 if (preg_match('/\.zip$/i', $file)) {
     $zipDatei = $file;
     if (!class_exists('ZipArchive')) {
@@ -91,40 +94,44 @@ if (preg_match('/\.zip$/i', $file)) {
         fwrite(STDERR, "FEHLER: kann $file nicht oeffnen\n");
         exit(1);
     }
-    $treffer = '';
+    $csvNamen = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.csv') { $treffer = $name; break; }
+        if (substr($name, -4) === '.csv') { $csvNamen[] = $name; }
     }
-    if ($treffer === '') {
+    if (!$csvNamen) {
         fwrite(STDERR, "FEHLER: keine .csv im Archiv\n");
         $zip->close();
         exit(1);
     }
     $zielDir = sys_get_temp_dir() . '/onspd-gb';
-    if (!$zip->extractTo($zielDir, $treffer)) {
-        fwrite(STDERR, "FEHLER: entpacken fehlgeschlagen ($treffer)\n");
+    // extractTo behaelt die Archivstruktur bei (Unterordner wie multi_csv/ bleiben erhalten).
+    if (!$zip->extractTo($zielDir, $csvNamen)) {
+        fwrite(STDERR, 'FEHLER: entpacken fehlgeschlagen (' . count($csvNamen) . " CSVs)\n");
         $zip->close();
         exit(1);
     }
     $zip->close();
-    // Der CSV-Eintrag kann in einem Unterordner liegen (z. B. Data/ONSPD_..._UK_AB.csv) -
-    // extractTo behaelt die Archivstruktur bei, darum $treffer statt basename verwenden.
-    $file = $zielDir . '/' . $treffer;
-    if (!is_file($file)) {
-        fwrite(STDERR, "FEHLER: entpackte Datei fehlt: $file\n");
-        $zip->close();
+    foreach ($csvNamen as $name) {
+        $f = $zielDir . '/' . $name;
+        if (is_file($f)) { $dateien[] = $f; }
+    }
+    if (!$dateien) {
+        fwrite(STDERR, "FEHLER: entpackte CSVs fehlen unter $zielDir\n");
         exit(1);
     }
     if (!isset($opts['behalten'])) {
-        register_shutdown_function(function () use ($file, $zipDatei) {
-            @unlink($file);
-            @rmdir(dirname($file));   // Unterordner (z. B. Data/) mitnehmen, falls leer
-            @rmdir(dirname(dirname($file)));
+        register_shutdown_function(function () use ($dateien, $zielDir, $zipDatei) {
+            foreach ($dateien as $f) { @unlink($f); }
+            @rmdir($zielDir . '/multi_csv');
+            @rmdir($zielDir . '/Data');
+            @rmdir($zielDir);
             @unlink($zipDatei);
         });
     }
-    echo 'Entpackt: ' . $file . "\n";
+    echo 'Entpackt: ' . count($dateien) . " CSVs nach $zielDir\n";
+} else {
+    $dateien[] = $file;
 }
 
 $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -142,50 +149,53 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS plz (
 $pdo->exec("DELETE FROM plz WHERE cc = 'GB'");
 $stmt = $pdo->prepare('INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon) VALUES (?,?,?,?,?,?)');
 
-$fh = fopen($file, 'r');
-if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); exit(1); }
-
-// Kopfzeile lesen und Spalten per Namen finden (ONSPD-Spaltennamen siehe Kopfkommentar).
-$header = fgetcsv($fh);
-if (!$header) { fwrite(STDERR, "FEHLER: leere Datei\n"); exit(1); }
-$col = array_change_key_case(array_flip(array_map('trim', $header)), CASE_LOWER);
 function spalte(array $col, array $namen): int {
     foreach ($namen as $n) { if (isset($col[$n])) { return $col[$n]; } }
     return -1;
 }
-$iPcd   = spalte($col, ['pcds', 'pcd2', 'postcode']);
-$iLat   = spalte($col, ['lat', 'latitude']);
-$iLon   = spalte($col, ['long', 'lon', 'longitude']);
-$iName  = spalte($col, ['admin_district', 'cty', 'parish', 'rgion']);
-$iCtry  = spalte($col, ['ctry', 'country']);
-if ($iPcd < 0 || $iLat < 0 || $iLon < 0) {
-    fwrite(STDERR, "FEHLER: Kopfzeile enthaelt nicht pcds/lat/long – Datei ist kein ONSPD-CSV?\nGefundene Spalten: " . implode(',', $header) . "\n");
-    exit(1);
-}
-
 $laender = ['E92000001' => 'England', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'];
 
 $pdo->beginTransaction();
 $n = 0;
 $neu = 0;
-while (($line = fgetcsv($fh)) !== false) {
-    $n++;
-    $pcd = strtoupper(preg_replace('/\s+/', '', trim((string) ($line[$iPcd] ?? ''))));
-    if ($pcd === '' || strlen($pcd) > 12) { continue; }
-    $lat = (float) ($line[$iLat] ?? 0);
-    $lon = (float) ($line[$iLon] ?? 0);
-    if (abs($lat) > 90.0 || abs($lon) > 180.0) { continue; }
-    $name = $iName >= 0 ? trim((string) ($line[$iName] ?? '')) : '';
-    if ($name === '') { $name = 'GB'; }
-    $ctry = $iCtry >= 0 ? trim((string) ($line[$iCtry] ?? '')) : '';
-    $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : null);
-    if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
-    $stmt->execute([$pcd, 'GB', $name, $admin1, $lat, $lon]);
-    $neu += $stmt->rowCount();
-    if ($n % 50000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; flush(); }
+foreach ($dateien as $file) {
+    $fh = fopen($file, 'r');
+    if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); continue; }
+    // Kopfzeile pro Datei lesen und Spalten per Namen finden (ONSPD-Spaltennamen siehe Kopfkommentar).
+    $header = fgetcsv($fh);
+    if (!$header) { fclose($fh); continue; }
+    $col = array_change_key_case(array_flip(array_map('trim', $header)), CASE_LOWER);
+    $iPcd  = spalte($col, ['pcds', 'pcd2', 'postcode']);
+    $iLat  = spalte($col, ['lat', 'latitude']);
+    $iLon  = spalte($col, ['long', 'lon', 'longitude']);
+    $iName = spalte($col, ['admin_district', 'cty', 'parish', 'rgion']);
+    $iCtry = spalte($col, ['ctry', 'country']);
+    if ($iPcd < 0 || $iLat < 0 || $iLon < 0) {
+        fwrite(STDERR, "FEHLER: Kopfzeile in $file enthaelt nicht pcds/lat/long – Datei ist kein ONSPD-CSV?\nGefundene Spalten: " . implode(',', $header) . "\n");
+        fclose($fh);
+        $pdo->rollBack();
+        exit(1);
+    }
+    while (($line = fgetcsv($fh)) !== false) {
+        $n++;
+        $pcd = strtoupper(preg_replace('/\s+/', '', trim((string) ($line[$iPcd] ?? ''))));
+        if ($pcd === '' || strlen($pcd) > 12) { continue; }
+        $lat = (float) ($line[$iLat] ?? 0);
+        $lon = (float) ($line[$iLon] ?? 0);
+        if (abs($lat) > 90.0 || abs($lon) > 180.0) { continue; }
+        $name = $iName >= 0 ? trim((string) ($line[$iName] ?? '')) : '';
+        if ($name === '') { $name = 'GB'; }
+        $ctry = $iCtry >= 0 ? trim((string) ($line[$iCtry] ?? '')) : '';
+        $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : null);
+        if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
+        $stmt->execute([$pcd, 'GB', $name, $admin1, $lat, $lon]);
+        $neu += $stmt->rowCount();
+        if ($n % 50000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; flush(); }
+    }
+    fclose($fh);
+    echo basename($file) . " verarbeitet (bisher $n Zeilen)\n";
 }
 $pdo->commit();
-fclose($fh);
 echo 'FERTIG: ' . $neu . ' GB-PLZ importiert (' . $n . " Zeilen gelesen)\n";
 
 // Härtung: nach erfolgreichem Lauf sich selbst aus dem Webroot verschieben

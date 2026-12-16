@@ -326,12 +326,18 @@
     };
     tick(); clockTimer = setInterval(tick, 1000);
   }
+  var baseLayer = null;
+  // Schweiz-BBOX (ca.): lon 5.9-10.5, lat 45.8-47.9
+  function chImBbox(lat, lon) { return lat >= 45.8 && lat <= 47.9 && lon >= 5.9 && lon <= 10.5; }
   function drawMap(lat, lon) {
     if (typeof L === 'undefined') { mapEl.textContent = 'Karte lädt…'; return; }
-    if (!map) {
-      map = L.map(mapEl).setView([lat, lon], 11);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
-    } else { map.setView([lat, lon], 11); }
+    if (!map) { map = L.map(mapEl).setView([lat, lon], 11); } else { map.setView([lat, lon], 11); }
+    // In der Schweiz die genauere Swisstopo-Karte (WMTS), sonst OpenStreetMap.
+    var want = chImBbox(lat, lon)
+      ? L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch/">swisstopo</a>' })
+      : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
+    if (baseLayer) { map.removeLayer(baseLayer); }
+    baseLayer = want.addTo(map);
     if (marker) { marker.setLatLng([lat, lon]); } else { marker = L.marker([lat, lon]).addTo(map); }
   }
 

@@ -773,6 +773,10 @@ ok('sonne-mond.html: Hintergrund-Sonne/Mond gegenlaeufig (Ebbe/Flut) + reduced-m
       && fs.readFileSync(path.join(w, 'README.md'), 'utf8').indexOf('Release-Asset') >= 0;
   })());
   ok('ort-db.php: MySQL-Endpunkt geh\u00e4rtet (PDO prepared statements, Haversine 6371 + Bounding-Box + Sortierung Siedlung-zuerst, lat/lon + maxkm validiert, 404 bei keinem Treffer, count=1, nosniff/CSP/no-store/noindex, DB_* Platzhalter, Zugangsdatei an drei Stellen gesucht: Docroot, geschuetzt/, ../private/; ?plz= sortiert exakten Treffer und Land CH zuerst, &cc= erzwingt ein Land)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['new PDO(', 'prepare(', '6371.0', 'RADIANS', 'BETWEEN', "(COALESCE(feat, '') LIKE 'PPL%') DESC, distKm ASC", 'LIMIT 25', 'abs($lat) > 90.0', 'MAX_MAXKM', 'X-Content-Type-Options: nosniff', "default-src 'none'", 'Cache-Control: no-store', 'X-Robots-Tag: noindex', "isset($_GET['count'])", "ortDbFail(404", 'JSON_UNESCAPED_UNICODE', "(COALESCE(iata, '') = ?) DESC", "(COALESCE(norm, '') = ?) DESC", 'pop DESC, ', 'ortDbGrund', 'keine Zugangsdatei gefunden', 'Access denied', 'to database', 'ortDbGrundText', 'ORT_DB_DEBUG', 'Passwortlaenge: ', 'debugVoll', "enthaelt noch DB_USER/DB_PASS = CHANGEME", 'Unknown database', "define('DB_PASS', 'CHANGEME')", "db-lesen.local.php", "__DIR__ . '/geschuetzt/db-lesen.local.php'", "__DIR__ . '/../private/db-lesen.local.php'", "ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC", "AND cc = ?", "$vorLand = $landWunsch !== '' ? $landWunsch : 'CH';", "if (!defined('DB_HOST'))"].every(x => f.indexOf(x) >= 0) && f.indexOf("isset($_GET['debug'])") < 0 && fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8').indexOf('db-lesen.local.php') >= 0; })());
+ok('ort-db.php: Namenssuche (q=) und Reverse (lat/lon) liefern die naechste PLZ aus der Tabelle plz nach (ortDbPlzNear, nur wenn die Tabelle existiert, max 60 km), iata landet nur im JSON wenn die Zelle einen Code enthaelt', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return ['function ortDbPlzNear(PDO $pdo, float $lat, float $lon, string $cc): ?string', "TABLE_NAME = 'plz'", 'ORDER BY distKm ASC LIMIT 1', "$plz = ortDbPlzNear($pdo, (float) $r['lat'], (float) $r['lon'], (string) $r['cc']);", "if ($plz !== null) { $e['plz'] = $plz; }", "if (isset($r['iata']) && (string) $r['iata'] !== '') { $e['iata'] = (string) $r['iata']; }", "if ($plz !== null) { $out['plz'] = $plz; }"].every(x => f.indexOf(x) >= 0); })());
+  ok('ort-suche-page.js: Alternativnamen werden auf der Seite nicht mehr angezeigt (kein altKurz, kein "auch:", keine Alternativnamen-Zeile im Detail); plz/iata werden bedingt angezeigt', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return f.indexOf('altKurz') < 0 && f.indexOf('Alternativnamen') < 0 && f.indexOf('auch:') < 0 && f.indexOf("(r.plz ? esc(r.plz)") >= 0 && f.indexOf("(r.iata ? ' · IATA '") >= 0; })());
+  ok('tools/import-postal-gb.php: ONSPD-Nachzug fuer GB (CLI-only, Zugangsdatei an sechs Stellen, DELETE nur cc=GB vor INSERT IGNORE paketweise, Spalten per Kopfzeile pcds/lat/long, ctry E92000001-4 -> England/Wales/Scotland/Northern Ireland, Versionsstempel + Soll-Eintrag in pruef-dateien.php, CI lintet)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-postal-gb.php'), 'utf8'); const pf = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8'); const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8'); return ["if (PHP_SAPI !== 'cli')", "DELETE FROM plz WHERE cc = 'GB'", 'INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon)', "'E92000001' => 'England'", "'E92000004' => 'Northern Ireland'", 'fgetcsv', "const SKRIPT_VERSION = '2026-12-16.1'", 'ONSPD_URL'].every(x => f.indexOf(x) >= 0) && pf.indexOf("['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.1']") >= 0 && ci.indexOf('php -l tools/import-postal-gb.php') >= 0; })());
+
   ok('ci.yml: php -l prueft auch ort-db.php', fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l ort-db.php') >= 0);
   ok('ort-db.php: dem-Spalte optional (INFORMATION_SCHEMA-Pruef, CAST(NULL AS SIGNED) Fallback fuer alte ort-db.sql) + dem in JSON-Ausgabe', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); return f.indexOf("COLUMN_NAME = 'dem'") >= 0 && f.indexOf('CAST(NULL AS SIGNED)') >= 0 && f.indexOf("'dem' =>") >= 0; })());
   ok('ort-db.php: der naechste Treffer ist bevorzugt eine Siedlung (feat PPL/PPLX ...) statt Gipfel/Wald/Bach, und die Antwort enthaelt feat/admin1/admin2/pop/tz – schema-tolerant (aeltere ort-db.sql ohne diese Spalten)', (function () {
@@ -2814,11 +2818,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         const m2 = p.match(/^ \* pruef-dateien\.php - Version (\S+)/m);
         return m1 !== null && m2 !== null && m1[1] === m2[1];
       })()
-      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-15.8']") >= 0
+      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-16.1']") >= 0
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4']") >= 0
+      && p.indexOf("['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.1']") >= 0
       && p.indexOf("['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
@@ -2870,7 +2875,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.9']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.10']") >= 0
       && p.indexOf("\$z[0] !== '#'") >= 0
       && p.indexOf('ALARM ') >= 0
       && p.indexOf('$mailBetreff') >= 0

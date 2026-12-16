@@ -61,4 +61,9 @@ Options -Indexes
     AuthName "Privater Bereich"
     AuthUserFile /var/www/vhosts/fotoweb.li/private/.htpasswd
     Require valid-user
+    # nie im Browser-/Proxy-Cache liegen lassen (sonst laesst sich die Seite nach
+    # einmaligem Login auch ohne erneute Passwort-Abfrage aus dem Cache oeffnen)
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-store"
+    </IfModule>
 </FilesMatch>

@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.de = {
   texte: {
   // Preisrechner
   prTitel: "Einstandspreis",
+  prBankAufschlag: "Bank-Aufschlag addieren",
+  prBankAufschlagHint: "Aufschlag auf den EZB-Kurs in CHF (0.05 = 5 Rappen)",
   naviPreisrechner: "Einstandspreis",
   naviPreisrechnerD: "Preis → Rabatte → MwSt → CHF, inkl. Währungsrechner",
   prQuellland: "Quellland",

@@ -131,10 +131,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0', 'bank_an' => '0', 'bank_aufschlag' => '0.05'];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
-    if (count($teile) === 7) {
+    if (count($teile) >= 7) {
         $letzter = [
             'preis'       => e($teile[0]),
             'rabatt1'     => e($teile[1]),
@@ -143,6 +143,8 @@ if (!empty($_COOKIE['handel_cookie'])) {
             'land'        => e($teile[4]),
             'zollfrei'    => e($teile[5]),
             'verzollung'  => e($teile[6]),
+            'bank_an'     => e($teile[7] ?? '0'),
+            'bank_aufschlag' => e($teile[8] ?? '0.05'),
         ];
     }
 }
@@ -150,6 +152,9 @@ if (!empty($_COOKIE['handel_cookie'])) {
 // Jackbox: Zollfreigrenze anwenden? Abgewählt = null (keine Freigrenze, immer MwSt)
 $zollfrei_anwenden = true;
 $verzollung_anwenden = false;
+// Jackbox: Bank-Aufschlag auf den EZB-Mittelkurs addieren? Default AUS (reiner EZB-Kurs)
+$bank_an = false;
+$bank_aufschlag = 0.05; // Default 5 Rappen, überschreibbar
 
 if ($post_ok) {
     $preis     = post_float('preis', 0.0);
@@ -161,8 +166,10 @@ if ($post_ok) {
     $zollfrei_anwenden = isset($_POST['zollfrei']) && $_POST['zollfrei'] === '1';
     $verzollung_anwenden = isset($_POST['verzollung']) && $_POST['verzollung'] === '1';
     if ($verzollung_anwenden) { $zollfrei_anwenden = true; } // Paket-Verzollung nur mit Zollfreigrenze
+    $bank_an = isset($_POST['bankaufschlag_an']) && $_POST['bankaufschlag_an'] === '1';
+    $bank_aufschlag = min(post_float('bankaufschlag', 0.05), 1.0); // max 1 CHF Aufschlag pro Einheit
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0']), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0', $bank_an ? '1' : '0', $bank_aufschlag]), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -178,6 +185,8 @@ if ($post_ok) {
     $land      = in_array($letzter['land'] ?? '', $laender, true) ? $letzter['land'] : 'DE';
     $zollfrei_anwenden = ($letzter['zollfrei'] ?? '1') === '1';
     $verzollung_anwenden = ($letzter['verzollung'] ?? '0') === '1';
+    $bank_an = ($letzter['bank_an'] ?? '0') === '1';
+    $bank_aufschlag = min(cookie_float($letzter['bank_aufschlag'] ?? '', 0.05), 1.0);
 }
 
 // Quellland -> Währung, Zeichen und MwSt-Satz
@@ -190,8 +199,10 @@ $land_name = LAENDER[$land][0] ?? $land;
 $waehrung = 'CHF';
 $symbol_z = SYMBOLE['CHF'];
 
-// Kreuzkurs: 1 Quellwährung = X CHF
+// Kreuzkurs: 1 Quellwährung = X CHF (EZB-Mittelkurs)
 $notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$q_w] ?? 1.0);
+// Bank-Aufschlag (z. B. 5 Rappen) auf den EZB-Kurs, nur wenn Jackbox aktiv
+$kurs_effektiv = $notenkurs + ($bank_an ? $bank_aufschlag : 0.0);
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
@@ -211,8 +222,8 @@ $bruttopreis = $preis - ($bruttoprabatt1 + $bruttoprabatt2) - $rabatt_fix;
 $d_mwst = ($bruttopreis * $mwst_quelle) / (100 + $mwst_quelle);
 // 3) Transport dazu, Einstandspreis in Quellwährung
 $einstandspreis = ($bruttopreis + $transport) - $d_mwst;
-// 4) In CHF umrechnen
-$brutto_chf = $einstandspreis * $notenkurs;
+// 4) In CHF umrechnen (mit effektivem Kurs: EZB + optionaler Bank-Aufschlag)
+$brutto_chf = $einstandspreis * $kurs_effektiv;
 // 5) Schweizer MwSt wieder dazu (8,1%), außer unter der Zollfreigrenze (nur wenn Jackbox aktiv)
 $chf_mwst = ($grenze !== null && $brutto_chf <= $grenze) ? 0.0 : $brutto_chf * ch_mwst / 100;
 // 6) Paket per Post: Verzollungsgebühr (post.ch: Grundgebühr EU 13 CHF / Nicht-EU 16 CHF + 3% Warenwert, max 70 CHF)
@@ -442,8 +453,16 @@ tr.rabatt-zeile input { height: 2em; }
    <td>*</td>
     <td><p><span data-i18n="prWechselkurs">Wechselkurs</span> <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
-    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF'; ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
+    <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF';
+      if ($bank_an) { echo ' + <span class="kurs-aufschlag">' . e((string) round($bank_aufschlag, 2)) . '</span> = <b class="kurs-eff">' . e((string) round($kurs_effektiv, 4)) . '</b> CHF'; }
+    ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
   </tr>
+   <tr>
+   <td>&nbsp;</td>
+    <td colspan="3"><label class="jackbox"><input type="checkbox" name="bankaufschlag_an" value="1" <?php if ($bank_an) echo 'checked'; ?>><span data-i18n="prBankAufschlag">Bank-Aufschlag addieren</span></label>
+      <input type="text" name="bankaufschlag" value="<?php echo e((string) $bank_aufschlag); ?>" maxlength="6" inputmode="decimal" style="width:5em;"> CHF
+      <small class="hint" data-i18n="prBankAufschlagHint">Aufschlag auf den EZB-Kurs (0.05 = 5 Rappen)</small></td>
+   </tr>
    <tr>
    <td>=</td>
     <td><p data-i18n="prBruttoChf">Bruttopreis CHF </p></td>
@@ -627,6 +646,10 @@ foreach ($laender as $l) {
     if (zoll) { zoll.checked = true; }
     var vz = form.querySelector('input[name="verzollung"]');
     if (vz) { vz.checked = false; }
+    var bank = form.querySelector('input[name="bankaufschlag_an"]');
+    if (bank) { bank.checked = false; }
+    var bankVal = form.querySelector('input[name="bankaufschlag"]');
+    if (bankVal) { bankVal.value = '0.05'; }
     // berechnete Beträge auf 0 setzen (inkl. Verzollungs-Anteil)
     var betraege = form.querySelectorAll('.betrag, .vz-anteil');
     for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }

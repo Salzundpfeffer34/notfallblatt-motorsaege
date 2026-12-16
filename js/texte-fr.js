@@ -5,6 +5,7 @@ window.NOTFALL_TEXTE.fr = {
   prTitel: "Prix de revient",
   prTitelFeld: "Titre (facultatif)",
   prExport: "⬇ Export (CSV)",
+  prCopy: "📋 Copier",
   prBankAufschlag: "Ajouter la marge bancaire",
   prBankAufschlagHint: "Marge sur le cours BCE en CHF (0,05 = 5 centimes)",
   naviPreisrechner: "Prix de revient",

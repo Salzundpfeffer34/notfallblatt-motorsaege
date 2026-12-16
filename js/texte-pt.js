@@ -5,6 +5,7 @@ window.NOTFALL_TEXTE.pt = {
   prTitel: "Preço de custo",
   prTitelFeld: "Título (opcional)",
   prExport: "⬇ Exportar (CSV)",
+  prCopy: "📋 Copiar",
   prBankAufschlag: "Adicionar margem bancária",
   prBankAufschlagHint: "Margem sobre a taxa do BCE em CHF (0,05 = 5 cêntimos)",
   naviPreisrechner: "Preço de custo",

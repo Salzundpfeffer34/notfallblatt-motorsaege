@@ -273,7 +273,8 @@ $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurs
 
 // CSV-Export der Berechnung (de-CH-Zahlen, Semikolon-Trenner, BOM fürs Excel)
 $export_rows = [
-    ['Titel', $titel],
+    ['Berechnet am', date('d.m.Y, H:i') . ' Uhr'],
+    ['Titel', $titel !== '' ? $titel : '-'],
     ['Quellland', $land_name . ' (' . $land . ')'],
     ['Preis', num_chf($preis) . ' ' . $symbol_q],
     ['Rabatt 1 (%)', num_chf($rabatt1)],
@@ -596,7 +597,7 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>⬇ Export (CSV)</button>
+<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>⬇ Export (CSV)</button><button type="button" id="btn-copy" data-i18n="prCopy"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>📋 Kopieren</button>
 </form>
 </section>
 
@@ -706,22 +707,41 @@ foreach ($laender as $l) {
       if (this.value === '0' || this.value === '0.0') { this.value = ''; }
     });
   }
-  // CSV-Export: Berechnung als Datei herunterladen (Titel als Dateiname, wenn gesetzt)
+  // Export: CSV mit Kopfzeile + BOM (Excel) als Download; Zwischenablage als TSV
+  function exportLines(sep, quote) {
+    var lines = [quote + 'Feld' + quote + sep + quote + 'Wert' + quote];
+    for (var i = 0; i < EXPORT_ROWS.length; i++) {
+      lines.push(quote + String(EXPORT_ROWS[i][0]).replace(/"/g, '""') + quote + sep + quote + String(EXPORT_ROWS[i][1]).replace(/"/g, '""') + quote);
+    }
+    return lines;
+  }
   var exportBtn = document.getElementById('btn-export');
   if (exportBtn) exportBtn.addEventListener('click', function () {
-    var lines = [];
-    for (var i = 0; i < EXPORT_ROWS.length; i++) {
-      lines.push('"' + String(EXPORT_ROWS[i][0]).replace(/"/g, '""') + '";"' + String(EXPORT_ROWS[i][1]).replace(/"/g, '""') + '"');
-    }
-    var csv = '\ufeff' + lines.join('\r\n'); // BOM, damit Excel UTF-8 erkennt
+    var csv = '\ufeff' + exportLines(';', '"').join('\r\n'); // BOM, damit Excel UTF-8 erkennt
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = EXPORT_NAME;
+    a.download = EXPORT_NAME; // Titel als Dateiname, wenn gesetzt
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  var copyBtn = document.getElementById('btn-copy');
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var text = exportLines('\t', '').join('\n');
+    function ok() { copyBtn.textContent = '\u2713'; setTimeout(function () { copyBtn.textContent = '\ud83d\udccb'; }, 1200); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
   });
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.1
+ * import-postal-gb.php – Version 2026-12-16.2
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.1';
+const SKRIPT_VERSION = '2026-12-16.2';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -108,9 +108,21 @@ if (preg_match('/\.zip$/i', $file)) {
         exit(1);
     }
     $zip->close();
-    $file = $zielDir . '/' . basename($treffer);
+    // Der CSV-Eintrag kann in einem Unterordner liegen (z. B. Data/ONSPD_..._UK_AB.csv) -
+    // extractTo behaelt die Archivstruktur bei, darum $treffer statt basename verwenden.
+    $file = $zielDir . '/' . $treffer;
+    if (!is_file($file)) {
+        fwrite(STDERR, "FEHLER: entpackte Datei fehlt: $file\n");
+        $zip->close();
+        exit(1);
+    }
     if (!isset($opts['behalten'])) {
-        register_shutdown_function(function () use ($file, $zipDatei) { @unlink($file); @rmdir(dirname($file)); @unlink($zipDatei); });
+        register_shutdown_function(function () use ($file, $zipDatei) {
+            @unlink($file);
+            @rmdir(dirname($file));   // Unterordner (z. B. Data/) mitnehmen, falls leer
+            @rmdir(dirname(dirname($file)));
+            @unlink($zipDatei);
+        });
     }
     echo 'Entpackt: ' . $file . "\n";
 }

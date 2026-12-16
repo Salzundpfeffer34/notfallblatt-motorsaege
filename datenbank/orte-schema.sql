@@ -10,25 +10,25 @@
 --   Zugangsdaten, darum darf es im Repo liegen (die alten Dumps ort-db.sql mit
 --   33 MB bleiben draussen, siehe .gitignore).
 --
--- GRUNDLAGE (in dieser Reihenfolge abgeleitet, nicht geraten)
---   1. historischer Dump ort-db.sql, Commit 6f5334a^ (vor #448): Grundschema mit
---      id, name, norm, lat, lon, cc, dem, gh, lastmod und den Indizes
---      idx_cc / idx_norm / idx_gh / idx_lat / idx_lon
---   2. tools/import-geonames.php: die ALTER-Zeilen, die daraus das heutige Schema
---      machen – pop, tz, admin1..admin4, geonameid, feat, alt/alt2/alt3, iata,
---      name_de..name_rm; dazu name → VARCHAR(200), gh → VARCHAR(12),
---      cc → CHAR(2) NULL, UNIQUE uq_geonameid, idx_geonameid, idx_iata
---   3. SHOW INDEX FROM orte auf dem Produktivserver, 16.12.2026:
---      PRIMARY, uq_geonameid, idx_cc, idx_norm, idx_gh, idx_lat, idx_lon,
---      idx_geonameid, idx_iata, idx_name_de, idx_name_fr, idx_name_it,
---      idx_name_en, idx_name_es, idx_name_rm  (15 Stück, vollständig)
+-- ABGEGLICHEN AM 16.12.2026 GEGEN DEN PRODUKTIVSERVER
+--   SHOW COLUMNS FROM orte   -> 27 Spalten, in dieser Reihenfolge, keine Abweichung
+--   SHOW INDEX FROM orte     -> 15 Indizes, vollständig (siehe unten)
+--   Die Spaltenreihenfolge hier ist absichtlich die der echten Tabelle: sie
+--   bestimmt, was ein `SELECT *` oder ein Dump ausgibt.
 --
--- WAS NICHT ABGEGLICHEN IST
---   Die genauen Typen von `id`, `lat`, `lon`, `dem` stammen aus dem historischen
---   Dump; die Live-Ausgabe von SHOW CREATE TABLE war in der Panel-Anzeige
---   abgeschnitten. Erwartet wird `id int(10) unsigned NOT NULL AUTO_INCREMENT`.
---   Wer es exakt braucht: SHOW CREATE TABLE orte; und den Abschnitt "Abgleich"
---   am Ende vergleichen. Alles andere ist durch Code und SHOW INDEX belegt.
+--   Schreibweise: `int(10) unsigned`, `int(11)`, `smallint(6)` sind die
+--   Anzeigebreiten, wie MariaDB sie ausgibt. In MySQL 8 sind sie abgekündigt,
+--   bedeuten aber dasselbe (`int`, `smallint`).
+--
+-- KURZ GESCHICHTE (woher das Schema kommt)
+--   1. Grundschema aus dem früheren Dump ort-db.sql (Commit 6f5334a^, vor #448):
+--      id, name, norm, lat, lon, cc, dem, gh, lastmod + idx_cc/idx_norm/idx_gh/
+--      idx_lat/idx_lon
+--   2. tools/import-geonames.php ergänzt pop, tz, admin1..admin4, geonameid,
+--      feat, alt/alt2/alt3, iata, name_de..name_rm und zieht name auf
+--      VARCHAR(200), gh auf VARCHAR(12), cc auf CHAR(2) NULL nach; dazu
+--      UNIQUE uq_geonameid, idx_geonameid, idx_iata
+--   3. tools/sprachnamen-v2.php legt idx_name_xx an (nur mit --index)
 --
 -- AUSFÜHREN
 --   Nur auf einer leeren Datenbank (neuer Server, Testumgebung). Auf dem
@@ -43,21 +43,21 @@ CREATE TABLE `orte` (
   `lat`        decimal(9,6)  NOT NULL,
   `lon`        decimal(10,6) NOT NULL,
   `cc`         char(2)       DEFAULT NULL,
-  `dem`        smallint      DEFAULT NULL,
+  `dem`        smallint(6)   DEFAULT NULL,
   `gh`         varchar(12)   DEFAULT NULL,
   `lastmod`    date          DEFAULT NULL,
-  `geonameid`  int           DEFAULT NULL,
-  `feat`       varchar(7)    DEFAULT NULL,
-  `pop`        int           DEFAULT NULL,
+  `pop`        int(11)       DEFAULT NULL,
   `tz`         varchar(40)   DEFAULT NULL,
   `admin1`     varchar(20)   DEFAULT NULL,
+  `geonameid`  int(11)       DEFAULT NULL,
+  `feat`       varchar(7)    DEFAULT NULL,
   `admin2`     varchar(80)   DEFAULT NULL,
+  `alt`        varchar(255)  DEFAULT NULL,
+  `iata`       char(3)       DEFAULT NULL,
   `admin3`     varchar(20)   DEFAULT NULL,
   `admin4`     varchar(20)   DEFAULT NULL,
-  `alt`        varchar(255)  DEFAULT NULL,
   `alt2`       varchar(255)  DEFAULT NULL,
   `alt3`       varchar(255)  DEFAULT NULL,
-  `iata`       char(3)       DEFAULT NULL,
   `name_de`    varchar(120)  DEFAULT NULL,
   `name_fr`    varchar(120)  DEFAULT NULL,
   `name_it`    varchar(120)  DEFAULT NULL,
@@ -98,20 +98,17 @@ CREATE TABLE `orte` (
 --   ALTER TABLE orte DROP INDEX idx_geonameid;
 --
 -- ---------------------------------------------------------------------------
--- Abgleich mit dem Produktivserver
+-- Gegenprobe (jederzeit)
 -- ---------------------------------------------------------------------------
---   SHOW CREATE TABLE orte;
+--   SHOW COLUMNS FROM orte;    -- 27 Spalten, Reihenfolge wie oben
+--   SHOW INDEX FROM orte;      -- 15 Indizes: PRIMARY, uq_geonameid, idx_cc,
+--                              -- idx_norm, idx_gh, idx_lat, idx_lon,
+--                              -- idx_geonameid, idx_iata, idx_name_de/fr/it/
+--                              -- en/es/rm
+--   SHOW CREATE TABLE orte;    -- die vollständige Fassung in einem Stück
 --
--- Vergleiche nur diese vier Stellen mit dem, was hier steht (alles andere ist
--- durch Code und SHOW INDEX belegt):
---   `id`   int(10) unsigned NOT NULL AUTO_INCREMENT
---   `lat`  decimal(9,6) NOT NULL
---   `lon`  decimal(10,6) NOT NULL
---   `dem`  smallint DEFAULT NULL
---
--- Weicht eine Zeile ab: hier korrigieren (das File ist die Doku, die Datenbank
--- ist die Wahrheit). Die Indexliste muss in jedem Fall mit `SHOW INDEX FROM
--- orte` übereinstimmen – 15 Einträge, wie oben in der Grundlage notiert.
+-- Die Datenbank ist die Wahrheit, dieses File die Doku. Weicht etwas ab, wird
+-- hier korrigiert – nicht umgekehrt.
 --
 -- ---------------------------------------------------------------------------
 -- Nicht Teil dieses Files

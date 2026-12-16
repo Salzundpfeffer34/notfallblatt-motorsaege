@@ -9,10 +9,24 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 /*
- * pruef-index.php – Version 2026-12-16.1
+ * pruef-index.php – Version 2026-12-16.2
  * Misst und prueft die Indizes der Tabelle `orte`, ohne etwas zu aendern.
  *
- * Aufruf:  php tools/pruef-index.php [--q=begriff] [--help]
+ * Aufruf:  php tools/pruef-index.php [--q=begriff] [--laeufe=N] [--limit=S]
+ *                                   [--vollscan] [--help]
+ *
+ *   --q=begriff   Stichwort fuer die Messung (Standard: zurich)
+ *   --laeufe=N    Wiederholungen je Abfrage (Standard 2, Minimum 1). Jeder
+ *                 Durchgang ist billig, wenn der Index steht - und teuer, wenn
+ *                 nicht. Am 16.12.2026 hat die erste Fassung mit 5/5/3 Laeufen
+ *                 auf dem Server ueber 15 Minuten gebraucht, weil beide Indizes
+ *                 fehlten und jeder Lauf die Tabelle komplett gelesen hat.
+ *   --limit=S     Zeitlimit je Abfrage in Sekunden (Standard 15, MariaDB
+ *                 max_statement_time). Wird es erreicht, bricht die Abfrage ab
+ *                 und das Werkzeug meldet "Zeitlimit" - das ist selbst ein
+ *                 Befund: dann fehlt der Index.
+ *   --vollscan    auch die alt-Teilstringsuche messen (Vollscan, langsam).
+ *                 Ohne diesen Schalter wird sie nur erklaert, nicht ausgefuehrt.
  *
  * Warum es das gibt: Die Ortssuche in ort-db.php arbeitet seit 2026-12-15.8 in
  * drei Stufen (siehe datenbank-verbesserungen.md). Stufe 1 ist nur dann schnell,
@@ -36,7 +50,7 @@ if (PHP_SAPI !== 'cli') {
  * Exit 0 = alles vorhanden und benutzt; 1 = etwas fehlt.
  */
 
-const SKRIPT_VERSION = '2026-12-16.1';
+const SKRIPT_VERSION = '2026-12-16.2';
 
 function sagen(string $text): void
 {
@@ -53,14 +67,27 @@ if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
 }
 
 $suchwort = 'zurich';
+$laeufeArg = 2;      // Wiederholungen je Abfrage
+$limitArg = 15;      // Sekunden je Abfrage (MariaDB max_statement_time)
+$vollscan = false;   // alt-Teilstringsuche wirklich ausfuehren?
 foreach ($argv as $arg) {
     if (strpos($arg, '--q=') === 0) {
         $suchwort = substr($arg, 4);
+    } elseif (strpos($arg, '--laeufe=') === 0) {
+        $laeufeArg = (int) substr($arg, 9);
+    } elseif (strpos($arg, '--limit=') === 0) {
+        $limitArg = (int) substr($arg, 8);
+    } elseif ($arg === '--vollscan') {
+        $vollscan = true;
     }
 }
 if ($suchwort === '') {
     $suchwort = 'zurich';
 }
+if ($laeufeArg < 1) { $laeufeArg = 1; }
+if ($laeufeArg > 10) { $laeufeArg = 10; }
+if ($limitArg < 3) { $limitArg = 3; }
+if ($limitArg > 300) { $limitArg = 300; }
 
 /* Zugangsdatei: LESE-Benutzer zuerst (mehr braucht dieses Werkzeug nicht),
    danach der Schreib-Benutzer als Rueckfall. */
@@ -106,6 +133,21 @@ try {
 }
 sagen('Verbindung: OK');
 
+// Zeitlimit je Abfrage. MariaDB kennt max_statement_time; MySQL nicht, dort
+// bleibt es beim Standard - darum still versuchen.
+$limitAktiv = false;
+try {
+    $pdo->exec('SET SESSION max_statement_time = ' . (int) $limitArg);
+    $limitAktiv = true;
+} catch (Throwable $e) {
+    $limitAktiv = false;
+}
+sagen('Zeitlimit: ' . $limitArg . ' s je Abfrage' . ($limitAktiv ? ' (max_statement_time)' : ' (nicht unterstuetzt - ohne Limit)')
+    . '   Wiederholungen: ' . $laeufeArg . ($vollscan ? '   alt-Vollscan: ja' : '   alt-Vollscan: nein (--vollscan)'));
+// Dieser Satz startet einen neuen Messblock: die Ausgabe soll sofort erscheinen,
+// damit man bei einem langsamen Lauf sieht, wo er steht.
+@ob_implicit_flush(true);
+
 /** Millisekunden fuer eine Abfrage: mehrere Laeufe, Minimum und Mittel. */
 function messen(PDO $pdo, string $sql, array $args, int $laeufe = 5): array
 {
@@ -121,7 +163,11 @@ function messen(PDO $pdo, string $sql, array $args, int $laeufe = 5): array
             $st->execute($args);
             $st->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {
-            return ['fehler' => $e->getMessage()];
+            $meldung = $e->getMessage();
+            $zeitlimit = stripos($meldung, 'max_statement_time') !== false
+                || stripos($meldung, 'interrupted') !== false
+                || strpos($meldung, '1969') !== false;
+            return ['fehler' => $meldung, 'limit' => $zeitlimit];
         }
         $zeiten[] = (microtime(true) - $t0) * 1000;
     }
@@ -303,10 +349,12 @@ sagen('EXPLAIN und Zeitmessung  (Stichwort: "' . $suchwort . '")');
 sagen(str_repeat('-', 74));
 
 $pruefungen = [
-    ['Stufe 1: norm-Praefix', $sqlNorm, $argsNorm, $hatSpalte('norm'), 5],
-    ['Umkreis: gh-Praefix', $sqlGh, $argsGh, $hatSpalte('gh'), 5],
-    ['Rueckfall: alt-Teilstring (Vollscan)', $sqlAlt, $argsAlt, $hatSpalte('alt'), 3],
+    ['Stufe 1: norm-Praefix', $sqlNorm, $argsNorm, $hatSpalte('norm'), $laeufeArg],
+    ['Umkreis: gh-Praefix', $sqlGh, $argsGh, $hatSpalte('gh'), $laeufeArg],
 ];
+if ($vollscan) {
+    $pruefungen[] = ['Rueckfall: alt-Teilstring (Vollscan)', $sqlAlt, $argsAlt, $hatSpalte('alt'), 1];
+}
 
 $langsam = [];
 foreach ($pruefungen as $p) {
@@ -318,7 +366,12 @@ foreach ($pruefungen as $p) {
     $explain = erklaeren($pdo, $sql, $args);
     $zeit = messen($pdo, $sql, $args, $laeufe);
     if (isset($zeit['fehler'])) {
-        sagen(sprintf('  %-38s FEHLER: %s', $titel, $zeit['fehler']));
+        if (!empty($zeit['limit'])) {
+            sagen(sprintf('  %-38s ZEITLIMIT %d s - Vollscan, kein Index', $titel, $limitArg));
+            $langsam[] = $titel;
+        } else {
+            sagen(sprintf('  %-38s FEHLER: %s', $titel, $zeit['fehler']));
+        }
         continue;
     }
     sagen(sprintf('  %-38s min %6.1f ms   Mittel %6.1f ms   (max %.1f)', $titel, $zeit['min'], $zeit['avg'], $zeit['max']));
@@ -350,6 +403,13 @@ if ($fehlt) {
     sagen('         InnoDB baut Sekundaeindizes online - die Tabelle bleibt lesbar.');
 } else {
     sagen('Alle noetigen Indizes sind vorhanden.');
+}
+
+if (!$vollscan && $hatSpalte('alt')) {
+    sagen('');
+    sagen('Der Vollscan auf alt/alt2/alt3 wurde NICHT gemessen (Standard). Er ist der');
+    sagen('teuerste Teil: bei fehlendem Index liest er jedes Mal die ganze Tabelle.');
+    sagen('Wer ihn sehen will: --vollscan --limit=10');
 }
 
 if ($langsam) {

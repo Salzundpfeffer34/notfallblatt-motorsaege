@@ -2870,7 +2870,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.7']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.8']") >= 0
       && p.indexOf("\$z[0] !== '#'") >= 0
       && p.indexOf('ALARM ') >= 0
       && p.indexOf('$mailBetreff') >= 0
@@ -2994,6 +2994,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && f.indexOf('information_schema.TABLES') >= 0
       && f.indexOf("'EXPLAIN ' . $sql") >= 0
       && f.indexOf('microtime(true)') >= 0
+      && f.indexOf("--laeufe=") >= 0
+      && f.indexOf("--limit=") >= 0
+      && f.indexOf('--vollscan') >= 0
+      && f.indexOf("SET SESSION max_statement_time = '") >= 0
+      && f.indexOf('ZEITLIMIT') >= 0
+      && f.indexOf('Der Vollscan auf alt/alt2/alt3 wurde NICHT gemessen') >= 0
       && f.indexOf('ORDER BY (norm = ?) DESC, ') >= 0
       && f.indexOf("ALTER TABLE orte ADD INDEX idx_norm (norm(24));") >= 0
       && f.indexOf("ALTER TABLE orte ADD INDEX idx_gh (gh(6));") >= 0

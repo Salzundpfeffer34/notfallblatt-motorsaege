@@ -87,10 +87,18 @@ Rückfall, wenn die indexierte Stufe zu wenig liefert. Was noch fehlt, ist der I
 
 Es liest nur (SELECT/SHOW/EXPLAIN, Lese-Benutzer genügt) und zeigt: Engine und Grösse, alle Indizes
 mit Präfixlänge und Kardinalität, den Soll-Abgleich (`idx_norm`, `idx_gh`, `uq_geonameid`,
-`idx_iata`, `idx_name_xx`), `EXPLAIN` und Zeitmessung für die drei heissen Abfragen — und am Ende
+`idx_iata`, `idx_name_xx`), `EXPLAIN` und Zeitmessung für die heissen Abfragen — und am Ende
 **die kopierfertigen `ALTER TABLE`-Befehle** für alles, was fehlt. Exit-Code 1, solange etwas fehlt.
 
-Optional ein anderes Stichwort: `... pruef-index.php --q=zurigo`
+Optionen: `--q=zurigo` (Stichwort) · `--laeufe=2` (Wiederholungen, Standard 2) ·
+`--limit=15` (Zeitlimit je Abfrage in Sekunden) · `--vollscan` (auch die `alt`-Teilstringsuche
+messen — ohne Index dauert die, darum ist sie standardmässig aus).
+
+> **Lehre aus dem 16.12.2026:** Die erste Fassung mass mit 5/5/3 Läufen ohne Zeitlimit und lief
+> auf dem Server **über 15 Minuten**, weil beide Indizes fehlten und jeder Lauf die ganze Tabelle
+> las. Jetzt: 2 Läufe, 15 Sekunden Limit (`max_statement_time`), kein Vollscan ohne `--vollscan`.
+> Ein Lauf, der ins Limit läuft, ist selbst der Befund: **kein Index**. Wenn es schnell gehen muss:
+> `--laeufe=1 --limit=5`.
 
 Dieselbe Prüfung von Hand, vier Zeilen in phpMyAdmin (Tab «SQL»):
 

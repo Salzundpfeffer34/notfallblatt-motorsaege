@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.3
+ * import-postal-gb.php – Version 2026-12-16.4
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.3';
+const SKRIPT_VERSION = '2026-12-16.4';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -147,7 +147,20 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS plz (
 
 // Nur GB ersetzen – die uebrigen Laender aus dem GeoNames-Import bleiben erhalten.
 $pdo->exec("DELETE FROM plz WHERE cc = 'GB'");
-$stmt = $pdo->prepare('INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon) VALUES (?,?,?,?,?,?)');
+// Sammel-INSERT: 1000 Zeilen pro Statement statt Einzel-Execute (Shared Hosting: sonst
+// ~7 Zeilen/s und der Lauf stirbt am Task-/PHP-Timeout bei ~150k von 1,7 Mio Zeilen).
+function insertBatch(PDO $pdo, array $rows): int {
+    if (!$rows) { return 0; }
+    $vals = [];
+    $params = [];
+    foreach ($rows as $r) {
+        $vals[] = '(?,?,?,?,?,?)';
+        foreach ($r as $v) { $params[] = $v; }
+    }
+    $st = $pdo->prepare('INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon) VALUES ' . implode(',', $vals));
+    $st->execute($params);
+    return $st->rowCount();
+}
 
 function spalte(array $col, array $namen): int {
     foreach ($namen as $n) { if (isset($col[$n])) { return $col[$n]; } }
@@ -155,9 +168,11 @@ function spalte(array $col, array $namen): int {
 }
 $laender = ['E92000001' => 'England', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'];
 
+set_time_limit(0);
 $pdo->beginTransaction();
 $n = 0;
 $neu = 0;
+$buf = [];
 foreach ($dateien as $file) {
     $fh = fopen($file, 'r');
     if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); continue; }
@@ -188,11 +203,15 @@ foreach ($dateien as $file) {
         $ctry = $iCtry >= 0 ? trim((string) ($line[$iCtry] ?? '')) : '';
         $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : null);
         if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
-        $stmt->execute([$pcd, 'GB', $name, $admin1, $lat, $lon]);
-        $neu += $stmt->rowCount();
+        $buf[] = [$pcd, 'GB', $name, $admin1, $lat, $lon];
+        if (count($buf) >= 1000) {
+            $neu += insertBatch($pdo, $buf);
+            $buf = [];
+        }
         if ($n % 50000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; flush(); }
     }
     fclose($fh);
+    if ($buf) { $neu += insertBatch($pdo, $buf); $buf = []; }
     echo basename($file) . " verarbeitet (bisher $n Zeilen)\n";
 }
 $pdo->commit();

@@ -31,7 +31,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   #osWrap { max-width: 980px; margin: 0 auto; padding: 12px; }
-  #osQ { width: 100%; font-size: 1.1rem; padding: 10px 12px; border: 2px solid var(--akzent, #2a7); border-radius: 10px; }
+  #osQ { flex: 1; min-width: 0; font-size: 1.1rem; padding: 10px 12px; border: 2px solid var(--akzent, #2a7); border-radius: 10px; }
+  .os-such-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .os-such-row .btn { white-space: nowrap; }
   #osHint { font-size: .85rem; opacity: .75; margin: 6px 2px 12px; }
   #osRes { list-style: none; margin: 0 0 14px; padding: 0; }
   #osRes li { padding: 8px 10px; border: 1px solid #8884; border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
@@ -53,7 +55,11 @@
 <main id="main">
 <div id="osWrap">
   <h1>🔎 Ort-Suche</h1>
-  <input id="osQ" type="text" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
+  <div class="os-such-row">
+    <input id="osQ" type="text" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
+    <button id="osBtnSearch" type="button" class="btn btn-primary">🔍 Suchen</button>
+    <button id="osBtnClear" type="button" class="btn">✕ Löschen</button>
+  </div>
   <div id="osHint">Koordinaten: dezimal, Grad/Min/Sek, Dezimalminuten oder LV95 – wird automatisch erkannt und per Reverse-Geocoding aufgelöst.</div>
   <ul id="osRes"></ul>
   <div id="osDetail">

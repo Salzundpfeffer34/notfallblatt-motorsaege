@@ -256,5 +256,17 @@
   }
 
   qEl.addEventListener('input', function () { clearTimeout(qEl._t); qEl._t = setTimeout(search, 250); });
-  qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { search(); } });
+  qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  var btnSearch = $('osBtnSearch'), btnClear = $('osBtnClear');
+  if (btnSearch) { btnSearch.addEventListener('click', function () { search(); }); }
+  if (btnClear) {
+    btnClear.addEventListener('click', function () {
+      qEl.value = '';
+      resEl.innerHTML = '';
+      detEl.style.display = 'none';
+      if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+      if (map) { map.remove(); map = null; marker = null; }
+      qEl.focus();
+    });
+  }
 })();

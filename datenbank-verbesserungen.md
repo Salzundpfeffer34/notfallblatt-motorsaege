@@ -19,8 +19,8 @@ Plesk-Aufgabe «PHP-Skript ausführen» oder «Befehl ausführen» — nie im Br
 
 | # | Massnahme | wirkt auf | Nutzen | Aufwand | Risiko |
 |---|---|---|---|---|---|
-| **V1** | `idx_norm` anlegen (Präfix-Index) | Namenssuche | **hoch** – ohne Index ist jede Suche ein Vollscan | 1 Befehl + Wartezeit | keins (nur Platz) |
-| **V2** | `idx_gh` prüfen/anlegen | Umkreissuche | mittel | 1 Befehl | keins |
+| **V1** | `idx_norm` — **war schon vorhanden** (16.12.2026 geprüft) | Namenssuche | – | erledigt | – |
+| **V2** | `idx_gh` — **war schon vorhanden** | Umkreissuche | – | erledigt | – |
 | **V3** | Suche zweistufig (Code) — **umgesetzt** in `ort-db.php` 2026-12-15.7 | Namenssuche | **hoch** – der Normalfall wird ~100× schneller | erledigt | – |
 | **V4** | `FULLTEXT` für `alt`/`alt2`/`alt3` | Teilstringsuche | mittel | 1 Befehl + Wartezeit | Verhalten ändert sich |
 | **V5** | Zähler statt `COUNT(*)` | Zähler/Startseite | klein | ~30 Minuten | keins |
@@ -29,7 +29,9 @@ Plesk-Aufgabe «PHP-Skript ausführen» oder «Befehl ausführen» — nie im Br
 | **V8** | eigene Namenstabelle | alles | hoch, aber teuer | Tage | gross |
 | **V9** | `EXPLAIN` + Slow-Query-Log | Messgrundlage | – | Minuten | keins |
 
-Empfehlung in einem Satz: **V1, V2 und V3** bringen zusammen praktisch den ganzen Gewinn.
+Empfehlung in einem Satz: **V1–V3** bringen zusammen praktisch den ganzen Gewinn — und **alle drei
+sind erledigt**: V1 und V2 waren bereits angelegt (am 16.12.2026 in `SHOW INDEX` gesehen), V3 ist
+seit `ort-db.php` 2026-12-15.7 im Code.
 **V4** nur, wenn die Teilstringsuche danach noch zu langsam ist. **V7 und V8** erst, wenn es wirklich klemmt.
 
 ---
@@ -73,11 +75,47 @@ Alles unten ist aus dem Code abgelesen (`ort-db.php`, `tools/import-geonames.php
 Der schnelle Weg wurde vom langsamen mitgezogen.
 
 **Behoben in `ort-db.php` 2026-12-15.7** (Massnahme V3): Der Vollscan läuft jetzt nur noch als
-Rückfall, wenn die indexierte Stufe zu wenig liefert. Was noch fehlt, ist der Index selbst — **V1**.
+Rückfall, wenn die indexierte Stufe zu wenig liefert. Der Index dafür ist vorhanden — **V1**.
+
+### Messung vom 16.12.2026 (phpMyAdmin, echter Server)
+
+`SHOW INDEX FROM orte` zeigt: `PRIMARY`, `uq_geonameid`, `idx_cc`, **`idx_norm`** (norm),
+**`idx_gh`** (gh), `idx_lat`, `idx_lon`, `idx_geonameid`, `idx_iata` und alle sechs
+`idx_name_xx` — **es fehlt kein Index**. Damit war der Verdacht widerlegt, kein Skript lege
+`idx_norm` an; er wurde von Hand angelegt.
+
+Die Stufe-1-Abfrage aus `ort-db.php` (25 Zeilen, Stichwort «zurich»):
+
+```sql
+SELECT name FROM orte WHERE norm LIKE 'zurich%' ORDER BY (norm = 'zurich') DESC, pop DESC, name LIMIT 25;
+```
+
+| Kennzahl | Wert |
+|---|---|
+| Dauer | **0,0037 s** (3,7 ms) |
+| `EXPLAIN` | `type=range`, `key=idx_norm`, `key_len=563`, `rows=399`, `Using index condition; Using filesort` |
+| Reihenfolge | Zürich zuerst, dann Zurich (NL/US/US/ZA), dann die Stadtkreise |
+
+Also: **399 Zeilen statt 5 657 667**, und `range` statt `ALL`. Das `Using filesort` sortiert nur
+diese 399 Zeilen und kostet Mikrosekunden.
+
+#### Was in der Index-Liste auffällt (Kleinigkeiten, kein Handlungsbedarf)
+
+- **`idx_geonameid` ist doppelt:** `uq_geonameid` deckt dieselbe Spalte bereits ab. Löschen spart
+  Schreibkosten beim Import: `ALTER TABLE orte DROP INDEX idx_geonameid;`
+- **`idx_norm` liegt über die ganze Spalte** (`key_len=563` heisst: 140 Zeichen utf8mb4 plus
+  Verwaltung). Ein Präfix-Index `norm(24)` wäre rund fünfmal kleiner und für `LIKE 'zurich%'`
+  gleich schnell — lohnt sich nur, wenn Indexgrösse oder Schreiblast stören. Umbau:
+  `ALTER TABLE orte DROP INDEX idx_norm, ADD INDEX idx_norm (norm(24));`
+- **`idx_lat` und `idx_lon` einzeln** helfen dem Bounding-Box-Rückfall kaum (zwei Bereiche auf zwei
+  Indizes); der Weg über `gh` ist der schnellere. Sie schaden aber auch nicht.
 
 ---
 
 ## 3. Prüfen, was wirklich steht
+
+> **Ergebnis vorweg (16.12.2026):** Alles vorhanden, nichts zu tun — die Messwerte stehen in
+> Abschnitt 2. Die folgenden Befehle sind der Weg, wie man das jederzeit nachprüft.
 
 **Am schnellsten mit dem Messwerkzeug** (ein Befehl, eine Ausgabe, echte Millisekunden):
 
@@ -124,7 +162,7 @@ und je gefüllter Sprache `idx_name_de`, `idx_name_fr`, `idx_name_it`, `idx_name
 
 ## 4. Die Massnahmen im Detail
 
-### V1 — `idx_norm` anlegen
+### V1 — `idx_norm` anlegen  ✅ **vorhanden**
 
 **Warum:** Die Suche beginnt mit `norm LIKE 'zurich%'`. Ohne Index ist das ein Vollscan; mit Index
 sind es wenige Zeilen. Das ist die billigste Verbesserung überhaupt.
@@ -152,7 +190,7 @@ Sekundärindizes online). Platz vorher prüfen: `SHOW TABLE STATUS` → `Data_le
 
 ---
 
-### V2 — `idx_gh` prüfen bzw. anlegen
+### V2 — `idx_gh` prüfen bzw. anlegen  ✅ **vorhanden**
 
 **Warum:** Die Umkreissuche (`ort-db.php?lat=…&lon=…&maxkm=…`, von `sonne-mond.html` bei jedem
 gesetzten Ort benutzt) filtert zuerst über den Geohash-Präfix. Ohne Index ist auch das ein Vollscan.
@@ -375,8 +413,8 @@ bereich liegt, löst V8 ein Problem, das niemand mehr hat.
 | Schritt | Massnahme | Wo | Dauer | Bemerkung |
 |---|---|---|---|---|
 | 1 | Abschnitt 3: `SHOW INDEX`, `SHOW TABLE STATUS`, `EXPLAIN` | phpMyAdmin | 2 Min. | Stand fotografieren, bevor etwas geändert wird |
-| 2 | **V1** `idx_norm` | phpMyAdmin | Minuten | wirkt sofort |
-| 3 | **V2** `idx_gh` (falls er fehlt) | phpMyAdmin | Minuten | wirkt sofort |
+| 2 | ~~**V1** `idx_norm`~~ | – | – | **war schon da** (16.12.2026) |
+| 3 | ~~**V2** `idx_gh`~~ | – | – | **war schon da** |
 | 4 | Suche von Hand prüfen | Browser | 2 Min. | `?q=zurich`, `?q=zurigo`, `?q=zirik`, `?lat=47.37&lon=8.54&maxkm=20` |
 | 5 | ~~**V3** zweistufige Suche~~ | – | – | **erledigt** (2026-12-15.7) – wirkt ab V1 |
 | 6 | **V6** `ANALYZE` in den Import einhängen | Plesk-Aufgabe | Minuten | nach dem nächsten Vollimport |

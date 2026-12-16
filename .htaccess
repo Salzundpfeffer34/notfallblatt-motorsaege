@@ -50,3 +50,15 @@ Header always set Strict-Transport-Security "max-age=31536000"
 
 # Verzeichnis-Listing verbieten
 Options -Indexes
+
+# Ort-DB-Editor nur mit Passwort (Basic Auth) – privat.
+# Die htpasswd liegt AUSSERHALB des Docroots (nie im Web erreichbar):
+#   htpasswd -c /var/www/vhosts/fotoweb.li/private/.htpasswd <benutzer>
+# (weitere Benutzer: htpasswd /var/www/vhosts/fotoweb.li/private/.htpasswd <name>)
+# Domain anpassen, falls die Seite unter einer anderen läuft.
+<FilesMatch "^ort-db-editor\.html$">
+    AuthType Basic
+    AuthName "Privater Bereich"
+    AuthUserFile /var/www/vhosts/fotoweb.li/private/.htpasswd
+    Require valid-user
+</FilesMatch>

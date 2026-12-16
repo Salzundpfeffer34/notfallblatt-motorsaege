@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-15.7
+ * ort-db.php – Version 2026-12-15.8
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
  * Upload) und in der Konstante ORT_DB_VERSION. Im Browser pruefbar ueber
- * ort-db.php?version=1 -> {"version":"2026-12-15.7"} (ohne Datenbankzugriff).
+ * ort-db.php?version=1 -> {"version":"2026-12-15.8"} (ohne Datenbankzugriff).
  *
  * Aufruf (nur same-origin, von sonne-mond.html):
  *   ort-db.php?lat=47.3779&lon=8.5403&maxkm=60
@@ -29,7 +29,7 @@ declare(strict_types=1);
  *      Gerankt wird in PHP (ortDbTrefferWert): exakter Name vor Praefix vor Wortanfang vor
  *      Teilstring, dazu Einwohnerzahl und - wenn &lat=&lon= mitkommt - die Naehe.
  *   ort-db.php?count=1  -> 200 JSON {"count":65076} (Kontrolle nach dem Import)
- *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.7"} (welche Fassung laeuft)
+ *   ort-db.php?version=1 -> 200 JSON {"version":"2026-12-15.8"} (welche Fassung laeuft)
  *   ort-db.php?count=1&debug=1 -> Fehlermeldung nennt zusaetzlich den Pfad der gelesenen
  *                                    Zugangsdatei (diagnose; ohne debug=1 bleibt sie weg)
  *   -> 400/500 JSON {"error":"..."} bei falschen Parametern / DB-Fehler
@@ -75,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-15.7';
+const ORT_DB_VERSION = '2026-12-15.8';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -224,7 +224,13 @@ function ortDbTrefferWert(array $r, string $q, string $nq, ?float $latW, ?float 
     }
     if ($wert < 500 && $nq !== '') {
         $alle = mb_strtolower((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''));
-        if (strpos($alle, $nq) !== false) { $wert = 500; }
+        if (strpos($alle, $nq) !== false) {
+            // Steht der Begriff als eigener Name in der Liste (",zirik,.."), ist das ein
+            // starkes Signal - staerker als ein Praefix eines fremden Ortes. Live gesehen:
+            // "zirik" lieferte Zirikan/Zirike Bulake/Zirikla vor Zuerich, obwohl "Zirik"
+            // ein echter Alternativname von Zuerich ist.
+            $wert = (strpos(',' . $alle . ',', ',' . $nq . ',') !== false) ? 860 : 500;
+        }
     }
     if ($wert === 0 && $nq !== '') {
         // substr: levenshtein() wirft ab 256 Zeichen einen Fehler - Ortsnamen sind
@@ -447,7 +453,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
     $esc = function (string $s): string { return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s); };
 
     /*
-     * Suchstrategie seit 2026-12-15.7 - drei Stufen statt eines Vollscans:
+     * Suchstrategie seit 2026-12-15.8 - drei Stufen statt eines Vollscans:
      *
      *   Stufe 1 (billig)  Praefix auf norm und auf die Sprachspalte. Kann idx_norm
      *                     benutzen und ist damit ein Bereichsscan: Millisekunden.
@@ -504,13 +510,16 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
             $sql1 = 'SELECT ' . $felder . '
                 FROM orte
                 WHERE norm LIKE ? ESCAPE ?' . ($sprachSpalte !== '' ? ' OR ' . $sprachSpalte . ' LIKE ? ESCAPE ?' : '') . '
-                ORDER BY ' . $popSort . 'name
+                ORDER BY (norm = ?) DESC, ' . $popSort . 'name
                 LIMIT 25';
             $p1 = [$esc($kand) . '%', '!'];
             if ($sprachSpalte !== '') {
                 $p1[] = $esc($kand) . '%';
                 $p1[] = '!';
             }
+            // exakte Treffer zuerst: sonst verdraengen grosse Praefix-Nachbarn (Zuerich
+            // mit seinen Stadtkreisen) die kleinen exakten Namen (Zurich/Kansas, pop 679)
+            $p1[] = $kand;
             try {
                 $st = $pdo->prepare($sql1);
                 $st->execute($p1);

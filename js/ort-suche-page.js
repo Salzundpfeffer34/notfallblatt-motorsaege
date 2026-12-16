@@ -326,7 +326,13 @@
     };
     tick(); clockTimer = setInterval(tick, 1000);
   }
-  var baseLayer = null;
+  var baseLayer = null, layerCtl = null;
+  function otmLayer() {
+    return L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'Karte: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA), H\u00f6he: SRTM' });
+  }
+  function osmLayer() {
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
+  }
   // Schweiz-BBOX (ca.): lon 5.9-10.5, lat 45.8-47.9
   function chImBbox(lat, lon) { return lat >= 45.8 && lat <= 47.9 && lon >= 5.9 && lon <= 10.5; }
   // USA-BBOX (inkl. AK/HI/PR, ca.): lon -180..-66, lat 17..72
@@ -338,22 +344,29 @@
   function drawMap(lat, lon) {
     if (typeof L === 'undefined') { mapEl.textContent = 'Karte lädt…'; return; }
     if (!map) { map = L.map(mapEl).setView([lat, lon], 11); } else { map.setView([lat, lon], 11); }
-    // Regionale amtliche Karten (keyfrei): CH -> Swisstopo, US -> USGS National Map,
-    // AT -> basemap.at, JP -> GSI; sonst OpenStreetMap.
-    var want;
+    // Regionale amtliche Karten (keyfrei): CH -> Swisstopo, US -> USGS, AT -> basemap.at,
+    // JP -> GSI. Ueberall sonst Standard-Fallback OpenTopoMap (topografisch), OSM als
+    // zuschaltbarer Alternativ-Layer im Layer-Control.
+    var regional = null, regionalName = '';
     if (chImBbox(lat, lon)) {
-      want = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch/">swisstopo</a>' });
+      regional = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18, attribution: '&copy; <a href="https://www.swisstopo.admin.ch/">swisstopo</a>' });
+      regionalName = 'Swisstopo (CH)';
     } else if (usImBbox(lat, lon)) {
-      want = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'USGS National Map (public domain)' });
+      regional = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'USGS National Map (public domain)' });
+      regionalName = 'USGS Topo (US)';
     } else if (atImBbox(lat, lon)) {
-      want = L.tileLayer('https://maps.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', { maxZoom: 19, attribution: '&copy; <a href="https://basemap.at/">basemap.at</a>' });
+      regional = L.tileLayer('https://maps.wien.gv.at/basemap/bmapgrau/normal/google3857/{z}/{y}/{x}.png', { maxZoom: 19, attribution: '&copy; <a href="https://basemap.at/">basemap.at</a>' });
+      regionalName = 'basemap.at (AT)';
     } else if (jpImBbox(lat, lon)) {
-      want = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.gsi.go.jp/">GSI Japan</a>' });
-    } else {
-      want = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
+      regional = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.gsi.go.jp/">GSI Japan</a>' });
+      regionalName = 'GSI (JP)';
     }
+    var bases = { 'OpenTopoMap': otmLayer(), 'OpenStreetMap': osmLayer() };
+    if (regional) { bases[regionalName] = regional; }
     if (baseLayer) { map.removeLayer(baseLayer); }
-    baseLayer = want.addTo(map);
+    baseLayer = (regional ? bases[regionalName] : bases['OpenTopoMap']).addTo(map);
+    if (layerCtl) { map.removeControl(layerCtl); }
+    layerCtl = L.control.layers(bases, null, { position: 'topright' }).addTo(map);
     if (marker) { marker.setLatLng([lat, lon]); } else { marker = L.marker([lat, lon]).addTo(map); }
   }
 

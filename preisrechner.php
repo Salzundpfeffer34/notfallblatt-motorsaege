@@ -72,6 +72,21 @@ function e(?string $wert): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
+// Freitext-Feld (Titel): Steuerzeichen + Cookie-Trenner '|' entfernen, Länge begrenzen
+function post_text(string $feld, string $default, int $maxlen): string
+{
+    $roh = trim((string) (filter_input(INPUT_POST, $feld) ?? ''));
+    $roh = str_replace(["|", "\r", "\n", "\0"], ' ', $roh);
+    $roh = function_exists('mb_substr') ? mb_substr($roh, 0, $maxlen, 'UTF-8') : substr($roh, 0, $maxlen);
+    return $roh === '' ? $default : $roh;
+}
+
+// de-CH-Zahlformat fürs CSV (Excel): 1'234.56 -> 1'234,56
+function num_chf(float $v, int $stellen = 2): string
+{
+    return number_format($v, $stellen, ',', "'");
+}
+
 // Quellländer: Code => [Name, Währung, MwSt-Satz in %]. Ziel ist immer CHF (Schweiz).
 // Kurse: 1 EUR = X Währung (kurse.json via Cron tools/update-kurse.php).
 const LAENDER = [
@@ -131,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_ok = true;
 }
 
-$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0', 'bank_an' => '0', 'bank_aufschlag' => '0.05'];
+$letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0', 'bank_an' => '0', 'bank_aufschlag' => '0.05', 'titel' => ''];
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
     if (count($teile) >= 7) {
@@ -145,6 +160,7 @@ if (!empty($_COOKIE['handel_cookie'])) {
             'verzollung'  => e($teile[6]),
             'bank_an'     => e($teile[7] ?? '0'),
             'bank_aufschlag' => e($teile[8] ?? '0.05'),
+            'titel'       => (string) ($teile[9] ?? ''), // roh; erst bei Ausgabe escapen
         ];
     }
 }
@@ -155,6 +171,7 @@ $verzollung_anwenden = false;
 // Jackbox: Bank-Aufschlag auf den EZB-Mittelkurs addieren? Default AUS (reiner EZB-Kurs)
 $bank_an = false;
 $bank_aufschlag = 0.05; // Default 5 Rappen, überschreibbar
+$titel = ''; // freier Titel fürs Exportieren, default leer
 
 if ($post_ok) {
     $preis     = post_float('preis', 0.0);
@@ -168,8 +185,9 @@ if ($post_ok) {
     if ($verzollung_anwenden) { $zollfrei_anwenden = true; } // Paket-Verzollung nur mit Zollfreigrenze
     $bank_an = isset($_POST['bankaufschlag_an']) && $_POST['bankaufschlag_an'] === '1';
     $bank_aufschlag = min(post_float('bankaufschlag', 0.05), 1.0); // max 1 CHF Aufschlag pro Einheit
+    $titel = post_text('titel', '', 80);
 
-    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0', $bank_an ? '1' : '0', $bank_aufschlag]), [
+    setcookie('handel_cookie', implode('|', [$preis, $rabatt1, $rabatt2, $rabatt_fix, $land, $zollfrei_anwenden ? '1' : '0', $verzollung_anwenden ? '1' : '0', $bank_an ? '1' : '0', $bank_aufschlag, $titel]), [
         'expires'  => time() + 60,
         'path'     => '/',
         'httponly' => true,
@@ -187,6 +205,7 @@ if ($post_ok) {
     $verzollung_anwenden = ($letzter['verzollung'] ?? '0') === '1';
     $bank_an = ($letzter['bank_an'] ?? '0') === '1';
     $bank_aufschlag = min(cookie_float($letzter['bank_aufschlag'] ?? '', 0.05), 1.0);
+    $titel = (string) ($letzter['titel'] ?? '');
 }
 
 // Quellland -> Währung, Zeichen und MwSt-Satz
@@ -239,6 +258,34 @@ $fehler = '<span data-i18n="prFehler">Fehler:</span> ';
 // Kompakter Kursstand-Text: Datum als TT.MM.JJ, Uhrzeit nur wenn vorhanden
 $kurs_stand_datum = date('d.m.y', strtotime($kurse['stand']) ?: time());
 $kurs_text = 'Letzte Aktualisierung (EZB): ' . $kurs_stand_datum . (!empty($kurse['abgerufen']) ? ', ' . substr($kurse['abgerufen'], 11, 5) . ' Uhr' : '');
+
+// CSV-Export der Berechnung (de-CH-Zahlen, Semikolon-Trenner, BOM fürs Excel)
+$export_rows = [
+    ['Titel', $titel],
+    ['Quellland', $land_name . ' (' . $land . ')'],
+    ['Preis', num_chf($preis) . ' ' . $symbol_q],
+    ['Rabatt 1 (%)', num_chf($rabatt1)],
+    ['Rabatt 2 (%)', num_chf($rabatt2)],
+    ['Rabatt fix', num_chf($rabatt_fix) . ' ' . $symbol_q],
+    ['Totalrabatt', num_chf($totalrabatt) . ' ' . $symbol_q],
+    ['Bruttopreis (inkl. ausl. MwSt)', num_chf($bruttopreis) . ' ' . $symbol_q],
+    ['MwSt ' . num_chf($mwst_quelle, 1) . '% (' . $land . ')', num_chf($d_mwst) . ' ' . $symbol_q],
+    ['Transport', num_chf($transport) . ' ' . $symbol_q],
+    ['Einstandspreis', num_chf($einstandspreis) . ' ' . $symbol_q],
+    ['Wechselkurs EZB (1 ' . $q_w . ')', num_chf($notenkurs, 4) . ' CHF'],
+    ['Bank-Aufschlag', $bank_an ? num_chf($bank_aufschlag) . ' CHF' : '-'],
+    ['Wechselkurs effektiv (1 ' . $q_w . ')', num_chf($kurs_effektiv, 4) . ' CHF'],
+    ['Bruttopreis CHF', num_chf($brutto_chf) . ' CHF'],
+    ['MwSt ' . num_chf(ch_mwst, 1) . '% (CH)', num_chf($chf_mwst) . ' CHF'],
+    ['Verzollungsgebuehr Post', num_chf($verzollung) . ' CHF'],
+    ['Nettopreis CHF', num_chf($nettopreis_chf) . ' CHF'],
+    ['Kursstand', $kurs_text],
+];
+$export_name = 'einstandspreis.csv';
+if ($titel !== '') {
+    $slug = trim((string) preg_replace('/[^A-Za-z0-9._-]+/u', '-', $titel), '-');
+    if ($slug !== '') { $export_name = $slug . '-einstandspreis.csv'; }
+}
 ?>
 <!DOCTYPE html>
 <html lang="de" data-i18n-title="prTitel">
@@ -381,6 +428,12 @@ tr.rabatt-zeile input { height: 2em; }
 <form method="post" class="preis" id="preisform">
 <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 <table cellpadding="0.5em">
+  <tr>
+  <td>&nbsp;</td>
+    <td style="text-align:left;" data-i18n="prTitelFeld">Titel (optional)</td>
+    <td>&nbsp;</td>
+    <td><input type="text" name="titel" id="titel" placeholder="z. B. Motorsäge Stihl MS 261" value="<?php echo e($titel); ?>" maxlength="80" style="width:100%;"></td>
+  </tr>
   <tr>
   <td width="20" align="center">&nbsp;</td>
     <td width="260" style="text-align:left;" data-i18n="prQuellland">Quellland</td>
@@ -530,7 +583,7 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button>
+<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport">⬇ Export (CSV)</button>
 </form>
 </section>
 
@@ -576,6 +629,8 @@ foreach ($laender as $l) {
   // Ein Array mit allen Ländern, Währungen, Zeichen, MwSt-Sätzen und Kursen
   var LAENDER = <?php echo json_encode($laenderDaten, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var KURS_STAND = <?php echo json_encode($kurs_text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var EXPORT_ROWS = <?php echo json_encode($export_rows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var EXPORT_NAME = <?php echo json_encode($export_name, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var AKTUELL = <?php echo json_encode($land, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var sel = document.getElementById('land');
   // Auswahl aus dem Array befüllen
@@ -638,6 +693,23 @@ foreach ($laender as $l) {
       if (this.value === '0' || this.value === '0.0') { this.value = ''; }
     });
   }
+  // CSV-Export: Berechnung als Datei herunterladen (Titel als Dateiname, wenn gesetzt)
+  var exportBtn = document.getElementById('btn-export');
+  if (exportBtn) exportBtn.addEventListener('click', function () {
+    var lines = [];
+    for (var i = 0; i < EXPORT_ROWS.length; i++) {
+      lines.push('"' + String(EXPORT_ROWS[i][0]).replace(/"/g, '""') + '";"' + String(EXPORT_ROWS[i][1]).replace(/"/g, '""') + '"');
+    }
+    var csv = '\ufeff' + lines.join('\r\n'); // BOM, damit Excel UTF-8 erkennt
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = EXPORT_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();
     var inputs = form.querySelectorAll('input[type="text"]');

@@ -2866,7 +2866,8 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.2']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.3']") >= 0
+      && p.indexOf("\$z[0] !== '#'") >= 0
       && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
   })());
 

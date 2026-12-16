@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-16.2
+ * pruef-dateien.php - Version 2026-12-16.3
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -64,7 +64,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-16.2';
+const SKRIPT_VERSION = '2026-12-16.3';
 
 /* Mail-Alarm: Adresse per --mail, sonst private/mail.txt (ausserhalb des
    Docroots - git pull ueberschreibt sie nicht). Zeile 1 = Empfaenger,
@@ -73,10 +73,14 @@ $mailAn = '';
 $mailVon = 'pruef-dateien@localhost';
 foreach ([__DIR__ . '/../../private/mail.txt', __DIR__ . '/../geschuetzt/mail.txt'] as $mailTxt) {
     if (is_file($mailTxt)) {
-        $zeilen = file($mailTxt, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if (is_array($zeilen) && isset($zeilen[0])) {
-            $mailAn = trim($zeilen[0]);
-            if (isset($zeilen[1]) && trim($zeilen[1]) !== '') { $mailVon = trim($zeilen[1]); }
+        $wert = [];
+        foreach ((array) file($mailTxt, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $z) {
+            $z = trim((string) $z);
+            if ($z !== '' && $z[0] !== '#') { $wert[] = $z; }
+        }
+        if (isset($wert[0])) {
+            $mailAn = $wert[0];
+            if (isset($wert[1]) && $wert[1] !== '') { $mailVon = $wert[1]; }
         }
         break;
     }
@@ -342,7 +346,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.2'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.3'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],

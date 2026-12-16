@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-16.3
+ * pruef-dateien.php - Version 2026-12-16.4
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -41,6 +41,7 @@
  * (ausserhalb des Docroots, wird von git pull nie ueberschrieben):
  *   Zeile 1: du@example.ch
  *   Zeile 2 (optional): Absender-Adresse
+ *   Zeile 3 (optional): Betreff der Alarm-Mail (Standard siehe unten)
  *
  * Rueckgabewert: 0 = alles in Ordnung, 1 = etwas fehlt, ist veraltet oder eine
  * Zugangsdatei verbindet nicht. Im Plesk-Panel erscheint dann "Fehler", was hier
@@ -64,13 +65,14 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-16.3';
+const SKRIPT_VERSION = '2026-12-16.4';
 
 /* Mail-Alarm: Adresse per --mail, sonst private/mail.txt (ausserhalb des
    Docroots - git pull ueberschreibt sie nicht). Zeile 1 = Empfaenger,
    Zeile 2 (optional) = Absender. Sonst deaktiviert. */
 $mailAn = '';
 $mailVon = 'pruef-dateien@localhost';
+$mailBetreff = '';   // leer = Standard-Betreff mit Datum
 foreach ([__DIR__ . '/../../private/mail.txt', __DIR__ . '/../geschuetzt/mail.txt'] as $mailTxt) {
     if (is_file($mailTxt)) {
         $wert = [];
@@ -81,6 +83,7 @@ foreach ([__DIR__ . '/../../private/mail.txt', __DIR__ . '/../geschuetzt/mail.tx
         if (isset($wert[0])) {
             $mailAn = $wert[0];
             if (isset($wert[1]) && $wert[1] !== '') { $mailVon = $wert[1]; }
+            if (isset($wert[2]) && $wert[2] !== '') { $mailBetreff = $wert[2]; }
         }
         break;
     }
@@ -102,7 +105,7 @@ if (isset($opts['help'])) {
 /* Sendet eine Alarm-Mail, wenn eine Empfaenger-Adresse konfiguriert ist.
    Liefert true bei Versand, false wenn keine Adresse gesetzt oder mail() fehlschlaegt. */
 function mailSenden(string $betreff, string $text): bool {
-    global $opts, $mailAn, $mailVon;
+    global $opts, $mailAn, $mailVon, $mailBetreff;
     $an = (isset($opts['mail']) && is_string($opts['mail']) && $opts['mail'] !== '') ? $opts['mail'] : $mailAn;
     if ($an === '' || !preg_match('/^[^@\s]+@[^@\s]+\.[^@\s]+$/', $an)) {
         return false;
@@ -346,7 +349,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.3'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.4'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],
@@ -731,7 +734,9 @@ sagen('FERTIG: Dateipruefung beendet');
 
 $wenigerAlsGestern = isset($tage[$vortag]) && $anzahlHeute < (int) $tage[$vortag];
 if (!empty($alarmListe) || $wenigerAlsGestern) {
-    $betreff = 'pruef-dateien ' . date('Y-m-d') . ': Dateien fehlen/unvollstaendig';
+    $betreff = ($mailBetreff !== '')
+        ? $mailBetreff
+        : 'ALARM ' . date('Y-m-d') . ' fotoweb.li: pruef-dateien - Dateien fehlen oder sind unvollstaendig';
     $body = "pruef-dateien.php meldet am " . date('Y-m-d H:i:s') . " (Version " . SKRIPT_VERSION . "):\n\n"
         . 'Dateien heute: ' . $anzahlHeute
         . (isset($tage[$vortag]) ? ', vortag (' . $vortag . '): ' . (int) $tage[$vortag] : ', kein Vortagswert')

@@ -147,6 +147,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $letzter = ['preis' => '', 'rabatt1' => '', 'rabatt2' => '', 'rabatt_fix' => '', 'land' => '', 'zollfrei' => '1', 'verzollung' => '0', 'bank_an' => '0', 'bank_aufschlag' => '0.05', 'titel' => ''];
+// Reset-Knopf: ?reset=1 löscht das Cookie serverseitig (httponly -> nicht per JS möglich) und alles Gespeicherte
+if (isset($_GET['reset'])) {
+    setcookie('handel_cookie', '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => ist_https(),
+    ]);
+    $_COOKIE['handel_cookie'] = '';
+}
 if (!empty($_COOKIE['handel_cookie'])) {
     $teile = explode('|', (string) $_COOKIE['handel_cookie']);
     if (count($teile) >= 7) {
@@ -353,6 +364,7 @@ input[type="submit"], input[type="reset"], button[type="submit"], button[type="r
 input[type="submit"], button[type="submit"] { background: var(--rot); border-color: var(--rot-dunkel); color:#fff; font-weight:bold; }
 input[type="submit"]:hover, input[type="submit"]:focus, button[type="submit"]:hover, button[type="submit"]:focus { background: var(--rot-dunkel); }
 input[type="reset"]:hover, input[type="reset"]:focus, button[type="reset"]:hover, button[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
 input[type="checkbox"] { width:auto; height:auto; }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
@@ -583,7 +595,7 @@ else
     <td>&nbsp;</td>
    </tr>
 </table>
-<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport">⬇ Export (CSV)</button>
+<button type="submit" id="btn-senden" data-i18n="prSenden">senden</button><button type="reset" id="resetBtn" data-i18n="prReset">zuruecksetzen</button><button type="button" id="btn-export" data-i18n="prExport"<?php if (!$post_ok) echo ' disabled title="Erst nach einer Berechnung verfügbar"'; ?>>⬇ Export (CSV)</button>
 </form>
 </section>
 
@@ -712,21 +724,8 @@ foreach ($laender as $l) {
   });
   form.addEventListener('reset', function (ev) {
     ev.preventDefault();
-    var inputs = form.querySelectorAll('input[type="text"]');
-    for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
-    var zoll = form.querySelector('input[name="zollfrei"]');
-    if (zoll) { zoll.checked = true; }
-    var vz = form.querySelector('input[name="verzollung"]');
-    if (vz) { vz.checked = false; }
-    var bank = form.querySelector('input[name="bankaufschlag_an"]');
-    if (bank) { bank.checked = false; }
-    var bankVal = form.querySelector('input[name="bankaufschlag"]');
-    if (bankVal) { bankVal.value = '0.05'; }
-    // berechnete Beträge auf 0 setzen (inkl. Verzollungs-Anteil)
-    var betraege = form.querySelectorAll('.betrag, .vz-anteil');
-    for (var b = 0; b < betraege.length; b++) { betraege[b].textContent = '0'; }
-    sel.selectedIndex = 0; // erstes Land (DE)
-    update();
+    // Reset inkl. gespeicherter Werte (Titel, Zahlen, Jackboxen): Cookie serverseitig leeren
+    window.location.href = 'preisrechner.php?reset=1';
   });
 })();
 </script>

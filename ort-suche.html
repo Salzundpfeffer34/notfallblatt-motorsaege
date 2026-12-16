@@ -37,6 +37,13 @@
   .os-such-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
   .os-such-row .btn { white-space: nowrap; }
   #osHint { font-size: .85rem; opacity: .75; margin: 6px 2px 12px; }
+  #osChips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  #osChips:empty { display: none; }
+  .os-chip { font: inherit; font-size: .85rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linie, #d8d8d4); background: var(--card, #fff); color: var(--text, #1c1c1c); cursor: pointer; }
+  .os-chip:hover { border-color: var(--rot, #d52b1e); color: var(--rot, #d52b1e); }
+  .os-chip-clear { font-size: .75rem; opacity: .6; border: none; background: none; cursor: pointer; color: var(--text, #1c1c1c); text-decoration: underline; padding: 4px 6px; }
+  #osGeoBtn { margin-top: 8px; }
+  #osGeoRes { margin-top: 6px; font-size: .95rem; font-weight: 600; }
   #osRes { list-style: none; margin: 0 0 14px; padding: 0; }
   #osRes li { padding: 8px 10px; border: 1px solid var(--linie, #d8d8d4); border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: var(--card, #fff); }
   #osRes li:hover { background: var(--rot, #d52b1e); color: #fff; border-color: var(--rot, #d52b1e); }
@@ -58,6 +65,7 @@
 <main id="main">
 <div id="osWrap">
   <h1>🔎 Ort-Suche</h1>
+  <div id="osChips"></div>
   <div class="os-such-row">
     <input id="osQ" type="text" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
     <button id="osBtnSearch" type="button" class="btn btn-primary">🔍 Suchen</button>
@@ -68,6 +76,8 @@
   <div id="osDetail">
     <div>
       <div id="osInfo"></div>
+      <button id="osGeoBtn" type="button" class="btn">📍 Von hier messen</button>
+      <div id="osGeoRes"></div>
       <svg id="osIllu" viewBox="0 0 400 190" role="img" aria-label="Illustration Ort"></svg>
     </div>
     <div id="osMap"></div>

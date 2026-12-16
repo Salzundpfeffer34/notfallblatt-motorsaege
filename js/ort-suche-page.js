@@ -5,7 +5,72 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('osQ'), resEl = $('osRes'), detEl = $('osDetail'), infoEl = $('osInfo'), mapEl = $('osMap'), illu = $('osIllu');
+  var chipsEl = $('osChips'), geoBtn = $('osGeoBtn'), geoRes = $('osGeoRes');
   var map = null, marker = null, clockTimer = null, cur = null;
+
+  // ---------- Zuletzt gesucht (Chips, localStorage) ----------
+  var RECENT_KEY = 'osRecentV1', RECENT_MAX = 8;
+  function loadRecent() {
+    try { var v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function saveRecent(r) {
+    if (!r || !r.name || !isFinite(r.lat) || !isFinite(r.lon)) { return; }
+    var list = loadRecent().filter(function (x) { return x.name !== r.name; });
+    list.unshift({ name: r.name, lat: +r.lat, lon: +r.lon, cc: r.cc || '' });
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX))); } catch (e) {}
+    renderChips();
+  }
+  function renderChips() {
+    if (!chipsEl) { return; }
+    var list = loadRecent();
+    chipsEl.innerHTML = '';
+    list.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'os-chip';
+      b.textContent = r.name;
+      b.title = (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4);
+      b.addEventListener('click', function () { showDetail(r); });
+      chipsEl.appendChild(b);
+    });
+    if (list.length) {
+      var clr = document.createElement('button');
+      clr.type = 'button';
+      clr.className = 'os-chip-clear';
+      clr.textContent = 'Verlauf löschen';
+      clr.addEventListener('click', function () {
+        try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+        renderChips();
+      });
+      chipsEl.appendChild(clr);
+    }
+  }
+
+  // ---------- Geolocation: Distanz & Richtung ----------
+  function bearingDeg(lat1, lon1, lat2, lon2) {
+    var p = Math.PI / 180;
+    var dLon = (lon2 - lon1) * p;
+    var y = Math.sin(dLon) * Math.cos(lat2 * p);
+    var x = Math.cos(lat1 * p) * Math.sin(lat2 * p) - Math.sin(lat1 * p) * Math.cos(lat2 * p) * Math.cos(dLon);
+    return (Math.atan2(y, x) / p + 360) % 360;
+  }
+  function kompassRichtung(deg) {
+    var dirs = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    return dirs[Math.round(deg / 22.5) % 16];
+  }
+  function measureFromHere() {
+    if (!cur || !isFinite(cur.lat) || !isFinite(cur.lon)) { return; }
+    if (!navigator.geolocation) { geoRes.textContent = 'Geolocation nicht verfügbar.'; return; }
+    geoRes.textContent = 'Standort wird ermittelt…';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var d = haversineKm(pos.coords.latitude, pos.coords.longitude, cur.lat, cur.lon);
+      var b = bearingDeg(pos.coords.latitude, pos.coords.longitude, cur.lat, cur.lon);
+      geoRes.innerHTML = '📍 Von hier: <b>' + d.toFixed(1) + ' km</b>, Richtung <b>' + Math.round(b) + '° ' + kompassRichtung(b) + '</b>';
+    }, function (err) {
+      geoRes.textContent = 'Standort konnte nicht ermittelt werden (' + (err && err.message ? err.message : 'Fehler') + ').';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
 
   // ---------- Lokale Offline-DB (js/ort-db.js) ----------
   var _ortDbLoading = null;
@@ -186,6 +251,8 @@
   function showDetail(r) {
     cur = r;
     detEl.style.display = 'grid';
+    if (geoRes) { geoRes.innerHTML = ''; }
+    saveRecent(r);
     var tz = r.tz || null;
     var rows = [
       ['Ort', esc(r.name)],
@@ -266,7 +333,10 @@
       detEl.style.display = 'none';
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       if (map) { map.remove(); map = null; marker = null; }
+      if (geoRes) { geoRes.innerHTML = ''; }
       qEl.focus();
     });
   }
+  if (geoBtn) { geoBtn.addEventListener('click', measureFromHere); }
+  renderChips();
 })();

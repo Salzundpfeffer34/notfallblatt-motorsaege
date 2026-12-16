@@ -3,6 +3,8 @@ window.NOTFALL_TEXTE.fr = {
   texte: {
   // Preisrechner
   prTitel: "Prix de revient",
+  prBankAufschlag: "Ajouter la marge bancaire",
+  prBankAufschlagHint: "Marge sur le cours BCE en CHF (0,05 = 5 centimes)",
   naviPreisrechner: "Prix de revient",
   naviPreisrechnerD: "Prix → remises → TVA → CHF, convertisseur de devises inclus",
   prQuellland: "Pays d'origine",

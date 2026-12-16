@@ -2858,6 +2858,15 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('--kein-state') >= 0
       && p.indexOf('exit($probleme === 0') >= 0
       && p.indexOf('function probe(string $datei, bool $schreiben): array') >= 0
+      && p.indexOf('function mailSenden(string $betreff, string $text): bool') >= 0
+      && p.indexOf("'--mail'") >= 0 || p.indexOf("'mail:'") >= 0
+      && p.indexOf('pruef-mail.local.php') >= 0
+      && p.indexOf('Tagesvergleich: heute ') >= 0
+      && p.indexOf("'tage' => \$tage") >= 0
+      && p.indexOf('$vortag = date(') >= 0
+      && p.indexOf('Alarm-Mail: ') >= 0
+      && p.indexOf('$alarmListe[]') >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.1']") >= 0
       && c.indexOf('php -l tools/pruef-dateien.php') >= 0;
   })());
 

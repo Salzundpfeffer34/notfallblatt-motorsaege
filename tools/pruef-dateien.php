@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-15.10
+ * pruef-dateien.php - Version 2026-12-16.1
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -30,7 +30,16 @@
  *   httpdocs/tools/pruef-dateien.php
  *   --log datei        Ausgabe zusaetzlich in eine Datei (Standard: private/datei-stand.txt)
  *   --kein-state       den Stand nicht speichern (nur pruefen)
+ *   --mail an@host     Mail-Adresse fuer Alarm-Meldungen (sonst private/pruef-mail.local.php)
  *   --help
+ *
+ * Seit 2026-12-16.1: Tagesvergleich + Alarm-Mail. Der Stand enthaelt jetzt auch
+ * eine Tageshistorie (Datum -> Anzahl Dateien). Ist die heutige Anzahl kleiner
+ * als die gestrige ODER fehlt/ist unvollstaendig (FEHLT, veraltet, Stempel falsch,
+ * Verbindungsprobe, VERSCHWUNDEN), wird eine Mail mit der Liste der betroffenen
+ * Dateien geschickt. Mail-Adresse: Option --mail oder private/pruef-mail.local.php
+ * (ausserhalb des Docroots, gitignored):
+ *   <?php $mailAn = 'du@example.ch'; $mailVon = 'server@fotoweb.li';
  *
  * Rueckgabewert: 0 = alles in Ordnung, 1 = etwas fehlt, ist veraltet oder eine
  * Zugangsdatei verbindet nicht. Im Plesk-Panel erscheint dann "Fehler", was hier
@@ -54,18 +63,43 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-15.10';
+const SKRIPT_VERSION = '2026-12-16.1';
 
-$opts = getopt('', ['log:', 'kein-state', 'help']);
+/* Mail-Alarm: Adresse per --mail, sonst private/pruef-mail.local.php (ausserhalb
+   des Docroots, per .gitignore nicht im Repo), sonst deaktiviert.
+   Die Config-Datei setzt Variablen: $mailAn = 'du@example.ch'; $mailVon = '...'; */
+$mailAn = '';
+$mailVon = 'pruef-dateien@localhost';
+foreach ([__DIR__ . '/../../private/pruef-mail.local.php', __DIR__ . '/../geschuetzt/pruef-mail.local.php'] as $mailCfg) {
+    if (is_file($mailCfg)) { require $mailCfg; break; }
+}
+
+$opts = getopt('', ['log:', 'kein-state', 'mail:', 'help']);
 if ($opts === false) {
     fwrite(STDERR, "FEHLER: ein Argument ist unbekannt - getopt hat abgebrochen.\n"
-        . "  Erlaubt: --log --kein-state --help (jeder Schalter braucht zwei Bindestriche)\n");
+        . "  Erlaubt: --log --kein-state --mail --help (jeder Schalter braucht zwei Bindestriche)\n");
     exit(1);
 }
 if (isset($opts['help'])) {
-    echo "Aufruf: php tools/pruef-dateien.php [--log datei] [--kein-state]\n"
-        . "  prueft Anwesenheit, Versionsstempel und die Verbindung der Zugangsdateien\n";
+    echo "Aufruf: php tools/pruef-dateien.php [--log datei] [--kein-state] [--mail an@host]\n"
+        . "  prueft Anwesenheit, Versionsstempel und die Verbindung der Zugangsdateien\n"
+        . "  bei fehlenden/unvollstaendigen Dateien oder weniger Dateien als gestern: Mail-Alarm\n";
     exit(0);
+}
+
+/* Sendet eine Alarm-Mail, wenn eine Empfaenger-Adresse konfiguriert ist.
+   Liefert true bei Versand, false wenn keine Adresse gesetzt oder mail() fehlschlaegt. */
+function mailSenden(string $betreff, string $text): bool {
+    global $opts, $mailAn, $mailVon;
+    $an = (isset($opts['mail']) && is_string($opts['mail']) && $opts['mail'] !== '') ? $opts['mail'] : $mailAn;
+    if ($an === '' || !preg_match('/^[^@\s]+@[^@\s]+\.[^@\s]+$/', $an)) {
+        return false;
+    }
+    $von = ($mailVon !== '') ? $mailVon : 'pruef-dateien@localhost';
+    $header = 'From: ' . $von . "\r\n"
+        . 'Content-Type: text/plain; charset=UTF-8' . "\r\n"
+        . 'X-Mailer: pruef-dateien.php ' . SKRIPT_VERSION;
+    return @mail($an, $betreff, $text, $header);
 }
 
 function sagen(string $text = ''): void
@@ -300,7 +334,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-15.10'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.1'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],
@@ -326,6 +360,7 @@ $fehlt = 0;
 $veraltet = 0;
 $stempelFalsch = 0;
 $aktuell = [];
+$alarmListe = [];   // fehlende/unvollstaendige Dateien fuer die Alarm-Mail
 foreach ($soll as $e) {
     list($rel, $konstante, $wunsch) = $e;
     $pfad = dirname(__DIR__) . '/' . $rel;
@@ -333,6 +368,7 @@ foreach ($soll as $e) {
     if (!$ist) {
         sagen('  FEHLT      ' . str_pad($rel, 34, ' ') . ' (erwartet in ' . dirname(__DIR__) . '/' . $rel . ')');
         $fehlt++;
+        $alarmListe[] = 'FEHLT: ' . $rel;
         continue;
     }
     $aktuell[$rel] = fingerabdruck($pfad);
@@ -342,15 +378,18 @@ foreach ($soll as $e) {
         if ($gefunden === '') {
             $zeile .= ' | Stempel: keiner gefunden';
             $stempelFalsch++;
+            $alarmListe[] = 'unvollstaendig (kein Stempel): ' . $rel;
         } elseif ($gefunden !== $wunsch) {
             $zeile .= ' | Version ' . $gefunden . ' (erwartet ' . $wunsch . ')';
             $veraltet++;
+            $alarmListe[] = 'veraltet (' . $gefunden . ', erwartet ' . $wunsch . '): ' . $rel;
         } else {
             $zeile .= ' | Version ' . $gefunden;
         }
         if ($gefunden !== '' && !$kopfStimmt) {
             $zeile .= ' | Kopfzeile weicht ab';
             $stempelFalsch++;
+            $alarmListe[] = 'unvollstaendig (Kopfzeile weicht ab): ' . $rel;
         }
     } elseif ($wunsch !== '') {
         // Bibliothek oder Web-Wrapper: keine eigene Konstante, nur die Kopfzeile.
@@ -358,9 +397,11 @@ foreach ($soll as $e) {
         if ($kopf === '') {
             $zeile .= ' | Kopfzeile: keine Version';
             $stempelFalsch++;
+            $alarmListe[] = 'unvollstaendig (Kopfzeile ohne Version): ' . $rel;
         } elseif ($kopf !== $wunsch) {
             $zeile .= ' | Kopfzeile Version ' . $kopf . ' (erwartet ' . $wunsch . ')';
             $veraltet++;
+            $alarmListe[] = 'veraltet (Kopfzeile ' . $kopf . ', erwartet ' . $wunsch . '): ' . $rel;
         } else {
             $zeile .= ' | Version ' . $kopf . ' (Kopfzeile)';
         }
@@ -417,6 +458,7 @@ foreach (['Schreib-User' => true, 'Lese-User' => false] as $rolle => $schreiben)
     if (!$gefunden[$rolle]) {
         sagen('  ' . str_pad($rolle, 12, ' ') . 'FEHLT - keine Datei gefunden');
         $probeFehler++;
+        $alarmListe[] = 'FEHLT: Zugangsdatei ' . $rolle . ' (db-*-schreiben/lesen.local.php)';
         continue;
     }
     $datei = $gefunden[$rolle][0];
@@ -427,6 +469,7 @@ foreach (['Schreib-User' => true, 'Lese-User' => false] as $rolle => $schreiben)
     sagen('  ' . str_pad($rolle, 12, ' ') . ($ok ? 'OK    ' : 'FEHLER') . ' ' . $text);
     if (!$ok) {
         $probeFehler++;
+        $alarmListe[] = 'unvollstaendig (DB-Verbindung fehlgeschlagen): ' . $rolle . ' - ' . $text;
     }
 }
 
@@ -561,6 +604,7 @@ $statePfad = stand_datei();
 // Speichern durch den sichtbaren Namen ersetzt.
 $lesePfad = ($statePfad !== '' && is_file($statePfad)) ? $statePfad : stand_datei_alt();
 $vorher = [];
+$tageVorher = [];
 if ($lesePfad !== '') {
     $roh = @file_get_contents($lesePfad);
     if (is_string($roh)) {
@@ -568,6 +612,9 @@ if ($lesePfad !== '') {
         if (is_array($j) && isset($j['dateien']) && is_array($j['dateien'])) {
             $vorher = $j['dateien'];
             $standVorher = (string) ($j['stand'] ?? '?');
+        }
+        if (is_array($j) && isset($j['tage']) && is_array($j['tage'])) {
+            $tageVorher = $j['tage'];
         }
     }
 }
@@ -585,6 +632,7 @@ if (!$vorher) {
         if (!isset($aktuell[$rel])) {
             sagen('  VERSCHWUNDEN  ' . $rel);
             $verschwunden++;
+            $alarmListe[] = 'VERSCHWUNDEN seit letztem Lauf: ' . $rel;
             continue;
         }
         $jetzt = $aktuell[$rel];
@@ -604,8 +652,29 @@ if (!$vorher) {
     }
 }
 
+/* Tageshistorie: Datum -> Anzahl Dateien (nur die letzten 14 Tage behalten).
+   Daraus ergibt sich der Vergleich zum Vortag. */
+$heute = date('Y-m-d');
+$tage = $tageVorher;
+$tage[$heute] = count($aktuell);
+ksort($tage);
+while (count($tage) > 14) { array_shift($tage); }
+$vortag = date('Y-m-d', strtotime('-1 day'));
+$anzahlHeute = count($aktuell);
+if (isset($tage[$vortag])) {
+    $anzahlVortag = (int) $tage[$vortag];
+    $diff = $anzahlHeute - $anzahlVortag;
+    sagen('  Tagesvergleich: heute ' . $anzahlHeute . ' Dateien, vortag (' . $vortag . ') '
+        . $anzahlVortag . ' -> ' . ($diff === 0 ? 'unveraendert' : ($diff > 0 ? '+' . $diff : (string) $diff)));
+    if ($diff < 0) {
+        sagen('  HINWEIS    ' . abs($diff) . ' Datei(en) weniger als gestern - Alarm-Mail siehe unten.');
+    }
+} else {
+    sagen('  Tagesvergleich: kein Vortagswert (' . $vortag . ') gespeichert - heute ' . $anzahlHeute . ' Dateien');
+}
+
 if ($statePfad !== '' && !isset($opts['kein-state'])) {
-    $neu2 = ['stand' => date('Y-m-d H:i:s'), 'version' => SKRIPT_VERSION, 'dateien' => $aktuell];
+    $neu2 = ['stand' => date('Y-m-d H:i:s'), 'version' => SKRIPT_VERSION, 'dateien' => $aktuell, 'tage' => $tage];
     $geschrieben = @file_put_contents($statePfad, json_encode($neu2, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     sagen('  Stand gespeichert: ' . ($geschrieben === false ? 'FEHLER beim Schreiben' : klarPfad($statePfad)));
 } elseif (isset($opts['kein-state'])) {
@@ -645,6 +714,27 @@ if ($probleme === 0 && $altlasten === 0) {
     }
 }
 sagen('FERTIG: Dateipruefung beendet');
+
+/* ------------------------------------------------------- Alarm-Mail (neu) */
+
+$wenigerAlsGestern = isset($tage[$vortag]) && $anzahlHeute < (int) $tage[$vortag];
+if (!empty($alarmListe) || $wenigerAlsGestern) {
+    $betreff = 'pruef-dateien ' . date('Y-m-d') . ': Dateien fehlen/unvollstaendig';
+    $body = "pruef-dateien.php meldet am " . date('Y-m-d H:i:s') . " (Version " . SKRIPT_VERSION . "):\n\n"
+        . 'Dateien heute: ' . $anzahlHeute
+        . (isset($tage[$vortag]) ? ', vortag (' . $vortag . '): ' . (int) $tage[$vortag] : ', kein Vortagswert')
+        . "\n\nBetroffene Dateien:\n";
+    foreach (array_unique($alarmListe) as $a) {
+        $body .= '  - ' . $a . "\n";
+    }
+    if ($wenigerAlsGestern && empty($alarmListe)) {
+        $body .= "  - Anzahl Dateien gesunken, aber keine einzelne Datei als fehlend erkannt\n";
+    }
+    $body .= "\nFazit im Log: private/datei-stand.txt bzw. Plesk-Panel.\n";
+    $okMail = mailSenden($betreff, $body);
+    sagen('');
+    sagen('Alarm-Mail: ' . ($okMail ? 'gesendet' : 'nicht gesendet (keine gueltige Adresse konfiguriert - --mail oder private/pruef-mail.local.php)'));
+}
 
 if ($logHandle !== null) {
     echo '== Ende ' . date('Y-m-d H:i:s') . "\n";

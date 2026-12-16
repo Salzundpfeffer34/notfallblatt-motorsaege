@@ -24,6 +24,14 @@
  *   name: erste vorhandene Spalte aus admin_district, cty, parish, rgion, sonst 'GB'
  *   admin1: ctry – E92000001..E92000004 werden auf England/Scotland/Wales/Northern Ireland
  *           umgeschrieben, Klartext wird direkt uebernommen
+ * Nach ERFOLGREICHEM Lauf verschiebt sich das Skript selbst aus dem Webroot nach
+ * ../../private/ (ausserhalb des httpdocs - auch ohne .htaccess nicht erreichbar).
+ * Mit --bleiben bleibt es liegen. Git-Hinweis: damit die verschobene Datei den
+ * Server-Tree nicht dirty macht, dort einmalig in .git/info/exclude eintragen:
+ *   tools/import-postal-gb.php
+ * (naechster Lauf: Datei nach git pull erneut nach httpdocs/tools/ kopieren oder
+ *  die Plesk-Aufgabe auf die private Kopie zeigen lassen)
+ *
  * DB-Zugang: db-schreiben.local.php (Schreib-User) oder db-lesen.local.php, gesucht an
  * denselben sechs Stellen wie die uebrigen Werkzeuge (../../private, ../geschuetzt, Docroot).
  */
@@ -35,12 +43,13 @@ const SKRIPT_VERSION = '2026-12-16.1';
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
 echo 'import-postal-gb.php Version ' . SKRIPT_VERSION . "\n";
 
-$opts = getopt('', ['file:', 'holen', 'behalten', 'help']);
+$opts = getopt('', ['file:', 'holen', 'behalten', 'bleiben', 'help']);
 $hatFile = !empty($opts['file']);
 $hatHolen = isset($opts['holen']);
 if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
-    echo "Aufruf: php tools/import-postal-gb.php --holen [--behalten]\n"
-       . "        php tools/import-postal-gb.php --file /pfad/ONSPD.zip|ONSPD.csv\n";
+    echo "Aufruf: php tools/import-postal-gb.php --holen [--behalten] [--bleiben]\n"
+       . "        php tools/import-postal-gb.php --file /pfad/ONSPD.zip|ONSPD.csv [--bleiben]\n"
+       . "        --bleiben: Skript nach dem Lauf NICHT aus dem Webroot verschieben\n";
     exit(!$hatFile && !$hatHolen ? 2 : 0);
 }
 
@@ -166,6 +175,22 @@ while (($line = fgetcsv($fh)) !== false) {
 $pdo->commit();
 fclose($fh);
 echo 'FERTIG: ' . $neu . ' GB-PLZ importiert (' . $n . " Zeilen gelesen)\n";
+
+// Härtung: nach erfolgreichem Lauf sich selbst aus dem Webroot verschieben
+// (httpdocs/tools -> ../../private). Mit --bleiben abschaltbar.
+if (!isset($opts['bleiben'])) {
+    $zielDir = __DIR__ . '/../../private';
+    if (is_dir($zielDir) && is_writable($zielDir)) {
+        $ziel = $zielDir . '/import-postal-gb.php';
+        if (is_file($ziel)) { @unlink($ziel); }
+        if (@rename(__FILE__, $ziel) || (@copy(__FILE__, $ziel) && @unlink(__FILE__))) {
+            echo 'Skript nach ' . realpath($ziel) . " verschoben (aus dem Webroot entfernt).\n";
+            echo "Vor dem naechsten Lauf erneut deployen (git pull) und nach httpdocs/tools/ kopieren.\n";
+        } else {
+            echo "Hinweis: Selbst-Umzug nach $zielDir fehlgeschlagen - bitte manuell verschieben.\n";
+        }
+    }
+}
 if ($neu < 1000000) {
     echo "Hinweis: zu wenige Zeilen – erwartete ~1,7 Mio. ONSPD-Zeilen; Zieldatei und Spaltenzuordnung pruefen.\n";
 }

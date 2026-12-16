@@ -231,8 +231,9 @@ $symbol_z = SYMBOLE['CHF'];
 
 // Kreuzkurs: 1 Quellwährung = X CHF (EZB-Mittelkurs)
 $notenkurs = ($kurse['rates']['CHF'] ?? 0.93) / ($kurse['rates'][$q_w] ?? 1.0);
-// Bank-Aufschlag (z. B. 5 Rappen) auf den EZB-Kurs, nur wenn Jackbox aktiv
-$kurs_effektiv = $notenkurs + ($bank_an ? $bank_aufschlag : 0.0);
+// Bank-Aufschlag (z. B. 5 Rappen) auf den EZB-Kurs, nur wenn Jackbox aktiv UND Fremdwährung
+// (bei Quellland Schweiz gibt es keinen Devisenhandel -> kein Aufschlag)
+$kurs_effektiv = ($q_w !== 'CHF' && $bank_an) ? $notenkurs + $bank_aufschlag : $notenkurs;
 
 define('zollfrei_grenze', 150); // CHF: darunter fällt keine Schweizer MwSt an (null = deaktiviert)
 define('ch_mwst', 8.1);         // Schweizer MwSt-Satz
@@ -284,7 +285,7 @@ $export_rows = [
     ['Transport', num_chf($transport) . ' ' . $symbol_q],
     ['Einstandspreis', num_chf($einstandspreis) . ' ' . $symbol_q],
     ['Wechselkurs EZB (1 ' . $q_w . ')', num_chf($notenkurs, 4) . ' CHF'],
-    ['Bank-Aufschlag', $bank_an ? num_chf($bank_aufschlag) . ' CHF' : '-'],
+    ['Bank-Aufschlag', ($bank_an && $q_w !== 'CHF') ? num_chf($bank_aufschlag) . ' CHF' : '-'],
     ['Wechselkurs effektiv (1 ' . $q_w . ')', num_chf($kurs_effektiv, 4) . ' CHF'],
     ['Bruttopreis CHF', num_chf($brutto_chf) . ' CHF'],
     ['MwSt ' . num_chf(ch_mwst, 1) . '% (CH)', num_chf($chf_mwst) . ' CHF'],
@@ -519,7 +520,7 @@ tr.rabatt-zeile input { height: 2em; }
     <td><p><span data-i18n="prWechselkurs">Wechselkurs</span> <span class="sym-q"><?php echo e($symbol_q); ?></span> → CHF </p></td>
     <td>&nbsp;</td>
     <td><?php echo '  <span class="kurs-q">' . e((string) round($notenkurs, 4)) . '</span> CHF';
-      if ($bank_an) { echo ' + <span class="kurs-aufschlag">' . e((string) round($bank_aufschlag, 2)) . '</span> = <b class="kurs-eff">' . e((string) round($kurs_effektiv, 4)) . '</b> CHF'; }
+      if ($bank_an && $q_w !== 'CHF') { echo ' + <span class="kurs-aufschlag">' . e((string) round($bank_aufschlag, 2)) . '</span> = <b class="kurs-eff">' . e((string) round($kurs_effektiv, 4)) . '</b> CHF'; }
     ?><br><small class="kurs-stand"><?php echo e($kurs_text); ?></small></td>
   </tr>
    <tr>

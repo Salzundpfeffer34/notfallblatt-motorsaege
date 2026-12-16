@@ -30,7 +30,9 @@
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 const SKRIPT_VERSION = '2026-12-16.1';
-const ONSPD_URL = 'https://downloadgeoportal.ons.gov.uk/ONSPD/ONSPD_LATEST.zip'; // pro Release aktualisieren
+// Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
+// https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
+const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
 echo 'import-postal-gb.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);

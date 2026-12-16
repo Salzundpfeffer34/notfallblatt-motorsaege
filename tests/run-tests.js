@@ -2870,7 +2870,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.8']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.9']") >= 0
       && p.indexOf("\$z[0] !== '#'") >= 0
       && p.indexOf('ALARM ') >= 0
       && p.indexOf('$mailBetreff') >= 0
@@ -3012,6 +3012,22 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && f.indexOf('DELETE ') < 0
       && f.indexOf('INSERT ') < 0
       && fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l tools/pruef-index.php') >= 0;
+  })());
+
+  ok('datenbank/orte-schema.sql (neu): Schema der Tabelle orte als eigenes File - nur Struktur, KEINE Daten (kein INSERT/VALUES), mit den 13 idx_-Indizes aus SHOW INDEX vom 16.12.2026 plus PRIMARY und uq_geonameid, der Herleitung (historischer Dump + import-geonames.php + SHOW INDEX), dem Nachzieh-Abschnitt fuer bestehende Tabellen und den vier Stellen, die noch gegen SHOW CREATE TABLE abzugleichen sind; die Datei steht in der Soll-Liste von pruef-dateien.php', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'datenbank', 'orte-schema.sql'), 'utf8');
+    const idx = (f.match(/KEY `idx_/g) || []).length;
+    return f.indexOf('CREATE TABLE `orte`') >= 0
+      && f.indexOf('ENGINE=InnoDB') >= 0
+      && idx === 13
+      && f.indexOf('UNIQUE KEY `uq_geonameid`') >= 0
+      && f.indexOf('PRIMARY KEY (`id`)') >= 0
+      && f.indexOf('idx_name_rm') >= 0
+      && f.indexOf('SHOW CREATE TABLE orte') >= 0
+      && f.indexOf('ALTER TABLE orte ADD INDEX idx_norm (norm);') >= 0
+      && f.indexOf('INSERT') < 0
+      && f.indexOf('VALUES') < 0
+      && fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8').indexOf("['datenbank/orte-schema.sql', '', '']") >= 0;
   })());
 
   console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

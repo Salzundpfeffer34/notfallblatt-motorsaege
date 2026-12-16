@@ -7,6 +7,10 @@ Hier steht, was beim Aufbau der Ortsdatenbank **liegen geblieben ist**: Tempo, P
 Nichts davon ist ein Sicherheitsproblem, nichts ist dringend — die Seite läuft. Die Liste existiert,
 damit die Ideen nicht verloren gehen und man sie später in Ruhe abarbeiten kann.
 
+**Schema:** Die Struktur der Tabelle (CREATE TABLE mit allen 15 Indizes, ohne einen einzigen
+Datensatz) steht in [`datenbank/orte-schema.sql`](datenbank/orte-schema.sql) — zum Nachlesen und für
+einen Wiederaufbau auf einem neuen Server.
+
 **Keine Zugangsdaten, kein Datenbankname in diesem Dokument.** Wo eine Datenbank nötig ist, steht
 `DEINE_DB`; die passenden Werte stehen in `private/db-lesen.local.php` bzw. `private/db-schreiben.local.php`.
 

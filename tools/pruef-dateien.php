@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-16.1
+ * pruef-dateien.php - Version 2026-12-16.2
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -37,9 +37,10 @@
  * eine Tageshistorie (Datum -> Anzahl Dateien). Ist die heutige Anzahl kleiner
  * als die gestrige ODER fehlt/ist unvollstaendig (FEHLT, veraltet, Stempel falsch,
  * Verbindungsprobe, VERSCHWUNDEN), wird eine Mail mit der Liste der betroffenen
- * Dateien geschickt. Mail-Adresse: Option --mail oder private/pruef-mail.local.php
- * (ausserhalb des Docroots, gitignored):
- *   <?php $mailAn = 'du@example.ch'; $mailVon = 'server@fotoweb.li';
+ * Dateien geschickt. Mail-Adresse: Option --mail oder private/mail.txt
+ * (ausserhalb des Docroots, wird von git pull nie ueberschrieben):
+ *   Zeile 1: du@example.ch
+ *   Zeile 2 (optional): Absender-Adresse
  *
  * Rueckgabewert: 0 = alles in Ordnung, 1 = etwas fehlt, ist veraltet oder eine
  * Zugangsdatei verbindet nicht. Im Plesk-Panel erscheint dann "Fehler", was hier
@@ -63,15 +64,22 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-16.1';
+const SKRIPT_VERSION = '2026-12-16.2';
 
-/* Mail-Alarm: Adresse per --mail, sonst private/pruef-mail.local.php (ausserhalb
-   des Docroots, per .gitignore nicht im Repo), sonst deaktiviert.
-   Die Config-Datei setzt Variablen: $mailAn = 'du@example.ch'; $mailVon = '...'; */
+/* Mail-Alarm: Adresse per --mail, sonst private/mail.txt (ausserhalb des
+   Docroots - git pull ueberschreibt sie nicht). Zeile 1 = Empfaenger,
+   Zeile 2 (optional) = Absender. Sonst deaktiviert. */
 $mailAn = '';
 $mailVon = 'pruef-dateien@localhost';
-foreach ([__DIR__ . '/../../private/pruef-mail.local.php', __DIR__ . '/../geschuetzt/pruef-mail.local.php'] as $mailCfg) {
-    if (is_file($mailCfg)) { require $mailCfg; break; }
+foreach ([__DIR__ . '/../../private/mail.txt', __DIR__ . '/../geschuetzt/mail.txt'] as $mailTxt) {
+    if (is_file($mailTxt)) {
+        $zeilen = file($mailTxt, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (is_array($zeilen) && isset($zeilen[0])) {
+            $mailAn = trim($zeilen[0]);
+            if (isset($zeilen[1]) && trim($zeilen[1]) !== '') { $mailVon = trim($zeilen[1]); }
+        }
+        break;
+    }
 }
 
 $opts = getopt('', ['log:', 'kein-state', 'mail:', 'help']);
@@ -334,7 +342,7 @@ $soll = [
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.1'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.2'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],

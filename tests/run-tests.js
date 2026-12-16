@@ -2866,7 +2866,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && p.indexOf('$vortag = date(') >= 0
       && p.indexOf('Alarm-Mail: ') >= 0
       && p.indexOf('$alarmListe[]') >= 0
-      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.6']") >= 0
+      && p.indexOf("['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.7']") >= 0
       && p.indexOf("\$z[0] !== '#'") >= 0
       && p.indexOf('ALARM ') >= 0
       && p.indexOf('$mailBetreff') >= 0
@@ -2895,7 +2895,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
     const mitKonstante = [
       'tools/import-geonames.php', 'tools/import-delta.php', 'tools/import-postal.php',
       'tools/fill-iata.php', 'tools/fill-dem-etopo1.php', 'tools/pruef-db.php',
-      'tools/update-kurse.php',
+      'tools/update-kurse.php', 'tools/pruef-index.php',
     ];
     const nurKopf = [
       'tools/alt-auswahl.php', 'tools/geo-util.php', 'tools/delta-parse.php',
@@ -2978,6 +2978,30 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && odb.indexOf('$rows = array_slice($rows, 0, 10);') >= 0
       && odb.indexOf("$params[] = $nq;") >= 0
       && odb.indexOf("(COALESCE(norm, '') = ?) DESC, ") >= 0;
+  })());
+
+  ok('tools/pruef-index.php (neu): Messwerkzeug fuer die Indizes der Tabelle orte - liest nur (SELECT/SHOW/EXPLAIN, Lese-Benutzer zuerst), zeigt Engine/Zeilenzahl/Groesse, alle Indizes mit Praefixlaenge und Kardinalitaet, den Soll-Abgleich (idx_norm, idx_gh, uq_geonameid, idx_iata, idx_name_xx), EXPLAIN plus Zeitmessung fuer norm-Praefix, gh-Praefix und den alt-Vollscan, und am Ende die kopierfertigen ALTER-Befehle; CLI-only, Versionsstempel, Exit 1 wenn etwas fehlt, CI lintet', (function () {
+    const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-index.php'), 'utf8');
+    return f.indexOf("if (PHP_SAPI !== 'cli')") >= 0
+      && f.indexOf("const SKRIPT_VERSION = '") >= 0
+      && f.indexOf('pruef-index.php Version ') >= 0
+      && f.indexOf("db-lesen.local.php") >= 0
+      && f.indexOf('SHOW INDEX FROM orte') >= 0
+      && f.indexOf('information_schema.TABLES') >= 0
+      && f.indexOf("'EXPLAIN ' . $sql") >= 0
+      && f.indexOf('microtime(true)') >= 0
+      && f.indexOf('ORDER BY (norm = ?) DESC, ') >= 0
+      && f.indexOf("ALTER TABLE orte ADD INDEX idx_norm (norm(24));") >= 0
+      && f.indexOf("ALTER TABLE orte ADD INDEX idx_gh (gh(6));") >= 0
+      && f.indexOf("ALTER TABLE orte ADD UNIQUE KEY uq_geonameid (geonameid);") >= 0
+      && f.indexOf("ALTER TABLE orte ADD INDEX idx_name_") >= 0
+      && f.indexOf('exit(1);') >= 0
+      && f.indexOf('prepare(') >= 0
+      && f.indexOf('DROP ') < 0
+      && f.indexOf('UPDATE ') < 0
+      && f.indexOf('DELETE ') < 0
+      && f.indexOf('INSERT ') < 0
+      && fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8').indexOf('php -l tools/pruef-index.php') >= 0;
   })());
 
   console.log(failures === 0 ? '\nALLE TESTS OK' : '\n' + failures + ' TEST(S) FEHLGESCHLAGEN');

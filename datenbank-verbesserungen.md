@@ -79,7 +79,20 @@ Rückfall, wenn die indexierte Stufe zu wenig liefert. Was noch fehlt, ist der I
 
 ## 3. Prüfen, was wirklich steht
 
-Bevor irgendetwas geändert wird, diese vier Zeilen in phpMyAdmin (Tab «SQL»):
+**Am schnellsten mit dem Messwerkzeug** (ein Befehl, eine Ausgabe, echte Millisekunden):
+
+```
+/opt/plesk/php/8.5/bin/php /var/www/vhosts/<domain>/httpdocs/tools/pruef-index.php
+```
+
+Es liest nur (SELECT/SHOW/EXPLAIN, Lese-Benutzer genügt) und zeigt: Engine und Grösse, alle Indizes
+mit Präfixlänge und Kardinalität, den Soll-Abgleich (`idx_norm`, `idx_gh`, `uq_geonameid`,
+`idx_iata`, `idx_name_xx`), `EXPLAIN` und Zeitmessung für die drei heissen Abfragen — und am Ende
+**die kopierfertigen `ALTER TABLE`-Befehle** für alles, was fehlt. Exit-Code 1, solange etwas fehlt.
+
+Optional ein anderes Stichwort: `... pruef-index.php --q=zurigo`
+
+Dieselbe Prüfung von Hand, vier Zeilen in phpMyAdmin (Tab «SQL»):
 
 ```sql
 SHOW INDEX FROM orte;
@@ -122,6 +135,10 @@ sind es wenige Zeilen. Das ist die billigste Verbesserung überhaupt.
 ALTER TABLE orte ADD INDEX idx_norm (norm(24));
 ```
 
+**Vorher und nachher messen:** `tools/pruef-index.php` (Abschnitt 3) zeigt für die Stufe-1-Abfrage
+`type=` und die Millisekunden. Vor dem `ALTER` steht dort `type=ALL` (Vollscan), nach dem `ALTER`
+`key=idx_norm` und eine Zahl, die zwei- bis dreistellig ist statt vierstellig.
+
 **Warum nur 24 Zeichen?** Ein Index über die ganzen 140 Zeichen würde bei utf8mb4 rund 3 GB belegen.
 Für eine Präfixsuche genügen 24 Zeichen: `LIKE 'zurich%'` kann damit eingegrenzt werden, und der
 Index bleibt bei wenigen hundert MB. Wer mehr will, nimmt 40 — dann wird er deutlich grösser.
@@ -144,7 +161,8 @@ gesetzten Ort benutzt) filtert zuerst über den Geohash-Präfix. Ohne Index ist 
 ALTER TABLE orte ADD INDEX idx_gh (gh(6));
 ```
 
-**Prüfung:** `EXPLAIN SELECT name FROM orte WHERE gh LIKE 'u0m%';` → `key: idx_gh`.
+**Prüfung:** `tools/pruef-index.php` (Abschnitt 3) oder von Hand:
+`EXPLAIN SELECT name FROM orte WHERE gh LIKE 'u0m%';` → `key: idx_gh`.
 
 **Rückweg:** `ALTER TABLE orte DROP INDEX idx_gh;`
 

@@ -240,10 +240,12 @@
     return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function setLoading(on) {
-    var sp = $('osSpin'), st = $('osStatus'), b = $('osBtnSearch');
-    if (sp) { sp.hidden = !on; }
-    if (st) { st.textContent = on ? 'Suche läuft …' : ''; }
-    if (b) { b.disabled = on; }
+    var b = $('osBtnSearch');
+    if (!b) { return; }
+    b.disabled = on;
+    if (typeof Spinner !== 'undefined') {
+      if (on) { Spinner.show(b.parentNode, 'Suche läuft …'); } else { Spinner.hide(b.parentNode); }
+    }
   }
   function search() {
     var q = qEl.value.trim();

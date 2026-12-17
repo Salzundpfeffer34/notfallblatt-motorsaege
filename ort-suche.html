@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/sterne.css">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/spinner.css">
 <link rel="stylesheet" href="css/navi.css">
 <link rel="stylesheet" href="css/fuss.css">
 <script src="vendor/leaflet/leaflet.js" defer></script>
@@ -50,10 +51,6 @@
   .os-chip.fav { border-color: #f5a623; }
   .os-chip .fav-x { margin-left: 4px; opacity: .5; font-size: .8em; }
   #osRes { list-style: none; margin: 0 0 14px; padding: 0; }
-  .spinner { display: inline-block; width: 18px; height: 18px; margin-left: 8px; vertical-align: -3px; border: 3px solid var(--linie, #d8d8d4); border-top-color: var(--rot, #d52b1e); border-radius: 50%; animation: osSpin .8s linear infinite; }
-  @keyframes osSpin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   #osRes li { padding: 8px 10px; border: 1px solid var(--linie, #d8d8d4); border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: var(--card, #fff); }
   #osRes li:hover { background: var(--rot, #d52b1e); color: #fff; border-color: var(--rot, #d52b1e); }
   #osRes li .meta { opacity: .7; font-size: .85em; }
@@ -79,7 +76,6 @@
     <input id="osQ" type="text" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
     <button id="osBtnSearch" type="button" class="btn btn-primary">🔍 Suchen</button>
     <button id="osBtnClear" type="button" class="btn">✕ Löschen</button>
-    <span id="osSpin" class="spinner" hidden aria-hidden="true"></span><span id="osStatus" class="visually-hidden" role="status"></span>
   </div>
   <div id="osHint">Koordinaten: dezimal, Grad/Min/Sek, Dezimalminuten oder LV95 – wird automatisch erkannt und per Reverse-Geocoding aufgelöst.</div>
   <ul id="osRes"></ul>
@@ -104,6 +100,7 @@
 </footer>
 </fuss>
 <script src="js/ort-reverse.js" defer></script>
+<script src="js/spinner.js" defer></script>
 <script src="js/ort-suche-page.js" defer></script>
 <script src="js/share.js" defer></script>
 </body>

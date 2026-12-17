@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.1
+ * import-plz.php – Version 2026-12-17.2
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -10,8 +10,10 @@
  *   php tools/import-plz.php --land gb --holen                 (ONSPD, ZIP, fortsetzbar)
  *   php tools/import-plz.php --land ch --holen                 (post.ch-Mirror)
  *   php tools/import-plz.php --land fr --holen                 (La Poste Hexasmal)
+ *   php tools/import-plz.php --land es --holen                 (kodens-dev/Spain-Postal-Codes, Zentroiden)
+ *   php tools/import-plz.php --land be --holen                 (spatie/belgian-cities-geocoded)
+ *   php tools/import-plz.php --land nl --holen                 (Bagdata-nl/postcodes-nederland, PC4-JSON)
  *   php tools/import-plz.php --land at --file PLZ.csv|json     (data.gv.at / RTR)
- *   php tools/import-plz.php --land es|be|nl --file PLZ.csv    (Correos / bpost / PDOK PC4)
  *   php tools/import-plz.php --land all --holen               (alle mit URL)
  *   Optionen: --behalten, --bleiben (kein Selbst-Umzug), --frisch (GB: DELETE statt Resume)
  *
@@ -22,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.1';
+const SKRIPT_VERSION = '2026-12-17.2';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -75,30 +77,30 @@ $LAENDER = [
         ],
     ],
     'es' => [
-        'cc' => 'ES', 'label' => 'Spanien (Correos)', 'url' => '',
+        'cc' => 'ES', 'label' => 'Spanien (kodens-dev/Spain-Postal-Codes)', 'url' => 'https://raw.githubusercontent.com/kodens-dev/Spain-Postal-Codes/main/postcodes-centroid.csv',
         'delimAuto' => true, 'upsert' => true, 'batch' => 5000,
         'map' => [
-            'plz' => ['cp', 'codigo_postal', 'plz', 'zip', 'postcode'],
+            'plz' => ['cp', 'codigo_postal', 'postal_code', 'plz', 'zip', 'postcode'],
             'name' => ['municipio', 'localidad', 'poblacion', 'ort', 'name', 'city'],
-            'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
+            'lat' => ['lat', 'latitude', 'centroid_lat'], 'lon' => ['lon', 'long', 'lng', 'longitude', 'centroid_lng'],
             'admin1' => ['provincia', 'province', 'admin1'], 'cc' => [],
         ],
     ],
     'be' => [
-        'cc' => 'BE', 'label' => 'Belgien (bpost / data.gov.be)', 'url' => '',
-        'upsert' => true, 'batch' => 5000,
+        'cc' => 'BE', 'label' => 'Belgien (spatie/belgian-cities-geocoded)', 'url' => 'https://raw.githubusercontent.com/spatie/belgian-cities-geocoded/master/belgian-cities-geocoded.csv',
+        'delimAuto' => true, 'upsert' => true, 'batch' => 5000,
         'map' => [
-            'plz' => ['plz', 'zip', 'postcode', 'postal_code', 'code postal'],
+            'plz' => ['plz', 'zip', 'postcode', 'postal_code', 'postal', 'code postal'],
             'name' => ['gemeente', 'municipality', 'commune', 'ort', 'name', 'city'],
             'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
             'admin1' => ['gewest', 'region', 'province', 'admin1'], 'cc' => [],
         ],
     ],
     'nl' => [
-        'cc' => 'NL', 'label' => 'Niederlande (PDOK PC4)', 'url' => '',
+        'cc' => 'NL', 'label' => 'Niederlande (Bagdata-nl PC4)', 'url' => 'https://raw.githubusercontent.com/Bagdata-nl/postcodes-nederland/main/data/pc4.json',
         'upsert' => true, 'batch' => 5000,
         'map' => [
-            'plz' => ['pc4', 'postcode', 'plz', 'zip'],
+            'plz' => ['pc4', 'postcode4', 'postcode', 'plz', 'zip'],
             'name' => ['woonplaats', 'plaats', 'ort', 'name', 'city'],
             'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
             'admin1' => ['provincie', 'province', 'admin1'], 'cc' => [],
@@ -109,7 +111,7 @@ $LAENDER = [
 $opts = getopt('', ['land:', 'file:', 'holen', 'behalten', 'bleiben', 'frisch', 'help']);
 if (isset($opts['help'])) {
     echo "Aufruf: php tools/import-plz.php --land gb|ch|at|fr|es|be|nl|all [--holen|--file PFAD] [--behalten] [--bleiben] [--frisch]\n";
-    echo "Laender mit URL: gb, ch, fr (--holen); at, es, be, nl brauchen --file (CSV/JSON/ZIP)\n";
+    echo "Laender mit URL: gb, ch, fr, es, be, nl (--holen); nur at braucht --file (CSV/JSON/ZIP)\n";
     exit(0);
 }
 $landArg = strtolower((string) ($opts['land'] ?? ''));
@@ -146,7 +148,8 @@ foreach ($lands as $land) {
         }
     } else {
         if (empty($cfg['url'])) { fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2); }
-        $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . (preg_match('/\.zip($|\?)/i', $cfg['url']) ? '.zip' : '.csv'), $behalten);
+        $ext = preg_match('/\.(zip|json|csv)($|\?)/i', $cfg['url'], $m) ? strtolower($m[1]) : 'csv';
+        $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
         if (preg_match('/\.zip$/i', $dl)) {
             $dateien = plz_unzip_csvs($dl, sys_get_temp_dir() . '/plz-' . $land, $cfg['zipCsvRegex'] ?? '/\.csv$/i');
         } else {

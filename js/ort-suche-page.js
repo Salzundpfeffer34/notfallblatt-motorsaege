@@ -239,17 +239,27 @@
   function api(url) {
     return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
+  function setLoading(on) {
+    var b = $('osBtnSearch');
+    if (!b) { return; }
+    b.disabled = on;
+    if (typeof Spinner !== 'undefined') {
+      if (on) { Spinner.show(b.parentNode, 'Suche läuft …'); } else { Spinner.hide(b.parentNode); }
+    }
+  }
   function search() {
     var q = qEl.value.trim();
     resEl.innerHTML = '';
     detEl.style.display = 'none';
     if (!q) { return; }
+    setLoading(true);
     var c = parseCoords(q);
     if (c && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180) {
       api('ort-db.php?lat=' + c.lat + '&lon=' + c.lon + '&maxkm=60').then(function (j) {
-        if (j && j.name) { showDetail({ name: j.name, lat: j.lat, lon: j.lon, cc: j.cc, dem: j.dem, distKm: j.distKm }); return; }
+        if (j && j.name) { setLoading(false); showDetail({ name: j.name, lat: j.lat, lon: j.lon, cc: j.cc, dem: j.dem, distKm: j.distKm }); return; }
         loadOrtDb(function (ok) {
           var hit = ok ? ortDbLookupLocal(c.lat, c.lon, 60) : null;
+          setLoading(false);
           if (hit) { showDetail(hit); } else { resEl.innerHTML = '<li>kein Ort im Umkreis (60 km)</li>'; }
         });
       });
@@ -268,6 +278,7 @@
     });
   }
   function render(list) {
+    setLoading(false);
     resEl.innerHTML = '';
     if (!list || !list.length) { resEl.innerHTML = '<li>keine Treffer</li>'; return; }
     list.forEach(function (r) {

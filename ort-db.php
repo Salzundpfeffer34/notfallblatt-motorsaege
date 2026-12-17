@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-16.1
+ * ort-db.php – Version 2026-12-16.2
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -75,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-16.1';
+const ORT_DB_VERSION = '2026-12-16.2';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -273,10 +273,15 @@ function ortDbPlzNear(PDO $pdo, float $lat, float $lon, string $cc): ?string
         try {
             $ok = ((int) $pdo->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'plz'")->fetchColumn()) > 0;
             if ($ok) {
+                // Bounding-Box-Praefpog (Index idx_cc_latlon auf (cc, lat, lon)) statt Vollscans:
+                // ohne Index scannt jede Suche die ganze plz-Tabelle (~1,1 Mio+ Zeilen) -
+                // 10 Treffer x Vollscann = 10-20 s Ladezeit. Box: 60 km im Umkreis.
                 $stmt = $pdo->prepare('SELECT plz, 6371.0 * ACOS(LEAST(1.0,
                     COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
                     + SIN(RADIANS(?)) * SIN(RADIANS(lat)))) AS distKm
-                    FROM plz WHERE cc = ? ORDER BY distKm ASC LIMIT 1');
+                    FROM plz
+                    WHERE cc = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
+                    ORDER BY distKm ASC LIMIT 1');
             }
         } catch (Throwable $e) {
             $ok = false;
@@ -285,7 +290,9 @@ function ortDbPlzNear(PDO $pdo, float $lat, float $lon, string $cc): ?string
     }
     if (!$ok || $stmt === null) { return null; }
     try {
-        $stmt->execute([$lat, $lon, $lat, $cc]);
+        $dLat = 0.6;
+        $dLon = 0.6 / max(0.01, cos(deg2rad($lat)));
+        $stmt->execute([$lat, $lon, $lat, $cc, $lat - $dLat, $lat + $dLat, $lon - $dLon, $lon + $dLon]);
         $p = $stmt->fetch(PDO::FETCH_ASSOC);
         return ($p && (float) $p['distKm'] <= 60.0) ? (string) $p['plz'] : null;
     } catch (Throwable $e) {

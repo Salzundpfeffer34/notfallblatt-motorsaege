@@ -9,7 +9,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 /*
- * import-postal.php – Version 2026-12-15.4
+ * import-postal.php – Version 2026-12-16.1
  * GeoNames Postal Codes (allCountries.zip -> allCountries.txt) in Tabelle `plz`.
  * Quelle: https://download.geonames.org/export/zip/allCountries.zip  (CC BY 4.0)
  * Aufruf:
@@ -28,7 +28,7 @@ if (PHP_SAPI !== 'cli') {
  */
 // Versionsstempel: steht in der ersten Ausgabezeile. Bei jeder Aenderung
 // mitziehen - tools/pruef-dateien.php vergleicht Konstante und Kopfzeile.
-const SKRIPT_VERSION = '2026-12-15.4';
+const SKRIPT_VERSION = '2026-12-16.1';
 echo 'import-postal.php Version ' . SKRIPT_VERSION . "\n";
 
 $opts = getopt('', ['file:', 'holen', 'behalten', 'help']);
@@ -78,8 +78,11 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS plz (
   admin1 VARCHAR(20) NULL,
   lat DECIMAL(9,6) NULL,
   lon DECIMAL(10,6) NULL,
-  PRIMARY KEY (plz, cc)
+  PRIMARY KEY (plz, cc),
+  KEY idx_cc_latlon (cc, lat, lon)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+// Index fuer die PLZ-Nachbarsuche (ortDbPlzNear) bei bestehenden Tabellen nachziehen:
+try { $pdo->exec('ALTER TABLE plz ADD KEY idx_cc_latlon (cc, lat, lon)'); } catch (Throwable $e) { /* existiert bereits */ }
 $pdo->exec('TRUNCATE TABLE plz');
 $stmt = $pdo->prepare('INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon) VALUES (?,?,?,?,?,?)');
 $fh = fopen($file, 'r');

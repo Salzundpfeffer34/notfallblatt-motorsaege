@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-16.2
+ * ort-db.php – Version 2026-12-17.1
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -75,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-16.2';
+const ORT_DB_VERSION = '2026-12-17.1';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -432,18 +432,21 @@ if (isset($_GET['selftest'])) {
 if (isset($_GET['plz'])) {
     $plz = preg_replace('/[^0-9A-Za-z -]/', '', (string) $_GET['plz']);
     if ($plz === '' || strlen($plz) > 12) { ortDbFail(400, 'Parameter plz ungueltig.'); }
+    $plzVariants = array_values(array_unique([$plz, strtoupper(preg_replace('/\s+/', '', $plz))]));
     $landWunsch = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string) ($_GET['cc'] ?? '')), 0, 2));
     $vorLand = $landWunsch !== '' ? $landWunsch : 'CH';
     try {
         $pdo = ortDbConnect();
-        $sql = 'SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE plz LIKE ? ESCAPE ?';
-        $args = [$plz . '%', '!'];
+        $like = implode(' OR ', array_fill(0, count($plzVariants), 'plz LIKE ? ESCAPE ?'));
+        $sql = 'SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE (' . $like . ')';
+        $args = array_map(function ($v) { return $v . '%'; }, $plzVariants);
         if ($landWunsch !== '') {
             $sql .= ' AND cc = ?';
             $args[] = $landWunsch;
         }
-        $sql .= ' ORDER BY (plz = ?) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC, plz ASC, name ASC LIMIT 20';
-        $args[] = $plz;
+        $in = implode(',', array_fill(0, count($plzVariants), '?'));
+        $sql .= ' ORDER BY (plz IN (' . $in . ')) DESC, (cc = ?) DESC, CHAR_LENGTH(plz) ASC, plz ASC, name ASC LIMIT 20';
+        foreach ($plzVariants as $v) { $args[] = $v; }
         $args[] = $vorLand;
         $st = $pdo->prepare($sql);
         $st->execute($args);

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.7
+ * import-postal-gb.php – Version 2026-12-16.8
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.7';
+const SKRIPT_VERSION = '2026-12-16.8';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -100,7 +100,7 @@ if (preg_match('/\.zip$/i', $file)) {
     $csvNamen = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = (string) $zip->getNameIndex($i);
-        if (substr($name, -4) === '.csv') { $csvNamen[] = $name; }
+        if (substr($name, -4) === '.csv' && preg_match('/(^|\/)ONSPD_.*\.csv$/i', $name)) { $csvNamen[] = $name; }
     }
     if (!$csvNamen) {
         fwrite(STDERR, "FEHLER: keine .csv im Archiv\n");
@@ -215,10 +215,9 @@ foreach ($dateien as $file) {
         fwrite(STDERR, "Hinweis: $kurz – Spalten fuer name/ctry fehlen, Fallback name='GB', admin1='United Kingdom'. Gefundene Spalten: " . implode(',', $header) . "\n");
     }
     if ($iPcd < 0 || $iLat < 0 || $iLon < 0) {
-        fwrite(STDERR, "FEHLER: Kopfzeile in $file enthaelt nicht pcds/lat/long – Datei ist kein ONSPD-CSV?\nGefundene Spalten: " . implode(',', $header) . "\n");
+        fwrite(STDERR, "uebersprungen (kein ONSPD-CSV): $kurz – Spalten: " . implode(',', $header) . "\n");
         fclose($fh);
-        $pdo->rollBack();
-        exit(1);
+        continue;
     }
     while (($line = fgetcsv($fh)) !== false) {
         $n++;

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.4
+ * import-postal-gb.php – Version 2026-12-16.5
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.4';
+const SKRIPT_VERSION = '2026-12-16.5';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -142,8 +142,11 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS plz (
   admin1 VARCHAR(20) NULL,
   lat DECIMAL(9,6) NULL,
   lon DECIMAL(10,6) NULL,
-  PRIMARY KEY (plz, cc)
+  PRIMARY KEY (plz, cc),
+  KEY idx_cc_latlon (cc, lat, lon)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+// Index fuer die PLZ-Nachbarsuche (ortDbPlzNear) bei bestehenden Tabellen nachziehen:
+try { $pdo->exec('ALTER TABLE plz ADD KEY idx_cc_latlon (cc, lat, lon)'); } catch (Throwable $e) { /* existiert bereits */ }
 
 // Nur GB ersetzen – die uebrigen Laender aus dem GeoNames-Import bleiben erhalten.
 $pdo->exec("DELETE FROM plz WHERE cc = 'GB'");

@@ -344,7 +344,7 @@ sagen(str_repeat('-', 72));
  *                                     fuer sie greift der Standvergleich unten.
  */
 $soll = [
-    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-16.1'],
+    ['ort-db.php', 'ORT_DB_VERSION', '2026-12-16.2'],
     ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
@@ -353,8 +353,8 @@ $soll = [
     ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.10'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
-    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-15.4'],
-    ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.4'],
+    ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-16.1'],
+    ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.5'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],

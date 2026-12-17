@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.5
+ * import-postal-gb.php – Version 2026-12-16.6
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,19 +37,20 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.5';
+const SKRIPT_VERSION = '2026-12-16.6';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
 echo 'import-postal-gb.php Version ' . SKRIPT_VERSION . "\n";
 
-$opts = getopt('', ['file:', 'holen', 'behalten', 'bleiben', 'help']);
+$opts = getopt('', ['file:', 'holen', 'behalten', 'bleiben', 'frisch', 'help']);
 $hatFile = !empty($opts['file']);
 $hatHolen = isset($opts['holen']);
 if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
     echo "Aufruf: php tools/import-postal-gb.php --holen [--behalten] [--bleiben]\n"
        . "        php tools/import-postal-gb.php --file /pfad/ONSPD.zip|ONSPD.csv [--bleiben]\n"
-       . "        --bleiben: Skript nach dem Lauf NICHT aus dem Webroot verschieben\n";
+       . "        --bleiben: Skript nach dem Lauf NICHT aus dem Webroot verschieben\n"
+       . "        --frisch: GB komplett neu importieren (DELETE + Fortschritt zuruecksetzen); Standard: fortsetzen\n";
     exit(!$hatFile && !$hatHolen ? 2 : 0);
 }
 
@@ -148,9 +149,24 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS plz (
 // Index fuer die PLZ-Nachbarsuche (ortDbPlzNear) bei bestehenden Tabellen nachziehen:
 try { $pdo->exec('ALTER TABLE plz ADD KEY idx_cc_latlon (cc, lat, lon)'); } catch (Throwable $e) { /* existiert bereits */ }
 
-// Nur GB ersetzen – die uebrigen Laender aus dem GeoNames-Import bleiben erhalten.
-$pdo->exec("DELETE FROM plz WHERE cc = 'GB'");
-// Sammel-INSERT: 1000 Zeilen pro Statement statt Einzel-Execute (Shared Hosting: sonst
+// Fortschritt ueberlebt abgebrochene Laeufe (Plesk-Task-Timeout): verarbeitete CSVs werden
+// in private/import-postal-gb.progress.json markiert und beim naechsten Lauf uebersprungen.
+// INSERT IGNORE macht Nach-/Doppellaeufe idempotent. Nur --frisch loescht GB komplett neu.
+$progressPfad = __DIR__ . '/../../private/import-postal-gb.progress.json';
+$fortschritt = [];
+if (!isset($opts['frisch']) && is_file($progressPfad)) {
+    $j = json_decode((string) @file_get_contents($progressPfad), true);
+    if (is_array($j)) { $fortschritt = $j; }
+}
+if (isset($opts['frisch'])) {
+    $pdo->exec("DELETE FROM plz WHERE cc = 'GB'");
+    $fortschritt = [];
+    @unlink($progressPfad);
+    echo "--frisch: GB wird komplett neu importiert\n";
+} else {
+    echo 'Fortsetzen: ' . count($fortschritt) . " CSVs bereits verarbeitet (ohne --frisch wird GB nicht geloescht)\n";
+}
+// Sammel-INSERT: 5000 Zeilen pro Statement statt Einzel-Execute (Shared Hosting: sonst
 // ~7 Zeilen/s und der Lauf stirbt am Task-/PHP-Timeout bei ~150k von 1,7 Mio Zeilen).
 function insertBatch(PDO $pdo, array $rows): int {
     if (!$rows) { return 0; }
@@ -177,6 +193,8 @@ $n = 0;
 $neu = 0;
 $buf = [];
 foreach ($dateien as $file) {
+    $kurz = basename($file);
+    if (isset($fortschritt[$kurz])) { continue; }  // bereits verarbeitet -> ueberspringen
     $fh = fopen($file, 'r');
     if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); continue; }
     // Kopfzeile pro Datei lesen und Spalten per Namen finden (ONSPD-Spaltennamen siehe Kopfkommentar).
@@ -188,6 +206,9 @@ foreach ($dateien as $file) {
     $iLon  = spalte($col, ['long', 'lon', 'longitude']);
     $iName = spalte($col, ['admin_district', 'cty', 'parish', 'rgion']);
     $iCtry = spalte($col, ['ctry', 'country']);
+    if ($iName < 0 || $iCtry < 0) {
+        fwrite(STDERR, "Hinweis: $kurz – Spalten fuer name/ctry fehlen, Fallback name='GB', admin1='United Kingdom'. Gefundene Spalten: " . implode(',', $header) . "\n");
+    }
     if ($iPcd < 0 || $iLat < 0 || $iLon < 0) {
         fwrite(STDERR, "FEHLER: Kopfzeile in $file enthaelt nicht pcds/lat/long – Datei ist kein ONSPD-CSV?\nGefundene Spalten: " . implode(',', $header) . "\n");
         fclose($fh);
@@ -204,10 +225,10 @@ foreach ($dateien as $file) {
         $name = $iName >= 0 ? trim((string) ($line[$iName] ?? '')) : '';
         if ($name === '') { $name = 'GB'; }
         $ctry = $iCtry >= 0 ? trim((string) ($line[$iCtry] ?? '')) : '';
-        $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : null);
+        $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : 'United Kingdom');
         if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
         $buf[] = [$pcd, 'GB', $name, $admin1, $lat, $lon];
-        if (count($buf) >= 1000) {
+        if (count($buf) >= 5000) {
             $neu += insertBatch($pdo, $buf);
             $buf = [];
         }
@@ -215,7 +236,9 @@ foreach ($dateien as $file) {
     }
     fclose($fh);
     if ($buf) { $neu += insertBatch($pdo, $buf); $buf = []; }
-    echo basename($file) . " verarbeitet (bisher $n Zeilen)\n";
+    $fortschritt[$kurz] = true;
+    @file_put_contents($progressPfad, json_encode($fortschritt));
+    echo $kurz . " verarbeitet (bisher $n Zeilen, " . count($fortschritt) . '/' . count($dateien) . " Dateien)\n";
 }
 $pdo->commit();
 echo 'FERTIG: ' . $neu . ' GB-PLZ importiert (' . $n . " Zeilen gelesen)\n";

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-ch.php – Version 2026-12-17.3
+ * import-postal-ch.php – Version 2026-12-17.4
  * Amtliche Postleitzahlen für CH (und AT) in die Tabelle `plz` nachfuehren.
  * GeoNames postalCodes deckt CH/AT nur lueckenhaft ab (CH: 4-stellige PLZ mit
  * Ortsangaben, aber ohne saubere Zuordnung; AT aehnlich).
@@ -27,7 +27,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-17.3';
+const SKRIPT_VERSION = '2026-12-17.4';
 const CH_URL = 'https://raw.githubusercontent.com/gamba/swiss-geolocation/master/post-codes.csv'; // weekly mirror of post.ch pr_main
 echo 'import-postal-ch.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -39,7 +39,7 @@ $hatFile = !empty($opts['file']);
 $hatHolen = isset($opts['holen']);
 if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
     echo "Aufruf: php tools/import-postal-ch.php --land ch --holen [--behalten] [--bleiben]\n"
-       . "        php tools/import-postal-ch.php --land at --file /pfad/PLZ.csv [--bleiben]\n"
+       . "        php tools/import-postal-ch.php --land at --file /pfad/PLZ.csv|PLZ.json [--bleiben]\n"
        . "        --bleiben: Skript nach dem Lauf NICHT aus dem Webroot verschieben\n";
     exit(!$hatFile && !$hatHolen ? 2 : 0);
 }
@@ -90,17 +90,40 @@ try { $pdo->exec('ALTER TABLE plz ADD KEY idx_cc_latlon (cc, lat, lon)'); } catc
 // erhalten, wenn die neue CSV keine liefert (COALESCE). Namen/admin1 werden aktualisiert.
 echo "Importiere $file (Upsert, bestehende $cc-Koordinaten bleiben erhalten) ...\n";
 
-$fh = fopen($file, 'r');
-if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); exit(1); }
-
-// Kopfzeile: #-Kommentarzeilen ueberspringen, dann Spalten per Namen finden.
+// Eingabe laden: .json (Array of Objects oder GeoJSON FeatureCollection) oder CSV.
 $header = null;
-while (($line = fgets($fh)) !== false) {
-    if (substr(ltrim($line), 0, 1) === '#') { continue; }
-    $header = str_getcsv(rtrim($line, "\r\n"));
-    break;
+$jsonLines = null;
+if (preg_match('/\.json$/i', $file)) {
+    $raw = (string) @file_get_contents($file);
+    $j = json_decode($raw, true);
+    if (!is_array($j)) { fwrite(STDERR, "FEHLER: $file ist kein valides JSON\n"); exit(1); }
+    if (isset($j['features'])) {  // GeoJSON
+        $recs = [];
+        foreach ($j['features'] as $ft) {
+            $r = is_array($ft['properties'] ?? null) ? $ft['properties'] : [];
+            if (isset($ft['geometry']['coordinates'])) { $r['lon'] = $ft['geometry']['coordinates'][0]; $r['lat'] = $ft['geometry']['coordinates'][1]; }
+            $recs[] = $r;
+        }
+        $j = $recs;
+    }
+    if (!isset($j[0]) || !is_array($j[0])) { fwrite(STDERR, "FEHLER: JSON in $file ist kein Array von Objekten\n"); exit(1); }
+    $header = array_keys($j[0]);
+    $jsonLines = array_map(function ($r) use ($header) {
+        $out = [];
+        foreach ($header as $h) { $out[] = $r[$h] ?? null; }
+        return $out;
+    }, $j);
+} else {
+    $fh = fopen($file, 'r');
+    if (!$fh) { fwrite(STDERR, "nicht lesbar: $file\n"); exit(1); }
+    // Kopfzeile: #-Kommentarzeilen ueberspringen, dann Spalten per Namen finden.
+    while (($line = fgets($fh)) !== false) {
+        if (substr(ltrim($line), 0, 1) === '#') { continue; }
+        $header = str_getcsv(rtrim($line, "\r\n"));
+        break;
+    }
+    if (!$header) { fwrite(STDERR, "FEHLER: keine Kopfzeile in $file\n"); exit(1); }
 }
-if (!$header) { fwrite(STDERR, "FEHLER: keine Kopfzeile in $file\n"); exit(1); }
 $col = array_change_key_case(array_flip(array_map('trim', $header)), CASE_LOWER);
 function spalte(array $col, array $namen): int {
     foreach ($namen as $n) { if (isset($col[$n])) { return $col[$n]; } }
@@ -121,7 +144,7 @@ $pdo->beginTransaction();
 $n = 0;
 $neu = 0;
 $buf = [];
-while (($line = fgetcsv($fh)) !== false) {
+while ($jsonLines !== null ? ($line = array_shift($jsonLines)) !== null : (($line = fgetcsv($fh)) !== false)) {
     $n++;
     $plz = strtoupper(preg_replace('/[^0-9A-Za-z -]/', '', trim((string) ($line[$iPlz] ?? ''))));
     if ($plz === '' || strlen($plz) > 12) { continue; }
@@ -158,7 +181,7 @@ if ($buf) {
     $neu += $st->rowCount();
 }
 $pdo->commit();
-fclose($fh);
+if (isset($fh) && is_resource($fh)) { fclose($fh); }
 echo 'FERTIG: ' . $neu . ' ' . $cc . '-PLZ importiert (' . $n . " Zeilen gelesen)\n";
 if ($neu < 1000) {
     echo "Hinweis: zu wenige Zeilen – Zieldatei und Spaltenzuordnung pruefen.\n";

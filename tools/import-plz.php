@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.2
+ * import-plz.php – Version 2026-12-17.3
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.2';
+const SKRIPT_VERSION = '2026-12-17.3';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -147,7 +147,10 @@ foreach ($lands as $land) {
             $dateien[] = $file;
         }
     } else {
-        if (empty($cfg['url'])) { fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2); }
+        if (empty($cfg['url'])) {
+            if (count($lands) > 1) { echo "-- $land hat keine URL, wird bei --holen uebersprungen (nur per --file)\n"; continue; }
+            fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2);
+        }
         $ext = preg_match('/\.(zip|json|csv)($|\?)/i', $cfg['url'], $m) ? strtolower($m[1]) : 'csv';
         $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
         if (preg_match('/\.zip$/i', $dl)) {

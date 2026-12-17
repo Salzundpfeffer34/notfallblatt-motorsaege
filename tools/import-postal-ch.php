@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-ch.php – Version 2026-12-17.1
+ * import-postal-ch.php – Version 2026-12-17.2
  * Amtliche Postleitzahlen für CH (und AT) in die Tabelle `plz` nachfuehren.
  * GeoNames postalCodes deckt CH/AT nur lueckenhaft ab (CH: 4-stellige PLZ mit
  * Ortsangaben, aber ohne saubere Zuordnung; AT aehnlich).
@@ -27,7 +27,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-17.1';
+const SKRIPT_VERSION = '2026-12-17.2';
 const CH_URL = 'https://raw.githubusercontent.com/gamba/swiss-geolocation/master/post-codes.csv'; // weekly mirror of post.ch pr_main
 echo 'import-postal-ch.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -46,7 +46,11 @@ if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
 if ($hatHolen && $land !== 'ch') { fwrite(STDERR, "FEHLER: --holen gibt es nur fuer CH (AT bitte als --file)\n"); exit(2); }
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt, sonst db-lesen.local.php.
+// Läuft das Skript aus httpdocs/tools/ oder nach dem Selbst-Umzug aus private/?
+$privateDir = basename(__DIR__) === 'private' ? __DIR__ : __DIR__ . '/../../private';
 $zusKandidaten = [
+    $privateDir . '/db-schreiben.local.php',
+    $privateDir . '/db-lesen.local.php',
     __DIR__ . '/../../private/db-schreiben.local.php',
     __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
@@ -158,7 +162,7 @@ if ($neu < 1000) {
 
 // Härtung: nach erfolgreichem Lauf sich selbst aus dem Webroot verschieben (wie import-postal-gb.php).
 if (!isset($opts['bleiben'])) {
-    $zielDir = __DIR__ . '/../../private';
+    $zielDir = $privateDir;
     if (is_dir($zielDir) && is_writable($zielDir)) {
         $ziel = $zielDir . '/import-postal-ch.php';
         if (is_file($ziel)) { @unlink($ziel); }
@@ -175,7 +179,7 @@ if (!isset($opts['bleiben'])) {
 function ch_holen(bool $behalten): string
 {
     $zielDir = '';
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $k) {
+    foreach ([$privateDir, __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $k) {
         if (is_dir($k) && is_writable($k)) { $zielDir = rtrim($k, '/') . '/plz-ch'; break; }
     }
     if ($zielDir === '' || (!is_dir($zielDir) && !@mkdir($zielDir, 0775, true))) {

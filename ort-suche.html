@@ -54,6 +54,8 @@
   #osRes li { padding: 8px 10px; border: 1px solid var(--linie, #d8d8d4); border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: var(--card, #fff); }
   #osRes li:hover { background: var(--rot, #d52b1e); color: #fff; border-color: var(--rot, #d52b1e); }
   #osRes li .meta { opacity: .7; font-size: .85em; }
+  #osResToggle { margin: 0 0 14px; }
+  #osResToggle[hidden] { display: none; }
   #osDetail { display: none; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
   @media (max-width: 760px) { #osDetail { grid-template-columns: 1fr; } }
   #osMap { height: 300px; border-radius: 12px; border: 1px solid var(--linie, #d8d8d4); background: var(--card, #26282a); }
@@ -79,6 +81,7 @@
   </div>
   <div id="osHint">Koordinaten: dezimal, Grad/Min/Sek, Dezimalminuten oder LV95 – wird automatisch erkannt und per Reverse-Geocoding aufgelöst.</div>
   <ul id="osRes"></ul>
+  <button id="osResToggle" type="button" class="btn" hidden aria-controls="osRes" aria-expanded="true">▸ Trefferliste einblenden</button>
   <div id="osDetail">
     <div>
       <div id="osInfo"></div>

@@ -6,6 +6,17 @@
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('osQ'), resEl = $('osRes'), detEl = $('osDetail'), infoEl = $('osInfo'), mapEl = $('osMap'), illu = $('osIllu');
   var chipsEl = $('osChips'), geoBtn = $('osGeoBtn'), geoRes = $('osGeoRes'), favBtn = $('osFavBtn');
+  var resToggle = $('osResToggle');
+  var resAnzahl = 0;
+
+  // ---------- Trefferliste: nach der Auswahl zuklappen, Pfeil klappt sie wieder auf ----------
+  function resZeigen(offen) {
+    if (resEl) { resEl.hidden = !offen; }
+    if (!resToggle) { return; }
+    resToggle.hidden = offen || resAnzahl < 1;
+    resToggle.setAttribute('aria-expanded', offen ? 'true' : 'false');
+    resToggle.textContent = '▸ Trefferliste einblenden (' + resAnzahl + ')';
+  }
   var map = null, marker = null, clockTimer = null, cur = null;
 
   // ---------- Zuletzt gesucht + Favoriten (Chips, localStorage) ----------
@@ -251,6 +262,8 @@
     var q = qEl.value.trim();
     resEl.innerHTML = '';
     detEl.style.display = 'none';
+    resAnzahl = 0;
+    resZeigen(true);
     if (!q) { return; }
     setLoading(true);
     var c = parseCoords(q);
@@ -280,6 +293,8 @@
   function render(list) {
     setLoading(false);
     resEl.innerHTML = '';
+    resAnzahl = list ? list.length : 0;
+    resZeigen(true);
     if (!list || !list.length) { resEl.innerHTML = '<li>keine Treffer</li>'; return; }
     list.forEach(function (r) {
       var li = document.createElement('li');
@@ -297,6 +312,7 @@
   function showDetail(r) {
     cur = r;
     detEl.style.display = 'grid';
+    resZeigen(false);
     if (geoRes) { geoRes.innerHTML = ''; }
     saveRecent(r);
     updateFavBtn();
@@ -424,6 +440,8 @@
     btnClear.addEventListener('click', function () {
       qEl.value = '';
       resEl.innerHTML = '';
+      resAnzahl = 0;
+      resZeigen(true);
       detEl.style.display = 'none';
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       if (map) { map.remove(); map = null; marker = null; }
@@ -431,6 +449,7 @@
       qEl.focus();
     });
   }
+  if (resToggle) { resToggle.addEventListener('click', function () { resZeigen(true); }); }
   if (geoBtn) { geoBtn.addEventListener('click', measureFromHere); }
   if (favBtn) { favBtn.addEventListener('click', toggleFav); }
   renderChips();

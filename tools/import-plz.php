@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.3
+ * import-plz.php – Version 2026-12-17.4
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.3';
+const SKRIPT_VERSION = '2026-12-17.4';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -67,11 +67,11 @@ $LAENDER = [
     ],
     'fr' => [
         'cc' => 'FR', 'label' => 'Frankreich (La Poste Hexasmal)',
-        'url' => 'https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/metadata-attachments/base-officielle-codes-postaux.csv',
+        'url' => 'https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/metadata-attachments/base-officielle-codes-postaux.csv',
         'delimAuto' => true, 'upsert' => true, 'batch' => 5000,
         'map' => [
             'plz' => ['code postal', 'code_postal', 'plz', 'zip', 'cp'],
-            'name' => ['commune', 'ville', 'ort', 'name', 'localite'],
+            'name' => ['commune', 'nom_de_la_commune', 'libelle_d_acheminement', 'ville', 'ort', 'name', 'localite'],
             'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
             'admin1' => ['departement', 'region', 'admin1'], 'cc' => [],
         ],

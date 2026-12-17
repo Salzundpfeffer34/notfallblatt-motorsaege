@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-ch.php – Version 2026-12-17.4
+ * import-postal-ch.php – Version 2026-12-17.5
  * Amtliche Postleitzahlen für CH (und AT) in die Tabelle `plz` nachfuehren.
  * GeoNames postalCodes deckt CH/AT nur lueckenhaft ab (CH: 4-stellige PLZ mit
  * Ortsangaben, aber ohne saubere Zuordnung; AT aehnlich).
@@ -27,7 +27,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-17.4';
+const SKRIPT_VERSION = '2026-12-17.5';
 const CH_URL = 'https://raw.githubusercontent.com/gamba/swiss-geolocation/master/post-codes.csv'; // weekly mirror of post.ch pr_main
 echo 'import-postal-ch.php Version ' . SKRIPT_VERSION . "\n";
 
@@ -106,7 +106,13 @@ if (preg_match('/\.json$/i', $file)) {
         }
         $j = $recs;
     }
-    if (!isset($j[0]) || !is_array($j[0])) { fwrite(STDERR, "FEHLER: JSON in $file ist kein Array von Objekten\n"); exit(1); }
+    if (!isset($j[0]) || !is_array($j[0])) {
+        // kein nacktes Array: erstes Unter-Array von Objekten suchen (z. B. {"data": [...]})
+        foreach ($j as $v) {
+            if (is_array($v) && isset($v[0]) && is_array($v[0])) { $j = $v; break; }
+        }
+    }
+    if (!isset($j[0]) || !is_array($j[0])) { fwrite(STDERR, "FEHLER: JSON in $file enthaelt kein Array von Objekten\n"); exit(1); }
     $header = array_keys($j[0]);
     $jsonLines = array_map(function ($r) use ($header) {
         $out = [];

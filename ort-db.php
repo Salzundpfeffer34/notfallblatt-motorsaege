@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-17.1
+ * ort-db.php – Version 2026-12-17.2
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -16,7 +16,7 @@ declare(strict_types=1);
  *   -> 404 JSON {"error":"..."} wenn kein Ort im Umkreis
  *   ort-db.php?q=zurich&lang=fr   -> Namenssuche (alt/alt2/alt3 = Alternativnamen; mit lang=
  *                                    zuerst in der Sprachspalte name_fr, indexiert)
- *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo"}, ...]
+ *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo","tz":"Europe/Zurich"}, ...]
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *      Suchstrategie in drei Stufen (seit 2026-12-15.7):
@@ -75,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-17.1';
+const ORT_DB_VERSION = '2026-12-17.2';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -509,10 +509,13 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
      */
     $nq = normQuery($q);
     $hasGeo = isset($cols['geonameid']);
+    $hasTz = isset($cols['tz']);
     $popSel = $hasPop ? 'pop' : 'CAST(NULL AS SIGNED)';
+    $tzSel = $hasTz ? 'tz' : "CAST('' AS CHAR(40))";
     $felder = ($hasGeo ? 'geonameid, ' : '')
         . 'name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $popSel . ' AS pop, '
-        . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata'
+        . $altSel . ' AS alt, ' . $alt2Sel . ' AS alt2, ' . $alt3Sel . ' AS alt3, ' . $iotaSel . ' AS iata, '
+        . $tzSel . ' AS tz'
         . ($sprachSpalte !== '' ? ', ' . $sprachSpalte . ' AS nameLang' : '');
     $popSort = $hasPop ? 'pop DESC, ' : '';
     // Koordinate ist bei der Namenssuche optional - wer sie mitgibt, bekommt den
@@ -700,6 +703,7 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
             'dem' => $r['dem'] === null ? null : (int) $r['dem'],
             'alt' => trim((string) ($r['alt'] ?? '') . ',' . (string) ($r['alt2'] ?? '') . ',' . (string) ($r['alt3'] ?? ''), ','),
             'nameLang' => isset($r['nameLang']) ? (string) $r['nameLang'] : null,
+            'tz' => (string) ($r['tz'] ?? ''),
         ];
         $plz = ortDbPlzNear($pdo, (float) $r['lat'], (float) $r['lon'], (string) $r['cc']);
         if ($plz !== null) { $e['plz'] = $plz; }

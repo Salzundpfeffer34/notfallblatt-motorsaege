@@ -6,6 +6,17 @@
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('osQ'), resEl = $('osRes'), detEl = $('osDetail'), infoEl = $('osInfo'), mapEl = $('osMap'), illu = $('osIllu');
   var chipsEl = $('osChips'), geoBtn = $('osGeoBtn'), geoRes = $('osGeoRes'), favBtn = $('osFavBtn');
+  var resToggle = $('osResToggle');
+  var resAnzahl = 0;
+
+  // ---------- Trefferliste: nach der Auswahl zuklappen, Pfeil klappt sie wieder auf ----------
+  function resZeigen(offen) {
+    if (resEl) { resEl.hidden = !offen; }
+    if (!resToggle) { return; }
+    resToggle.hidden = offen || resAnzahl < 1;
+    resToggle.setAttribute('aria-expanded', offen ? 'true' : 'false');
+    resToggle.textContent = '▸ Trefferliste einblenden (' + resAnzahl + ')';
+  }
   var map = null, marker = null, clockTimer = null, cur = null;
 
   // ---------- Zuletzt gesucht + Favoriten (Chips, localStorage) ----------
@@ -251,6 +262,8 @@
     var q = qEl.value.trim();
     resEl.innerHTML = '';
     detEl.style.display = 'none';
+    resAnzahl = 0;
+    resZeigen(true);
     if (!q) { return; }
     setLoading(true);
     var c = parseCoords(q);
@@ -280,6 +293,8 @@
   function render(list) {
     setLoading(false);
     resEl.innerHTML = '';
+    resAnzahl = list ? list.length : 0;
+    resZeigen(true);
     if (!list || !list.length) { resEl.innerHTML = '<li>keine Treffer</li>'; return; }
     list.forEach(function (r) {
       var li = document.createElement('li');
@@ -297,6 +312,7 @@
   function showDetail(r) {
     cur = r;
     detEl.style.display = 'grid';
+    resZeigen(false);
     if (geoRes) { geoRes.innerHTML = ''; }
     saveRecent(r);
     updateFavBtn();
@@ -308,7 +324,7 @@
       ['Höhe', r.dem != null ? r.dem + ' m' : '–'],
       ['PLZ', esc(r.plz || '–')],
       ['IATA', esc(r.iata || '–')],
-      ['Zeitzone', esc(tz || '–')]
+      ['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']
     ];
     infoEl.innerHTML = '<h2>' + esc(r.name) + '</h2><div class="kv">' +
       rows.map(function (kv) { return '<b>' + kv[0] + '</b><span>' + kv[1] + '</span>'; }).join('') + '</div>' +
@@ -316,22 +332,35 @@
     startClock(tz);
     drawMap(+r.lat, +r.lon);
     drawIllu(r, tz);
+    if (!tz) { tzNachtragen(r); }
+  }
+  /* PLZ-Treffer und aeltere Fassungen von ort-db.php bringen keine Zeitzone mit.
+     Sie wird ueber den naechsten Ort nachgeholt; bleibt sie unbekannt, zeigt die
+     Uhr einen Strich statt stillschweigend die Geraetezeit des Besuchers. */
+  function tzNachtragen(r) {
+    if (!isFinite(r.lat) || !isFinite(r.lon)) { return; }
+    api('ort-db.php?lat=' + encodeURIComponent(r.lat) + '&lon=' + encodeURIComponent(r.lon) + '&maxkm=250').then(function (j) {
+      if (!j || !j.tz || cur !== r) { return; }
+      r.tz = j.tz;
+      var z = $('osTz');
+      if (z) { z.textContent = j.tz; }
+      startClock(j.tz);
+      drawIllu(r, j.tz);
+    });
   }
   function startClock(tz) {
     if (clockTimer) { clearInterval(clockTimer); }
     var tick = function () {
       var now = new Date();
-      var t = '–', off = '';
+      var t = '–', off = 'Zeitzone unbekannt';
       try {
         if (tz) {
           t = new Intl.DateTimeFormat('de-CH', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
           var p = new Intl.DateTimeFormat('de-CH', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now);
           var z = p.find(function (x) { return x.type === 'timeZoneName'; });
           off = z ? z.value : '';
-        } else {
-          t = now.toLocaleTimeString('de-CH');
         }
-      } catch (e) { t = now.toLocaleTimeString('de-CH'); }
+      } catch (e) { t = '–'; off = 'Zeitzone unbekannt'; }
       var c = $('osClock'); if (c) { c.textContent = t; }
       var o = $('osOff'); if (o) { o.textContent = off; }
     };
@@ -411,6 +440,8 @@
     btnClear.addEventListener('click', function () {
       qEl.value = '';
       resEl.innerHTML = '';
+      resAnzahl = 0;
+      resZeigen(true);
       detEl.style.display = 'none';
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       if (map) { map.remove(); map = null; marker = null; }
@@ -418,6 +449,7 @@
       qEl.focus();
     });
   }
+  if (resToggle) { resToggle.addEventListener('click', function () { resZeigen(true); }); }
   if (geoBtn) { geoBtn.addEventListener('click', measureFromHere); }
   if (favBtn) { favBtn.addEventListener('click', toggleFav); }
   renderChips();

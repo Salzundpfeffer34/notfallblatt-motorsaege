@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.8
+ * import-postal-gb.php – Version 2026-12-16.9
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.8';
+const SKRIPT_VERSION = '2026-12-16.9';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -57,7 +57,11 @@ if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
 }
 
 // Schreib-Zugang: db-schreiben.local.php bevorzugt (Schreib-User), sonst db-lesen.local.php.
+// Läuft das Skript aus httpdocs/tools/ oder nach dem Selbst-Umzug aus private/?
+$privateDir = basename(__DIR__) === 'private' ? __DIR__ : __DIR__ . '/../../private';
 $zusKandidaten = [
+    $privateDir . '/db-schreiben.local.php',
+    $privateDir . '/db-lesen.local.php',
     __DIR__ . '/../../private/db-schreiben.local.php',
     __DIR__ . '/../geschuetzt/db-schreiben.local.php',
     __DIR__ . '/../db-schreiben.local.php',
@@ -154,7 +158,7 @@ try { $pdo->exec('ALTER TABLE plz ADD KEY idx_cc_latlon (cc, lat, lon)'); } catc
 // Fortschritt ueberlebt abgebrochene Laeufe (Plesk-Task-Timeout): verarbeitete CSVs werden
 // in private/import-postal-gb.progress.json markiert und beim naechsten Lauf uebersprungen.
 // INSERT IGNORE macht Nach-/Doppellaeufe idempotent. Nur --frisch loescht GB komplett neu.
-$progressPfad = __DIR__ . '/../../private/import-postal-gb.progress.json';
+$progressPfad = $privateDir . '/import-postal-gb.progress.json';
 $fortschritt = [];
 if (!isset($opts['frisch']) && is_file($progressPfad)) {
     $j = json_decode((string) @file_get_contents($progressPfad), true);
@@ -251,7 +255,7 @@ echo 'FERTIG: ' . $neu . ' GB-PLZ importiert (' . $n . " Zeilen gelesen)\n";
 // Härtung: nach erfolgreichem Lauf sich selbst aus dem Webroot verschieben
 // (httpdocs/tools -> ../../private). Mit --bleiben abschaltbar.
 if (!isset($opts['bleiben'])) {
-    $zielDir = __DIR__ . '/../../private';
+    $zielDir = $privateDir;
     if (is_dir($zielDir) && is_writable($zielDir)) {
         $ziel = $zielDir . '/import-postal-gb.php';
         if (is_file($ziel)) { @unlink($ziel); }
@@ -274,7 +278,7 @@ if ($neu < 1000000) {
 function onspd_holen(bool $behalten): string
 {
     $ziel = '';
-    foreach ([__DIR__ . '/../../private', __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $k) {
+    foreach ([$privateDir, __DIR__ . '/../geschuetzt', sys_get_temp_dir()] as $k) {
         if (is_dir($k) && is_writable($k)) { $ziel = rtrim($k, '/') . '/onspd-gb'; break; }
     }
     if ($ziel === '') {

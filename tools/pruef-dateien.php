@@ -355,6 +355,7 @@ $soll = [
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-16.1'],
     ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.8'],
+    ['tools/import-postal-ch.php', 'SKRIPT_VERSION', '2026-12-17.1'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],

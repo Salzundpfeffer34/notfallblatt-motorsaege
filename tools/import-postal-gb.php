@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-postal-gb.php – Version 2026-12-16.6
+ * import-postal-gb.php – Version 2026-12-16.7
  * ONSPD (ONS Postcode Directory, Open Government Licence v3.0) in die Tabelle `plz`
  * nachfuehren – fuer Grossbritannien (cc='GB'). GeoNames postalCodes enthaelt fuer GB nur
  * Outward Codes (z. B. "SW1A"), der ONSPD enthaelt alle ~1,7 Mio. Postcode-Units
@@ -37,7 +37,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
-const SKRIPT_VERSION = '2026-12-16.6';
+const SKRIPT_VERSION = '2026-12-16.7';
 // Stand: ONSPD August 2026 (vierteljaehrlich, pro Release aktualisieren – Item-ID der Datensatzseite
 // https://geoportal.statistics.gov.uk/datasets/ons-postcode-directory-latest)
 const ONSPD_URL = 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data';
@@ -50,7 +50,9 @@ if (isset($opts['help']) || (!$hatFile && !$hatHolen)) {
     echo "Aufruf: php tools/import-postal-gb.php --holen [--behalten] [--bleiben]\n"
        . "        php tools/import-postal-gb.php --file /pfad/ONSPD.zip|ONSPD.csv [--bleiben]\n"
        . "        --bleiben: Skript nach dem Lauf NICHT aus dem Webroot verschieben\n"
-       . "        --frisch: GB komplett neu importieren (DELETE + Fortschritt zuruecksetzen); Standard: fortsetzen\n";
+       . "        --frisch: GB komplett neu importieren (DELETE + Fortschritt zuruecksetzen); Standard: fortsetzen\n"
+       . "        Resume ohne erneuten Download: erst '--holen --behalten', dann mehrfach\n"
+       . "        '--file /var/www/vhosts/<domain>/private/onspd-gb/ONSPD.zip'\n";
     exit(!$hatFile && !$hatHolen ? 2 : 0);
 }
 
@@ -166,7 +168,10 @@ if (isset($opts['frisch'])) {
 } else {
     echo 'Fortsetzen: ' . count($fortschritt) . " CSVs bereits verarbeitet (ohne --frisch wird GB nicht geloescht)\n";
 }
-// Sammel-INSERT: 5000 Zeilen pro Statement statt Einzel-Execute (Shared Hosting: sonst
+// Bulk-Load-Optimierung: Sekundaerindex (idx_cc_latlon) waehrend des Ladens aus, am Ende
+// wieder an (rebuild). unique_checks aus. Spart auf Shared Hosting den Grossteil der Zeit.
+try { $pdo->exec('ALTER TABLE plz DISABLE KEYS'); $pdo->exec('SET SESSION unique_checks=0'); } catch (Throwable $e) {}
+// Sammel-INSERT: 10000 Zeilen pro Statement statt Einzel-Execute (Shared Hosting: sonst
 // ~7 Zeilen/s und der Lauf stirbt am Task-/PHP-Timeout bei ~150k von 1,7 Mio Zeilen).
 function insertBatch(PDO $pdo, array $rows): int {
     if (!$rows) { return 0; }
@@ -228,7 +233,7 @@ foreach ($dateien as $file) {
         $admin1 = $laender[$ctry] ?? ($ctry !== '' ? $ctry : 'United Kingdom');
         if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
         $buf[] = [$pcd, 'GB', $name, $admin1, $lat, $lon];
-        if (count($buf) >= 5000) {
+        if (count($buf) >= 10000) {
             $neu += insertBatch($pdo, $buf);
             $buf = [];
         }
@@ -241,6 +246,7 @@ foreach ($dateien as $file) {
     echo $kurz . " verarbeitet (bisher $n Zeilen, " . count($fortschritt) . '/' . count($dateien) . " Dateien)\n";
 }
 $pdo->commit();
+try { $pdo->exec('ALTER TABLE plz ENABLE KEYS'); } catch (Throwable $e) {}
 echo 'FERTIG: ' . $neu . ' GB-PLZ importiert (' . $n . " Zeilen gelesen)\n";
 
 // Härtung: nach erfolgreichem Lauf sich selbst aus dem Webroot verschieben

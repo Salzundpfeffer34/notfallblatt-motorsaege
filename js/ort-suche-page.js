@@ -308,7 +308,7 @@
       ['Höhe', r.dem != null ? r.dem + ' m' : '–'],
       ['PLZ', esc(r.plz || '–')],
       ['IATA', esc(r.iata || '–')],
-      ['Zeitzone', esc(tz || '–')]
+      ['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']
     ];
     infoEl.innerHTML = '<h2>' + esc(r.name) + '</h2><div class="kv">' +
       rows.map(function (kv) { return '<b>' + kv[0] + '</b><span>' + kv[1] + '</span>'; }).join('') + '</div>' +
@@ -316,22 +316,35 @@
     startClock(tz);
     drawMap(+r.lat, +r.lon);
     drawIllu(r, tz);
+    if (!tz) { tzNachtragen(r); }
+  }
+  /* PLZ-Treffer und aeltere Fassungen von ort-db.php bringen keine Zeitzone mit.
+     Sie wird ueber den naechsten Ort nachgeholt; bleibt sie unbekannt, zeigt die
+     Uhr einen Strich statt stillschweigend die Geraetezeit des Besuchers. */
+  function tzNachtragen(r) {
+    if (!isFinite(r.lat) || !isFinite(r.lon)) { return; }
+    api('ort-db.php?lat=' + encodeURIComponent(r.lat) + '&lon=' + encodeURIComponent(r.lon) + '&maxkm=250').then(function (j) {
+      if (!j || !j.tz || cur !== r) { return; }
+      r.tz = j.tz;
+      var z = $('osTz');
+      if (z) { z.textContent = j.tz; }
+      startClock(j.tz);
+      drawIllu(r, j.tz);
+    });
   }
   function startClock(tz) {
     if (clockTimer) { clearInterval(clockTimer); }
     var tick = function () {
       var now = new Date();
-      var t = '–', off = '';
+      var t = '–', off = 'Zeitzone unbekannt';
       try {
         if (tz) {
           t = new Intl.DateTimeFormat('de-CH', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
           var p = new Intl.DateTimeFormat('de-CH', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now);
           var z = p.find(function (x) { return x.type === 'timeZoneName'; });
           off = z ? z.value : '';
-        } else {
-          t = now.toLocaleTimeString('de-CH');
         }
-      } catch (e) { t = now.toLocaleTimeString('de-CH'); }
+      } catch (e) { t = '–'; off = 'Zeitzone unbekannt'; }
       var c = $('osClock'); if (c) { c.textContent = t; }
       var o = $('osOff'); if (o) { o.textContent = off; }
     };

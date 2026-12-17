@@ -1,0 +1,235 @@
+#!/usr/bin/env php
+<?php
+/*
+ * import-plz.php – Version 2026-12-17.1
+ * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
+ * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
+ * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
+ *
+ * Aufruf:
+ *   php tools/import-plz.php --land gb --holen                 (ONSPD, ZIP, fortsetzbar)
+ *   php tools/import-plz.php --land ch --holen                 (post.ch-Mirror)
+ *   php tools/import-plz.php --land fr --holen                 (La Poste Hexasmal)
+ *   php tools/import-plz.php --land at --file PLZ.csv|json     (data.gv.at / RTR)
+ *   php tools/import-plz.php --land es|be|nl --file PLZ.csv    (Correos / bpost / PDOK PC4)
+ *   php tools/import-plz.php --land all --holen               (alle mit URL)
+ *   Optionen: --behalten, --bleiben (kein Selbst-Umzug), --frisch (GB: DELETE statt Resume)
+ *
+ * Neues Land hinzufuegen: Eintrag in $LAENDER unten ergaenzen (cc, url oder file-only,
+ * zip/regex, comment, ccFilter, map, upsert). Rest laeuft ueber die Lib.
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
+
+require __DIR__ . '/import-plz.lib.php';
+
+const SKRIPT_VERSION = '2026-12-17.1';
+echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
+
+$LAENDER = [
+    'gb' => [
+        'cc' => 'GB', 'label' => 'Grossbritannien (ONSPD)',
+        'url' => 'https://www.arcgis.com/sharing/rest/content/items/9e5a92a3cfb14dc7ad43d6ea7a7b8c7f/data',
+        'zip' => true, 'zipCsvRegex' => '/(^|\/)ONSPD_.*\.csv$/i',
+        'resume' => true, 'upsert' => false, 'batch' => 10000, 'disableKeys' => true,
+        'comment' => '', 'ccFilter' => '',
+        'map' => [
+            'plz' => ['pcds', 'pcd2', 'postcode'],
+            'name' => ['admin_district', 'cty', 'parish', 'rgion'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['long', 'lon', 'longitude'],
+            'admin1' => ['ctry', 'country'],
+            'cc' => [],
+        ],
+        'admin1Map' => ['E92000001' => 'England', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'],
+        'admin1Fallback' => 'United Kingdom',
+    ],
+    'ch' => [
+        'cc' => 'CH', 'label' => 'Schweiz (post.ch)',
+        'url' => 'https://raw.githubusercontent.com/gamba/swiss-geolocation/master/post-codes.csv',
+        'comment' => '#', 'ccFilter' => 'CH', 'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['zip', 'plz', 'postcode'],
+            'name' => ['post_district', 'ort', 'gemeinde', 'town', 'city', 'name'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lng', 'lon', 'long', 'longitude'],
+            'admin1' => ['region', 'kanton', 'admin1'], 'cc' => ['country_code', 'cc'],
+        ],
+    ],
+    'at' => [
+        'cc' => 'AT', 'label' => 'Oesterreich (Post AG / RTR)', 'url' => '',
+        'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['plz', 'zip', 'postcode', 'code_postal'],
+            'name' => ['ort', 'gemeinde', 'name', 'ortschaft', 'town', 'city'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lng', 'lon', 'long', 'longitude'],
+            'admin1' => ['bundesland', 'admin1', 'region'], 'cc' => [],
+        ],
+    ],
+    'fr' => [
+        'cc' => 'FR', 'label' => 'Frankreich (La Poste Hexasmal)',
+        'url' => 'https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/metadata-attachments/base-officielle-codes-postaux.csv',
+        'delimAuto' => true, 'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['code postal', 'code_postal', 'plz', 'zip', 'cp'],
+            'name' => ['commune', 'ville', 'ort', 'name', 'localite'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
+            'admin1' => ['departement', 'region', 'admin1'], 'cc' => [],
+        ],
+    ],
+    'es' => [
+        'cc' => 'ES', 'label' => 'Spanien (Correos)', 'url' => '',
+        'delimAuto' => true, 'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['cp', 'codigo_postal', 'plz', 'zip', 'postcode'],
+            'name' => ['municipio', 'localidad', 'poblacion', 'ort', 'name', 'city'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
+            'admin1' => ['provincia', 'province', 'admin1'], 'cc' => [],
+        ],
+    ],
+    'be' => [
+        'cc' => 'BE', 'label' => 'Belgien (bpost / data.gov.be)', 'url' => '',
+        'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['plz', 'zip', 'postcode', 'postal_code', 'code postal'],
+            'name' => ['gemeente', 'municipality', 'commune', 'ort', 'name', 'city'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
+            'admin1' => ['gewest', 'region', 'province', 'admin1'], 'cc' => [],
+        ],
+    ],
+    'nl' => [
+        'cc' => 'NL', 'label' => 'Niederlande (PDOK PC4)', 'url' => '',
+        'upsert' => true, 'batch' => 5000,
+        'map' => [
+            'plz' => ['pc4', 'postcode', 'plz', 'zip'],
+            'name' => ['woonplaats', 'plaats', 'ort', 'name', 'city'],
+            'lat' => ['lat', 'latitude'], 'lon' => ['lon', 'long', 'lng', 'longitude'],
+            'admin1' => ['provincie', 'province', 'admin1'], 'cc' => [],
+        ],
+    ],
+];
+
+$opts = getopt('', ['land:', 'file:', 'holen', 'behalten', 'bleiben', 'frisch', 'help']);
+if (isset($opts['help'])) {
+    echo "Aufruf: php tools/import-plz.php --land gb|ch|at|fr|es|be|nl|all [--holen|--file PFAD] [--behalten] [--bleiben] [--frisch]\n";
+    echo "Laender mit URL: gb, ch, fr (--holen); at, es, be, nl brauchen --file (CSV/JSON/ZIP)\n";
+    exit(0);
+}
+$landArg = strtolower((string) ($opts['land'] ?? ''));
+if ($landArg === '') { fwrite(STDERR, "FEHLER: --land fehlt (gb|ch|at|fr|es|be|nl|all)\n"); exit(2); }
+$lands = $landArg === 'all' ? array_keys($LAENDER) : explode(',', $landArg);
+foreach ($lands as $l) {
+    if (!isset($LAENDER[$l])) { fwrite(STDERR, "FEHLER: unbekanntes Land '$l' – verfuegbar: " . implode(',', array_keys($LAENDER)) . "\n"); exit(2); }
+}
+$hatFile = !empty($opts['file']);
+$hatHolen = isset($opts['holen']);
+if (!$hatFile && !$hatHolen) { fwrite(STDERR, "FEHLER: --holen oder --file fehlt\n"); exit(2); }
+
+$pdo = plz_zugang();
+$self = $_SERVER['SCRIPT_FILENAME'] ?? __FILE__;
+$behalten = isset($opts['behalten']);
+$bleiben = isset($opts['bleiben']);
+$frisch = isset($opts['frisch']);
+$privateDir = plz_private_dir();
+
+foreach ($lands as $land) {
+    $cfg = $LAENDER[$land];
+    $cc = $cfg['cc'];
+    echo "=== $cc ({$cfg['label']}) ===\n";
+
+    // Eingabe beschaffen
+    $dateien = [];
+    if ($hatFile) {
+        $file = (string) $opts['file'];
+        if (preg_match('/\.zip$/i', $file)) {
+            $regex = $cfg['zipCsvRegex'] ?? '/\.csv$/i';
+            $dateien = plz_unzip_csvs($file, sys_get_temp_dir() . '/plz-' . $land, $regex);
+        } else {
+            $dateien[] = $file;
+        }
+    } else {
+        if (empty($cfg['url'])) { fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2); }
+        $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . (preg_match('/\.zip($|\?)/i', $cfg['url']) ? '.zip' : '.csv'), $behalten);
+        if (preg_match('/\.zip$/i', $dl)) {
+            $dateien = plz_unzip_csvs($dl, sys_get_temp_dir() . '/plz-' . $land, $cfg['zipCsvRegex'] ?? '/\.csv$/i');
+        } else {
+            $dateien[] = $dl;
+        }
+    }
+
+    // Resume (nur GB): Fortschritt ueberlebt Task-Timeouts
+    $progressPfad = $privateDir . '/import-plz-' . $land . '.progress.json';
+    $fortschritt = [];
+    if (!empty($cfg['resume']) && !$frisch && is_file($progressPfad)) {
+        $j = json_decode((string) @file_get_contents($progressPfad), true);
+        if (is_array($j)) { $fortschritt = $j; }
+    }
+    if (!empty($cfg['resume']) && $frisch) {
+        $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
+        @unlink($progressPfad);
+        echo "--frisch: $cc wird komplett neu importiert\n";
+    } elseif (empty($cfg['upsert'])) {
+        $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
+        echo "Alte $cc-PLZ geloescht\n";
+    }
+    if (!empty($cfg['disableKeys'])) {
+        try { $pdo->exec('ALTER TABLE plz DISABLE KEYS'); $pdo->exec('SET SESSION unique_checks=0'); } catch (Throwable $e) {}
+    }
+
+    set_time_limit(0);
+    $pdo->beginTransaction();
+    $n = 0;
+    $neu = 0;
+    $buf = [];
+    $batch = (int) ($cfg['batch'] ?? 5000);
+    foreach ($dateien as $file) {
+        $kurz = basename($file);
+        if (!empty($cfg['resume']) && isset($fortschritt[$kurz])) { continue; }
+        list($header, $rows) = plz_parse_file($file, $cfg);
+        $col = array_change_key_case(array_flip(array_map('trim', $header)), CASE_LOWER);
+        $iPlz  = plz_spalte($col, $cfg['map']['plz']);
+        $iName = plz_spalte($col, $cfg['map']['name']);
+        $iLat  = plz_spalte($col, $cfg['map']['lat']);
+        $iLon  = plz_spalte($col, $cfg['map']['lon']);
+        $iAdm1 = plz_spalte($col, $cfg['map']['admin1']);
+        $iCc   = plz_spalte($col, $cfg['map']['cc']);
+        if ($iPlz < 0 || ($iLat < 0 && $iLon < 0 && empty($cfg['allowNoCoords']))) {
+            fwrite(STDERR, "uebersprungen (keine PLZ-Spalte): $kurz – Spalten: " . implode(',', $header) . "\n");
+            continue;
+        }
+        foreach ($rows as $line) {
+            $n++;
+            $plz = strtoupper(preg_replace('/[^0-9A-Za-z -]/', '', trim((string) ($line[$iPlz] ?? ''))));
+            if ($plz === '' || strlen($plz) > 12) { continue; }
+            if ($iCc >= 0 && !empty($cfg['ccFilter'])) {
+                $rowCc = strtoupper(trim((string) ($line[$iCc] ?? '')));
+                if ($rowCc !== '' && $rowCc !== $cc) { continue; }
+            }
+            $name = $iName >= 0 ? trim((string) ($line[$iName] ?? '')) : '';
+            if ($name === '') { $name = $cc; }
+            $admin1 = $iAdm1 >= 0 ? trim((string) ($line[$iAdm1] ?? '')) : null;
+            if (isset($cfg['admin1Map'][$admin1])) { $admin1 = $cfg['admin1Map'][$admin1]; }
+            if (($admin1 === null || $admin1 === '') && !empty($cfg['admin1Fallback'])) { $admin1 = $cfg['admin1Fallback']; }
+            if ($admin1 !== null && strlen($admin1) > 20) { $admin1 = substr($admin1, 0, 20); }
+            $lat = $iLat >= 0 && is_numeric($line[$iLat] ?? null) ? (float) $line[$iLat] : null;
+            $lon = $iLon >= 0 && is_numeric($line[$iLon] ?? null) ? (float) $line[$iLon] : null;
+            if ($lat !== null && (abs($lat) > 90.0 || abs($lon) > 180.0)) { $lat = null; $lon = null; }
+            $buf[] = [$plz, $cc, $name, $admin1, $lat, $lon];
+            if (count($buf) >= $batch) {
+                $neu += plz_insert_batch($pdo, $buf, !empty($cfg['upsert']));
+                $buf = [];
+            }
+            if ($n % 50000 === 0) { $pdo->commit(); $pdo->beginTransaction(); echo "$n…\n"; flush(); }
+        }
+        if ($buf) { $neu += plz_insert_batch($pdo, $buf, !empty($cfg['upsert'])); $buf = []; }
+        if (!empty($cfg['resume'])) {
+            $fortschritt[$kurz] = true;
+            @file_put_contents($progressPfad, json_encode($fortschritt));
+        }
+        echo $kurz . " verarbeitet (bisher $n Zeilen" . (!empty($cfg['resume']) ? ', ' . count($fortschritt) . '/' . count($dateien) . ' Dateien' : '') . ")\n";
+    }
+    $pdo->commit();
+    if (!empty($cfg['disableKeys'])) {
+        try { $pdo->exec('ALTER TABLE plz ENABLE KEYS'); } catch (Throwable $e) {}
+    }
+    echo "FERTIG $cc: $neu PLZ importiert ($n Zeilen gelesen)\n";
+}
+
+plz_self_move($self, $bleiben);

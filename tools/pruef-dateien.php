@@ -356,6 +356,8 @@ $soll = [
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-16.1'],
     ['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.9'],
     ['tools/import-postal-ch.php', 'SKRIPT_VERSION', '2026-12-17.5'],
+    ['tools/import-postal-eu.php', 'SKRIPT_VERSION', '2026-12-17.1'],
+    ['tools/pruef-plz-coords.php', 'SKRIPT_VERSION', '2026-12-17.1'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],

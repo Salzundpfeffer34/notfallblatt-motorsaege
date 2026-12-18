@@ -246,19 +246,28 @@
     });
   }
 
+  /* Textlabel statt Emoji: die echte Ort-Suche schreibt «Koordinaten», «Land»,
+     «Höhe» usw. als Wort hin (showDetail in js/ort-suche-page.js). Ein Symbol wie
+     📍 oder 🗺 muss man erst deuten und es sieht je nach Betriebssystem anders aus -
+     darum hier dieselbe Beschriftung, linksbuendig in einer eigenen Spalte, damit
+     die Werte untereinander stehen. */
+  function wertZeile(label, wert) {
+    return '<li><b class="ov-lbl">' + label + '</b><span class="ov-tx">' + wert + '</span></li>';
+  }
+
   function profilZeichnen(r) {
     var z = [];
-    z.push(zeile('📍', (+r.lat).toFixed(5) + ', ' + (+r.lon).toFixed(5)));
-    if (r.dem != null) { z.push(zeile('⛰', r.dem + ' m ü. M.')); }
-    if (r.pop != null) { z.push(zeile('👥', (+r.pop).toLocaleString('de-CH') + ' Einwohner')); }
-    var ort = esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '');
-    if (ort) { z.push(zeile('🗺', ort)); }
-    if (r.plz) { z.push(zeile('✉', esc(r.plz))); }
-    if (r.feat) { z.push(zeile('🏷', esc(featText(r.feat)))); }
+    z.push(wertZeile('Koordinaten', (+r.lat).toFixed(5) + ', ' + (+r.lon).toFixed(5)));
+    var land = esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '');
+    if (land) { z.push(wertZeile('Land', land)); }
+    if (r.dem != null) { z.push(wertZeile('Höhe', r.dem + ' m ü. M.')); }
+    if (r.pop != null) { z.push(wertZeile('Einwohner', (+r.pop).toLocaleString('de-CH'))); }
+    if (r.plz) { z.push(wertZeile('PLZ', esc(r.plz))); }
+    if (r.feat) { z.push(wertZeile('Typ', esc(featText(r.feat)))); }
     if (r.iata) {
-      z.push(zeile('✈', esc(r.iata) + ' (Flughafen)'));
+      z.push(wertZeile('IATA', esc(r.iata)));
     } else if (r.iataNear) {
-      z.push(zeile('✈', esc(r.iataNear) + ' · nächster Flughafen, ' + Math.round(+r.iataNearKm) + ' km'));
+      z.push(wertZeile('IATA', esc(r.iataNear) + ' · nächster Flughafen, ' + Math.round(+r.iataNearKm) + ' km'));
     }
     profilEl.innerHTML = z.join('');
   }

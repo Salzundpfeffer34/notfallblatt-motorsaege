@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.5
+/* import-plz.lib.php – Version 2026-12-17.12
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -89,6 +89,21 @@ function plz_download(string $url, string $zielDir, string $datei, bool $behalte
  */
 function plz_parse_file(string $file, array $cfg): array
 {
+    if (!empty($cfg['overpass'])) {
+        $j = json_decode((string) @file_get_contents($file), true);
+        if (!is_array($j) || !isset($j['elements'])) { fwrite(STDERR, "FEHLER: keine Overpass-Elemente in $file\n"); exit(1); }
+        $header = ['postcode', 'city', 'lat', 'lon'];
+        $rows = [];
+        foreach ($j['elements'] as $el) {
+            $t = is_array($el['tags'] ?? null) ? $el['tags'] : [];
+            $pc = $t['addr:postcode'] ?? '';
+            if ($pc === '') { continue; }
+            $lat = $el['lat'] ?? $el['center']['lat'] ?? null;
+            $lon = $el['lon'] ?? $el['center']['lon'] ?? null;
+            $rows[] = [$pc, $t['addr:city'] ?? $t['addr:town'] ?? $t['addr:suburb'] ?? $t['name'] ?? '', $lat, $lon];
+        }
+        return [$header, $rows];
+    }
     if (preg_match('/\.json$/i', $file)) {
         $j = json_decode((string) @file_get_contents($file), true);
         if (!is_array($j)) { fwrite(STDERR, "FEHLER: $file ist kein valides JSON\n"); exit(1); }
@@ -163,8 +178,9 @@ function plz_insert(PDO $pdo, array $row, bool $upsert): int
 {
     $sql = 'INSERT INTO plz (plz, cc, name, admin1, lat, lon) VALUES (?,?,?,?,?,?)';
     if ($upsert) {
-        $sql .= ' ON DUPLICATE KEY UPDATE name=VALUES(name), admin1=VALUES(admin1),
-                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))';
+        $sql .= " ON DUPLICATE KEY UPDATE name=IF(plz.name IS NULL OR plz.name='' OR plz.name=plz.cc, VALUES(name), plz.name),
+                 admin1=IF(plz.admin1 IS NULL OR plz.admin1='', VALUES(admin1), plz.admin1),
+                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))";
     } else {
         $sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
     }
@@ -185,8 +201,9 @@ function plz_insert_batch(PDO $pdo, array $rows, bool $upsert): int
     }
     $sql = 'INSERT INTO plz (plz, cc, name, admin1, lat, lon) VALUES ' . implode(',', $vals);
     if ($upsert) {
-        $sql .= ' ON DUPLICATE KEY UPDATE name=VALUES(name), admin1=VALUES(admin1),
-                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))';
+        $sql .= " ON DUPLICATE KEY UPDATE name=IF(plz.name IS NULL OR plz.name='' OR plz.name=plz.cc, VALUES(name), plz.name),
+                 admin1=IF(plz.admin1 IS NULL OR plz.admin1='', VALUES(admin1), plz.admin1),
+                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))";
     } else {
         $sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
     }

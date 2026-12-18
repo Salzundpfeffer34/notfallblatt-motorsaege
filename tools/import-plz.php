@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.15
+ * import-plz.php – Version 2026-12-17.16
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.15';
+const SKRIPT_VERSION = '2026-12-17.16';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -227,6 +227,7 @@ foreach ($lands as $land) {
     $pdo->beginTransaction();
     $n = 0;
     $neu = 0;
+    $mitKoords = 0;
     $buf = [];
     $batch = (int) ($cfg['batch'] ?? 5000);
     foreach ($dateien as $file) {
@@ -261,6 +262,7 @@ foreach ($lands as $land) {
             $lat = $iLat >= 0 && is_numeric($line[$iLat] ?? null) ? (float) $line[$iLat] : null;
             $lon = $iLon >= 0 && is_numeric($line[$iLon] ?? null) ? (float) $line[$iLon] : null;
             if ($lat !== null && (abs($lat) > 90.0 || abs($lon) > 180.0)) { $lat = null; $lon = null; }
+            if ($lat !== null && $lon !== null) { $mitKoords++; }
             $buf[] = [$plz, $cc, $name, $admin1, $lat, $lon];
             if (count($buf) >= $batch) {
                 $neu += plz_insert_batch($pdo, $buf, !empty($cfg['upsert']));
@@ -280,7 +282,7 @@ foreach ($lands as $land) {
         try { $pdo->exec('ALTER TABLE plz ENABLE KEYS'); } catch (Throwable $e) {}
     }
     echo "FERTIG $cc: $neu PLZ importiert ($n Zeilen gelesen)\n";
-    $bericht[] = "OK      $cc – $neu PLZ importiert ($n Zeilen gelesen)";
+    $bericht[] = "OK      $cc – $neu PLZ importiert ($n Zeilen gelesen, $mitKoords mit Koords)";
 }
 
 plz_self_move($self, $bleiben);

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2f6db3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://wmts.geo.admin.ch https://basemap.nationalmap.gov https://tile.opentopomap.org; connect-src 'self' https://api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
+<script src="js/theme.js"></script>
+<script src="js/framebust.js"></script>
+<title>Ort-Suche – Layout-Vorschau</title>
+<meta name="description" content="Vorschau des neuen Layouts der Ort-Suche: Trefferkarten, Karte über die volle Breite, Ortsprofil und Zeit & Licht mit Sonnenzeiten und Wetter.">
+<link rel="icon" type="image/svg+xml" href="img/kompassrose.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/ort-suche-vorschau.css">
+<script src="vendor/leaflet/leaflet.js" defer></script>
+<script src="js/counter.js" defer></script>
+<script src="js/ort-suche-vorschau.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
+<main id="main" class="ov-wrap">
+
+  <header class="ov-kopf">
+    <h1>🔎 Ort-Suche <span class="ov-badge">Vorschau</span></h1>
+    <p class="ov-unter">Testseite für das neue Layout: Suche wie gehabt, aber Treffer als Karten, die Karte über die volle Breite und darunter «Ortsprofil» und «Zeit &amp; Licht».</p>
+  </header>
+
+  <section class="ov-suchbereich" aria-label="Ortsuche">
+    <div id="ovChips" class="ov-chips"></div>
+    <div class="ov-suchzeile">
+      <label class="ov-sr" for="ovQ">Ort suchen</label>
+      <input id="ovQ" type="text" autocomplete="off" placeholder="🔍 Name, PLZ, IATA (ZRH) oder Koordinate (47.3769, 8.5417)">
+      <button id="ovSuchen" class="btn btn-primary" type="button">Suchen</button>
+      <button id="ovLeeren" class="btn" type="button">✕ Löschen</button>
+    </div>
+    <p id="ovStatus" class="ov-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="ovListe" class="ov-liste" hidden>
+    <div class="ov-toolbar">
+      <span id="ovAnzahl">0 Treffer</span>
+      <button id="ovEin" class="ov-tool" type="button">▲ einklappen</button>
+    </div>
+    <div id="ovTreffer" class="ov-treffer"></div>
+  </section>
+
+  <section id="ovDetail" class="ov-detail" hidden>
+    <div class="ov-karte-wrap">
+      <div id="ovKarte" class="ov-karte"></div>
+      <button id="ovZentrieren" class="ov-karte-btn" type="button">◎ zentrieren</button>
+    </div>
+
+    <div class="ov-spalten">
+      <article class="ov-card">
+        <h2>Ortsprofil</h2>
+        <p id="ovName" class="ov-ort">–</p>
+        <ul id="ovProfil" class="ov-daten"></ul>
+        <p id="ovWetter" class="ov-wetter" hidden></p>
+      </article>
+      <article class="ov-card">
+        <h2>Zeit &amp; Licht</h2>
+        <p class="ov-uhr"><span id="ovUhr">–</span> <span id="ovZone" class="ov-zone"></span></p>
+        <p id="ovDiff" class="ov-diff"></p>
+        <ul id="ovSonne" class="ov-daten"></ul>
+      </article>
+    </div>
+
+    <div class="ov-aktionen">
+      <button id="ovFav" class="btn" type="button">☆ Favorit</button>
+      <button id="ovHier" class="btn" type="button">📍 Von hier messen</button>
+      <button id="ovLink" class="btn" type="button">🔗 Link</button>
+      <button id="ovDruck" class="btn" type="button">🖨 Drucken</button>
+    </div>
+    <p id="ovMessung" class="ov-messung" role="status" aria-live="polite"></p>
+  </section>
+
+  <p class="ov-fuss">Testseite, nicht verlinkt – Zur <a href="ort-suche.html">bisherigen Ort-Suche</a> · <a href="index.html">Übersicht</a></p>
+</main>
+</body>
+</html>

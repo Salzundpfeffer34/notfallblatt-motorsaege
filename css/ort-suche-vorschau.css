@@ -1,0 +1,181 @@
+/* ort-suche-vorschau.css – Layout-Vorschau der Ort-Suche (Testseite, nicht verlinkt).
+   Erbt Farben aus css/style.css (--rot, --card, --linie, --text, --grau-dunkel) und
+   bringt eigene Tokens mit: Abstaende, Radien, Schatten, Tempo. Die Karten sind
+   bewusst grosszuegiger als auf der echten Seite (Karte volle Breite, zwei Karten
+   nebeneinander, Aktionen als Leiste). */
+
+:root {
+  --ov-radius: 14px;
+  --ov-radius-klein: 10px;
+  --ov-gap: 14px;
+  --ov-gap-klein: 8px;
+  --ov-schatten: 0 2px 12px rgba(0, 0, 0, .07);
+  --ov-tempo: .18s;
+  --ov-warn: #f5a623;
+  --ov-breite: 1040px;
+}
+
+.ov-wrap { max-width: var(--ov-breite); margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+.ov-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.ov-kopf { margin: 0 0 var(--ov-gap); }
+.ov-kopf h1 { font-size: 1.3rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ov-badge {
+  font-size: .62rem; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--rot, #d52b1e); color: #fff; font-weight: 700;
+}
+.ov-unter { margin: 0; font-size: .86rem; opacity: .75; max-width: 72ch; }
+
+/* --- Suche: Chips + grosse Pille, beim Scrollen oben fest --- */
+.ov-suchbereich {
+  position: sticky; top: 0; z-index: 600;
+  padding: 10px 0 var(--ov-gap-klein);
+  background: var(--card, #fff);
+  background: color-mix(in srgb, var(--bg, #fff) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--ov-tempo), box-shadow var(--ov-tempo);
+}
+.ov-suchbereich.ist-fest { border-bottom-color: var(--linie, #d8d8d4); box-shadow: 0 6px 14px rgba(0, 0, 0, .06); }
+
+.ov-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--ov-gap-klein); }
+.ov-chips:empty { display: none; }
+.ov-chip {
+  font: inherit; font-size: .82rem; padding: 4px 10px;
+  border-radius: 999px; border: 1px solid var(--linie, #d8d8d4);
+  background: var(--card, #fff); color: var(--text, #1c1c1c); cursor: pointer;
+  transition: border-color var(--ov-tempo), color var(--ov-tempo);
+}
+.ov-chip:hover { border-color: var(--rot, #d52b1e); color: var(--rot, #d52b1e); }
+.ov-chip.fav { border-color: var(--ov-warn); }
+.ov-chip .ov-x { margin-left: 6px; opacity: .5; }
+
+.ov-suchzeile { display: flex; gap: var(--ov-gap-klein); align-items: stretch; flex-wrap: wrap; }
+#ovQ {
+  flex: 1 1 320px; min-width: 0;
+  font-size: 1.05rem; padding: 12px 18px;
+  border: 2px solid var(--linie, #d8d8d4); border-radius: 999px;
+  background: var(--card, #fff); color: var(--text, #1c1c1c);
+  transition: border-color var(--ov-tempo), box-shadow var(--ov-tempo);
+}
+#ovQ:focus { outline: none; border-color: var(--rot, #d52b1e); box-shadow: 0 0 0 4px rgba(213, 43, 30, .15); }
+#ovQ::placeholder { color: var(--grau-dunkel, #6b6b6b); opacity: .8; }
+.ov-suchzeile .btn { border-radius: 999px; padding: 0 18px; min-height: 46px; }
+
+.ov-status { margin: 6px 2px 0; font-size: .84rem; opacity: .8; min-height: 1.1em; }
+.ov-status:empty { margin: 0; }
+
+/* --- Trefferliste: Karten mit Hierarchie --- */
+.ov-liste { margin: 0 0 var(--ov-gap); }
+.ov-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 var(--ov-gap-klein); font-size: .85rem; opacity: .85; }
+.ov-tool { font: inherit; font-size: .8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linie, #d8d8d4); background: var(--card, #fff); color: var(--text, #1c1c1c); cursor: pointer; }
+.ov-tool:hover { border-color: var(--rot, #d52b1e); color: var(--rot, #d52b1e); }
+
+.ov-treffer { display: grid; gap: var(--ov-gap-klein); }
+.ov-tk {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px;
+  padding: 10px 12px; text-align: left; font: inherit;
+  border: 1px solid var(--linie, #d8d8d4); border-radius: var(--ov-radius-klein);
+  background: var(--card, #fff); color: var(--text, #1c1c1c); cursor: pointer;
+  transition: border-color var(--ov-tempo), box-shadow var(--ov-tempo), transform var(--ov-tempo);
+}
+.ov-tk:hover { border-color: var(--rot, #d52b1e); box-shadow: var(--ov-schatten); transform: translateY(-1px); }
+.ov-tk:focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }
+.ov-tk-name { font-weight: 700; font-size: 1.02rem; }
+.ov-tk-rechts { font-size: .84rem; opacity: .75; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-tk-zeile2 { grid-column: 1 / -1; font-size: .82rem; opacity: .8; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.ov-tk-marke { font-size: .72rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--linie, #d8d8d4); opacity: .9; }
+.ov-tk-marke.flughafen { border-color: var(--ov-warn); color: #a5700f; }
+
+/* --- Detail: Karte volle Breite, zwei Karten, Aktionsleiste --- */
+.ov-detail { display: grid; gap: var(--ov-gap); animation: ov-einblenden var(--ov-tempo) ease-out; }
+.ov-karte-wrap { position: relative; }
+.ov-karte { height: 320px; border-radius: var(--ov-radius); border: 1px solid var(--linie, #d8d8d4); background: var(--card, #26282a); box-shadow: var(--ov-schatten); }
+.ov-karte-btn {
+  position: absolute; right: 10px; bottom: 10px; z-index: 500;
+  font: inherit; font-size: .8rem; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--linie, #d8d8d4); background: var(--card, #fff); color: var(--text, #1c1c1c);
+  cursor: pointer; box-shadow: var(--ov-schatten);
+}
+.ov-karte-btn:hover { border-color: var(--rot, #d52b1e); color: var(--rot, #d52b1e); }
+
+.ov-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ov-gap); }
+@media (max-width: 760px) { .ov-spalten { grid-template-columns: 1fr; } .ov-karte { height: 260px; } }
+
+.ov-card {
+  padding: 14px 16px;
+  border: 1px solid var(--linie, #d8d8d4);
+  border-radius: var(--ov-radius);
+  background: var(--card, #fff);
+  box-shadow: var(--ov-schatten);
+  break-inside: avoid;
+}
+.ov-card h2 { margin: 0 0 8px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.ov-ort { margin: 0 0 8px; font-size: 1.3rem; font-weight: 700; }
+
+.ov-daten { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ov-daten li { display: grid; grid-template-columns: 1.4em 1fr; gap: 6px; font-size: .92rem; line-height: 1.45; }
+.ov-daten li .ov-ic { opacity: .85; }
+.ov-daten li .ov-tx { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.ov-uhr { margin: 0 0 2px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#ovUhr { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.ov-zone { font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linie, #d8d8d4); opacity: .85; font-variant-numeric: tabular-nums; }
+.ov-diff { margin: 0 0 10px; font-size: .84rem; opacity: .8; }
+
+.ov-wetter {
+  margin: 10px 0 0; padding-top: 10px;
+  border-top: 1px dashed var(--linie, #d8d8d4);
+  font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline;
+}
+.ov-wetter[hidden] { display: none; }
+.ov-wetter .ov-w-ic { font-size: 1.25rem; line-height: 1; }
+.ov-wetter .ov-w-temp { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ov-wetter .ov-w-rest { font-size: .8rem; opacity: .8; }
+.ov-wetter .ov-w-src { font-size: .68rem; opacity: .5; margin-left: auto; }
+
+.ov-aktionen { display: flex; flex-wrap: wrap; gap: var(--ov-gap-klein); }
+.ov-aktionen .btn { border-radius: 999px; }
+#ovFav.ist-fav { border-color: var(--ov-warn); color: #a5700f; }
+.ov-messung { margin: 0; font-size: .9rem; font-weight: 600; }
+.ov-messung:empty { display: none; }
+
+.ov-fuss { margin: var(--ov-gap) 0 0; font-size: .8rem; opacity: .65; }
+.ov-fuss a { color: inherit; }
+
+@keyframes ov-einblenden { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ov-detail { animation: none; }
+  .ov-tk, #ovQ, .ov-chip, .ov-suchbereich { transition: none; }
+  .ov-tk:hover { transform: none; }
+}
+
+/* Dark Mode: Leaflet liefert helle Kacheln und weisse Bedienteile */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .leaflet-tile-pane { filter: brightness(.78) saturate(.7) contrast(1.06); }
+  :root:not([data-theme="light"]) .leaflet-bar a,
+  :root:not([data-theme="light"]) .leaflet-control-layers,
+  :root:not([data-theme="light"]) .leaflet-control-attribution,
+  :root:not([data-theme="light"]) .leaflet-control-scale-line {
+    background: var(--card, #26282a); color: var(--text, #ececec); border-color: var(--linie, #3a3d42);
+  }
+  :root:not([data-theme="light"]) .leaflet-control-attribution a { color: var(--rot, #e06055); }
+  :root:not([data-theme="light"]) .leaflet-bar a:hover,
+  :root:not([data-theme="light"]) .leaflet-control-layers-toggle:hover { background: var(--grau, #2f3236); }
+  :root:not([data-theme="light"]) .ov-karte { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
+  :root:not([data-theme="light"]) .ov-card { box-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+  :root:not([data-theme="light"]) .ov-karte-btn { background: var(--grau, #26282a); }
+  :root:not([data-theme="light"]) .ov-tk-marke.flughafen,
+  :root:not([data-theme="light"]) #ovFav.ist-fav { color: var(--ov-warn); }
+}
+
+/* Druck: nur das Ortsblatt */
+@media print {
+  .ov-suchbereich, .ov-liste, .ov-aktionen, .ov-fuss, .ov-karte-btn, .ov-messung { display: none !important; }
+  .ov-wrap { max-width: none; padding: 0; }
+  .ov-detail { display: block; }
+  .ov-karte { height: 240px; box-shadow: none; border: 1px solid #999; }
+  .ov-card { box-shadow: none; border: 1px solid #999; margin-top: 10px; }
+  .ov-spalten { display: block; }
+}

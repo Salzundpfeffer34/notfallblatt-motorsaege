@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.1
+/* import-plz.lib.php – Version 2026-12-17.5
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -83,7 +83,7 @@ function plz_download(string $url, string $zielDir, string $datei, bool $behalte
 }
 
 /**
- * Eine Eingabedatei (CSV oder JSON) in Zeilen-Arrays mit numerischen Indizes liefern.
+ * Eine Eingabedatei (CSV oder JSON) liefern; CSV zeilenweise als Generator (RAM-schonend), JSON als Array.
  * $cfg: ['comment' => '#', 'delimAuto' => true, 'nameMap' => [...], ...]
  * Gibt [header, rows] zurueck; rows als numerische Arrays passend zu header.
  */
@@ -126,10 +126,10 @@ function plz_parse_file(string $file, array $cfg): array
         break;
     }
     if (!$header) { fwrite(STDERR, "FEHLER: keine Kopfzeile in $file\n"); exit(1); }
-    $rows = [];
-    while (($line = fgetcsv($fh, 0, $delim)) !== false) { $rows[] = $line; }
-    fclose($fh);
-    return [$header, $rows];
+    return [$header, (function () use ($fh, $delim) {
+        while (($line = fgetcsv($fh, 0, $delim)) !== false) { yield $line; }
+        fclose($fh);
+    })()];
 }
 
 /** ZIP mit mehreren CSVs entpacken; nur Eintraege passend zu $cfg['zipCsvRegex'] liefern. */

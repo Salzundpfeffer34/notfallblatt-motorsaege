@@ -335,10 +335,12 @@
     rows.push(['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']);
     infoEl.innerHTML = '<h2>' + esc(r.name) + '</h2><div class="kv">' +
       rows.map(function (kv) { return '<b>' + kv[0] + '</b><span>' + kv[1] + '</span>'; }).join('') + '</div>' +
-      '<div style="margin-top:8px">Ortszeit: <span id="osClock">–</span> <span id="osOff"></span></div>';
+      '<div style="margin-top:8px">Ortszeit: <span id="osClock">–</span> <span id="osOff"></span></div>' +
+      '<div id="osWetter" class="os-wetter" aria-live="polite" hidden></div>';
     startClock(tz);
     drawMap(+r.lat, +r.lon);
     drawIllu(r, tz);
+    wetterLaden(r);
     if (!tz) { tzNachtragen(r); }
   }
   /* PLZ-Treffer und aeltere Fassungen von ort-db.php bringen keine Zeitzone mit.
@@ -354,6 +356,54 @@
       startClock(j.tz);
       drawIllu(r, j.tz);
     });
+  }
+  /* Wetter am gewaehlten Ort ueber Open-Meteo (derselbe Dienst wie die Wetterzeile
+     des Notfallblatts). Es geht nur die Koordinate raus, nichts wird gespeichert.
+     Ohne Netz, bei Zeitueberschreitung oder Fehler bleibt die Zeile einfach weg. */
+  var WETTER_CODES = {
+    0: ['☀️', 'klar'], 1: ['🌤️', 'überwiegend klar'], 2: ['⛅', 'teilweise bewölkt'], 3: ['☁️', 'bedeckt'],
+    45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Reifnebel'],
+    51: ['🌦️', 'leichter Niesel'], 53: ['🌦️', 'Niesel'], 55: ['🌦️', 'starker Niesel'], 56: ['🌧️', 'gefr. Niesel'], 57: ['🌧️', 'gefr. Niesel'],
+    61: ['🌦️', 'leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'starker Regen'], 66: ['🌧️', 'gefr. Regen'], 67: ['🌧️', 'gefr. Regen'],
+    71: ['🌨️', 'leichter Schneefall'], 73: ['🌨️', 'Schneefall'], 75: ['❄️', 'starker Schneefall'], 77: ['❄️', 'Schneegriesel'],
+    80: ['🌦️', 'leichte Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'heftige Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['❄️', 'starke Schneeschauer'],
+    95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'schweres Gewitter mit Hagel']
+  };
+  var wetterGen = 0;
+  function wetterSymbol(code) {
+    return WETTER_CODES[code] || ['🌡️', 'Wetter'];
+  }
+  function wetterLaden(r) {
+    var box = $('osWetter');
+    if (!box) { return; }
+    var gen = ++wetterGen;
+    box.hidden = true;
+    box.innerHTML = '';
+    if (!isFinite(r.lat) || !isFinite(r.lon)) { return; }
+    if (location.protocol === 'file:') { return; }
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent((+r.lat).toFixed(4)) +
+      '&longitude=' + encodeURIComponent((+r.lon).toFixed(4)) +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
+      '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1';
+    fetch(url).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
+      if (!j || gen !== wetterGen || !j.current) { return; }
+      var c = j.current, tages = j.daily || {};
+      var w = wetterSymbol(c.weather_code);
+      var temp = Math.round(+c.temperature_2m);
+      var teile = [w[1]];
+      if (isFinite(+c.apparent_temperature)) { teile.push('gefühlt ' + Math.round(+c.apparent_temperature) + ' °C'); }
+      if (isFinite(+c.wind_speed_10m)) { teile.push('Wind ' + Math.round(+c.wind_speed_10m) + ' km/h'); }
+      if (isFinite(+c.relative_humidity_2m)) { teile.push(Math.round(+c.relative_humidity_2m) + ' % Luftfeuchte'); }
+      if (tages.temperature_2m_max && tages.temperature_2m_min &&
+          isFinite(+tages.temperature_2m_max[0]) && isFinite(+tages.temperature_2m_min[0])) {
+        teile.push('heute ' + Math.round(+tages.temperature_2m_min[0]) + '–' + Math.round(+tages.temperature_2m_max[0]) + ' °C');
+      }
+      box.innerHTML = '<span class="os-wetter-ic" aria-hidden="true">' + w[0] + '</span>' +
+        '<span class="os-wetter-temp">' + temp + ' °C</span>' +
+        '<span class="os-wetter-rest">' + esc(teile.join(' · ')) + '</span>' +
+        '<span class="os-wetter-src">Open-Meteo</span>';
+      box.hidden = false;
+    }).catch(function () {});
   }
   function startClock(tz) {
     if (clockTimer) { clearInterval(clockTimer); }

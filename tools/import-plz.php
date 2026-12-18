@@ -116,6 +116,7 @@ $LAENDER = [
             'admin1' => [], 'cc' => [],
         ],
     ],
+];
 
 $opts = getopt('', ['land:', 'file:', 'holen', 'behalten', 'bleiben', 'frisch', 'overpass', 'help']);
 if (isset($opts['help'])) {

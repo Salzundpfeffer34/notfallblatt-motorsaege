@@ -1,8 +1,8 @@
-/* ort-suche-vorschau.css – Layout-Vorschau der Ort-Suche (Testseite, nicht verlinkt).
+/* ort-suche-desktop.css – Ort-Suche, ausfuehrliche Ansicht fuer grosse Bildschirme.
    Erbt Farben aus css/style.css (--rot, --card, --linie, --text, --grau-dunkel) und
    bringt eigene Tokens mit: Abstaende, Radien, Schatten, Tempo. Die Karten sind
-   bewusst grosszuegiger als auf der echten Seite (Karte volle Breite, zwei Karten
-   nebeneinander, Aktionen als Leiste). */
+   bewusst grosszuegiger als in der Smartphone-Fassung (css/ort-suche.css): Karte
+   ueber die volle Breite, zwei Karten nebeneinander, Aktionen als Leiste. */
 
 :root {
   --ov-radius: 14px;

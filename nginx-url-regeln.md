@@ -22,9 +22,13 @@ Plesk → **Websites & Domains → fotoweb.li → Apache & nginx Settings** →
 Abschnitt **Zusätzliche nginx-Direktiven** → einfügen → **OK**:
 
 ```nginx
-# /ort-suche und /ort-suche-vorschau ohne .html: 301 auf die echte Datei
+# /ort-suche und /ort-suche-desktop ohne .html: 301 auf die echte Datei
 location = /ort-suche           { return 301 https://$host/ort-suche.html; }
-location = /ort-suche-vorschau  { return 301 https://$host/ort-suche-vorschau.html; }
+location = /ort-suche-desktop   { return 301 https://$host/ort-suche-desktop.html; }
+# Alter Name der Desktop-Ansicht (frueher die Testseite ort-suche-vorschau.html):
+# bleibt als Weiterleitung, damit alte Links und Lesezeichen weiter funktionieren.
+location = /ort-suche-vorschau      { return 301 https://$host/ort-suche-desktop.html; }
+location = /ort-suche-vorschau.html { return 301 https://$host/ort-suche-desktop.html; }
 ```
 
 `location = …` heisst: nur diese exakte Adresse. `/ort-suche.html` selbst und alle
@@ -35,11 +39,12 @@ gibt es nur eine Adresse pro Seite, und die relativen Pfade in den Seiten
 ## Prüfen
 
 ```bash
-curl -sI https://fotoweb.li/ort-suche           | head -1   # HTTP/2 301
-curl -sI https://fotoweb.li/ort-suche           | grep -i location
+curl -sI https://fotoweb.li/ort-suche            | head -1   # HTTP/2 301
+curl -sI https://fotoweb.li/ort-suche            | grep -i location
 curl -sL -o /dev/null -w '%{http_code}\n' https://fotoweb.li/ort-suche
-curl -sL -o /dev/null -w '%{http_code}\n' https://fotoweb.li/ort-suche-vorschau
-curl -sI https://fotoweb.li/ort-suche.html      | head -1   # HTTP/2 200, unveraendert
+curl -sL -o /dev/null -w '%{http_code}\n' https://fotoweb.li/ort-suche-desktop
+curl -sL -o /dev/null -w '%{http_code}\n' https://fotoweb.li/ort-suche-vorschau.html
+curl -sI https://fotoweb.li/ort-suche.html       | head -1   # HTTP/2 200, unveraendert
 ```
 
 Kommt weiter eine 404, hat nginx die Direktiven nicht übernommen (Tippfehler,
@@ -54,5 +59,5 @@ Jede weitere Seite braucht eine eigene Zeile, zum Beispiel:
 location = /sonne-mond         { return 301 https://$host/sonne-mond.html; }
 ```
 
-Für die Dateien im Unterordner `koordinaten/` entsprechend
+Fuer die Dateien im Unterordner `koordinaten/` entsprechend
 `location = /koordinaten/impressum { return 301 https://$host/koordinaten/impressum.html; }`.

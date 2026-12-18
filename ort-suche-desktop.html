@@ -7,31 +7,40 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://wmts.geo.admin.ch https://basemap.nationalmap.gov https://tile.opentopomap.org; connect-src 'self' https://api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()">
 <script src="js/theme.js"></script>
 <script src="js/framebust.js"></script>
-<title>Ort-Suche – Layout-Vorschau</title>
-<meta name="description" content="Vorschau des neuen Layouts der Ort-Suche: Trefferkarten, Karte über die volle Breite, Ortsprofil und Zeit & Licht mit Sonnenzeiten und Wetter.">
+<title>Ort-Suche – Desktop-Ansicht · Notfallblatt Motorsäge</title>
+<meta name="description" content="Ort-Suche in der ausführlichen Ansicht für grosse Bildschirme: Name, PLZ, IATA oder Koordinate suchen – Trefferkarten, Karte über die volle Breite, Ortsprofil, Ortszeit, Sonnenzeiten und Wetter.">
 <link rel="icon" type="image/svg+xml" href="img/kompassrose.svg">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32" href="img/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/navi.css">
+<link rel="stylesheet" href="css/fuss.css">
 <link rel="stylesheet" href="css/buttons.css">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/ort-suche-vorschau.css">
+<link rel="stylesheet" href="css/ort-suche-desktop.css">
 <script src="vendor/leaflet/leaflet.js" defer></script>
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
+<script src="js/navi.js" defer></script>
 <script src="js/counter.js" defer></script>
-<script src="js/ort-suche-vorschau.js" defer></script>
+<script src="js/sw-register.js" defer></script>
+<script src="js/share.js" defer></script>
+<script src="js/ort-suche-desktop.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
+<navi></navi>
 <main id="main" class="ov-wrap">
 
   <header class="ov-kopf">
-    <h1>🔎 Ort-Suche <span class="ov-badge">Vorschau</span></h1>
-    <p class="ov-unter">Testseite für das neue Layout: Suche wie gehabt, aber Treffer als Karten, die Karte über die volle Breite und darunter «Ortsprofil» und «Zeit &amp; Licht».</p>
+    <h1>🔎 Ort-Suche <span class="ov-badge">Desktop</span></h1>
+    <p class="ov-unter">Die ausführliche Ansicht für grosse Bildschirme: Treffer als Karten, die Karte über die volle Breite und darunter «Ortsprofil» und «Zeit &amp; Licht». Auf dem Handy ist die <a href="ort-suche.html">Smartphone-Ansicht</a> handlicher – beide suchen dieselbe Datenbank.</p>
   </header>
 
   <section class="ov-suchbereich" aria-label="Ortsuche">
@@ -87,7 +96,8 @@
     <p id="ovMessung" class="ov-messung" role="status" aria-live="polite"></p>
   </section>
 
-  <p class="ov-fuss">Testseite, nicht verlinkt – Zur <a href="ort-suche.html">bisherigen Ort-Suche</a> · <a href="index.html">Übersicht</a></p>
+  <p class="ov-fuss"><a href="ort-suche.html">📱 Smartphone-Ansicht</a> · <a href="index.html">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
 </main>
+<fuss></fuss>
 </body>
 </html>

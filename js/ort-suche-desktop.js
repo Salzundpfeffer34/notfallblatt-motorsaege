@@ -1,8 +1,9 @@
-/* ort-suche-vorschau.js – Testseite für das neue Layout der Ort-Suche.
-   Holt die Daten wie die echte Seite (ort-db.php?q=/plz=/lat-lon, Open-Meteo für das
-   Wetter, Sonnenzeiten lokal gerechnet) und baut daraus: Trefferkarten, Karte über die
-   volle Breite, «Ortsprofil» und «Zeit & Licht». Kein Ersatz für js/ort-suche-page.js –
-   eine Spielwiese für das Layout, darum bewusst eigenständig. */
+/* ort-suche-desktop.js – Ort-Suche in der ausfuehrlichen Ansicht fuer grosse Bildschirme.
+   Holt die Daten wie die Smartphone-Fassung (js/ort-suche-page.js: ort-db.php?q=/plz=/lat-lon,
+   Open-Meteo fuer das Wetter, Sonnenzeiten lokal gerechnet) und baut daraus: Trefferkarten,
+   Karte ueber die volle Breite, «Ortsprofil» und «Zeit & Licht». Eigener Aufbau, weil das
+   Layout ein anderes ist (Karten statt Liste, zwei Spalten unter der Karte) - die Datenwege
+   und die Bedeutung der Felder sind aber dieselben wie in js/ort-suche-page.js. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };

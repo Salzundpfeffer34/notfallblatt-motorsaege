@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-17.4
+ * ort-db.php – Version 2026-12-17.5
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -17,6 +17,9 @@ declare(strict_types=1);
  *   ort-db.php?q=zurich&lang=fr   -> Namenssuche (alt/alt2/alt3 = Alternativnamen; mit lang=
  *                                    zuerst in der Sprachspalte name_fr, indexiert)
  *   -> 200 JSON [{"name":"Zürich","lat":47.3769,"lon":8.5417,"cc":"CH","dem":429,"alt":"Zurich,Zurigo","tz":"Europe/Zurich","admin1":"ZH"}, ...]
+ *      Hat der Ort keinen eigenen IATA-Code, kommt der naechste Flughafen als
+ *      iataNear + iataNearKm (z. B. {"iataNear":"ZRH","iataNearKm":9.4}); ohne
+ *      Flughafen im Umkreis fehlen beide Felder.
  *      (max. 10 Treffer; exakte/Präfix-Treffer zuerst; dem/alt/alt2/alt3 nur wenn die Spalten existieren;
  *       alt2 und alt3 (weitere Namensspalten, je max. 240 Zeichen) werden in der Antwort an alt angehaengt)
  *      Suchstrategie in drei Stufen (seit 2026-12-15.7):
@@ -75,7 +78,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-17.4';
+const ORT_DB_VERSION = '2026-12-17.5';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -260,6 +263,39 @@ function ortDbColumns(PDO $pdo): array
         return array_flip($cols ?: []);
     } catch (Throwable $e) {
         return [];
+    }
+}
+
+/* Naechster Flughafen mit IATA-Code zu einer Koordinate (Spalte iata, Index idx_iata).
+   Rueckgabe ['iata' => 'ZRH', 'km' => 9.4] oder null, wenn keiner in maxKm liegt.
+   Gedacht fuer Orte ohne eigenen Code (IATA-Zeile der Detailansicht). */
+function ortDbIataNear(PDO $pdo, float $lat, float $lon, float $maxKm = 150.0): ?array
+{
+    static $stmt = null, $ok = null;
+    if ($ok === null) {
+        $ok = false;
+        try {
+            $stmt = $pdo->prepare("SELECT iata, 6371.0 * ACOS(LEAST(1.0,
+                COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(?) - RADIANS(lon))
+                + SIN(RADIANS(?)) * SIN(RADIANS(lat)))) AS distKm
+                FROM orte
+                WHERE iata IS NOT NULL AND iata <> '' AND lat BETWEEN ? AND ?
+                ORDER BY distKm ASC LIMIT 1");
+            $ok = true;
+        } catch (Throwable $e) {
+            $ok = false;
+            $stmt = null;
+        }
+    }
+    if (!$ok || $stmt === null) { return null; }
+    try {
+        $dLat = $maxKm / 111.0;
+        $stmt->execute([$lat, $lon, $lat, $lat - $dLat, $lat + $dLat]);
+        $p = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$p || (string) $p['iata'] === '' || (float) $p['distKm'] > $maxKm) { return null; }
+        return ['iata' => strtoupper((string) $p['iata']), 'km' => round((float) $p['distKm'], 1)];
+    } catch (Throwable $e) {
+        return null;
     }
 }
 
@@ -711,7 +747,12 @@ $iotaSel = $hasIata ? 'iata' : 'CAST(NULL AS CHAR(3))';
         ];
         $plz = ortDbPlzNear($pdo, (float) $r['lat'], (float) $r['lon'], (string) $r['cc']);
         if ($plz !== null) { $e['plz'] = $plz; }
-        if (isset($r['iata']) && (string) $r['iata'] !== '') { $e['iata'] = (string) $r['iata']; }
+        if (isset($r['iata']) && (string) $r['iata'] !== '') {
+            $e['iata'] = (string) $r['iata'];
+        } else {
+            $iataNear = ortDbIataNear($pdo, (float) $r['lat'], (float) $r['lon']);
+            if ($iataNear !== null) { $e['iataNear'] = $iataNear['iata']; $e['iataNearKm'] = $iataNear['km']; }
+        }
         $out[] = $e;
     }
     ortDbOut(200, $out);
@@ -770,9 +811,10 @@ $admin1Sel = isset($cols['admin1']) ? 'admin1' : "CAST('' AS CHAR(20))";
 $admin2Sel = isset($cols['admin2']) ? 'admin2' : "CAST('' AS CHAR(80))";
 $popSel = isset($cols['pop']) ? 'pop' : 'CAST(NULL AS SIGNED)';
 $tzSel = isset($cols['tz']) ? 'tz' : "CAST('' AS CHAR(40))";
+$iataSel = isset($cols['iata']) ? 'iata' : 'CAST(NULL AS CHAR(3))';
 $felder = 'name, lat, lon, cc, ' . $demSel . ' AS dem, ' . $lastmodSel . ' AS lastmod, '
     . $featSel . ' AS feat, ' . $admin1Sel . ' AS admin1, ' . $admin2Sel . ' AS admin2, '
-    . $popSel . ' AS pop, ' . $tzSel . ' AS tz, ';
+    . $popSel . ' AS pop, ' . $tzSel . ' AS tz, ' . $iataSel . ' AS iata, ';
 // Siedlungen zuerst (PPL/PPLA/PPLX ...), danach Gipfel, Wald, Bach & Co.: sonst gewinnt im
 // Wald der naechste Bach statt des Ortsnamens. Innerhalb der Gruppe gewinnt der naechste.
 $sortierung = "
@@ -837,6 +879,12 @@ $out = [
     'tz' => (string) ($row['tz'] ?? ''),
     'lastmod' => $row['lastmod'] === null ? null : (string) $row['lastmod'],
 ];
+if (isset($row['iata']) && (string) $row['iata'] !== '') {
+    $out['iata'] = (string) $row['iata'];
+} else {
+    $iataNear = ortDbIataNear($pdo, (float) $row['lat'], (float) $row['lon']);
+    if ($iataNear !== null) { $out['iataNear'] = $iataNear['iata']; $out['iataNearKm'] = $iataNear['km']; }
+}
 $plz = ortDbPlzNear($pdo, (float) $row['lat'], (float) $row['lon'], (string) $row['cc']);
 if ($plz !== null) { $out['plz'] = $plz; }
 ortDbOut(200, $out);

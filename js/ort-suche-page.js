@@ -318,15 +318,21 @@
     saveRecent(r);
     updateFavBtn();
     var tz = r.tz || null;
+    var iataZeile = '';
+    if (r.iata) {
+      iataZeile = esc(r.iata);
+    } else if (r.iataNear) {
+      iataZeile = esc(r.iataNear) + ' · nächster Flughafen, ' + Math.round(+r.iataNearKm) + ' km';
+    }
     var rows = [
       ['Ort', esc(r.name)],
       ['Koordinaten', (+r.lat).toFixed(6) + ', ' + (+r.lon).toFixed(6)],
       ['Land', esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '')],
       ['Höhe', r.dem != null ? r.dem + ' m' : '–'],
-      ['PLZ', esc(r.plz || '–')],
-      ['IATA', esc(r.iata || '–')],
-      ['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']
+      ['PLZ', esc(r.plz || '–')]
     ];
+    if (iataZeile) { rows.push(['IATA', iataZeile]); }
+    rows.push(['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']);
     infoEl.innerHTML = '<h2>' + esc(r.name) + '</h2><div class="kv">' +
       rows.map(function (kv) { return '<b>' + kv[0] + '</b><span>' + kv[1] + '</span>'; }).join('') + '</div>' +
       '<div style="margin-top:8px">Ortszeit: <span id="osClock">–</span> <span id="osOff"></span></div>';

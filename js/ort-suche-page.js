@@ -264,7 +264,7 @@
     detEl.style.display = 'none';
     resAnzahl = 0;
     resZeigen(true);
-    if (!q) { return; }
+    if (!q) { setLoading(false); return; }
     setLoading(true);
     var c = parseCoords(q);
     if (c && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180) {
@@ -443,6 +443,7 @@
       resEl.innerHTML = '';
       resAnzahl = 0;
       resZeigen(true);
+      setLoading(false);
       detEl.style.display = 'none';
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       if (map) { map.remove(); map = null; marker = null; }

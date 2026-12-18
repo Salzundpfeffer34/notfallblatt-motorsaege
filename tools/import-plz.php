@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.7
+ * import-plz.php – Version 2026-12-17.8
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.7';
+const SKRIPT_VERSION = '2026-12-17.8';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -130,6 +130,10 @@ $behalten = isset($opts['behalten']);
 $bleiben = isset($opts['bleiben']);
 $frisch = isset($opts['frisch']);
 $privateDir = plz_private_dir();
+if ($hatFile && strpos((string) $opts['file'], '/') === false && strpos((string) $opts['file'], '\\') === false) {
+    $opts['file'] = $privateDir . '/' . $opts['file'];
+    echo "--file ohne Pfad -> $opts[file]\n";
+}
 
 foreach ($lands as $land) {
     $cfg = $LAENDER[$land];

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.6
+ * import-plz.php – Version 2026-12-17.7
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.6';
+const SKRIPT_VERSION = '2026-12-17.7';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -171,9 +171,12 @@ foreach ($lands as $land) {
         $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
         @unlink($progressPfad);
         echo "--frisch: $cc wird komplett neu importiert\n";
-    } elseif (empty($cfg['upsert'])) {
+    } elseif (empty($cfg['upsert']) && empty($cfg['resume'])) {
         $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
         echo "Alte $cc-PLZ geloescht\n";
+    } elseif (empty($cfg['upsert']) && !empty($cfg['resume']) && !is_file($progressPfad)) {
+        $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
+        echo "Alte $cc-PLZ geloescht (kein Resume-Fortschritt vorhanden)\n";
     }
     if (!empty($cfg['disableKeys'])) {
         try { $pdo->exec('ALTER TABLE plz DISABLE KEYS'); $pdo->exec('SET SESSION unique_checks=0'); } catch (Throwable $e) {}

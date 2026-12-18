@@ -2228,7 +2228,15 @@ if (typeof document !== 'undefined') {
       err(tx('smjNoPos'));
     }, { timeout: 10000 });
   });
+  function ortSucheLaeuft(on) {
+    if (typeof Spinner === 'undefined') { return; }
+    var b = $('ortBtn');
+    if (b) {
+      if (on) { Spinner.show(b.parentNode, 'Ortsuche läuft …'); } else { Spinner.hide(b.parentNode); }
+    }
+  }
   function searchOrt(q) {
+    ortSucheLaeuft(true);
     if (!ortDataLoaded()) { loadOrtData(function () { searchOrt(q); }); return; }
     q = String(q || '').trim();
     var box = $('ortResults');
@@ -2256,6 +2264,7 @@ if (typeof document !== 'undefined') {
       };
       var renderResults = function () {
         if (gen !== _ortSearchGen) { return; }
+        if (pending <= 0) { ortSucheLaeuft(false); }
         var out = rankOrtResults(all, q);
         box.innerHTML = '';
         if (devPos) {
@@ -2324,6 +2333,7 @@ if (typeof document !== 'undefined') {
       if (cached) {
         cached.forEach(function (it) { all.push(it); });
         all = dedupeOrtResults(all);
+        pending = 0;
         renderResults();
         if (ortBtn) { ortBtn.style.visibility = ''; }
         return;
@@ -2373,7 +2383,9 @@ if (typeof document !== 'undefined') {
       });
       Promise.all(jobs).then(function () {
         if (gen !== _ortSearchGen) { return; }
+        pending = 0;
         renderResults();
+        ortSucheLaeuft(false);
         if (ortBtn) { ortBtn.style.visibility = ''; }
         var keys = Object.keys(_ortSearchCache);
         if (keys.length >= 20) { delete _ortSearchCache[keys[0]]; }

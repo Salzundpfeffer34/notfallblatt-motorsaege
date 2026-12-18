@@ -467,15 +467,27 @@
     if (marker) { marker.setLatLng([lat, lon]); } else { marker = L.marker([lat, lon]).addTo(map); }
   }
 
-  // ---------- SVG-Illustration (Sonne/Mond je Ortszeit, Berge mit Höhe) ----------
+  // ---------- SVG-Illustration (Sonne/Mond nach Sonnenstand am Ort, Berge mit Höhe) ----------
+  /* Tag oder Nacht entscheidet die Sonnenhöhe am ORT (js/sonnenstand.js), nicht die
+     Geräteuhrzeit und keine feste 6..19-Uhr-Regel: in Leadville geht die Sonne im
+     Dezember kurz vor 17 Uhr unter, um 18 Uhr ist es dort längst Nacht.
+     Der Stundenwert für den Bogen kommt ebenfalls von dort: Intl liefert für
+     de-CH mit hour:'numeric' den String "06 Uhr", daraus wurde +"06 Uhr" = NaN und
+     jeder Vergleich false – die Illustration zeigte deshalb immer "Nacht". */
   function drawIllu(r, tz) {
-    var hour = new Date().getHours();
-    try { if (tz) { hour = +new Intl.DateTimeFormat('de-CH', { timeZone: tz, hour: 'numeric', hour12: false }).format(new Date()); } } catch (e) {}
-    var day = hour >= 6 && hour < 19;
-    var sky = day ? ['#7ec8ff', '#dff3ff'] : ['#0b1035', '#2c3e70'];
-    var ang = (hour - 6) / 12 * Math.PI; // 0..π über Tag
+    var jetzt = Date.now();
+    var lat = +(r.lat), lon = +(r.lon);
+    var hatStand = typeof Sonnenstand !== 'undefined';
+    var istTag = hatStand ? Sonnenstand.tag(lat, lon, jetzt) : true;
+    var hour = hatStand ? Sonnenstand.stunde(tz, jetzt) : new Date().getHours();
+    var sky = istTag ? ['#7ec8ff', '#dff3ff'] : ['#0b1035', '#2c3e70'];
+    /* Bogen: Tag 6–18 Uhr, Nacht 19–6 Uhr. So läuft auch der Mond über den Himmel,
+       statt bei negativer Höhe oben festzukleben. */
+    var von = istTag ? 6 : 19;
+    var hh = hour < von ? hour + 24 : hour;
+    var ang = Math.min(Math.PI, Math.max(0, (hh - von) / (istTag ? 12 : 11) * Math.PI));
     var cx = 200 + Math.cos(Math.PI - ang) * 150, cy = 150 - Math.sin(ang) * 110;
-    var body = day ? '#ffd54a' : '#e8e8f0';
+    var body = istTag ? '#ffd54a' : '#e8e8f0';
     var dem = r.dem != null ? r.dem : 0;
     var mh = Math.min(90, Math.max(18, 30 + dem / 60)); // Berghöhe skaliert mit Höhe
     illu.innerHTML =
@@ -483,10 +495,10 @@
       '<stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
       '<rect width="400" height="190" rx="12" fill="url(#sky)"/>' +
       '<circle cx="' + cx.toFixed(1) + '" cy="' + Math.max(18, cy).toFixed(1) + '" r="16" fill="' + body + '"/>' +
-      (day ? '' : '<circle cx="' + (cx - 6).toFixed(1) + '" cy="' + (Math.max(18, cy) - 4).toFixed(1) + '" r="13" fill="' + sky[0] + '" opacity=".8"/>') +
+      (istTag ? '' : '<circle cx="' + (cx - 6).toFixed(1) + '" cy="' + (Math.max(18, cy) - 4).toFixed(1) + '" r="13" fill="' + sky[0] + '" opacity=".8"/>') +
       '<path d="M0 190 L90 ' + (190 - mh) + ' L150 150 L230 ' + (190 - mh * 0.7) + ' L310 120 L400 190 Z" fill="#3d5a45"/>' +
       '<path d="M0 190 L90 ' + (190 - mh) + ' L150 150 L230 ' + (190 - mh * 0.7) + ' L310 120 L400 190" fill="none" stroke="#2c4030" stroke-width="2"/>' +
-      '<text x="200" y="182" text-anchor="middle" font-size="13" fill="' + (day ? '#333' : '#eee') + '">' + esc(r.name) + ' · ' + dem + ' m ü. M. · ' + (day ? '☀ Tag' : '☾ Nacht') + '</text>';
+      '<text x="200" y="182" text-anchor="middle" font-size="13" fill="' + (istTag ? '#333' : '#eee') + '">' + esc(r.name) + ' · ' + dem + ' m ü. M. · ' + (istTag ? '☀ Tag' : '☾ Nacht') + '</text>';
   }
 
   qEl.addEventListener('input', function () { clearTimeout(qEl._t); qEl._t = setTimeout(search, 250); });

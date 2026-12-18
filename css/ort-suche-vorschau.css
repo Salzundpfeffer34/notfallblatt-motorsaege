@@ -124,6 +124,11 @@
 .ov-daten li { display: grid; grid-template-columns: 1.4em 1fr; gap: 6px; font-size: .92rem; line-height: 1.45; }
 .ov-daten li .ov-ic { opacity: .85; }
 .ov-daten li .ov-tx { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Ortsprofil: Textlabel in eigener Spalte («Koordinaten», «Land», «Höhe» …).
+   Feste Breite statt max-content, sonst wird der Wert in jeder Zeile anders
+   eingerueckt; 6.4em passt fuer das laengste Label («Koordinaten»). */
+#ovProfil li { grid-template-columns: 6.4em 1fr; }
+.ov-daten .ov-lbl { font-weight: 600; opacity: .72; font-size: .86rem; line-height: 1.55; }
 
 .ov-uhr { margin: 0 0 2px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 #ovUhr { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }

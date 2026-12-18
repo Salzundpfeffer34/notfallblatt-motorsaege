@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.12
+ * import-plz.php – Version 2026-12-17.13
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.12';
+const SKRIPT_VERSION = '2026-12-17.13';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -108,7 +108,7 @@ $LAENDER = [
     ],
     'ie' => [
         'cc' => 'IE', 'label' => 'Irland (OpenStreetMap Overpass, addr:postcode)',
-        'url' => 'https://overpass-api.de/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="IE"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
+        'url' => 'https://overpass.kumi.systems/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="IE"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
         'overpass' => true, 'upsert' => true, 'batch' => 2000,
         'map' => [
             'plz' => ['postcode'], 'name' => ['city'],
@@ -135,7 +135,7 @@ foreach ($lands as $l) {
             $cc2 = strtoupper($l);
             $LAENDER[$l] = [
                 'cc' => $cc2, 'label' => $cc2 . ' (OpenStreetMap Overpass, addr:postcode)',
-                'url' => 'https://overpass-api.de/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="' . $cc2 . '"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
+                'url' => 'https://overpass.kumi.systems/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="' . $cc2 . '"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
                 'overpass' => true, 'upsert' => true, 'batch' => 2000,
                 'map' => ['plz' => ['postcode'], 'name' => ['city'], 'lat' => ['lat'], 'lon' => ['lon'], 'admin1' => [], 'cc' => []],
             ];

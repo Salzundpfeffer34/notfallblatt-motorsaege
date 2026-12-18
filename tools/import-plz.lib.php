@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.12
+/* import-plz.lib.php – Version 2026-12-17.13
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -57,6 +57,7 @@ function plz_download(string $url, string $zielDir, string $datei, bool $behalte
         if ($ch !== false && $fh !== false) {
             curl_setopt($ch, CURLOPT_FILE, $fh);
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'fotoweb-li import-plz/2026-12 (contact: admin@fotoweb.li)');
             curl_setopt($ch, CURLOPT_FAILONERROR, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, 1800);
             $ok = curl_exec($ch) === true;

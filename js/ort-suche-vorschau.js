@@ -7,7 +7,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var qEl = $('ovQ'), statusEl = $('ovStatus'), chipsEl = $('ovChips');
-  var listeEl = $('ovListe'), trefferEl = $('ovTreffer'), anzahlEl = $('ovAnzahl'), einEl = $('ovEin');
+  var listeEl = $('ovListe'), trefferEl = $('ovTreffer'), anzahlEl = $('ovAnzahl'), einEl = $('ovEin'), aufEl = $('ovAuf');
   var detailEl = $('ovDetail'), nameEl = $('ovName'), profilEl = $('ovProfil'), sonneEl = $('ovSonne');
   var uhrEl = $('ovUhr'), zoneEl = $('ovZone'), diffEl = $('ovDiff'), wetterEl = $('ovWetter');
   var messungEl = $('ovMessung'), favEl = $('ovFav');
@@ -106,12 +106,27 @@
   function hole(url) {
     return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
+  // ---------- Trefferliste: nach der Auswahl zuklappen, Pfeil klappt sie wieder auf ----------
+  /* Ein Klick auf eine Trefferkarte erledigt beides: Detail zeigen und Liste zu. Sonst
+     bliebe die Liste über dem Detail stehen und man müsste erst «einklappen» drücken.
+     Der Knopf «▸ Trefferliste einblenden (n)» steht ausserhalb der Liste (in der Liste
+     waere er mit ihr versteckt) und erscheint nur, wenn es zugeklappte Treffer gibt. */
+  function listeZeigen(offen) {
+    listeEl.hidden = !offen;
+    if (!aufEl) { return; }
+    var n = state.treffer.length;
+    aufEl.hidden = offen || n < 1;
+    aufEl.setAttribute('aria-expanded', offen ? 'true' : 'false');
+    aufEl.textContent = '▸ Trefferliste einblenden (' + n + ')';
+  }
+
   function suche() {
     var q = qEl.value.trim();
     state.gen++;
     var gen = state.gen;
     trefferEl.innerHTML = '';
-    listeEl.hidden = true;
+    state.treffer = [];
+    listeZeigen(false);
     detailEl.hidden = true;
     statusEl.textContent = '';
     if (!q) { return; }
@@ -166,7 +181,7 @@
       b.addEventListener('click', function () { detailZeigen(r); });
       trefferEl.appendChild(b);
     });
-    listeEl.hidden = false;
+    listeZeigen(true);
   }
 
   // ---------- Karte ----------
@@ -205,6 +220,7 @@
   function detailZeigen(r) {
     state.cur = r;
     detailEl.hidden = false;
+    listeZeigen(false);
     nameEl.textContent = r.name || '–';
     merke(RECENT_KEY, { name: r.name, lat: +r.lat, lon: +r.lon, cc: r.cc || '' }, MAX_CHIPS);
     chipsZeichnen();
@@ -475,16 +491,18 @@
     qEl.value = '';
     statusEl.textContent = '';
     trefferEl.innerHTML = '';
-    listeEl.hidden = true;
+    state.treffer = [];
+    listeZeigen(false);
     detailEl.hidden = true;
     state.cur = null;
     qEl.focus();
   });
   qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); suche(); } });
   einEl.addEventListener('click', function () {
-    listeEl.hidden = true;
-    statusEl.textContent = state.treffer.length + ' Treffer eingeklappt – oben neu suchen oder Chip wählen.';
+    listeZeigen(false);
+    statusEl.textContent = state.treffer.length + ' Treffer eingeklappt – oben neu suchen, Pfeil «Trefferliste einblenden» oder Chip wählen.';
   });
+  if (aufEl) { aufEl.addEventListener('click', function () { listeZeigen(true); }); }
   $('ovZentrieren').addEventListener('click', function () {
     if (state.cur && state.map) { state.map.setView([+state.cur.lat, +state.cur.lon], 12); }
   });

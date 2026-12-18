@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.10
+ * import-plz.php – Version 2026-12-17.11
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.10';
+const SKRIPT_VERSION = '2026-12-17.11';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -117,21 +117,36 @@ $LAENDER = [
         ],
     ],
 
-$opts = getopt('', ['land:', 'file:', 'holen', 'behalten', 'bleiben', 'frisch', 'help']);
+$opts = getopt('', ['land:', 'file:', 'holen', 'behalten', 'bleiben', 'frisch', 'overpass', 'help']);
 if (isset($opts['help'])) {
     echo "Aufruf: php tools/import-plz.php --land gb|ch|at|fr|es|be|nl|ie|all [--holen|--file PFAD] [--behalten] [--bleiben] [--frisch]\n";
     echo "Laender mit URL: gb, ch, fr, es, be, nl, ie (--holen); nur at braucht --file (CSV/JSON/ZIP)\n";
+    echo "Jedes ISO-Land per Overpass: --land xx --overpass --holen (z. B. --land de --overpass --holen)\n";
     exit(0);
 }
 $landArg = strtolower((string) ($opts['land'] ?? ''));
 if ($landArg === '') { fwrite(STDERR, "FEHLER: --land fehlt (gb|ch|at|fr|es|be|nl|ie|all)\n"); exit(2); }
 $lands = $landArg === 'all' ? array_keys($LAENDER) : explode(',', $landArg);
+$hatOverpass = isset($opts['overpass']);
 foreach ($lands as $l) {
-    if (!isset($LAENDER[$l])) { fwrite(STDERR, "FEHLER: unbekanntes Land '$l' – verfuegbar: " . implode(',', array_keys($LAENDER)) . "\n"); exit(2); }
+    if (!isset($LAENDER[$l])) {
+        if ($hatOverpass && preg_match('/^[a-z]{2}$/', $l)) {
+            $cc2 = strtoupper($l);
+            $LAENDER[$l] = [
+                'cc' => $cc2, 'label' => $cc2 . ' (OpenStreetMap Overpass, addr:postcode)',
+                'url' => 'https://overpass-api.de/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="' . $cc2 . '"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
+                'overpass' => true, 'upsert' => true, 'batch' => 2000,
+                'map' => ['plz' => ['postcode'], 'name' => ['city'], 'lat' => ['lat'], 'lon' => ['lon'], 'admin1' => [], 'cc' => []],
+            ];
+        } else {
+            fwrite(STDERR, "FEHLER: unbekanntes Land '$l' – verfuegbar: " . implode(',', array_keys($LAENDER)) . " (+ ISO-2-Buchstaben mit --overpass)\n"); exit(2);
+        }
+    }
 }
 $hatFile = !empty($opts['file']);
 $hatHolen = isset($opts['holen']);
 if (!$hatFile && !$hatHolen) { fwrite(STDERR, "FEHLER: --holen oder --file fehlt\n"); exit(2); }
+if ($hatOverpass && !$hatHolen) { fwrite(STDERR, "FEHLER: --overpass braucht --holen\n"); exit(2); }
 
 $pdo = plz_zugang();
 $self = $_SERVER['SCRIPT_FILENAME'] ?? __FILE__;

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.5
+ * import-plz.php – Version 2026-12-17.8
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.5';
+const SKRIPT_VERSION = '2026-12-17.8';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -38,7 +38,7 @@ $LAENDER = [
             'plz' => ['pcds', 'pcd2', 'postcode'],
             'name' => ['admin_district', 'cty', 'parish', 'rgion'],
             'lat' => ['lat', 'latitude'], 'lon' => ['long', 'lon', 'longitude'],
-            'admin1' => ['ctry', 'country'],
+            'admin1' => ['ctry', 'ctry26cd', 'country'],
             'cc' => [],
         ],
         'admin1Map' => ['E92000001' => 'England', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'],
@@ -130,6 +130,10 @@ $behalten = isset($opts['behalten']);
 $bleiben = isset($opts['bleiben']);
 $frisch = isset($opts['frisch']);
 $privateDir = plz_private_dir();
+if ($hatFile && strpos((string) $opts['file'], '/') === false && strpos((string) $opts['file'], '\\') === false) {
+    $opts['file'] = $privateDir . '/' . $opts['file'];
+    echo "--file ohne Pfad -> $opts[file]\n";
+}
 
 foreach ($lands as $land) {
     $cfg = $LAENDER[$land];
@@ -171,9 +175,12 @@ foreach ($lands as $land) {
         $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
         @unlink($progressPfad);
         echo "--frisch: $cc wird komplett neu importiert\n";
-    } elseif (empty($cfg['upsert'])) {
+    } elseif (empty($cfg['upsert']) && empty($cfg['resume'])) {
         $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
         echo "Alte $cc-PLZ geloescht\n";
+    } elseif (empty($cfg['upsert']) && !empty($cfg['resume']) && !is_file($progressPfad)) {
+        $pdo->exec("DELETE FROM plz WHERE cc = '$cc'");
+        echo "Alte $cc-PLZ geloescht (kein Resume-Fortschritt vorhanden)\n";
     }
     if (!empty($cfg['disableKeys'])) {
         try { $pdo->exec('ALTER TABLE plz DISABLE KEYS'); $pdo->exec('SET SESSION unique_checks=0'); } catch (Throwable $e) {}

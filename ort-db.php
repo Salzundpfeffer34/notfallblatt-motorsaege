@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * ort-db.php – Version 2026-12-17.2
+ * ort-db.php – Version 2026-12-17.3
  * Naechster Ort im Umkreis aus MySQL/MariaDB (Haversine).
  *
  * Die Versionsnummer steht hier in der ersten Kommentarzeile (sichtbar nach dem
@@ -75,7 +75,7 @@ if (!defined('DB_PASS')) { define('DB_PASS', 'CHANGEME'); }
 // Versionsstempel: steht in der ersten Kommentarzeile und wird bei ?version=1
 // ausgegeben. Damit laesst sich nach dem Upload ohne Dateizugriff pruefen, ob
 // wirklich die neue Fassung laeuft.
-const ORT_DB_VERSION = '2026-12-17.2';
+const ORT_DB_VERSION = '2026-12-17.3';
 const DEFAULT_MAXKM = 60.0;
 const MAX_MAXKM = 500.0;
 
@@ -439,7 +439,8 @@ if (isset($_GET['plz'])) {
         $pdo = ortDbConnect();
         $like = implode(' OR ', array_fill(0, count($plzVariants), 'plz LIKE ? ESCAPE ?'));
         $sql = 'SELECT plz, cc, name, admin1, lat, lon FROM plz WHERE (' . $like . ')';
-        $args = array_map(function ($v) { return $v . '%'; }, $plzVariants);
+        $args = [];
+        foreach ($plzVariants as $v) { $args[] = $v . '%'; $args[] = '!'; }
         if ($landWunsch !== '') {
             $sql .= ' AND cc = ?';
             $args[] = $landWunsch;

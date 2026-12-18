@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.13
+ * import-plz.php – Version 2026-12-17.16
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.13';
+const SKRIPT_VERSION = '2026-12-17.16';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -160,6 +160,13 @@ if ($hatFile && strpos((string) $opts['file'], '/') === false && strpos((string)
     echo "--file ohne Pfad -> $opts[file]\n";
 }
 
+$bericht = [];
+register_shutdown_function(function () use (&$bericht, $privateDir) {
+    $mail = 'import-plz.php ' . SKRIPT_VERSION . ' – Lauf ' . date('c') . "\n\n"
+        . ($bericht ? implode("\n", $bericht) . "\n" : "(keine Laender verarbeitet)\n");
+    @file_put_contents($privateDir . '/mail.txt', $mail);
+});
+
 foreach ($lands as $land) {
     $cfg = $LAENDER[$land];
     $cc = $cfg['cc'];
@@ -177,11 +184,16 @@ foreach ($lands as $land) {
         }
     } else {
         if (empty($cfg['url'])) {
-            if (count($lands) > 1) { echo "-- $land hat keine URL, wird bei --holen uebersprungen (nur per --file)\n"; continue; }
+            if (count($lands) > 1) { echo "-- $land hat keine URL, wird bei --holen uebersprungen (nur per --file)\n"; $bericht[] = "SKIP    $land – keine URL (nur per --file)"; continue; }
             fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2);
         }
         $ext = preg_match('/\.(zip|json|csv)($|\?)/i', $cfg['url'], $m) ? strtolower($m[1]) : 'csv';
         $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
+        if ($dl === '') {
+            if (count($lands) > 1) { echo "-- $land: Download fehlgeschlagen, wird uebersprungen\n"; $bericht[] = "FEHLER  $land – Download fehlgeschlagen"; continue; }
+            $bericht[] = "FEHLER  $land – Download fehlgeschlagen";
+            fwrite(STDERR, "FEHLER: Download fehlgeschlagen – Ersatz: Datei von Hand holen und --file verwenden\n"); exit(1);
+        }
         if (preg_match('/\.zip$/i', $dl)) {
             $dateien = plz_unzip_csvs($dl, sys_get_temp_dir() . '/plz-' . $land, $cfg['zipCsvRegex'] ?? '/\.csv$/i');
         } else {
@@ -215,6 +227,7 @@ foreach ($lands as $land) {
     $pdo->beginTransaction();
     $n = 0;
     $neu = 0;
+    $mitKoords = 0;
     $buf = [];
     $batch = (int) ($cfg['batch'] ?? 5000);
     foreach ($dateien as $file) {
@@ -249,6 +262,7 @@ foreach ($lands as $land) {
             $lat = $iLat >= 0 && is_numeric($line[$iLat] ?? null) ? (float) $line[$iLat] : null;
             $lon = $iLon >= 0 && is_numeric($line[$iLon] ?? null) ? (float) $line[$iLon] : null;
             if ($lat !== null && (abs($lat) > 90.0 || abs($lon) > 180.0)) { $lat = null; $lon = null; }
+            if ($lat !== null && $lon !== null) { $mitKoords++; }
             $buf[] = [$plz, $cc, $name, $admin1, $lat, $lon];
             if (count($buf) >= $batch) {
                 $neu += plz_insert_batch($pdo, $buf, !empty($cfg['upsert']));
@@ -268,6 +282,7 @@ foreach ($lands as $land) {
         try { $pdo->exec('ALTER TABLE plz ENABLE KEYS'); } catch (Throwable $e) {}
     }
     echo "FERTIG $cc: $neu PLZ importiert ($n Zeilen gelesen)\n";
+    $bericht[] = "OK      $cc – $neu PLZ importiert ($n Zeilen gelesen, $mitKoords mit Koords)";
 }
 
 plz_self_move($self, $bleiben);

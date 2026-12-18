@@ -72,6 +72,12 @@
 .ov-tool { font: inherit; font-size: .8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linie, #d8d8d4); background: var(--card, #fff); color: var(--text, #1c1c1c); cursor: pointer; }
 .ov-tool:hover { border-color: var(--rot, #d52b1e); color: var(--rot, #d52b1e); }
 
+/* Pfeil zum Wiederaufklappen der Trefferliste: steht unter dem Suchfeld, weil er in
+   der zugeklappten Liste selbst nicht sichtbar waere. `hidden` gewinnt gegen das
+   display hier, deshalb kein "display: flex" auf .ov-auf selbst. */
+.ov-auf { margin: 0 0 var(--ov-gap); }
+.ov-auf .ov-tool { font-size: .85rem; padding: 7px 14px; }
+
 .ov-treffer { display: grid; gap: var(--ov-gap-klein); }
 .ov-tk {
   display: grid; grid-template-columns: 1fr auto; gap: 2px 12px;

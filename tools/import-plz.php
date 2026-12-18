@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.13
+ * import-plz.php – Version 2026-12-17.14
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.13';
+const SKRIPT_VERSION = '2026-12-17.14';
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -182,6 +182,10 @@ foreach ($lands as $land) {
         }
         $ext = preg_match('/\.(zip|json|csv)($|\?)/i', $cfg['url'], $m) ? strtolower($m[1]) : 'csv';
         $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
+        if ($dl === '') {
+            if (count($lands) > 1) { echo "-- $land: Download fehlgeschlagen, wird uebersprungen\n"; continue; }
+            fwrite(STDERR, "FEHLER: Download fehlgeschlagen – Ersatz: Datei von Hand holen und --file verwenden\n"); exit(1);
+        }
         if (preg_match('/\.zip$/i', $dl)) {
             $dateien = plz_unzip_csvs($dl, sys_get_temp_dir() . '/plz-' . $land, $cfg['zipCsvRegex'] ?? '/\.csv$/i');
         } else {

@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.13
+/* import-plz.lib.php – Version 2026-12-17.14
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -59,22 +59,24 @@ function plz_download(string $url, string $zielDir, string $datei, bool $behalte
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
             curl_setopt($ch, CURLOPT_USERAGENT, 'fotoweb-li import-plz/2026-12 (contact: admin@fotoweb.li)');
             curl_setopt($ch, CURLOPT_FAILONERROR, true);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 1800);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 300);
             $ok = curl_exec($ch) === true;
             curl_close($ch);
             fclose($fh);
         }
     }
     if (!$ok && ini_get('allow_url_fopen')) {
-        $in = @fopen($url, 'rb');
+        $ctx = stream_context_create(['http' => ['timeout' => 300, 'user_agent' => 'fotoweb-li import-plz/2026-12']]);
+        $in = @fopen($url, 'rb', false, $ctx);
         $aus = @fopen($pfad, 'wb');
         if ($in !== false && $aus !== false) { $ok = stream_copy_to_stream($in, $aus) > 0; }
         if (is_resource($in)) { fclose($in); }
         if (is_resource($aus)) { fclose($aus); }
     }
     if (!$ok || !is_file($pfad) || filesize($pfad) < 1000) {
-        fwrite(STDERR, "FEHLER: Download fehlgeschlagen ($url) – Ersatz: Datei von Hand holen und --file verwenden\n");
-        exit(1);
+        @unlink($pfad);
+        fwrite(STDERR, "FEHLER: Download fehlgeschlagen ($url)\n");
+        return '';
     }
     echo 'Geladen: ' . filesize($pfad) . " Bytes\n";
     if (!$behalten) {

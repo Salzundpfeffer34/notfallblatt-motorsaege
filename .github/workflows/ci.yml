@@ -48,6 +48,7 @@ jobs:
           php -l tools/import-postal-eu.php
           php -l tools/pruef-plz-coords.php
           php -l tools/import-plz.php
+          php -l tools/plz-aufraeumen.php
           php -l tools/import-plz.lib.php
           php -l tools/fill-iata.php
           php -l tools/fill-dem-etopo1.php

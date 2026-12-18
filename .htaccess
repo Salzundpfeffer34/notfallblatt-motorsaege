@@ -35,6 +35,19 @@ RedirectMatch 404 ^/tools(/|$)
 # bleibt als Sicherheitsnetz (ein alter Klon oder ein Upload bringt sie zurück).
 RedirectMatch 404 ^/run-import\.php$
 
+# Freundliche Adressen: /ort-suche und /ort-suche-vorschau ohne .html (301 auf die
+# echte Datei, damit es nur EINE Adresse pro Seite gibt und die relativen Pfade
+# in den Seiten - "css/…", "js/…" - sicher stimmen).
+# WICHTIG: Auf dem Server antwortet nginx bei fehlenden Dateien SELBST mit seiner
+# Standard-404, ohne Apache zu fragen (nachgeprüft: /gibtsnicht-xyz kommt ohne
+# unsere Sicherheits-Header, /gibtsnicht.php dagegen von Apache). Diese Regeln hier
+# greifen darum erst, wenn nginx die Anfrage weiterreicht. Damit es sofort
+# funktioniert, stehen dieselben Weiterleitungen zusätzlich als nginx-Direktiven
+# in nginx-url-regeln.md - einmal in Plesk unter "Apache & nginx Settings >
+# Zusätzliche nginx-Direktiven" einfügen.
+RedirectMatch 301 ^/ort-suche/?$ /ort-suche.html
+RedirectMatch 301 ^/ort-suche-vorschau/?$ /ort-suche-vorschau.html
+
 # Rohdaten/Backups sperren
 <FilesMatch "\.(sql|log|bak|old|zip|gz|bin)$">
     Require all denied

@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.16
+ * import-plz.php – Version 2026-12-17.17
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -24,7 +24,10 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.16';
+const SKRIPT_VERSION = '2026-12-17.17';
+
+// Overpass-Mirrors (Fallback-Kette, ersterским Treffer gewinnt)
+const OVERPASS_MIRRORS = ['https://overpass.osm.ch/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 echo 'import-plz.php Version ' . SKRIPT_VERSION . "\n";
 
 $LAENDER = [
@@ -108,7 +111,7 @@ $LAENDER = [
     ],
     'ie' => [
         'cc' => 'IE', 'label' => 'Irland (OpenStreetMap Overpass, addr:postcode)',
-        'url' => 'https://overpass.kumi.systems/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="IE"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
+        'urls' => array_map(function ($m) { return $m . '?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="IE"]->.a;nwr["addr:postcode"](area.a);out tags center;'); }, OVERPASS_MIRRORS),
         'overpass' => true, 'upsert' => true, 'batch' => 2000,
         'map' => [
             'plz' => ['postcode'], 'name' => ['city'],
@@ -135,7 +138,7 @@ foreach ($lands as $l) {
             $cc2 = strtoupper($l);
             $LAENDER[$l] = [
                 'cc' => $cc2, 'label' => $cc2 . ' (OpenStreetMap Overpass, addr:postcode)',
-                'url' => 'https://overpass.kumi.systems/api/interpreter?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="' . $cc2 . '"]->.a;nwr["addr:postcode"](area.a);out tags center;'),
+                'urls' => array_map(function ($m) use ($cc2) { return $m . '?data=' . urlencode('[out:json][timeout:180];area["ISO3166-1"="' . $cc2 . '"]->.a;nwr["addr:postcode"](area.a);out tags center;'); }, OVERPASS_MIRRORS),
                 'overpass' => true, 'upsert' => true, 'batch' => 2000,
                 'map' => ['plz' => ['postcode'], 'name' => ['city'], 'lat' => ['lat'], 'lon' => ['lon'], 'admin1' => [], 'cc' => []],
             ];
@@ -183,15 +186,22 @@ foreach ($lands as $land) {
             $dateien[] = $file;
         }
     } else {
-        if (empty($cfg['url'])) {
+        $urls = $cfg['urls'] ?? (!empty($cfg['url']) ? [$cfg['url']] : []);
+        if (empty($urls)) {
             if (count($lands) > 1) { echo "-- $land hat keine URL, wird bei --holen uebersprungen (nur per --file)\n"; $bericht[] = "SKIP    $land – keine URL (nur per --file)"; continue; }
             fwrite(STDERR, "FEHLER: $land hat keine URL – bitte --file verwenden\n"); exit(2);
         }
-        $ext = preg_match('/\.(zip|json|csv)($|\?)/i', $cfg['url'], $m) ? strtolower($m[1]) : 'csv';
-        $dl = plz_download($cfg['url'], $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
+        $ext = 'csv';
+        $dl = '';
+        foreach ($urls as $u) {
+            if (preg_match('/\.(zip|json|csv)($|\?)/i', $u, $m)) { $ext = strtolower($m[1]); }
+            $dl = plz_download($u, $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
+            if ($dl !== '') { break; }
+            echo "-- $land: Mirror fehlgeschlagen, naechster Versuch...\n";
+        }
         if ($dl === '') {
-            if (count($lands) > 1) { echo "-- $land: Download fehlgeschlagen, wird uebersprungen\n"; $bericht[] = "FEHLER  $land – Download fehlgeschlagen"; continue; }
-            $bericht[] = "FEHLER  $land – Download fehlgeschlagen";
+            if (count($lands) > 1) { echo "-- $land: Download fehlgeschlagen, wird uebersprungen\n"; $bericht[] = "FEHLER  $land – Download fehlgeschlagen (alle Mirrors)"; continue; }
+            $bericht[] = "FEHLER  $land – Download fehlgeschlagen (alle Mirrors)";
             fwrite(STDERR, "FEHLER: Download fehlgeschlagen – Ersatz: Datei von Hand holen und --file verwenden\n"); exit(1);
         }
         if (preg_match('/\.zip$/i', $dl)) {

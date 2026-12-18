@@ -367,8 +367,9 @@ input[type="submit"], button[type="submit"] { background: var(--rot); border-col
 input[type="submit"]:hover, input[type="submit"]:focus, button[type="submit"]:hover, button[type="submit"]:focus { background: var(--rot-dunkel); }
 input[type="reset"]:hover, input[type="reset"]:focus, button[type="reset"]:hover, button[type="reset"]:focus { border-color: var(--rot); color: var(--rot); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
-label.jackbox { display:inline-block; margin-left:0.5em; cursor:pointer; }
-input[type="checkbox"] { width:auto; height:auto; }
+label.jackbox { display:inline-flex; align-items:center; gap:0.55em; margin-left:0.5em; cursor:pointer; padding:0.15em 0; }
+label.jackbox input[type="checkbox"] { width:1.2em; height:1.2em; margin:0; flex:none; accent-color: var(--rot); cursor:pointer; }
+label.jackbox:hover { color: var(--rot); }
 .wr-erg { font-size: 1.4em; font-weight: bold; color: var(--rot-dunkel); }
 .wr-zeile { display:flex; gap:0.5em; align-items:center; flex-wrap:wrap; margin: 0.5em 0; }
 .wr-zeile input, .wr-zeile select { margin-left: 0; }

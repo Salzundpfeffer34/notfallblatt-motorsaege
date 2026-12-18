@@ -36,6 +36,10 @@
 .os-such-row .btn { white-space: nowrap; }
 
 #osHint { font-size: .85rem; opacity: .75; margin: 6px 2px 12px; }
+/* Hinweis auf die Desktop-Ansicht: gleiche Optik wie #osHint, der Link bleibt
+   aber voll deckend, sonst waere er mit opacity .75 schlecht zu lesen. */
+#osDesktopTipp { font-size: .85rem; opacity: .75; margin: 4px 2px 12px; }
+#osDesktopTipp a { color: inherit; }
 
 #osChips { display: flex; flex-wrap: wrap; gap: var(--os-gap-klein); margin: 0 0 10px; }
 #osChips:empty { display: none; }

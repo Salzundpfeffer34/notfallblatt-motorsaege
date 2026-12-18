@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.5
+/* import-plz.lib.php – Version 2026-12-17.12
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -178,8 +178,9 @@ function plz_insert(PDO $pdo, array $row, bool $upsert): int
 {
     $sql = 'INSERT INTO plz (plz, cc, name, admin1, lat, lon) VALUES (?,?,?,?,?,?)';
     if ($upsert) {
-        $sql .= ' ON DUPLICATE KEY UPDATE name=VALUES(name), admin1=VALUES(admin1),
-                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))';
+        $sql .= " ON DUPLICATE KEY UPDATE name=IF(plz.name IS NULL OR plz.name='' OR plz.name=plz.cc, VALUES(name), plz.name),
+                 admin1=IF(plz.admin1 IS NULL OR plz.admin1='', VALUES(admin1), plz.admin1),
+                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))";
     } else {
         $sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
     }
@@ -200,8 +201,9 @@ function plz_insert_batch(PDO $pdo, array $rows, bool $upsert): int
     }
     $sql = 'INSERT INTO plz (plz, cc, name, admin1, lat, lon) VALUES ' . implode(',', $vals);
     if ($upsert) {
-        $sql .= ' ON DUPLICATE KEY UPDATE name=VALUES(name), admin1=VALUES(admin1),
-                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))';
+        $sql .= " ON DUPLICATE KEY UPDATE name=IF(plz.name IS NULL OR plz.name='' OR plz.name=plz.cc, VALUES(name), plz.name),
+                 admin1=IF(plz.admin1 IS NULL OR plz.admin1='', VALUES(admin1), plz.admin1),
+                 lat=COALESCE(plz.lat, VALUES(lat)), lon=COALESCE(plz.lon, VALUES(lon))";
     } else {
         $sql = str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql);
     }

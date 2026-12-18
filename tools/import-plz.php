@@ -41,7 +41,7 @@ $LAENDER = [
             'admin1' => ['ctry', 'country'],
             'cc' => [],
         ],
-        'admin1Map' => ['E92000001' => 'England', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'],
+        'admin1Map' => ['E92000001' => 'England', 'N92000002' => 'Northern Ireland', 'S92000003' => 'Scotland', 'W92000004' => 'Wales', 'L93000001' => 'Channel Islands', 'M83000003' => 'Isle of Man', 'E92000002' => 'Wales', 'E92000003' => 'Scotland', 'E92000004' => 'Northern Ireland'],
         'admin1Fallback' => 'United Kingdom',
     ],
     'ch' => [

@@ -2829,7 +2829,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
         const m2 = p.match(/^ \* pruef-dateien\.php - Version (\S+)/m);
         return m1 !== null && m2 !== null && m1[1] === m2[1];
       })()
-      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-17.2']") >= 0
+      && p.indexOf("['ort-db.php', 'ORT_DB_VERSION', '2026-12-17.3']") >= 0
       && p.indexOf("['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2']") >= 0
       && p.indexOf("['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0
       && p.indexOf("['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3']") >= 0

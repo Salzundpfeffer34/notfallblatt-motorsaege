@@ -89,6 +89,21 @@ function plz_download(string $url, string $zielDir, string $datei, bool $behalte
  */
 function plz_parse_file(string $file, array $cfg): array
 {
+    if (!empty($cfg['overpass'])) {
+        $j = json_decode((string) @file_get_contents($file), true);
+        if (!is_array($j) || !isset($j['elements'])) { fwrite(STDERR, "FEHLER: keine Overpass-Elemente in $file\n"); exit(1); }
+        $header = ['postcode', 'city', 'lat', 'lon'];
+        $rows = [];
+        foreach ($j['elements'] as $el) {
+            $t = is_array($el['tags'] ?? null) ? $el['tags'] : [];
+            $pc = $t['addr:postcode'] ?? '';
+            if ($pc === '') { continue; }
+            $lat = $el['lat'] ?? $el['center']['lat'] ?? null;
+            $lon = $el['lon'] ?? $el['center']['lon'] ?? null;
+            $rows[] = [$pc, $t['addr:city'] ?? $t['addr:town'] ?? $t['addr:suburb'] ?? $t['name'] ?? '', $lat, $lon];
+        }
+        return [$header, $rows];
+    }
     if (preg_match('/\.json$/i', $file)) {
         $j = json_decode((string) @file_get_contents($file), true);
         if (!is_array($j)) { fwrite(STDERR, "FEHLER: $file ist kein valides JSON\n"); exit(1); }

@@ -12,6 +12,9 @@
   border-radius: 50%;
   animation: spinner-dreh .8s linear infinite;
 }
+/* Ohne diese Regel gewinnt display:inline-block gegen das hidden-Attribut (Autorenregel
+   vor Browser-Vorgabe) - der Spinner drehte nach dem Ausblenden weiter. */
+.spinner[hidden] { display: none; }
 @keyframes spinner-dreh { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .visually-hidden {

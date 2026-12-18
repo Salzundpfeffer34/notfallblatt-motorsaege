@@ -299,7 +299,8 @@
     list.forEach(function (r) {
       var li = document.createElement('li');
       li.innerHTML = '<span class="pl">' + esc(r.name) + '</span> <span class="meta">' +
-        (r.plz ? esc(r.plz) + ' ' : '') + esc(r.cc || '') + (r.iata ? ' · IATA ' + esc(r.iata) : '') +
+        (r.plz ? esc(r.plz) + ' ' : '') + esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '') +
+        (r.iata ? ' · IATA ' + esc(r.iata) : '') +
         ' · ' + (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4) + (r.dem != null ? ' · ' + r.dem + ' m' : '') +
         '</span>';
       li.onclick = function () { showDetail(r); };

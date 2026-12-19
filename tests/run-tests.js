@@ -1002,7 +1002,7 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
     const ci = rdS('.github/workflows/ci.yml');
     const gi = rdS('.gitignore');
     const feste = [
-      "const PROXY_VERSION = '2026-12-19.1';",
+      "const PROXY_VERSION = '2026-12-19.2';",
       'function proxyAnbieter(): array',
       "'smhi' => [",
       "'fmi' => [",
@@ -1041,7 +1041,7 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       && php.indexOf("($anbieter['url'])($latText, $lonText, $tage)") >= 0
       && php.indexOf('proxyFehler(400, \'anbieter\'') >= 0;
     return fehlt.length === 0 && keinOffenerProxy
-      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.1']") >= 0
+      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.2']") >= 0
       && ci.indexOf('php -l wetter-proxy.php') >= 0
       && ci.indexOf('php wetter-proxy.php --selbsttest') >= 0
       && ci.indexOf('wetter-proxy.php?anbieter=boese') >= 0

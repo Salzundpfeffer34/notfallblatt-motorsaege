@@ -30,7 +30,7 @@ declare(strict_types=1);
  * Selbsttest (ohne Netz, für die CI): php wetter-proxy.php --selbsttest
  */
 
-const PROXY_VERSION = '2026-12-19.1';
+const PROXY_VERSION = '2026-12-19.2';
 const PROXY_TIMEOUT = 8;
 const PROXY_MAX_BYTES = 2097152;           // 2 MB reichen für jede Antwort
 const PROXY_MAX_TAGE = 5;
@@ -430,6 +430,12 @@ function proxySelbsttest(): int
         . '<BsWfs:Time>2026-12-19T05:00:00Z</BsWfs:Time><BsWfs:ParameterName>weathersymbol3</BsWfs:ParameterName><BsWfs:ParameterValue>9</BsWfs:ParameterValue>'
         . '</BsWfs:BsWfsElement></wfs:member><wfs:member><BsWfs:BsWfsElement>'
         . '<BsWfs:Time>2026-12-19T09:00:00Z</BsWfs:Time><BsWfs:ParameterName>temperature</BsWfs:ParameterName><BsWfs:ParameterValue>-1</BsWfs:ParameterValue>'
+        . '</BsWfs:BsWfsElement></wfs:member><wfs:member><BsWfs:BsWfsElement>'
+        . '<BsWfs:Time>2026-12-19T09:00:00Z</BsWfs:Time><BsWfs:ParameterName>windspeedms</BsWfs:ParameterName><BsWfs:ParameterValue>5</BsWfs:ParameterValue>'
+        . '</BsWfs:BsWfsElement></wfs:member><wfs:member><BsWfs:BsWfsElement>'
+        . '<BsWfs:Time>2026-12-19T09:00:00Z</BsWfs:Time><BsWfs:ParameterName>humidity</BsWfs:ParameterName><BsWfs:ParameterValue>90</BsWfs:ParameterValue>'
+        . '</BsWfs:BsWfsElement></wfs:member><wfs:member><BsWfs:BsWfsElement>'
+        . '<BsWfs:Time>2026-12-19T09:00:00Z</BsWfs:Time><BsWfs:ParameterName>weathersymbol3</BsWfs:ParameterName><BsWfs:ParameterValue>9</BsWfs:ParameterValue>'
         . '</BsWfs:BsWfsElement></wfs:member></wfs:FeatureCollection>';
 
     $fmiErg = proxyNormalisiereFmi($fmi, 3);

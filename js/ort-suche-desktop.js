@@ -461,7 +461,11 @@
        ICON-CH1, sonst Open-Meteo. Ohne das Modul bleibt die Wetterzeile weg. */
     if (!window.Wetter) { return; }
     window.Wetter.jetzt(r.lat, r.lon, r.cc).then(function (j) {
-      if (!j || gen !== state.wetterGen || !isFinite(+j.temp)) { return; }
+      /* JMA (Japan) und IPMA (Portugal) liefern keine aktuelle Temperatur,
+         nur Hoechst- und Tiefstwert – die Zeile erscheint dann mit «–». */
+      if (!j || gen !== state.wetterGen) { return; }
+      var temp = isFinite(+j.temp) ? Math.round(+j.temp) : null;
+      if (temp === null && !(isFinite(+j.max) && isFinite(+j.min))) { return; }
       var ic = WMO[j.code];
       var w = [ic || '🌡️', ic ? tx('osWmo' + j.code) : tx('osWetter')];
       var rest = [w[1]];
@@ -471,7 +475,7 @@
         rest.push(tx('osHeute', { min: Math.round(+j.min), max: Math.round(+j.max) }));
       }
       wetterEl.innerHTML = '<span class="ov-w-ic" aria-hidden="true">' + w[0] + '</span>' +
-        '<span class="ov-w-temp">' + Math.round(+j.temp) + ' °C</span>' +
+        '<span class="ov-w-temp">' + (temp === null ? '–' : temp) + ' °C</span>' +
         '<span class="ov-w-rest">' + esc(rest.join(' · ')) + '</span>' +
         '<span class="ov-w-src">' + esc(j.quelle || 'Open-Meteo') + '</span>';
       wetterEl.hidden = false;

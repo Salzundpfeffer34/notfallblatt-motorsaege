@@ -406,9 +406,13 @@
        ICON-CH1, sonst Open-Meteo; ohne Wetter-Modul bleibt die Zeile einfach weg. */
     if (!window.Wetter) { return; }
     window.Wetter.jetzt(r.lat, r.lon, r.cc).then(function (j) {
-      if (!j || gen !== wetterGen || !isFinite(+j.temp)) { return; }
+      /* JMA (Japan) und IPMA (Portugal) liefern keine aktuelle Temperatur,
+         sondern nur Hoechst- und Tiefstwert. Dann steht «–» und die Zeile
+         erscheint trotzdem; ohne jeden Wert bleibt sie weg. */
+      if (!j || gen !== wetterGen) { return; }
+      var temp = isFinite(+j.temp) ? Math.round(+j.temp) : null;
+      if (temp === null && !(isFinite(+j.max) && isFinite(+j.min))) { return; }
       var w = wetterSymbol(j.code);
-      var temp = Math.round(+j.temp);
       var teile = [w[1]];
       if (isFinite(+j.gefuehlt)) { teile.push(tx('osGefuehlt', { c: Math.round(+j.gefuehlt) })); }
       if (isFinite(+j.wind)) { teile.push(tx('osWind', { v: Math.round(+j.wind) })); }
@@ -417,7 +421,7 @@
         teile.push(tx('osHeute', { min: Math.round(+j.min), max: Math.round(+j.max) }));
       }
       box.innerHTML = '<span class="os-wetter-ic" aria-hidden="true">' + w[0] + '</span>' +
-        '<span class="os-wetter-temp">' + temp + ' °C</span>' +
+        '<span class="os-wetter-temp">' + (temp === null ? '–' : temp) + ' °C</span>' +
         '<span class="os-wetter-rest">' + esc(teile.join(' · ')) + '</span>' +
         '<span class="os-wetter-src">' + esc(j.quelle || 'Open-Meteo') + '</span>';
       box.hidden = false;

@@ -860,7 +860,6 @@ window.NOTFALL_TEXTE.de = {
   tsTitel: "T-Stop vs f-Stop \u00b7 Notfallblatt & Werkzeuge",
   wbTitel: "Weissabgleich & Farbtemperatur \xb7 Notfallblatt & Werkzeuge",
   bmTitel: "Belichtung messen & korrigieren (\xb1EV) \xb7 Notfallblatt & Werkzeuge",
-  fkTitel: "Fokus: AF-Modi & Hyperfokus \xb7 Notfallblatt & Werkzeuge",
   blTitel: "Blitz, Verschluss & Stabilisierung \xb7 Notfallblatt & Werkzeuge",
   koTitel: "Komposition & Bildausschnitt \u00b7 Notfallblatt & Werkzeuge",
   rjTitel: "RAW vs JPEG \xb7 Notfallblatt & Werkzeuge",

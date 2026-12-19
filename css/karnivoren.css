@@ -1,0 +1,203 @@
+/* karnivoren.css – Weltkarte der Karnivoren: Karte, Stecknadeln, Tooltips, Abschnitte */
+
+.kv-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+
+.kv-hero h1 {
+  margin: 0.4em 0 0.2em;
+  font-size: 1.7rem;
+}
+
+.kv-sub,
+.kv-sub2 {
+  color: var(--text-sek, #4a5568);
+  max-width: 70ch;
+}
+
+.kv-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border, #d9e2ec);
+  border-radius: 12px;
+  padding: 1rem 1.2rem 1.4rem;
+  margin-top: 1.2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.kv-card h2 {
+  margin-top: 0.2em;
+}
+
+/* --- Karte --- */
+#weltkarte {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #dcebf7;
+  border-radius: 8px;
+  border: 1px solid var(--border, #d9e2ec);
+}
+
+.kv-kontinent {
+  fill: #b8d4a0;
+  stroke: #7fa668;
+  stroke-width: 1;
+}
+
+.kv-gitter {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.6;
+  stroke-dasharray: 3 3;
+}
+
+/* --- Stecknadeln --- */
+.kv-nadel {
+  cursor: pointer;
+  outline: none;
+}
+
+.kv-nadel path {
+  transition: transform 0.12s ease;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.kv-nadel:hover path,
+.kv-nadel:focus-visible path {
+  transform: scale(1.25);
+}
+
+.kv-nadel:focus-visible path {
+  stroke: #1a202c;
+  stroke-width: 2;
+}
+
+/* Tooltip: Name bei Hover/Fokus sichtbar */
+.kv-tip {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #1a202c;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.kv-tip-ort {
+  font-size: 10.5px;
+  font-weight: 400;
+  fill: #3d4a5c;
+}
+
+.kv-nadel:hover .kv-tip,
+.kv-nadel:focus-visible .kv-tip {
+  opacity: 1;
+}
+
+/* --- Legende --- */
+.kv-legende {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  padding: 0;
+  margin: 0.8rem 0 0;
+}
+
+.kv-legende li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+}
+
+.kv-punkt {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  flex: none;
+}
+
+.kv-punkt-schnapp  { background: #d64545; }
+.kv-punkt-schlauch { background: #2f6db3; }
+.kv-punkt-klebe    { background: #e6a817; }
+.kv-punkt-saug     { background: #2e9e6b; }
+
+.kv-hinweis {
+  font-size: 0.85rem;
+  color: var(--text-sek, #4a5568);
+  margin: 0.6rem 0 0;
+}
+
+/* --- Abschnitte nach Karnivoren --- */
+#kvAbschnitte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+  margin-top: 0.8rem;
+}
+
+.kv-abschnitt {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border, #d9e2ec);
+  border-left: 5px solid #999;
+  border-radius: 10px;
+  padding: 0.8rem 1rem 0.9rem;
+  scroll-margin-top: 90px;
+}
+
+.kv-ab-schnapp  { border-left-color: #d64545; }
+.kv-ab-schlauch { border-left-color: #2f6db3; }
+.kv-ab-klebe    { border-left-color: #e6a817; }
+.kv-ab-saug     { border-left-color: #2e9e6b; }
+
+.kv-abschnitt:target {
+  outline: 3px solid #f6c445;
+  outline-offset: 2px;
+}
+
+.kv-abschnitt h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.kv-meta {
+  font-size: 0.9rem;
+  color: var(--text-sek, #4a5568);
+  margin: 0 0 0.4rem;
+}
+
+.kv-abschnitt p {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.kv-zurueck {
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.kv-zurueck a {
+  color: #2f6db3;
+}
+
+@media (max-width: 640px) {
+  .kv-tip { font-size: 15px; }
+  .kv-tip-ort { font-size: 12px; }
+  #kvAbschnitte { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kv-nadel path, .kv-tip { transition: none; }
+}

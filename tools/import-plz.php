@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * import-plz.php – Version 2026-12-17.17
+ * import-plz.php – Version 2026-12-17.18
  * Einheitlicher PLZ-Nachzug pro Land (ersetzt/ergaenzt die Einzelskripte
  * import-postal-gb.php / import-postal-ch.php / import-postal-eu.php, die als
  * Fallback weiter bestehen). Gemeinsame Logik siehe tools/import-plz.lib.php.
@@ -21,10 +21,11 @@
  * zip/regex, comment, ccFilter, map, upsert). Rest laeuft ueber die Lib.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
+ini_set('memory_limit', '1024M');
 
 require __DIR__ . '/import-plz.lib.php';
 
-const SKRIPT_VERSION = '2026-12-17.17';
+const SKRIPT_VERSION = '2026-12-17.18';
 
 // Overpass-Mirrors (Fallback-Kette, ersterским Treffer gewinnt)
 const OVERPASS_MIRRORS = ['https://overpass.osm.ch/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -194,6 +195,7 @@ foreach ($lands as $land) {
         $ext = 'csv';
         $dl = '';
         foreach ($urls as $u) {
+            echo "-- $land: lade " . substr($u, 0, 80) . "...\n"; flush();
             if (preg_match('/\.(zip|json|csv)($|\?)/i', $u, $m)) { $ext = strtolower($m[1]); }
             $dl = plz_download($u, $privateDir . '/plz-' . $land, 'download-' . $land . '.' . $ext, $behalten);
             if ($dl !== '') { break; }

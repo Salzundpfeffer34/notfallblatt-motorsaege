@@ -64,7 +64,7 @@ jobs:
           php -l tools/db-schreiben.example.php
           php -l tools/test-alt-auswahl.php
           php -l tools/test-import-delta.php
-      - name: Wetter-Proxy (Parser ohne Netz: SMHI-JSON, FMI-XML, Symbole, Tagesgruppen)
+      - name: Wetter-Proxy (Parser ohne Netz – SMHI-JSON, FMI-XML, Symbole, Tagesgruppen)
         run: php wetter-proxy.php --selbsttest
       - name: alt-Auswahl (VARCHAR(255)) pruefen
         run: php tools/test-alt-auswahl.php

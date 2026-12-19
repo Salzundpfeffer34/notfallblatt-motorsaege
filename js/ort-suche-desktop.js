@@ -13,6 +13,22 @@
   var uhrEl = $('ovUhr'), zoneEl = $('ovZone'), diffEl = $('ovDiff'), wetterEl = $('ovWetter');
   var messungEl = $('ovMessung'), favEl = $('ovFav');
 
+  /* Texte in der eingestellten Sprache (js/polylingo.js) mit {platzhaltern};
+     ohne Polylingo (Datei direkt geoeffnet) gilt Deutsch. */
+  function tx(k, vars) {
+    var s;
+    var w = (typeof window !== 'undefined') ? window : {};
+    if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
+    else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+    if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+    return s;
+  }
+  /* Uhrzeiten in der Landessprache; de bleibt schweizerisch (de-CH). */
+  function sprachLocale() {
+    var l = String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase();
+    return l === 'de' ? 'de-CH' : l;
+  }
+
   var FAV_KEY = 'ovFavs', RECENT_KEY = 'ovRecent', MAX_CHIPS = 6;
   var state = { cur: null, treffer: [], map: null, marker: null, uhr: null, wetterGen: 0, gen: 0 };
 
@@ -41,7 +57,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'ov-chip fav';
-      b.innerHTML = '⭐ ' + esc(r.name) + '<span class="ov-x" title="Favorit entfernen">✕</span>';
+      b.innerHTML = '⭐ ' + esc(r.name) + '<span class="ov-x" title="' + esc(tx('osFavEntfernen')) + '">✕</span>';
       b.addEventListener('click', function (ev) {
         if (ev.target.className === 'ov-x') {
           ev.stopPropagation();
@@ -67,7 +83,7 @@
       var c = document.createElement('button');
       c.type = 'button';
       c.className = 'ov-chip';
-      c.textContent = 'Verlauf löschen';
+      c.textContent = tx('osVerlaufLoeschen');
       c.addEventListener('click', function () {
         try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
         chipsZeichnen();
@@ -113,12 +129,13 @@
      Der Knopf «▸ Trefferliste einblenden (n)» steht ausserhalb der Liste (in der Liste
      waere er mit ihr versteckt) und erscheint nur, wenn es zugeklappte Treffer gibt. */
   function listeZeigen(offen) {
+    state.listeOffen = offen;
     listeEl.hidden = !offen;
     if (!aufEl) { return; }
     var n = state.treffer.length;
     aufEl.hidden = offen || n < 1;
     aufEl.setAttribute('aria-expanded', offen ? 'true' : 'false');
-    aufEl.textContent = '▸ Trefferliste einblenden (' + n + ')';
+    aufEl.textContent = tx('osAufklappen', { n: n });
   }
 
   function suche() {
@@ -131,12 +148,12 @@
     detailEl.hidden = true;
     statusEl.textContent = '';
     if (!q) { return; }
-    statusEl.textContent = 'Suche läuft …';
+    statusEl.textContent = tx('osSucheLaeuft');
     var c = parseKoordinate(q);
     if (c && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180) {
       hole('ort-db.php?lat=' + c.lat + '&lon=' + c.lon + '&maxkm=60').then(function (j) {
         if (gen !== state.gen) { return; }
-        if (!j || !j.name) { statusEl.textContent = 'Kein Ort im Umkreis von 60 km – auf diesem Rechner läuft kein ort-db.php?'; return; }
+        if (!j || !j.name) { statusEl.textContent = tx('osKeinOrtDesk'); return; }
         statusEl.textContent = '';
         detailZeigen({ name: j.name, lat: j.lat, lon: j.lon, cc: j.cc, dem: j.dem, tz: j.tz, admin1: j.admin1, plz: j.plz, pop: j.pop, feat: j.feat, distKm: j.distKm });
       });
@@ -147,7 +164,7 @@
     hole(url).then(function (list) {
       if (gen !== state.gen) { return; }
       if (!list || !list.length) {
-        statusEl.textContent = 'Keine Treffer – Tipp: Ort mit Region/Land angeben (z. B. «Wilder Idaho») oder eine Koordinate eingeben.';
+        statusEl.textContent = tx('osKeineTrefferTip');
         return;
       }
       statusEl.textContent = '';
@@ -157,7 +174,7 @@
 
   function trefferZeichnen(list) {
     state.treffer = list;
-    anzahlEl.textContent = list.length === 1 ? '1 Treffer' : list.length + ' Treffer';
+    anzahlEl.textContent = list.length === 1 ? tx('osTrefferEins') : tx('osTreffer', { n: list.length });
     var flagge = function (cc) {
       var c = String(cc || '').toUpperCase();
       if (!/^[A-Z]{2}$/.test(c)) { return ''; }
@@ -189,7 +206,7 @@
   function chBbox(lat, lon) { return lat >= 45.8 && lat <= 47.9 && lon >= 5.9 && lon <= 10.5; }
   function usBbox(lat, lon) { return lat >= 17 && lat <= 72 && lon >= -180 && lon <= -66; }
   function karteZeichnen(lat, lon) {
-    if (typeof L === 'undefined') { $('ovKarte').textContent = 'Karte lädt …'; return; }
+    if (typeof L === 'undefined') { $('ovKarte').textContent = tx('osKarteLaeuft'); return; }
     if (!state.map) {
       state.map = L.map('ovKarte', { scrollWheelZoom: true }).setView([lat, lon], 11);
       L.control.scale({ imperial: false }).addTo(state.map);
@@ -258,30 +275,30 @@
 
   function profilZeichnen(r) {
     var z = [];
-    z.push(wertZeile('Koordinaten', (+r.lat).toFixed(5) + ', ' + (+r.lon).toFixed(5)));
+    z.push(wertZeile(esc(tx('osKoordinaten')), (+r.lat).toFixed(5) + ', ' + (+r.lon).toFixed(5)));
     var land = esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '');
-    if (land) { z.push(wertZeile('Land', land)); }
-    if (r.dem != null) { z.push(wertZeile('Höhe', r.dem + ' m ü. M.')); }
-    if (r.pop != null) { z.push(wertZeile('Einwohner', (+r.pop).toLocaleString('de-CH'))); }
-    if (r.plz) { z.push(wertZeile('PLZ', esc(r.plz))); }
-    if (r.feat) { z.push(wertZeile('Typ', esc(featText(r.feat)))); }
+    if (land) { z.push(wertZeile(esc(tx('osLand')), land)); }
+    if (r.dem != null) { z.push(wertZeile(esc(tx('osHoehe')), esc(tx('osMeterUeberMeer', { m: r.dem })))); }
+    if (r.pop != null) { z.push(wertZeile(esc(tx('osEinwohner')), (+r.pop).toLocaleString(sprachLocale()))); }
+    if (r.plz) { z.push(wertZeile(esc(tx('osPlz')), esc(r.plz))); }
+    if (r.feat) { z.push(wertZeile(esc(tx('osTyp')), esc(featText(r.feat)))); }
     if (r.iata) {
-      z.push(wertZeile('IATA', esc(r.iata)));
+      z.push(wertZeile(esc(tx('osIata')), esc(r.iata)));
     } else if (r.iataNear) {
-      z.push(wertZeile('IATA', esc(r.iataNear) + ' · nächster Flughafen, ' + Math.round(+r.iataNearKm) + ' km'));
+      z.push(wertZeile(esc(tx('osIata')), esc(tx('osNaechsterFlughafen', { code: r.iataNear, km: Math.round(+r.iataNearKm) }))));
     }
     profilEl.innerHTML = z.join('');
   }
 
   function featText(feat) {
     var f = String(feat || '').toUpperCase();
-    if (f.indexOf('PPL') === 0) { return 'Siedlung'; }
-    if (f.indexOf('AIRP') === 0 || f === 'AIRF') { return 'Flugplatz'; }
-    if (f.indexOf('PK') === 0 || f.indexOf('MT') === 0 || f.indexOf('HLL') === 0) { return 'Gipfel'; }
-    if (f.indexOf('LK') === 0 || f.indexOf('LKS') === 0) { return 'See'; }
-    if (f.indexOf('STM') === 0 || f.indexOf('STM') === 0) { return 'Bach'; }
-    if (f.indexOf('FRST') === 0) { return 'Wald'; }
-    if (f.indexOf('PPLX') === 0) { return 'Ortsteil'; }
+    if (f.indexOf('PPL') === 0) { return tx('osFeatSiedlung'); }
+    if (f.indexOf('AIRP') === 0 || f === 'AIRF') { return tx('osFeatFlugplatz'); }
+    if (f.indexOf('PK') === 0 || f.indexOf('MT') === 0 || f.indexOf('HLL') === 0) { return tx('osFeatGipfel'); }
+    if (f.indexOf('LK') === 0 || f.indexOf('LKS') === 0) { return tx('osFeatSee'); }
+    if (f.indexOf('STM') === 0 || f.indexOf('STM') === 0) { return tx('osFeatBach'); }
+    if (f.indexOf('FRST') === 0) { return tx('osFeatWald'); }
+    if (f.indexOf('PPLX') === 0) { return tx('osFeatOrtsteil'); }
     return f;
   }
 
@@ -318,22 +335,22 @@
       var jetzt = new Date();
       if (tz) {
         try {
-          uhrEl.textContent = new Intl.DateTimeFormat('de-CH', {
+          uhrEl.textContent = new Intl.DateTimeFormat(sprachLocale(), {
             timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit'
           }).format(jetzt);
         } catch (e) { uhrEl.textContent = '–'; }
       } else {
-        uhrEl.textContent = jetzt.toLocaleTimeString('de-CH');
+        uhrEl.textContent = jetzt.toLocaleTimeString(sprachLocale());
       }
       var name = tz ? zoneName(tz, jetzt.getTime()) : '';
       var off = tz ? offsetMin(tz, jetzt.getTime()) : null;
-      zoneEl.textContent = [name, off == null ? '' : offsetText(off)].filter(Boolean).join(' · ') || 'Gerätezeit';
+      zoneEl.textContent = [name, off == null ? '' : offsetText(off)].filter(Boolean).join(' · ') || tx('osGeraetezeit');
       var eigen = offsetMin(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', jetzt.getTime());
       if (off != null && eigen != null) {
         var d = off - eigen;
         diffEl.textContent = d === 0
-          ? 'gleiche Zeit wie bei dir'
-          : (d > 0 ? dauerText(d * 60000) + ' voraus' : dauerText(-d * 60000) + ' hinter deiner Zeit');
+          ? tx('osZeitGleich')
+          : (d > 0 ? tx('osZeitVoraus', { d: dauerText(d * 60000) }) : tx('osZeitHinter', { d: dauerText(-d * 60000) }));
       } else {
         diffEl.textContent = '';
       }
@@ -376,7 +393,7 @@
   }
   function zeitIn(tz, ms) {
     try {
-      return new Intl.DateTimeFormat('de-CH', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+      return new Intl.DateTimeFormat(sprachLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
     } catch (e) { return '–'; }
   }
   function datumIn(tz, ms) {
@@ -402,36 +419,38 @@
 
     var z = [];
     if (auf.length && unter.length) {
-      z.push(zeile('☀', 'Sonnenaufgang ' + zeitIn(tz, auf[0]) + ' · Untergang ' + zeitIn(tz, unter[0])));
-      z.push(zeile('⏳', 'Tageslänge ' + dauerText(unter[0] - auf[0])));
+      z.push(zeile('☀', esc(tx('osAufUntergang', { auf: zeitIn(tz, auf[0]), unter: zeitIn(tz, unter[0]) }))));
+      z.push(zeile('⏳', esc(tx('osTageslaenge', { d: dauerText(unter[0] - auf[0]) }))));
     } else {
-      z.push(zeile('☀', 'Sonne heute nicht über dem Horizont (Polartag/-nacht)'));
+      z.push(zeile('☀', esc(tx('osPolartag'))));
     }
     if (p6aus.length && m4aus.length) {
-      var gold = 'Goldene Stunde ' + zeitIn(tz, p6aus[0]) + '–' + zeitIn(tz, m4aus[0]);
-      if (m4auf.length && p6auf.length) { gold += ' · morgens ' + zeitIn(tz, m4auf[0]) + '–' + zeitIn(tz, p6auf[0]); }
+      var gold = esc(tx('osGoldeneStunde', { von: zeitIn(tz, p6aus[0]), bis: zeitIn(tz, m4aus[0]) }));
+      if (m4auf.length && p6auf.length) { gold += ' · ' + esc(tx('osMorgens', { von: zeitIn(tz, m4auf[0]), bis: zeitIn(tz, p6auf[0]) })); }
       z.push(zeile('🌅', gold));
     }
     if (m4aus.length && m6aus.length) {
-      var blau = 'Blaue Stunde ' + zeitIn(tz, m4aus[0]) + '–' + zeitIn(tz, m6aus[0]);
-      if (m6auf.length && m4auf.length) { blau += ' · morgens ' + zeitIn(tz, m6auf[0]) + '–' + zeitIn(tz, m4auf[0]); }
+      var blau = esc(tx('osBlaueStunde', { von: zeitIn(tz, m4aus[0]), bis: zeitIn(tz, m6aus[0]) }));
+      if (m6auf.length && m4auf.length) { blau += ' · ' + esc(tx('osMorgens', { von: zeitIn(tz, m6auf[0]), bis: zeitIn(tz, m4auf[0]) })); }
       z.push(zeile('🌆', blau));
     }
     var hoehe = sonnenHoehe(lat, lon, jetzt);
-    z.push(zeile(hoehe > 0 ? '🌞' : '🌙', 'Jetzt ' + (hoehe > 0 ? 'Tag' : 'Nacht') + ' · Sonnenhöhe ' + hoehe.toFixed(1) + '°'));
+    z.push(zeile(hoehe > 0 ? '🌞' : '🌙', esc(tx(hoehe > 0 ? 'osJetztTag' : 'osJetztNacht', { h: hoehe.toFixed(1) }))));
     sonneEl.innerHTML = z.join('');
   }
 
   // ---------- Wetter (Open-Meteo) ----------
+  /* Nur die Symbole stehen hier; die Bezeichnung kommt aus den Sprachdateien
+     (Schluessel osWmo<code>), damit die Wetterzeile mituebersetzt wird. */
   var WMO = {
-    0: ['☀️', 'klar'], 1: ['🌤️', 'überwiegend klar'], 2: ['⛅', 'teilweise bewölkt'], 3: ['☁️', 'bedeckt'],
-    45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Reifnebel'],
-    51: ['🌦️', 'leichter Niesel'], 53: ['🌦️', 'Niesel'], 55: ['🌦️', 'starker Niesel'],
-    61: ['🌦️', 'leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'starker Regen'],
-    71: ['🌨️', 'leichter Schneefall'], 73: ['🌨️', 'Schneefall'], 75: ['❄️', 'starker Schneefall'], 77: ['❄️', 'Schneegriesel'],
-    80: ['🌦️', 'leichte Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'heftige Schauer'],
-    85: ['🌨️', 'Schneeschauer'], 86: ['❄️', 'starke Schneeschauer'],
-    95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'schweres Gewitter']
+    0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+    45: '🌫️', 48: '🌫️',
+    51: '🌦️', 53: '🌦️', 55: '🌦️',
+    61: '🌦️', 63: '🌧️', 65: '🌧️',
+    71: '🌨️', 73: '🌨️', 75: '❄️', 77: '❄️',
+    80: '🌦️', 81: '🌧️', 82: '⛈️',
+    85: '🌨️', 86: '❄️',
+    95: '⛈️', 96: '⛈️', 99: '⛈️'
   };
   function wetterHolen(r) {
     var gen = ++state.wetterGen;
@@ -444,12 +463,13 @@
     hole(url).then(function (j) {
       if (!j || gen !== state.wetterGen || !j.current) { return; }
       var c = j.current, t = j.daily || {};
-      var w = WMO[c.weather_code] || ['🌡️', 'Wetter'];
+      var ic = WMO[c.weather_code];
+      var w = [ic || '🌡️', ic ? tx('osWmo' + c.weather_code) : tx('osWetter')];
       var rest = [w[1]];
-      if (isFinite(+c.apparent_temperature)) { rest.push('gefühlt ' + Math.round(+c.apparent_temperature) + ' °C'); }
-      if (isFinite(+c.wind_speed_10m)) { rest.push('Wind ' + Math.round(+c.wind_speed_10m) + ' km/h'); }
+      if (isFinite(+c.apparent_temperature)) { rest.push(tx('osGefuehlt', { c: Math.round(+c.apparent_temperature) })); }
+      if (isFinite(+c.wind_speed_10m)) { rest.push(tx('osWind', { v: Math.round(+c.wind_speed_10m) })); }
       if (t.temperature_2m_max && t.temperature_2m_min) {
-        rest.push('heute ' + Math.round(+t.temperature_2m_min[0]) + '–' + Math.round(+t.temperature_2m_max[0]) + ' °C');
+        rest.push(tx('osHeute', { min: Math.round(+t.temperature_2m_min[0]), max: Math.round(+t.temperature_2m_max[0]) }));
       }
       wetterEl.innerHTML = '<span class="ov-w-ic" aria-hidden="true">' + w[0] + '</span>' +
         '<span class="ov-w-temp">' + Math.round(+c.temperature_2m) + ' °C</span>' +
@@ -463,13 +483,13 @@
   function favKnopf() {
     if (!state.cur) { return; }
     var an = istFav(state.cur.name);
-    favEl.textContent = (an ? '★' : '☆') + ' Favorit';
+    favEl.textContent = (an ? '★' : '☆') + ' ' + tx('osFavorit');
     favEl.classList.toggle('ist-fav', an);
   }
   function messen() {
     var r = state.cur;
-    if (!r || !navigator.geolocation) { messungEl.textContent = 'Geolocation nicht verfügbar.'; return; }
-    messungEl.textContent = 'Standort wird ermittelt …';
+    if (!r || !navigator.geolocation) { messungEl.textContent = tx('osGeoNichtVerfuegbar'); return; }
+    messungEl.textContent = tx('osStandortLaeuft');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var R = 6371, p = Math.PI / 180;
       var dLat = (r.lat - pos.coords.latitude) * p, dLon = (r.lon - pos.coords.longitude) * p;
@@ -480,14 +500,14 @@
       var x = Math.cos(pos.coords.latitude * p) * Math.sin(r.lat * p) - Math.sin(pos.coords.latitude * p) * Math.cos(r.lat * p) * Math.cos(dLon);
       var brg = (Math.atan2(y, x) / p + 360) % 360;
       var himmel = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(brg / 22.5) % 16];
-      messungEl.textContent = '📍 Von hier: ' + km.toFixed(1) + ' km, Richtung ' + Math.round(brg) + '° ' + himmel;
-    }, function () { messungEl.textContent = 'Standort konnte nicht ermittelt werden.'; }, { timeout: 10000 });
+      messungEl.textContent = tx('osVonHierErg', { km: km.toFixed(1), grad: Math.round(brg), richtung: himmel });
+    }, function () { messungEl.textContent = tx('osStandortFehler'); }, { timeout: 10000 });
   }
   function linkTeilen() {
     var r = state.cur;
     if (!r) { return; }
     var url = location.origin + location.pathname + '?lat=' + (+r.lat).toFixed(5) + '&lon=' + (+r.lon).toFixed(5) + '&name=' + encodeURIComponent(r.name || '');
-    var fertig = function () { messungEl.textContent = '🔗 Link kopiert: ' + url; };
+    var fertig = function () { messungEl.textContent = tx('osLinkKopiert', { url: url }); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(fertig, fertig);
     } else {
@@ -510,7 +530,7 @@
   qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); suche(); } });
   einEl.addEventListener('click', function () {
     listeZeigen(false);
-    statusEl.textContent = state.treffer.length + ' Treffer eingeklappt – oben neu suchen, Pfeil «Trefferliste einblenden» oder Chip wählen.';
+    statusEl.textContent = tx('osTrefferEingeklappt', { n: state.treffer.length });
   });
   if (aufEl) { aufEl.addEventListener('click', function () { listeZeigen(true); }); }
   $('ovZentrieren').addEventListener('click', function () {
@@ -532,10 +552,23 @@
     if (klebend) { klebend.classList.toggle('ist-fest', window.scrollY > 4); }
   });
 
+  /* Sprache gewechselt: Chips, Trefferzahl/Pfeil und der offene Ort neu beschriften.
+     Die Karte bleibt stehen (Leaflet-Objekte ueberstehen den Sprachwechsel). */
+  document.addEventListener('spracheGeaendert', function () {
+    chipsZeichnen();
+    listeZeigen(!!state.listeOffen);
+    if (state.cur) {
+      profilZeichnen(state.cur);
+      sonneZeichnen(state.cur);
+      favKnopf();
+      wetterHolen(state.cur);
+    }
+  });
+
   chipsZeichnen();
 
   var p = new URLSearchParams(location.search);
   if (p.get('lat') && p.get('lon')) {
-    detailZeigen({ name: p.get('name') || 'Koordinate', lat: +p.get('lat'), lon: +p.get('lon') });
+    detailZeigen({ name: p.get('name') || tx('osKoordinate'), lat: +p.get('lat'), lon: +p.get('lon') });
   }
 })();

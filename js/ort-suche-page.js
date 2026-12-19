@@ -9,13 +9,30 @@
   var resToggle = $('osResToggle');
   var resAnzahl = 0;
 
+  // ---------- Texte in der eingestellten Sprache (js/polylingo.js) ----------
+  /* Alle sichtbaren Texte kommen aus js/texte-<lang>.js und werden hier mit
+     {platzhalter} gefuellt. Ohne Polylingo (Datei direkt geoeffnet) gilt Deutsch. */
+  function tx(k, vars) {
+    var s;
+    var w = (typeof window !== 'undefined') ? window : {};
+    if (w.Polylingo && w.Polylingo.t) { s = w.Polylingo.t(k); }
+    else { var d = w.NOTFALL_TEXTE && w.NOTFALL_TEXTE.de && w.NOTFALL_TEXTE.de.texte; s = (d && d[k] !== undefined) ? d[k] : k; }
+    if (vars) { for (var v in vars) { s = s.split('{' + v + '}').join(String(vars[v])); } }
+    return s;
+  }
+  /* Datums-/Zeitformat in der Landessprache; de bleibt schweizerisch (de-CH). */
+  function sprachLocale() {
+    var l = String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase();
+    return l === 'de' ? 'de-CH' : l;
+  }
+
   // ---------- Trefferliste: nach der Auswahl zuklappen, Pfeil klappt sie wieder auf ----------
   function resZeigen(offen) {
     if (resEl) { resEl.hidden = !offen; }
     if (!resToggle) { return; }
     resToggle.hidden = offen || resAnzahl < 1;
     resToggle.setAttribute('aria-expanded', offen ? 'true' : 'false');
-    resToggle.textContent = '▸ Trefferliste einblenden (' + resAnzahl + ')';
+    resToggle.textContent = tx('osAufklappen', { n: resAnzahl });
   }
   var map = null, marker = null, clockTimer = null, cur = null;
 
@@ -48,7 +65,7 @@
     var aktiv = isFav(cur.name);
     favBtn.textContent = aktiv ? '⭐' : '☆';
     favBtn.classList.toggle('aktiv', aktiv);
-    favBtn.title = aktiv ? 'Favorit entfernen' : 'Als Favorit markieren';
+    favBtn.title = aktiv ? tx('osFavEntfernen') : tx('osFavMarkieren');
   }
   function saveRecent(r) {
     if (!r || !r.name || !isFinite(r.lat) || !isFinite(r.lon)) { return; }
@@ -66,7 +83,7 @@
       b.type = 'button';
       b.className = 'os-chip fav';
       b.title = (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4);
-      b.innerHTML = '⭐ ' + esc(r.name) + '<span class="fav-x" title="Favorit entfernen">✕</span>';
+      b.innerHTML = '⭐ ' + esc(r.name) + '<span class="fav-x" title="' + esc(tx('osFavEntfernen')) + '">✕</span>';
       b.addEventListener('click', function (e) {
         if (e.target.classList.contains('fav-x')) {
           e.stopPropagation();
@@ -94,7 +111,7 @@
       var clr = document.createElement('button');
       clr.type = 'button';
       clr.className = 'os-chip-clear';
-      clr.textContent = 'Verlauf löschen';
+      clr.textContent = tx('osVerlaufLoeschen');
       clr.addEventListener('click', function () {
         try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
         renderChips();
@@ -117,14 +134,15 @@
   }
   function measureFromHere() {
     if (!cur || !isFinite(cur.lat) || !isFinite(cur.lon)) { return; }
-    if (!navigator.geolocation) { geoRes.textContent = 'Geolocation nicht verfügbar.'; return; }
-    geoRes.textContent = 'Standort wird ermittelt…';
+    if (!navigator.geolocation) { geoRes.textContent = tx('osGeoNichtVerfuegbar'); return; }
+    geoRes.textContent = tx('osStandortLaeuft');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var d = haversineKm(pos.coords.latitude, pos.coords.longitude, cur.lat, cur.lon);
       var b = bearingDeg(pos.coords.latitude, pos.coords.longitude, cur.lat, cur.lon);
-      geoRes.innerHTML = '📍 Von hier: <b>' + d.toFixed(1) + ' km</b>, Richtung <b>' + Math.round(b) + '° ' + kompassRichtung(b) + '</b>';
+      geoRes.innerHTML = esc(tx('osVonHierErg', { km: '<b>' + d.toFixed(1) + '</b>', grad: Math.round(b), richtung: kompassRichtung(b) }))
+        .replace('&lt;b&gt;', '<b>').replace('&lt;/b&gt;', '</b>');
     }, function (err) {
-      geoRes.textContent = 'Standort konnte nicht ermittelt werden (' + (err && err.message ? err.message : 'Fehler') + ').';
+      geoRes.textContent = tx('osStandortFehler') + ' (' + (err && err.message ? err.message : 'Fehler') + ')';
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
@@ -255,7 +273,7 @@
     if (!b) { return; }
     b.disabled = on;
     if (typeof Spinner !== 'undefined') {
-      if (on) { Spinner.show(b.parentNode, 'Suche läuft …'); } else { Spinner.hide(b.parentNode); }
+      if (on) { Spinner.show(b.parentNode, tx('osSucheLaeuft')); } else { Spinner.hide(b.parentNode); }
     }
   }
   function search() {
@@ -273,7 +291,7 @@
         loadOrtDb(function (ok) {
           var hit = ok ? ortDbLookupLocal(c.lat, c.lon, 60) : null;
           setLoading(false);
-          if (hit) { showDetail(hit); } else { resEl.innerHTML = '<li>kein Ort im Umkreis (60 km)</li>'; }
+          if (hit) { showDetail(hit); } else { resEl.innerHTML = '<li>' + esc(tx('osKeinOrtUmkreis')) + '</li>'; }
         });
       });
       return;
@@ -295,12 +313,12 @@
     resEl.innerHTML = '';
     resAnzahl = list ? list.length : 0;
     resZeigen(true);
-    if (!list || !list.length) { resEl.innerHTML = '<li>keine Treffer</li>'; return; }
+    if (!list || !list.length) { resEl.innerHTML = '<li>' + esc(tx('osKeineTreffer')) + '</li>'; return; }
     list.forEach(function (r) {
       var li = document.createElement('li');
       li.innerHTML = '<span class="pl">' + esc(r.name) + '</span> <span class="meta">' +
         (r.plz ? esc(r.plz) + ' ' : '') + esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '') +
-        (r.iata ? ' · IATA ' + esc(r.iata) : '') +
+        (r.iata ? ' · ' + esc(tx('osIata')) + ' ' + esc(r.iata) : '') +
         ' · ' + (+r.lat).toFixed(4) + ', ' + (+r.lon).toFixed(4) + (r.dem != null ? ' · ' + r.dem + ' m' : '') +
         '</span>';
       li.onclick = function () { showDetail(r); };
@@ -322,20 +340,20 @@
     if (r.iata) {
       iataZeile = esc(r.iata);
     } else if (r.iataNear) {
-      iataZeile = esc(r.iataNear) + ' · nächster Flughafen, ' + Math.round(+r.iataNearKm) + ' km';
+      iataZeile = esc(tx('osNaechsterFlughafen', { code: r.iataNear, km: Math.round(+r.iataNearKm) }));
     }
     var rows = [
-      ['Ort', esc(r.name)],
-      ['Koordinaten', (+r.lat).toFixed(6) + ', ' + (+r.lon).toFixed(6)],
-      ['Land', esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '')],
-      ['Höhe', r.dem != null ? r.dem + ' m' : '–'],
-      ['PLZ', esc(r.plz || '–')]
+      [esc(tx('osOrt')), esc(r.name)],
+      [esc(tx('osKoordinaten')), (+r.lat).toFixed(6) + ', ' + (+r.lon).toFixed(6)],
+      [esc(tx('osLand')), esc(r.cc || '') + (r.admin1 ? ' · ' + esc(r.admin1) : '')],
+      [esc(tx('osHoehe')), r.dem != null ? r.dem + ' m' : '–'],
+      [esc(tx('osPlz')), esc(r.plz || '–')]
     ];
-    if (iataZeile) { rows.push(['IATA', iataZeile]); }
-    rows.push(['Zeitzone', '<span id="osTz">' + esc(tz || '–') + '</span>']);
+    if (iataZeile) { rows.push([esc(tx('osIata')), iataZeile]); }
+    rows.push([esc(tx('osZeitzone')), '<span id="osTz">' + esc(tz || '–') + '</span>']);
     infoEl.innerHTML = '<h2>' + esc(r.name) + '</h2><div class="kv">' +
       rows.map(function (kv) { return '<b>' + kv[0] + '</b><span>' + kv[1] + '</span>'; }).join('') + '</div>' +
-      '<div style="margin-top:8px">Ortszeit: <span id="osClock">–</span> <span id="osOff"></span></div>' +
+      '<div style="margin-top:8px">' + esc(tx('osOrtszeit')) + ': <span id="osClock">–</span> <span id="osOff"></span></div>' +
       '<div id="osWetter" class="os-wetter" aria-live="polite" hidden></div>';
     startClock(tz);
     drawMap(+r.lat, +r.lon);
@@ -360,18 +378,21 @@
   /* Wetter am gewaehlten Ort ueber Open-Meteo (derselbe Dienst wie die Wetterzeile
      des Notfallblatts). Es geht nur die Koordinate raus, nichts wird gespeichert.
      Ohne Netz, bei Zeitueberschreitung oder Fehler bleibt die Zeile einfach weg. */
+  /* Nur die Symbole stehen hier; die Bezeichnung kommt aus den Sprachdateien
+     (Schluessel osWmo<code>), damit die Wetterzeile mituebersetzt wird. */
   var WETTER_CODES = {
-    0: ['☀️', 'klar'], 1: ['🌤️', 'überwiegend klar'], 2: ['⛅', 'teilweise bewölkt'], 3: ['☁️', 'bedeckt'],
-    45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Reifnebel'],
-    51: ['🌦️', 'leichter Niesel'], 53: ['🌦️', 'Niesel'], 55: ['🌦️', 'starker Niesel'], 56: ['🌧️', 'gefr. Niesel'], 57: ['🌧️', 'gefr. Niesel'],
-    61: ['🌦️', 'leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'starker Regen'], 66: ['🌧️', 'gefr. Regen'], 67: ['🌧️', 'gefr. Regen'],
-    71: ['🌨️', 'leichter Schneefall'], 73: ['🌨️', 'Schneefall'], 75: ['❄️', 'starker Schneefall'], 77: ['❄️', 'Schneegriesel'],
-    80: ['🌦️', 'leichte Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'heftige Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['❄️', 'starke Schneeschauer'],
-    95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'schweres Gewitter mit Hagel']
+    0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+    45: '🌫️', 48: '🌫️',
+    51: '🌦️', 53: '🌦️', 55: '🌦️', 56: '🌧️', 57: '🌧️',
+    61: '🌦️', 63: '🌧️', 65: '🌧️', 66: '🌧️', 67: '🌧️',
+    71: '🌨️', 73: '🌨️', 75: '❄️', 77: '❄️',
+    80: '🌦️', 81: '🌧️', 82: '⛈️', 85: '🌨️', 86: '❄️',
+    95: '⛈️', 96: '⛈️', 99: '⛈️'
   };
   var wetterGen = 0;
   function wetterSymbol(code) {
-    return WETTER_CODES[code] || ['🌡️', 'Wetter'];
+    var ic = WETTER_CODES[code];
+    return [ic || '🌡️', ic ? tx('osWmo' + code) : tx('osWetter')];
   }
   function wetterLaden(r) {
     var box = $('osWetter');
@@ -391,12 +412,12 @@
       var w = wetterSymbol(c.weather_code);
       var temp = Math.round(+c.temperature_2m);
       var teile = [w[1]];
-      if (isFinite(+c.apparent_temperature)) { teile.push('gefühlt ' + Math.round(+c.apparent_temperature) + ' °C'); }
-      if (isFinite(+c.wind_speed_10m)) { teile.push('Wind ' + Math.round(+c.wind_speed_10m) + ' km/h'); }
-      if (isFinite(+c.relative_humidity_2m)) { teile.push(Math.round(+c.relative_humidity_2m) + ' % Luftfeuchte'); }
+      if (isFinite(+c.apparent_temperature)) { teile.push(tx('osGefuehlt', { c: Math.round(+c.apparent_temperature) })); }
+      if (isFinite(+c.wind_speed_10m)) { teile.push(tx('osWind', { v: Math.round(+c.wind_speed_10m) })); }
+      if (isFinite(+c.relative_humidity_2m)) { teile.push(tx('osLuftfeuchte', { p: Math.round(+c.relative_humidity_2m) })); }
       if (tages.temperature_2m_max && tages.temperature_2m_min &&
           isFinite(+tages.temperature_2m_max[0]) && isFinite(+tages.temperature_2m_min[0])) {
-        teile.push('heute ' + Math.round(+tages.temperature_2m_min[0]) + '–' + Math.round(+tages.temperature_2m_max[0]) + ' °C');
+        teile.push(tx('osHeute', { min: Math.round(+tages.temperature_2m_min[0]), max: Math.round(+tages.temperature_2m_max[0]) }));
       }
       box.innerHTML = '<span class="os-wetter-ic" aria-hidden="true">' + w[0] + '</span>' +
         '<span class="os-wetter-temp">' + temp + ' °C</span>' +
@@ -409,15 +430,15 @@
     if (clockTimer) { clearInterval(clockTimer); }
     var tick = function () {
       var now = new Date();
-      var t = '–', off = 'Zeitzone unbekannt';
+      var t = '–', off = tx('osZeitzoneUnbekannt');
       try {
         if (tz) {
-          t = new Intl.DateTimeFormat('de-CH', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
-          var p = new Intl.DateTimeFormat('de-CH', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now);
+          t = new Intl.DateTimeFormat(sprachLocale(), { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
+          var p = new Intl.DateTimeFormat(sprachLocale(), { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now);
           var z = p.find(function (x) { return x.type === 'timeZoneName'; });
           off = z ? z.value : '';
         }
-      } catch (e) { t = '–'; off = 'Zeitzone unbekannt'; }
+      } catch (e) { t = '–'; off = tx('osZeitzoneUnbekannt'); }
       var c = $('osClock'); if (c) { c.textContent = t; }
       var o = $('osOff'); if (o) { o.textContent = off; }
     };
@@ -439,7 +460,7 @@
   // Japan-BBOX (inkl. Okinawa, ca.): lon 122..154, lat 24..46
   function jpImBbox(lat, lon) { return lat >= 24 && lat <= 46 && lon >= 122 && lon <= 154; }
   function drawMap(lat, lon) {
-    if (typeof L === 'undefined') { mapEl.textContent = 'Karte lädt…'; return; }
+    if (typeof L === 'undefined') { mapEl.textContent = tx('osKarteLaeuft'); return; }
     if (!map) { map = L.map(mapEl).setView([lat, lon], 11); } else { map.setView([lat, lon], 11); }
     // Regionale amtliche Karten (keyfrei): CH -> Swisstopo, US -> USGS, AT -> basemap.at,
     // JP -> GSI. Ueberall sonst Standard-Fallback OpenTopoMap (topografisch), OSM als
@@ -498,7 +519,7 @@
       (istTag ? '' : '<circle cx="' + (cx - 6).toFixed(1) + '" cy="' + (Math.max(18, cy) - 4).toFixed(1) + '" r="13" fill="' + sky[0] + '" opacity=".8"/>') +
       '<path d="M0 190 L90 ' + (190 - mh) + ' L150 150 L230 ' + (190 - mh * 0.7) + ' L310 120 L400 190 Z" fill="#3d5a45"/>' +
       '<path d="M0 190 L90 ' + (190 - mh) + ' L150 150 L230 ' + (190 - mh * 0.7) + ' L310 120 L400 190" fill="none" stroke="#2c4030" stroke-width="2"/>' +
-      '<text x="200" y="182" text-anchor="middle" font-size="13" fill="' + (istTag ? '#333' : '#eee') + '">' + esc(r.name) + ' · ' + dem + ' m ü. M. · ' + (istTag ? '☀ Tag' : '☾ Nacht') + '</text>';
+      '<text x="200" y="182" text-anchor="middle" font-size="13" fill="' + (istTag ? '#333' : '#eee') + '">' + esc(r.name) + ' · ' + esc(tx('osMeterUeberMeer', { m: dem })) + ' · ' + esc(istTag ? tx('osTag') : tx('osNacht')) + '</text>';
   }
 
   qEl.addEventListener('input', function () { clearTimeout(qEl._t); qEl._t = setTimeout(search, 250); });
@@ -522,5 +543,11 @@
   if (resToggle) { resToggle.addEventListener('click', function () { resZeigen(true); }); }
   if (geoBtn) { geoBtn.addEventListener('click', measureFromHere); }
   if (favBtn) { favBtn.addEventListener('click', toggleFav); }
+  /* Sprache gewechselt: Chips, Trefferzahl/Pfeil und der offene Ort neu beschriften. */
+  document.addEventListener('spracheGeaendert', function () {
+    renderChips();
+    if (resEl && !resEl.hidden) { resAnzahl = resAnzahl || 0; resZeigen(true); } else { resZeigen(false); }
+    if (cur) { showDetail(cur); }
+  });
   renderChips();
 })();

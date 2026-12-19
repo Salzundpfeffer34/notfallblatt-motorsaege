@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de-CH" data-i18n-title="impTitel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,44 +26,57 @@
 <main class="sheet" style="max-width:760px;margin:0 auto;padding:24px 16px" id="main">
   <header class="app-header">
     <div class="brand"><span class="brand-icon"><img src="img/motorsaege.svg" alt="" width="34" height="34"></span>
-      <h1>Impressum</h1></div>
-    <div class="header-actions"><a class="btn" href="index.html">&#8962; &Uuml;bersicht</a></div>
+      <h1 data-i18n="impH1">Impressum</h1></div>
+    <div class="header-actions">
+      <label for="spracheSelect">🌐</label>
+      <select id="spracheSelect" aria-label="Sprache">
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="it">Italiano</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+        <option value="en">English</option>
+      </select>
+      <a class="btn" href="index.html" data-i18n="btnUebersicht">&#8962; &Uuml;bersicht</a>
+    </div>
   </header>
 
   <!-- TODO: Vor dem Go-Live die Platzhalter unten durch die echten Angaben ersetzen (revDSG: Name, Adresse, Kontakt). -->
   <section class="card">
-    <h2>Anbieter &amp; verantwortliche Stelle</h2>
-    <p><strong>[Name / Firma]</strong><br>
+    <h2 data-i18n="impAnbieterH">Anbieter &amp; verantwortliche Stelle</h2>
+    <p data-i18n-html="impAnbieterP"><strong>[Name / Firma]</strong><br>
     [Strasse und Hausnummer]<br>
     [PLZ Ort], Schweiz<br>
     E-Mail: <a href="mailto:[e-mail]">[e-mail]</a></p>
-    <p>Projekt-Repository (Kontakt und Quellcode): <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">github.com/Salzundpfeffer34/notfallblatt-motorsaege</a></p>
+    <p><span data-i18n="impRepoP">Projekt-Repository (Kontakt und Quellcode):</span> <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">github.com/Salzundpfeffer34/notfallblatt-motorsaege</a></p>
   </section>
 
   <section class="card">
-    <h2>Hosting</h2>
-    <p>Statische Website, ausgeliefert &uuml;ber <strong>GitHub Pages</strong> (GitHub, Inc., USA). Beim Aufruf der Seiten werden technisch notwendige Server-Logdaten von GitHub verarbeitet; siehe auch <a href="koordinaten/datenschutz.html">Datenschutzerkl&auml;rung</a>.</p>
+    <h2 data-i18n="impHostingH">Hosting</h2>
+    <p data-i18n-html="impHostingP">Statische Website, ausgeliefert &uuml;ber <strong>GitHub Pages</strong> (GitHub, Inc., USA). Beim Aufruf der Seiten werden technisch notwendige Server-Logdaten von GitHub verarbeitet; siehe auch <a href="koordinaten/datenschutz.html">Datenschutzerkl&auml;rung</a>.</p>
   </section>
 
   <section class="card">
-    <h2>Haftung</h2>
-    <p>Alle Angaben auf dieser Website erfolgen ohne Gew&auml;hr. Die Tools (Koordinaten-Umrechnung, Sonnen-/Mondberechnung, GPX-Reduktion, Notfallblatt) ersetzen keine Ausbildung, keine Sicherheitsunterweisung (z. B. nach Suva-Vorgaben) und keine Fachberatung. Die Nutzung erfolgt auf eigene Gefahr. F&uuml;r Inhalte externer Links wird keine Haftung &uumlbernommen.</p>
+    <h2 data-i18n="impHaftungH">Haftung</h2>
+    <p data-i18n-html="impHaftungP">Alle Angaben auf dieser Website erfolgen ohne Gew&auml;hr. Die Tools (Koordinaten-Umrechnung, Sonnen-/Mondberechnung, GPX-Reduktion, Notfallblatt) ersetzen keine Ausbildung, keine Sicherheitsunterweisung (z. B. nach Suva-Vorgaben) und keine Fachberatung. Die Nutzung erfolgt auf eigene Gefahr. F&uuml;r Inhalte externer Links wird keine Haftung &uumlbernommen.</p>
   </section>
 
   <section class="card">
-    <h2>Urheberrecht &amp; Lizenzen</h2>
-    <p>Quellcode und Inhalte dieser Website: siehe <code>LICENSE</code> im Repository. Eingebettete Daten und Bibliotheken mit eigenen Lizenzen, u. a.: GeoNames (CC BY 4.0) f&uuml;r die Offline-Ortsdatenbank, Natural Earth (public domain), OpenStreetMap-Mitwirkende (&copy; ODbL) f&uuml;r Karten/Ortssuche, Open-Meteo (CC BY 4.0) f&uuml;r Wetter/Zeitzone, Leaflet (BSD-2-Clause). Details siehe jeweiliger Abschnitt im <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">Repository</a> und <a href="koordinaten/datenschutz.html">Datenschutz</a>.</p>
+    <h2 data-i18n="impUrheberH">Urheberrecht &amp; Lizenzen</h2>
+    <p data-i18n-html="impUrheberP">Quellcode und Inhalte dieser Website: siehe <code>LICENSE</code> im Repository. Eingebettete Daten und Bibliotheken mit eigenen Lizenzen, u. a.: GeoNames (CC BY 4.0) f&uuml;r die Offline-Ortsdatenbank, Natural Earth (public domain), OpenStreetMap-Mitwirkende (&copy; ODbL) f&uuml;r Karten/Ortssuche, Open-Meteo (CC BY 4.0) f&uuml;r Wetter/Zeitzone, Leaflet (BSD-2-Clause). Details siehe jeweiliger Abschnitt im <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">Repository</a> und <a href="koordinaten/datenschutz.html">Datenschutz</a>.</p>
   </section>
 
   <section class="card">
-    <h2>Datenschutz</h2>
-    <p>siehe <a href="koordinaten/datenschutz.html">Datenschutzerkl&auml;rung</a>.</p>
+    <h2 data-i18n="impDsH">Datenschutz</h2>
+    <p data-i18n-html="impDsP">siehe <a href="koordinaten/datenschutz.html">Datenschutzerkl&auml;rung</a>.</p>
   </section>
 
   <footer class="app-footer">
-    <p><a href="index.html">&#8962; &Uuml;bersicht</a> &middot; <a href="koordinaten/datenschutz.html">Datenschutz</a> &middot; <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
+    <p><a href="index.html" data-i18n="btnUebersicht">&#8962; &Uuml;bersicht</a> &middot; <a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a> &middot; <a href="https://github.com/Salzundpfeffer34/notfallblatt-motorsaege" target="_blank" rel="noopener">GitHub</a></p>
   </footer>
 </main>
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
 <script src="js/counter.js" defer></script>
 <script src="js/sw-register.js" defer></script>
 <script src="js/print-css.js" defer></script>

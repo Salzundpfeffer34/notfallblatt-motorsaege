@@ -100,7 +100,7 @@
 
   /* Gemeinsamer Sprach-Key auf allen Seiten; Texte de/fr/it/es/pt */
   var SPRACHE_KEY = 'notfallblatt.sprache';
-  var NAVI_LANGS = ['de', 'fr', 'it', 'es', 'pt'];
+  var NAVI_LANGS = ['de', 'fr', 'it', 'es', 'pt', 'en'];
 
   function gespeicherteSprache() {
     try {
@@ -284,6 +284,37 @@
       li.appendChild(details);
       ul.appendChild(li);
     }
+    /* Sprachmenue: auf Seiten mit leerem <navi> gab es bisher GAR KEINS - die Sprache
+       liess sich dort nur ueber eine andere Seite setzen. Englisch erscheint nur, wenn
+       die Seite es anbietet (<html data-lang-en>, z. B. die beiden Ort-Suche-Seiten). */
+    var spracheGruppe = document.createElement('div');
+    spracheGruppe.className = 'navi-sprache';
+    var spracheLabel = document.createElement('label');
+    spracheLabel.setAttribute('for', 'spracheSelect');
+    spracheLabel.textContent = '\uD83C\uDF10';
+    var spracheAuswahl = document.createElement('select');
+    spracheAuswahl.id = 'spracheSelect';
+    var sprachNamen = [['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['es', 'Español'], ['pt', 'Português']];
+    if (document.documentElement.hasAttribute('data-lang-en')) { sprachNamen.push(['en', 'English']); }
+    for (var sN = 0; sN < sprachNamen.length; sN++) {
+      var opt = document.createElement('option');
+      opt.value = sprachNamen[sN][0];
+      opt.textContent = sprachNamen[sN][1];
+      spracheAuswahl.appendChild(opt);
+    }
+    spracheAuswahl.value = gespeicherteSprache();
+    spracheAuswahl.addEventListener('change', function () {
+      var neu = this.value;
+      if (window.Polylingo && typeof window.Polylingo.setzeSprache === 'function') {
+        window.Polylingo.setzeSprache(neu);
+      } else {
+        try { localStorage.setItem(SPRACHE_KEY, neu); } catch (e) { /* egal */ }
+        location.reload();
+      }
+    });
+    spracheGruppe.appendChild(spracheLabel);
+    spracheGruppe.appendChild(spracheAuswahl);
+
     var schrift = document.createElement('div');
     schrift.className = 'navi-schrift';
     schrift.setAttribute('role', 'group');
@@ -314,6 +345,7 @@
     thema.textContent = '\uD83C\uDF19';
     inner.appendChild(brand);
     inner.appendChild(ul);
+    inner.appendChild(spracheGruppe);
     inner.appendChild(schrift);
     inner.appendChild(thema);
     nav.appendChild(inner);

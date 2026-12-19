@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de-CH" data-i18n-title="fehler404Doc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,15 +20,26 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div style="max-width:560px;margin:16px auto -6vh;padding:0 16px;text-align:right">
+  <label for="spracheSelect">&#127760;</label>
+  <select id="spracheSelect" aria-label="Sprache">
+    <option value="de">Deutsch</option>
+    <option value="fr">Français</option>
+    <option value="it">Italiano</option>
+    <option value="es">Español</option>
+    <option value="pt">Português</option>
+    <option value="en">English</option>
+  </select>
+</div>
 <a class="skip-link" href="#main" data-i18n="skipLink">Zum Inhalt springen</a>
 <main style="max-width:560px;margin:12vh auto;padding:0 16px;text-align:center" id="main">
   <p style="margin:0">
-    <img src="img/pepe.svg" alt="Pepe, der Frosch" width="96" height="96" class="m404 pepe">
-    <img src="img/reiterin.svg" alt="Reiterin mit Kamera" width="96" height="96" class="m404 reiterin">
+    <img src="img/pepe.svg" alt="Pepe, der Frosch" data-i18n-alt="fehlerPepe" width="96" height="96" class="m404 pepe">
+    <img src="img/reiterin.svg" alt="Reiterin mit Kamera" data-i18n-alt="fehlerReiterin" width="96" height="96" class="m404 reiterin">
   </p>
-  <h1>&#9888;&#65039; 404 &ndash; Seite nicht gefunden</h1>
-  <p>Diese Adresse gibt es nicht (mehr). Hast du dich verwirrt? Folge dem Kompass zur&uuml;ck.</p>
-  <p><a class="btn" href="index.html">&#129517; Zur &Uuml;bersicht</a></p>
+  <h1 data-i18n="fehler404Titel">&#9888;&#65039; 404 &ndash; Seite nicht gefunden</h1>
+  <p data-i18n="fehler404Text">Diese Adresse gibt es nicht (mehr). Hast du dich verwirrt? Folge dem Kompass zur&uuml;ck.</p>
+  <p><a class="btn" href="index.html" data-i18n="fehlerZurueck">&#129517; Zur &Uuml;bersicht</a></p>
   <style>
 @keyframes pepe404 { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-5px); } }
 @keyframes reiterin404 { 0%,100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-9px) rotate(-2deg); } }
@@ -38,6 +49,8 @@
 @media (prefers-reduced-motion: reduce) { .m404 { animation: none; } }
 </style>
 </main>
+<script src="js/texte-de.js" defer></script>
+<script src="js/polylingo.js" defer></script>
 <script src="js/counter.js" defer></script>
 <script src="js/sw-register.js" defer></script>
 <script src="js/print-css.js" defer></script>

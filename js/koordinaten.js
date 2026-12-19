@@ -2,6 +2,7 @@
 var TEXTE = {
   de: {
     docTitle: 'Koordinaten-Konverter · WGS84, DMS, LV95, NAD83, UTM, MGRS, Mercator',
+    skipLink: "Zum Inhalt springen",
     h1: 'Koordinaten-Konverter',
     subtitle: 'Koordinaten in <em>irgendeinem</em> Format einsetzen – alle anderen Formate werden automatisch berechnet.',
     labelQ: 'Koordinaten',
@@ -161,7 +162,7 @@ var TEXTE = {
   }
 };
 
-var KONV_LANGS = ['de', 'en', 'fr', 'it', 'es'];
+var KONV_LANGS = ['de', 'en', 'fr', 'it', 'es', 'pt'];
 var _konvTexteLoading = {};
 function ladeKonvTexte(lang, cb) {
   if (window.TEXTE && window.TEXTE[lang]) { cb(true); return; }

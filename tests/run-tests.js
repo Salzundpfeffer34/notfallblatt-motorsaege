@@ -786,7 +786,7 @@ ok('Ort-Suche: IATA-Zeile nur mit Daten - eigener Code direkt, sonst der naechst
 ok('Ort-Suche: eigenes css/ort-suche.css mit Tokens statt Inline-<style> - Radien/Abstaende/Tempo als --os-*, Fokus-Ringe (box-shadow am Suchfeld), Einblend-Animation + prefers-reduced-motion, Druck-Layout (Bedienteile weg, Karte 240 px), Leaflet im Dark Mode abgedunkelt; Datei im sw.js-Precache', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return h.indexOf('<style>') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche.css">') >= 0 && c.indexOf('--os-radius:') >= 0 && c.indexOf('--os-tempo:') >= 0 && c.indexOf('box-shadow: 0 0 0 3px') >= 0 && c.indexOf('@keyframes os-einblenden') >= 0 && c.indexOf('@media (prefers-reduced-motion: reduce)') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('#osMap { height: 240px') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && sw.indexOf("'ort-suche.html', 'js/ort-suche-page.js', 'js/ort-reverse.js', 'css/ort-suche.css'") >= 0; })());
 ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/NOAA, Schweiz MeteoSchweiz ICON-CH1, Island Vedurstofa Islands, sonst Open-Meteo), nur die Koordinate geht raus (CSP connect-src mit api.open-meteo.com und api.weather.gov), WMO-Codes als Symbol + Text, gefuehlte Temperatur/Wind/Luftfeuchte/Tagesbereich, Generation-Guard gegen veraltete Antworten, bei Fehler/ohne Netz bleibt die Zeile verborgen, Datenschutz nennt die Ort-Suche', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const ds = fs.readFileSync(path.join(__dirname, '..', 'js', 'datenschutz.js'), 'utf8'); return h.indexOf("connect-src 'self' https://api.open-meteo.com https://api.weather.gov https://xmlweather.vedur.is;") >= 0 && h.indexOf('js/wetter.js') >= 0 && os.indexOf('function wetterLaden(r)') >= 0 && os.indexOf('window.Wetter.jetzt(r.lat, r.lon, r.cc)') >= 0 && os.indexOf("0: '\u2600\ufe0f'") >= 0 && os.indexOf("95: '\u26c8\ufe0f'") >= 0 && os.indexOf("tx('osWmo' + code)") >= 0 && os.indexOf('if (!j || gen !== wetterGen || !isFinite(+j.temp)) { return; }') >= 0 && os.indexOf('esc(j.quelle') >= 0 && os.indexOf('}).catch(function () {});') >= 0 && os.indexOf('id="osWetter" class="os-wetter" aria-live="polite" hidden') >= 0 && os.indexOf('wetterLaden(r);') >= 0 && ds.indexOf('Wetter-Check (Notfallblatt und Ort-Suche)') >= 0; })());
 
-  ok('js/wetter.js (ausgefuehrt): Anbieterwahl nach Land – CH/LI -> MeteoSchweiz (ICON-CH1 fuer jetzt, ICON-CH2 fuer die Tagesliste, beides ueber Open-Meteo, weil die MeteoSchweiz-Rohdaten kein CORS haben), US/PR/VI -> NWS/NOAA (api.weather.gov), IS -> Vedurstofa Islands (vedur.is, 8 Synop-Stationen), jedes andere Land -> Open-Meteo; ohne Laendercode entscheidet der Laenderrahmen (Zuerich CH, Leadville US, Wien AT); Beschriftung «NWS · NOAA» / «MeteoSwiss» / «Open-Meteo»; gefuehlte Temperatur aus T/RH/Wind, Kurztext -> WMO-Code (Gewitter 95, Schauer 80, leichter Regen 61, halb bewoelkt 2, bewoelkt 3, klar 0, Schnee 73); vedur-XML ohne DOM geparst (Stundenwerte, m/s -> km/h, Tagesgruppen, valid=0 abgelehnt)', (function () {
+  ok('js/wetter.js (ausgefuehrt): Anbieterwahl nach Land – CH/LI -> MeteoSchweiz (ICON-CH1 fuer jetzt, ICON-CH2 fuer die Tagesliste, beides ueber Open-Meteo, weil die MeteoSchweiz-Rohdaten kein CORS haben), US/PR/VI -> NWS/NOAA (api.weather.gov), IS -> Vedurstofa Islands (vedur.is, 8 Synop-Stationen), SE -> SMHI und FI -> FMI ueber den eigenen Proxy wetter-proxy.php (kein CORS bzw. Key), jedes andere Land -> Open-Meteo; ohne Laendercode entscheidet der Laenderrahmen (Zuerich CH, Leadville US, Wien AT); Beschriftung «NWS · NOAA» / «MeteoSwiss» / «Open-Meteo»; gefuehlte Temperatur aus T/RH/Wind, Kurztext -> WMO-Code (Gewitter 95, Schauer 80, leichter Regen 61, halb bewoelkt 2, bewoelkt 3, klar 0, Schnee 73); vedur-XML ohne DOM geparst (Stundenwerte, m/s -> km/h, Tagesgruppen, valid=0 abgelehnt)', (function () {
     const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'wetter.js'), 'utf8');
     const w = {};
     new Function('window', src)(w);
@@ -805,7 +805,12 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       [64.13, -21.90, 'vedur', 'IS'],
       [64.13, -21.90, 'vedur', ''],
       [65.68, -18.10, 'vedur', ''],
-      [55.68, 12.57, 'openmeteo', 'DK']
+      [55.68, 12.57, 'openmeteo', 'DK'],
+      [59.33, 18.07, 'smhi', 'SE'],
+      [59.33, 18.07, 'smhi', ''],
+      [60.17, 24.94, 'fmi', 'FI'],
+      [60.17, 24.94, 'fmi', ''],
+      [59.91, 10.75, 'openmeteo', 'NO']
     ];
     const anbieterOk = faelle.every(f => W.anbieter(f[0], f[1], f[3]) === f[2]);
     if (!anbieterOk) { console.log('    Anbieterwahl falsch'); }
@@ -828,11 +833,17 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       && src.indexOf("var NWS = 'https://api.weather.gov';") >= 0
       && src.indexOf("'/points/'") >= 0
       && src.indexOf('function mitRueckfall') >= 0
-      && (src.match(/mitRueckfall\(/g) || []).length >= 7
+      && (src.match(/mitRueckfall\(/g) || []).length >= 11
       && W.beschriftung('vedur') === 'Ve\u00f0urstofa \u00cdslands'
       && Array.isArray(W.vedurStationen) && W.vedurStationen.length === 8
       && W.vedurStationen.every(st => st.id && st.name && st.lat > 62 && st.lat < 68 && st.lon > -26 && st.lon < -12)
       && typeof W.vedurAusXml === 'function'
+      && typeof W.proxyLaden === 'function'
+      && W.beschriftung('smhi') === 'SMHI'
+      && W.beschriftung('fmi') === 'Ilmatieteen laitos'
+      && src.indexOf("var PROXY = 'wetter-proxy.php';") >= 0
+      && src.indexOf("'?anbieter=' + encodeURIComponent(anbieter)") >= 0
+      && src.indexOf("'&lage=' +") < 0
       && (function () {
         const xml = '<?xml version="1.0" encoding="UTF-8"?><forecasts><station id="1"  valid="1"><name>Reykjav\u00edk</name>' +
           '<atime>2026-12-19 06:00:00</atime><err></err>' +
@@ -858,6 +869,57 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
           && ungueltigAbgelehnt;
       })();
   })());
+  ok('wetter-proxy.php (neu): kein offener Proxy – Anbieter-Whitelist (smhi, fmi), Upstream-URL nur aus festen Hosts + number_format-Zahlen, lat/lon numerisch und auf ±90/±180 geprueft, tage 1..5, nur GET (405 sonst), curl/file_get_contents mit 8 s Zeitlimit und 2 MB Grenze, API-Keys nur aus geschuetzt/wetter-zugang.local.php (fehlt der Key -> 503 nicht-konfiguriert), CORS nur fuer die eigenen Hosts (kein Sternchen), no-store/nosniff, Version + Selbsttest --selbsttest fuer die CI, Datei in der Soll-Liste von pruef-dateien.php und in .gitignore steht der Key', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const php = rdS('wetter-proxy.php');
+    const pf = rdS('tools/pruef-dateien.php');
+    const ci = rdS('.github/workflows/ci.yml');
+    const gi = rdS('.gitignore');
+    const feste = [
+      "const PROXY_VERSION = '2026-12-19.1';",
+      'function proxyAnbieter(): array',
+      "'smhi' => [",
+      "'fmi' => [",
+      'https://opendata-download-metfcst.smhi.se',
+      'https://opendata.fmi.fi/wfs',
+      'function proxyZugang(): array',
+      'geschuetzt/wetter-zugang.local.php',
+      '../private/wetter-zugang.local.php',
+      "'nicht-konfiguriert'",
+      'ctype_digit($_GET[\'tage\'])',
+      'number_format($lat, 4, \'.\', \'\')',
+      'number_format($lon, 4, \'.\', \'\')',
+      '$lat < -90.0 || $lat > 90.0 || $lon < -180.0 || $lon > 180.0',
+      "'methode'",
+      'PROXY_TIMEOUT',
+      'CURLOPT_TIMEOUT => PROXY_TIMEOUT',
+      'PROXY_MAX_BYTES',
+      'PROXY_ORIGINS',
+      "'https://fotoweb.li'",
+      'Access-Control-Allow-Origin: \' . $erlaubt',
+      'X-Content-Type-Options: nosniff',
+      'function proxySelbsttest(): int',
+      "--selbsttest",
+      'proxyNormalisiereSmhi',
+      'proxyNormalisiereFmi',
+      'proxyWmoAusSmhi',
+      'proxyWmoAusFmi',
+      'proxyTageAusStunden'
+    ];
+    const fehlt = feste.filter(x => php.indexOf(x) < 0);
+    if (fehlt.length) { console.log('    wetter-proxy.php fehlt: ' + fehlt.join(' | ')); }
+    const keinOffenerProxy = !/\$_GET\[\s*['"]url['"]\s*\]/.test(php)
+      && !/Access-Control-Allow-Origin:\s*\*/.test(php)
+      && php.indexOf("($anbieter['url'])($latText, $lonText, $tage)") >= 0
+      && php.indexOf('proxyFehler(400, \'anbieter\'') >= 0;
+    return fehlt.length === 0 && keinOffenerProxy
+      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.1']") >= 0
+      && ci.indexOf('php -l wetter-proxy.php') >= 0
+      && ci.indexOf('php wetter-proxy.php --selbsttest') >= 0
+      && ci.indexOf('wetter-proxy.php?anbieter=boese') >= 0
+      && gi.indexOf('wetter-zugang.local.php') >= 0
+      && !/db-lesen\.local\.php\s*\n\s*# API-Keys/.test(gi);
+  })());
   ok('Wetter-Anbieter verdrahtet: js/wetter.js laedt vor dem Seitenskript in ort-suche.html, ort-suche-desktop.html und notfallblatt.html, alle drei erlauben api.weather.gov in der CSP (connect-src) und erlauben api.open-meteo.com, api.weather.gov und xmlweather.vedur.is, die Quelle steht in .os-wetter-src bzw. .ov-w-src, das Notfallblatt holt Tagesliste + aktuellen Wert ueber Wetter.tage/Wetter.jetzt und schreibt «–» statt einer erfundenen Regenmenge, js/wetter.js steht im sw.js-Precache (v50)', (function () {
     const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const seiten = { 'ort-suche.html': 'js/ort-suche-page.js', 'ort-suche-desktop.html': 'js/ort-suche-desktop.js', 'notfallblatt.html': 'js/app.js' };
@@ -880,13 +942,13 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       && app.indexOf("istZahl(t.mm) ? Math.round(t.mm * 10) / 10 + ' mm' : '–'") >= 0
       && osMobil.indexOf('os-wetter-src') >= 0 && osDesk.indexOf('ov-w-src') >= 0
       && sw.indexOf("'js/wetter.js'") >= 0
-      && sw.indexOf("var CACHE = 'notfallblatt-v51';") >= 0;
+      && sw.indexOf("var CACHE = 'notfallblatt-v52';") >= 0;
   })());
 ok('Ort-Suche: der Lade-Spinner hoert wieder auf zu drehen - .spinner[hidden] { display: none; } in css/spinner.css (ohne die Regel gewinnt display:inline-block gegen das hidden-Attribut), und Loeschen bzw. leere Eingabe schalten setLoading(false) samt Such-Button wieder frei', (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'spinner.css'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return c.indexOf('.spinner[hidden] { display: none; }') >= 0 && c.indexOf('display: inline-block') >= 0 && os.indexOf('if (!q) { setLoading(false); return; }') >= 0 && os.indexOf('resZeigen(true);\n      setLoading(false);\n      detEl.style.display') >= 0 && (os.match(/setLoading\(false\)/g) || []).length >= 4; })());
 ok('Ort-Suche: nach der Auswahl klappt die Trefferliste zu - resZeigen() setzt resEl.hidden, #osResToggle (aria-controls/aria-expanded, Label mit Trefferzahl) holt sie zurueck, neue Suche und Loeschen zeigen sie wieder, Button-Regel [hidden] gewinnt gegen button{display:inline-block}', (function () { const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); return os.indexOf('function resZeigen(offen)') >= 0 && os.indexOf('resEl.hidden = !offen;') >= 0 && os.indexOf("resToggle.setAttribute('aria-expanded'") >= 0 && os.indexOf("tx('osAufklappen', { n: resAnzahl })") >= 0 && os.indexOf('resZeigen(false);') >= 0 && (os.match(/resZeigen\(true\);/g) || []).length >= 2 && os.indexOf("resToggle.addEventListener('click', function () { resZeigen(true); })") >= 0 && h.indexOf('id="osResToggle"') >= 0 && h.indexOf('aria-controls="osRes"') >= 0 && h.indexOf('aria-expanded="true"') >= 0 && c.indexOf('#osResToggle[hidden] { display: none; }') >= 0; })());
 ok('ort-suche-desktop.html (Desktop-Ansicht der Ort-Suche, frueher die Testseite ort-suche-vorschau.html): eigenes CSS/JS, indexierbar (kein noindex mehr), eigene CSP mit Open-Meteo + Kachel-Hosts, Counter/Theme/Framebust wie alle Seiten, dazu Navi + Fuss (navi.css/fuss.css/texte-de/polylingo/navi.js), sw-register + share.js und manifest; Layout-Bausteine Trefferkarten, Karte volle Breite, Ortsprofil + Zeit & Licht, Aktionsleiste; verlinkt aus index.html (Navi + Hub-Karte) und aus der Smartphone-Ansicht, beide Richtungen; im sw.js-Precache; Sonnenzeiten lokal (NOAA-Hoehe + Bisektion), Zone/Differenz ueber Intl, Wetter ueber js/wetter.js (Anbieterwahl nach Land)', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const mob = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); return h.indexOf('<meta name="robots" content="noindex">') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche-desktop.css">') >= 0 && h.indexOf('<script src="js/ort-suche-desktop.js" defer></script>') >= 0 && ['css/navi.css', 'css/fuss.css', 'js/navi.js', 'js/texte-de.js', 'js/polylingo.js', 'js/counter.js', 'js/sw-register.js', 'js/share.js', 'js/theme.js', 'js/framebust.js', 'manifest.webmanifest'].every(x => h.indexOf(x) >= 0) && h.indexOf('<navi></navi>') >= 0 && h.indexOf('<fuss></fuss>') >= 0 && h.indexOf('<title>Ort-Suche – Desktop-Ansicht') >= 0 && h.indexOf('>Desktop</span>') >= 0 && h.indexOf('Vorschau') < 0 && h.indexOf('href="ort-suche.html"') >= 0 && mob.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('Ort-Suche (Desktop)') >= 0 && idx.indexOf('Ort-Suche (Smartphone)') >= 0 && h.indexOf("connect-src 'self' https://api.open-meteo.com https://api.weather.gov https://xmlweather.vedur.is;") >= 0 && h.indexOf('js/wetter.js') >= 0 && ['id="ovKarte"', 'id="ovProfil"', 'id="ovSonne"', 'id="ovWetter"', 'id="ovAuf"'].every(x => h.indexOf(x) >= 0) && sw.indexOf("'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css'") >= 0 && fs.existsSync(path.join(__dirname, '..', 'ort-suche-vorschau.html')) === false && c.indexOf('--ov-radius:') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && j.indexOf('function sonnenHoehe(lat, lon, ms)') >= 0 && j.indexOf('function uebergaenge(lat, lon, von, bis, ziel, steigend)') >= 0 && j.indexOf('window.Wetter.jetzt(r.lat, r.lon, r.cc)') >= 0 && j.indexOf('esc(j.quelle') >= 0 && j.indexOf('function offsetMin(tz, ms)') >= 0 && j.indexOf('function zoneName(tz, ms)') >= 0 && j.indexOf("ort-db.php?q=' + encodeURIComponent(q)") >= 0; })());
-  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v51', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v51';") >= 0; })());
-  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v51', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v51';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
+  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v52', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v52';") >= 0; })());
+  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v52', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v52';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
   ok('Freundliche Adressen ohne .html: .htaccess leitet /ort-suche und /ort-suche-desktop per RedirectMatch 301 auf die echte Datei um (nur die exakte Adresse, /ort-suche.html bleibt unberuehrt) und schickt den alten Namen /ort-suche-vorschau(.html) auf die Desktop-Seite; nginx-url-regeln.md enthaelt dieselben location-Direktiven fuer Plesk – noetig, weil nginx fehlende Dateien selbst mit seiner 404 beantwortet und Apache dann gar nicht fragt', (function () { const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8'); const d = fs.readFileSync(path.join(__dirname, '..', 'nginx-url-regeln.md'), 'utf8'); return h.indexOf('RedirectMatch 301 ^/ort-suche/?$ /ort-suche.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-desktop/?$ /ort-suche-desktop.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-vorschau(\\.html)?/?$ /ort-suche-desktop.html') >= 0 && d.indexOf('location = /ort-suche ') >= 0 && d.indexOf('location = /ort-suche-desktop ') >= 0 && d.indexOf('return 301 https://$host/ort-suche.html;') >= 0 && d.indexOf('return 301 https://$host/ort-suche-desktop.html;') >= 0 && d.indexOf('location = /ort-suche-vorschau.html { return 301 https://$host/ort-suche-desktop.html; }') >= 0 && d.indexOf('Zusätzliche nginx-Direktiven') >= 0 && d.indexOf('gibtsnicht-xyz') >= 0; })());
   ok('Ort-Suche-Desktop: Ortsprofil mit Textlabels statt Emoji – «Koordinaten», «Land», «Höhe», «Einwohner», «PLZ», «Typ», «IATA» als <b class="ov-lbl"> wie die Label-Spalte der echten Seite (showDetail), damit man nichts deuten muss und die Darstellung nicht je nach Betriebssystem wechselt; die Sonnenzeilen behalten ihre Symbole, weil dort der Text selbst schon alles sagt', (function () { const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const anfang = j.indexOf('function profilZeichnen(r) {'); const block = anfang >= 0 ? j.slice(anfang, j.indexOf('function featText(', anfang)) : ''; const symbole = ['📍', '⛰', '👥', '🗺', '✉', '🏷', '✈']; return anfang > 0 && j.indexOf('function wertZeile(label, wert)') >= 0 && j.indexOf('<b class="ov-lbl">') >= 0 && symbole.every(sym => block.indexOf(sym) < 0) && ['osKoordinaten', 'osLand', 'osHoehe', 'osEinwohner', 'osPlz', 'osTyp', 'osIata'].every(k => block.indexOf("wertZeile(esc(tx('" + k + "'))") >= 0) && block.indexOf("wertZeile(esc(tx('osIata')), esc(tx('osNaechsterFlughafen', { code: r.iataNear,") >= 0 && c.indexOf('#ovProfil li { grid-template-columns: 6.4em 1fr; }') >= 0 && c.indexOf('.ov-daten .ov-lbl {') >= 0 && j.indexOf("zeile('🌅'") >= 0; })());
   ok('js/sonnenstand.js (ausgefuehrt, nicht nurgetippt): Sonnenhoehe und Ortsstunde ohne Intl-Formatierung - Leadville (39.25082,-106.29252) ist am 18.12. um 12:00 MST TAG (Hoehe ueber -0.833 Grad) und um 18:00 sowie 20:00 MST NACHT; die Ortsstunde kommt als Zahl (12.0 / 18.0 / 20.0) und ist auch bei unbekannter Zeitzone keine NaN - genau daran hing die Illustration auf ort-suche.html: Intl liefert fuer de-CH mit hour:"numeric" den String "06 Uhr", +"06 Uhr" ist NaN und NaN >= 6 ist false, also IMMER Nacht; drawIllu fragt jetzt Sonnenstand.tag/stunde, und die 6..19-Uhr-Regel ist weg', (function () { const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonnenstand.js'), 'utf8'); const S = new Function('var window = {}; var self = window;\n' + js + '\nreturn window.Sonnenstand;')(); const lat = 39.25082, lon = -106.29252; const mittag = Date.UTC(2026, 11, 18, 19, 0), abend = Date.UTC(2026, 11, 18, 1, 0), nacht = Date.UTC(2026, 11, 18, 3, 0); const page = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const html = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return S && typeof S.hoehe === 'function' && typeof S.stunde === 'function' && typeof S.tag === 'function' && S.SCHWELLE === -0.833 && S.hoehe(lat, lon, mittag) > 0 && S.tag(lat, lon, mittag) === true && S.hoehe(lat, lon, abend) < 0 && S.tag(lat, lon, abend) === false && S.hoehe(lat, lon, nacht) < 0 && S.tag(lat, lon, nacht) === false && Math.abs(S.stunde('America/Denver', mittag) - 12) < 1e-9 && Math.abs(S.stunde('America/Denver', nacht) - 20) < 1e-9 && Math.abs(S.stunde('Europe/Zurich', mittag) - 20) < 1e-9 && isFinite(S.stunde('Gibt/EsNicht', mittag)) && !isNaN(S.stunde('Gibt/EsNicht', mittag)) && page.indexOf('Sonnenstand.tag(lat, lon, jetzt)') >= 0 && page.indexOf('Sonnenstand.stunde(tz, jetzt)') >= 0 && page.indexOf("hour: 'numeric'") < 0 && html.indexOf('<script src="js/sonnenstand.js" defer></script>') >= 0 && html.indexOf('js/sonnenstand.js') < html.indexOf('js/ort-suche-page.js') && sw.indexOf("'js/sonnenstand.js'") >= 0; })());
@@ -1820,7 +1882,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v51';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v52';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -2050,12 +2112,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
       && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
   })());
-  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v51 + icon-192/512/maskable im Precache', (function () {
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v52 + icon-192/512/maskable im Precache', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v51';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v52';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -2715,7 +2777,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v51';") >= 0
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v52';") >= 0
       && rdT('js/theme.js').indexOf('b.hidden = false;') >= 0
       && rdT('js/navi.js').indexOf('thema.hidden = true') < 0
       && !/data-theme-schalter[^>]*\shidden/.test(rdT('index.html'));

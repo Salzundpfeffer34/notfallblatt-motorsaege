@@ -13,6 +13,9 @@
  *     es nur pro Station (kein Koordinaten-Endpunkt, kein JSON, kein Key); von den
  *     346 aktiven Messstationen haben nur die acht Synop-Stationen eine Prognose.
  *     Es wird die nächste dieser Stationen genommen (10 Tage, stündlich).
+ *   - Schweden (SMHI) und Finnland (FMI): über den eigenen Proxy wetter-proxy.php,
+ *     weil diese Dienste keinen CORS-Header schicken (FMI verlangt zusätzlich einen
+ *     kostenlosen API-Key, der serverseitig in geschuetzt/wetter-zugang.local.php steht).
  *   - Alle anderen Länder: Open-Meteo (best_match).
  *
  * Fällt ein Anbieter aus (Netzfehler, unbekannte Antwort, Rate-Limit), wird
@@ -46,16 +49,25 @@
   }
 
   function istIS(lat, lon) { return imFeld(lat, lon, 67.6, 62.5, -25.6, -12.4); }
+  /* Schweden/Finnland: SMHI bzw. FMI haben keinen CORS-Header, darum laufen sie
+     ueber den eigenen Server (wetter-proxy.php). Die Rahmen sind grob – was
+     daneben liegt, holt Open-Meteo. */
+  function istSE(lat, lon) { return imFeld(lat, lon, 69.1, 55.3, 11.0, 24.2); }
+  function istFI(lat, lon) { return imFeld(lat, lon, 70.1, 59.7, 19.5, 31.6); }
 
   function anbieter(lat, lon, cc) {
     var land = String(cc == null ? '' : cc).trim().toUpperCase();
     if (land === 'CH' || land === 'LI') { return 'meteoschweiz'; }
     if (land === 'US' || land === 'PR' || land === 'VI') { return 'nws'; }
     if (land === 'IS') { return 'vedur'; }
+    if (land === 'SE') { return 'smhi'; }
+    if (land === 'FI') { return 'fmi'; }
     if (land.length === 2) { return 'openmeteo'; }
     if (!isFinite(lat) || !isFinite(lon)) { return 'openmeteo'; }
     if (istCH(+lat, +lon)) { return 'meteoschweiz'; }
     if (istIS(+lat, +lon)) { return 'vedur'; }
+    if (istSE(+lat, +lon)) { return 'smhi'; }
+    if (istFI(+lat, +lon)) { return 'fmi'; }
     if (istUS(+lat, +lon)) { return 'nws'; }
     return 'openmeteo';
   }
@@ -64,6 +76,8 @@
     if (id === 'nws') { return 'NWS · NOAA'; }
     if (id === 'meteoschweiz') { return 'MeteoSwiss'; }
     if (id === 'vedur') { return 'Veðurstofa Íslands'; }
+    if (id === 'smhi') { return 'SMHI'; }
+    if (id === 'fmi') { return 'Ilmatieteen laitos'; }
     return 'Open-Meteo';
   }
 
@@ -385,6 +399,36 @@
     return versuch();
   }
 
+  // ---------- eigener Proxy für Dienste ohne CORS / mit Key ----------
+
+  /* SMHI (Schweden) und FMI (Finnland) schicken keinen CORS-Header, FMI verlangt
+     zusaetzlich einen API-Key. Beide laufen darum ueber wetter-proxy.php auf dem
+     eigenen Server (gleiche Domain, darum kein CORS noetig). Auf GitHub Pages
+     fehlt die Datei – dann schlaegt der Aufruf fehl und es greift automatisch
+     der Rueckfall auf Open-Meteo. */
+  var PROXY = 'wetter-proxy.php';
+  var proxyCache = {};
+
+  function proxyLaden(lat, lon, anbieter, tage) {
+    var schluessel = anbieter + '|' + (+lat).toFixed(3) + '|' + (+lon).toFixed(3) + '|' + (tage || 1);
+    var eintrag = proxyCache[schluessel];
+    if (eintrag && eintrag.zeit > Date.now() - 300000) { return eintrag.p; }
+    var url = PROXY + '?anbieter=' + encodeURIComponent(anbieter) +
+      '&lat=' + encodeURIComponent((+lat).toFixed(4)) +
+      '&lon=' + encodeURIComponent((+lon).toFixed(4)) +
+      '&tage=' + (tage || 1);
+    var p = fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.jetzt) { throw new Error('keine Wetterdaten'); }
+      return j;
+    });
+    p['catch'](function () { if (proxyCache[schluessel] && proxyCache[schluessel].p === p) { delete proxyCache[schluessel]; } });
+    proxyCache[schluessel] = { zeit: Date.now(), p: p };
+    return p;
+  }
+
   // ---------- Öffentliche API mit Rückfall auf Open-Meteo ----------
 
   function mitRueckfall(id, eigene, ersatz) {
@@ -413,6 +457,10 @@
     if (id === 'vedur') {
       return mitRueckfall(id, vedurLaden(lat, lon, vedurJetzt), function () { return omJetzt(lat, lon, ''); });
     }
+    if (id === 'smhi' || id === 'fmi') {
+      return mitRueckfall(id, proxyLaden(lat, lon, id, 1).then(function (j) { return j.jetzt; }),
+        function () { return omJetzt(lat, lon, ''); });
+    }
     return mitRueckfall('openmeteo', omJetzt(lat, lon, ''), null);
   }
 
@@ -429,6 +477,10 @@
       return mitRueckfall(id, vedurLaden(lat, lon, function (d) { return { tage: vedurTage(d, n) }; }),
         function () { return omTage(lat, lon, '', n); });
     }
+    if (id === 'smhi' || id === 'fmi') {
+      return mitRueckfall(id, proxyLaden(lat, lon, id, n).then(function (j) { return { tage: j.tage }; }),
+        function () { return omTage(lat, lon, '', n); });
+    }
     return mitRueckfall('openmeteo', omTage(lat, lon, '', n), null);
   }
 
@@ -439,6 +491,7 @@
     beschriftung: beschriftung,
     gefuehlt: gefuehltAus,
     codeAusText: codeAusText,
+    proxyLaden: proxyLaden,
     vedurStationen: VEDUR_STATIONEN,
     vedurAusXml: vedurStunden
   };

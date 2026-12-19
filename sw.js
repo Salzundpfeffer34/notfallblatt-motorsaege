@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v44';
+var CACHE = 'notfallblatt-v46';
 var ROOT = new URL('./', self.location.href);
 /* ort-db-editor.html/js/css duerfen NICHT im Precache stehen: die Seite ist per
    Basic Auth geschuetzt (.htaccess), ein SW-Cache wuerde sie ohne Server-Abfrage
@@ -18,7 +18,7 @@ var CORE = [
   'js/app.js', 'js/hub.js', 'js/counter.js', 'js/sonne-mond.js', 'js/gpx-reduce.js',
   'js/bokeh.js', 'js/bokeh-linsen.js', 'js/koordinaten.js', 'js/wmm.js',
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js',
-  'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js',
+  'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js', 'js/texte-en.js',
   'js/tz-cities.js', 'js/ort-suche-data.js', 'ort-suche.html', 'js/ort-suche-page.js', 'js/ort-reverse.js', 'css/ort-suche.css', 'css/spinner.css', 'js/spinner.js',
   'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css', 'js/sonnenstand.js',
   'img/motorsaege.svg', 'img/kompassrose.svg', 'img/sonne-mond.svg', 'img/eule.svg', 'img/reiterin.svg', 'img/pepe.svg', 'img/favicon.ico', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-512-maskable.png',

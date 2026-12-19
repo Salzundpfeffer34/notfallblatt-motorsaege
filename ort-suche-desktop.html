@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de-CH" data-lang-en data-i18n-title="osTitelDesk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -39,17 +39,17 @@
 <main id="main" class="ov-wrap">
 
   <header class="ov-kopf">
-    <h1>🔎 Ort-Suche <span class="ov-badge">Desktop</span></h1>
-    <p class="ov-unter">Die ausführliche Ansicht für grosse Bildschirme: Treffer als Karten, die Karte über die volle Breite und darunter «Ortsprofil» und «Zeit &amp; Licht». Auf dem Handy ist die <a href="ort-suche.html">Smartphone-Ansicht</a> handlicher – beide suchen dieselbe Datenbank.</p>
+    <h1><span data-i18n="osH1">🔎 Ort-Suche</span> <span class="ov-badge" data-i18n="osBadgeDesk">Desktop</span></h1>
+    <p class="ov-unter" data-i18n-html="osUnterDesk">Die ausführliche Ansicht für grosse Bildschirme: Treffer als Karten, die Karte über die volle Breite und darunter «Ortsprofil» und «Zeit &amp; Licht». Auf dem Handy ist die <a href="ort-suche.html">Smartphone-Ansicht</a> handlicher – beide suchen dieselbe Datenbank.</p>
   </header>
 
   <section class="ov-suchbereich" aria-label="Ortsuche">
     <div id="ovChips" class="ov-chips"></div>
     <div class="ov-suchzeile">
       <label class="ov-sr" for="ovQ">Ort suchen</label>
-      <input id="ovQ" type="text" autocomplete="off" placeholder="🔍 Name, PLZ, IATA (ZRH) oder Koordinate (47.3769, 8.5417)">
-      <button id="ovSuchen" class="btn btn-primary" type="button">Suchen</button>
-      <button id="ovLeeren" class="btn" type="button">✕ Löschen</button>
+      <input id="ovQ" type="text" autocomplete="off" data-i18n-ph="osPhDesk" placeholder="🔍 Name, PLZ, IATA (ZRH) oder Koordinate (47.3769, 8.5417)">
+      <button id="ovSuchen" class="btn btn-primary" type="button" data-i18n="osSuchen">🔍 Suchen</button>
+      <button id="ovLeeren" class="btn" type="button" data-i18n="osLoeschen">✕ Löschen</button>
     </div>
     <p id="ovStatus" class="ov-status" role="status" aria-live="polite"></p>
   </section>
@@ -57,30 +57,30 @@
   <section id="ovListe" class="ov-liste" hidden>
     <div class="ov-toolbar">
       <span id="ovAnzahl">0 Treffer</span>
-      <button id="ovEin" class="ov-tool" type="button">▲ einklappen</button>
+      <button id="ovEin" class="ov-tool" type="button" data-i18n="osEinklappen">▲ einklappen</button>
     </div>
     <div id="ovTreffer" class="ov-treffer"></div>
   </section>
 
   <div class="ov-auf">
-    <button id="ovAuf" class="ov-tool" type="button" aria-controls="ovListe" aria-expanded="true" hidden>▸ Trefferliste einblenden</button>
+    <button id="ovAuf" class="ov-tool" type="button" aria-controls="ovListe" aria-expanded="true" data-i18n="osAufklappen" hidden>▸ Trefferliste einblenden</button>
   </div>
 
   <section id="ovDetail" class="ov-detail" hidden>
     <div class="ov-karte-wrap">
       <div id="ovKarte" class="ov-karte"></div>
-      <button id="ovZentrieren" class="ov-karte-btn" type="button">◎ zentrieren</button>
+      <button id="ovZentrieren" class="ov-karte-btn" type="button" data-i18n="osZentrieren">◎ zentrieren</button>
     </div>
 
     <div class="ov-spalten">
       <article class="ov-card">
-        <h2>Ortsprofil</h2>
+        <h2 data-i18n="osOrtsprofil">Ortsprofil</h2>
         <p id="ovName" class="ov-ort">–</p>
         <ul id="ovProfil" class="ov-daten"></ul>
         <p id="ovWetter" class="ov-wetter" hidden></p>
       </article>
       <article class="ov-card">
-        <h2>Zeit &amp; Licht</h2>
+        <h2 data-i18n="osZeitLicht">Zeit &amp; Licht</h2>
         <p class="ov-uhr"><span id="ovUhr">–</span> <span id="ovZone" class="ov-zone"></span></p>
         <p id="ovDiff" class="ov-diff"></p>
         <ul id="ovSonne" class="ov-daten"></ul>
@@ -88,15 +88,15 @@
     </div>
 
     <div class="ov-aktionen">
-      <button id="ovFav" class="btn" type="button">☆ Favorit</button>
-      <button id="ovHier" class="btn" type="button">📍 Von hier messen</button>
-      <button id="ovLink" class="btn" type="button">🔗 Link</button>
-      <button id="ovDruck" class="btn" type="button">🖨 Drucken</button>
+      <button id="ovFav" class="btn" type="button" data-i18n="osFav">☆ Favorit</button>
+      <button id="ovHier" class="btn" type="button" data-i18n="osVonHier">📍 Von hier messen</button>
+      <button id="ovLink" class="btn" type="button" data-i18n="osLink">🔗 Link</button>
+      <button id="ovDruck" class="btn" type="button" data-i18n="osDrucken">🖨 Drucken</button>
     </div>
     <p id="ovMessung" class="ov-messung" role="status" aria-live="polite"></p>
   </section>
 
-  <p class="ov-fuss"><a href="ort-suche.html">📱 Smartphone-Ansicht</a> · <a href="index.html">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
+  <p class="ov-fuss"><a href="ort-suche.html" data-i18n="osSmartphone">📱 Smartphone-Ansicht</a> · <a href="index.html" data-i18n="btnUebersicht">⌂ Übersicht</a> · <a href="koordinaten/datenschutz.html" data-i18n="datenschutzLink">Datenschutz</a> · <a href="impressum.html" data-i18n="osImpressum">Impressum</a></p>
 </main>
 <fuss></fuss>
 </body>

@@ -2,7 +2,9 @@
   'use strict';
 
   const SPRACHE_KEY = 'notfallblatt.sprache';
-  const SPRACHEN = ['de', 'fr', 'it', 'es', 'pt'];
+  /* 'en' ist neu und bisher nur fuer die beiden Ort-Suche-Seiten gefuellt
+     (js/texte-en.js); fehlende Keys fallen auf Deutsch zurueck. */
+  const SPRACHEN = ['de', 'fr', 'it', 'es', 'pt', 'en'];
 
   function texteFuer(lang) {
     const eintrag = window.NOTFALL_TEXTE && window.NOTFALL_TEXTE[lang];

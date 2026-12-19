@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de-CH" data-lang-en data-i18n-title="osTitelMobil">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -38,23 +38,23 @@
 <navi></navi>
 <main id="main">
 <div id="osWrap">
-  <h1>🔎 Ort-Suche</h1>
-  <p id="osDesktopTipp">Smartphone-Ansicht: kompakt und alles untereinander. Für grosse Bildschirme gibt es die <a href="ort-suche-desktop.html">Desktop-Ansicht</a> – Trefferkarten, Karte über die volle Breite, Ortsprofil und Zeit &amp; Licht.</p>
+  <h1 data-i18n="osH1">🔎 Ort-Suche</h1>
+  <p id="osDesktopTipp" data-i18n-html="osTippMobil">Smartphone-Ansicht: kompakt und alles untereinander. Für grosse Bildschirme gibt es die <a href="ort-suche-desktop.html">Desktop-Ansicht</a> – Trefferkarten, Karte über die volle Breite, Ortsprofil und Zeit &amp; Licht.</p>
   <div id="osChips"></div>
   <div class="os-such-row">
-    <input id="osQ" type="text" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
-    <button id="osBtnSearch" type="button" class="btn btn-primary">🔍 Suchen</button>
-    <button id="osBtnClear" type="button" class="btn">✕ Löschen</button>
+    <input id="osQ" type="text" data-i18n-ph="osPhMobil" placeholder="Name, Alternativname, IATA (ZRH), PLZ (8000) oder Koordinate (47.3769, 8.5417 / 47°22'N 8°32'O / LV95 2683000 1247000)" autocomplete="off">
+    <button id="osBtnSearch" type="button" class="btn btn-primary" data-i18n="osSuchen">🔍 Suchen</button>
+    <button id="osBtnClear" type="button" class="btn" data-i18n="osLoeschen">✕ Löschen</button>
   </div>
-  <div id="osHint">Koordinaten: dezimal, Grad/Min/Sek, Dezimalminuten oder LV95 – wird automatisch erkannt und per Reverse-Geocoding aufgelöst.</div>
+  <div id="osHint" data-i18n="osHinweisMobil">Koordinaten: dezimal, Grad/Min/Sek, Dezimalminuten oder LV95 – wird automatisch erkannt und per Reverse-Geocoding aufgelöst.</div>
   <ul id="osRes"></ul>
-  <button id="osResToggle" type="button" class="btn" hidden aria-controls="osRes" aria-expanded="true">▸ Trefferliste einblenden</button>
+  <button id="osResToggle" type="button" class="btn" hidden aria-controls="osRes" aria-expanded="true" data-i18n="osAufklappen">▸ Trefferliste einblenden</button>
   <div id="osDetail">
     <div>
       <div id="osInfo"></div>
       <div>
-        <button id="osFavBtn" type="button" class="os-fav-btn" title="Als Favorit markieren" aria-label="Favorit">☆</button>
-        <button id="osGeoBtn" type="button" class="btn">📍 Von hier messen</button>
+        <button id="osFavBtn" type="button" class="os-fav-btn" data-i18n-title="osFavMarkieren" data-i18n-aria="osFav" title="Als Favorit markieren" aria-label="Favorit">☆</button>
+        <button id="osGeoBtn" type="button" class="btn" data-i18n="osVonHier">📍 Von hier messen</button>
       </div>
       <div id="osGeoRes"></div>
       <svg id="osIllu" viewBox="0 0 400 190" role="img" aria-label="Illustration Ort"></svg>

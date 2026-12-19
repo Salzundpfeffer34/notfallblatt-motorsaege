@@ -30,7 +30,7 @@ declare(strict_types=1);
  * Selbsttest (ohne Netz, für die CI): php wetter-proxy.php --selbsttest
  */
 
-const PROXY_VERSION = '2026-12-19.2';
+const PROXY_VERSION = '2026-12-19.3';
 const PROXY_TIMEOUT = 8;
 const PROXY_MAX_BYTES = 2097152;           // 2 MB reichen für jede Antwort
 const PROXY_MAX_TAGE = 5;
@@ -55,6 +55,8 @@ function proxyAnbieter(): array
             'name' => 'SMHI',
             'format' => 'json',
             'key' => null,
+            'keyImQuery' => false,
+            'normalisieren' => 'proxyNormalisiereSmhi',
             'url' => static function (string $lat, string $lon, int $tage): string {
                 return 'https://opendata-download-metfcst.smhi.se/api/category/pmp3g/version/2'
                     . '/geotype/point/lon/' . $lon . '/lat/' . $lat . '/data.json';
@@ -64,11 +66,27 @@ function proxyAnbieter(): array
             'name' => 'Ilmatieteen laitos',
             'format' => 'xml',
             'key' => 'fmi-apikey',
+            'keyImQuery' => false,
+            'normalisieren' => 'proxyNormalisiereFmi',
             'url' => static function (string $lat, string $lon, int $tage): string {
                 return 'https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature'
                     . '&storedquery_id=fmi::forecast::hirlam::surface::point::simple'
                     . '&latlon=' . $lat . ',' . $lon
                     . '&parameters=temperature,windspeedms,weathersymbol3,humidity';
+            },
+        ],
+        /* AEMET (Spanien) veroeffentlicht die Vorhersage pro Gemeinde und
+           verlangt einen kostenlosen Key. AEMET erwartet ihn als
+           Query-Parameter (api_key), nicht als Header. */
+        'aemet' => [
+            'name' => 'AEMET',
+            'format' => 'json',
+            'key' => 'api_key',
+            'keyImQuery' => true,
+            'normalisieren' => 'proxyNormalisiereAemet',
+            'url' => static function (string $lat, string $lon, int $tage, string $key = ''): string {
+                return 'https://opendata.aemet.es/opendata/api/prediccion/especifica/municipio/diaria/'
+                    . proxyAemetGemeinde($lat, $lon, $key);
             },
         ],
     ];
@@ -118,7 +136,7 @@ function proxyOriginErlaubt(?string $origin): ?string
 /* Holt eine Upstream-Adresse mit Zeitlimit und Grössenbegrenzung.
    Umleitungen sind absichtlich nicht erlaubt: eine Anfrage mit API-Key darf den
    Key nicht an einen fremden Host weiterschicken (nur der eingetragene Anbieter). */
-function proxyHole(string $url, array $header = []): string
+function proxyHole(string $url, array $header = [], int $maxBytes = PROXY_MAX_BYTES): string
 {
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
@@ -137,7 +155,7 @@ function proxyHole(string $url, array $header = []): string
         if ($antwort === false || $status < 200 || $status >= 300) {
             proxyFehler(502, 'upstream', 'Wetterdienst antwortet nicht (' . ($fehler !== '' ? $fehler : 'HTTP ' . $status) . ')');
         }
-        if (strlen($antwort) > PROXY_MAX_BYTES) {
+        if (strlen($antwort) > $maxBytes) {
             proxyFehler(502, 'upstream', 'Antwort des Wetterdienstes ist zu gross.');
         }
         return $antwort;
@@ -152,7 +170,7 @@ function proxyHole(string $url, array $header = []): string
             ], $header)),
         ],
     ]);
-    $antwort = @file_get_contents($url, false, $kontext, 0, PROXY_MAX_BYTES);
+    $antwort = @file_get_contents($url, false, $kontext, 0, $maxBytes);
     if ($antwort === false) {
         proxyFehler(502, 'upstream', 'Wetterdienst antwortet nicht.');
     }
@@ -377,6 +395,305 @@ function proxyNormalisiereFmi(string $xml, int $tage): array
 }
 
 /** Selbsttest ohne Netz (CI): Parser gegen Beispielantworten im Dokumentformat. */
+/* ---------- AEMET (Spanien) ---------- */
+
+/* Nur https und nur der erwartete Host (die Daten-URL kommt aus der Antwort des
+   Anbieters – ohne diese Pruefung waere sie ein Einfallstor fuer fremde Hosts). */
+function proxyUrlErlaubt(string $url, string $host): bool
+{
+    $teile = parse_url($url);
+    if (!is_array($teile) || ($teile['scheme'] ?? '') !== 'https') {
+        return false;
+    }
+    $hostTeil = strtolower((string) ($teile['host'] ?? ''));
+    return $hostTeil === $host || str_ends_with($hostTeil, '.' . $host);
+}
+
+function proxyAbstandKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+{
+    $r = 6371.0;
+    $p = M_PI / 180;
+    $dLat = ($lat2 - $lat1) * $p;
+    $dLon = ($lon2 - $lon1) * $p;
+    $a = sin($dLat / 2) ** 2 + cos($lat1 * $p) * cos($lat2 * $p) * sin($dLon / 2) ** 2;
+    return 2 * $r * asin(min(1.0, sqrt($a)));
+}
+
+/* AEMET nennt Koordinaten je nach Feld als Dezimalzahl («40.4168») oder als
+   Grad/Minuten/Sekunden mit Himmelsrichtung («402500N»). Beides wird hier zu
+   Dezimalgrad; S und W (bzw. O) werden negativ. */
+function proxyAemetGrad(string $text): ?float
+{
+    $roh = strtoupper(trim($text));
+    if ($roh === '') {
+        return null;
+    }
+    $richtung = '';
+    if (preg_match('/([NSOEW])$/', $roh, $treffer)) {
+        $richtung = $treffer[1];
+    }
+    if (preg_match('/[.,]/', $roh)) {
+        $wert = proxyZahl(str_replace(',', '.', preg_replace('/[^0-9.,\-]/', '', $roh)));
+        if ($wert === null) {
+            return null;
+        }
+    } else {
+        $ziffern = (string) preg_replace('/\D/', '', $roh);
+        if (strlen($ziffern) < 4) {
+            return null;
+        }
+        $laenge = strlen($ziffern);
+        $grad = (int) substr($ziffern, 0, $laenge - 4);
+        $minuten = (int) substr($ziffern, $laenge - 4, 2);
+        $sekunden = (int) substr($ziffern, $laenge - 2, 2);
+        $wert = $grad + $minuten / 60 + $sekunden / 3600;
+    }
+    if ($richtung === 'S' || $richtung === 'W' || $richtung === 'O') {
+        $wert = -abs($wert);
+    }
+    return $wert;
+}
+
+/* AEMET liefert die Daten als ISO-8859-1; ist die Antwort schon UTF-8, bleibt
+   sie unangetastet (sonst waeren die Umlaute zerstoert). */
+function proxyAemetUtf8(string $text): string
+{
+    if (str_starts_with($text, "\xEF\xBB\xBF")) {
+        return substr($text, 3);
+    }
+    if (function_exists('mb_check_encoding') && mb_check_encoding($text, 'UTF-8')) {
+        return $text;
+    }
+    if (function_exists('mb_convert_encoding')) {
+        return mb_convert_encoding($text, 'UTF-8', 'ISO-8859-1');
+    }
+    if (function_exists('iconv')) {
+        return (string) iconv('ISO-8859-1', 'UTF-8', $text);
+    }
+    return $text;
+}
+
+/** @return list<array{id:string,lat:float,lon:float}> */
+function proxyAemetAusListe(string $roh): array
+{
+    $daten = json_decode($roh, true);
+    if (!is_array($daten)) {
+        $daten = json_decode(proxyAemetUtf8($roh), true);
+    }
+    if (!is_array($daten)) {
+        return [];
+    }
+    $orte = [];
+    foreach ($daten as $eintrag) {
+        if (!is_array($eintrag)) {
+            continue;
+        }
+        $id = (string) ($eintrag['id'] ?? '');
+        $id = (string) preg_replace('/\D/', '', (string) preg_replace('/^id/i', '', $id));
+        if ($id === '' || strlen($id) > 5) {
+            continue;
+        }
+        $lat = proxyAemetGrad((string) ($eintrag['latitud'] ?? ''));
+        $lon = proxyAemetGrad((string) ($eintrag['longitud'] ?? ''));
+        if ($lat === null || $lon === null || $lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) {
+            continue;
+        }
+        $orte[] = ['id' => str_pad($id, 5, '0', STR_PAD_LEFT), 'lat' => $lat, 'lon' => $lon];
+    }
+    return $orte;
+}
+
+/* Gemeindeliste (rund 8000 Eintraege, ~1,5 MB) – einmal pro Woche geholt und
+   in der temporaeren Ablage gehalten, damit nicht jede Wetterzeile sie zieht.
+   AEMET antwortet zweistufig: erst {datos: <url>}, dann die Daten selbst. */
+function proxyAemetGemeindenListe(string $key): array
+{
+    $cacheDatei = sys_get_temp_dir() . '/notfallblatt-aemet-gemeinden.json';
+    if (is_file($cacheDatei) && (time() - (int) filemtime($cacheDatei)) < 604800) {
+        $zwischen = json_decode((string) @file_get_contents($cacheDatei), true);
+        if (is_array($zwischen) && $zwischen !== []) {
+            return $zwischen;
+        }
+    }
+    $roh = proxyHole('https://opendata.aemet.es/opendata/api/maestro/municipios?api_key=' . $key, [], 8388608);
+    $orte = proxyAemetAusListe($roh);
+    if ($orte === []) {
+        $daten = json_decode($roh, true);
+        $url = is_array($daten) && isset($daten['datos']) ? (string) $daten['datos'] : '';
+        if ($url === '' || !proxyUrlErlaubt($url, 'opendata.aemet.es')) {
+            proxyFehler(502, 'upstream', 'AEMET-Gemeindeliste ist nicht abrufbar.');
+        }
+        $orte = proxyAemetAusListe(proxyHole($url, [], 8388608));
+    }
+    if ($orte === []) {
+        proxyFehler(502, 'upstream', 'AEMET-Gemeindeliste enthaelt keine Orte.');
+    }
+    @file_put_contents($cacheDatei, json_encode($orte));
+    return $orte;
+}
+
+function proxyAemetGemeinde(string $lat, string $lon, string $key): string
+{
+    $orte = proxyAemetGemeindenListe($key);
+    $bester = '';
+    $besterAbstand = INF;
+    foreach ($orte as $ort) {
+        $d = proxyAbstandKm((float) $lat, (float) $lon, $ort['lat'], $ort['lon']);
+        if ($d < $besterAbstand) {
+            $besterAbstand = $d;
+            $bester = $ort['id'];
+        }
+    }
+    if ($bester === '' || $besterAbstand > 60) {
+        proxyFehler(502, 'upstream', 'AEMET: keine Gemeinde in Reichweite.');
+    }
+    return $bester;
+}
+
+/* AEMET-Codes fuer estadoCielo -> WMO. Die Zuordnung folgt der offiziellen
+   Code-Tabelle (11 despejado … 83 calima). */
+function proxyWmoAusAemet(int $code): int
+{
+    return match (true) {
+        $code === 11 => 0,
+        $code === 12, $code === 17 => 1,
+        $code === 13 => 2,
+        $code === 14, $code === 15, $code === 16 => 3,
+        $code >= 23 && $code <= 26 => $code >= 25 ? 65 : 63,
+        $code >= 43 && $code <= 46 => 61,
+        $code >= 51 && $code <= 58 => 95,
+        $code >= 61 && $code <= 64 => $code >= 63 ? 75 : 71,
+        $code >= 71 && $code <= 74 => 71,
+        $code >= 81 && $code <= 83 => 45,
+        default => 3,
+    };
+}
+
+/** Erster nicht-leerer Wert einer AEMET-Liste ([{periodo, value}] bzw. velocidad). */
+function proxyAemetErsterWert(mixed $liste, string $feld = 'value'): ?float
+{
+    if (!is_array($liste)) {
+        return null;
+    }
+    foreach ($liste as $eintrag) {
+        if (!is_array($eintrag) || !isset($eintrag[$feld])) {
+            continue;
+        }
+        $wert = proxyZahl($eintrag[$feld]);
+        if ($wert !== null) {
+            return $wert;
+        }
+    }
+    return null;
+}
+
+/* Erste nicht-leere Zustandsangabe (estadoCielo) als AEMET-Code. */
+function proxyAemetErsterCode(mixed $liste): int
+{
+    if (!is_array($liste)) {
+        return 0;
+    }
+    foreach ($liste as $eintrag) {
+        if (!is_array($eintrag) || !isset($eintrag['value']) || $eintrag['value'] === '') {
+            continue;
+        }
+        $code = (int) $eintrag['value'];
+        if ($code > 0) {
+            return $code;
+        }
+    }
+    return 0;
+}
+
+/* AEMET antwortet zweistufig: {descripcion, estado, datos: <url>}, erst die
+   zweite Antwort enthaelt die Vorhersage. $datosRoh dient dem Selbsttest. */
+function proxyNormalisiereAemet(string $json, int $tage, ?string $datosRoh = null): array
+{
+    $daten = json_decode($json, true);
+    if (!is_array($daten)) {
+        proxyFehler(502, 'upstream', 'AEMET-Antwort ist kein JSON.');
+    }
+    if ((int) ($daten['estado'] ?? 0) !== 200) {
+        $meldung = is_string($daten['descripcion'] ?? null) ? $daten['descripcion'] : 'unbekannt';
+        proxyFehler(502, 'upstream', 'AEMET meldet: ' . $meldung);
+    }
+    if ($datosRoh === null) {
+        $url = is_string($daten['datos'] ?? null) ? (string) $daten['datos'] : '';
+        if ($url === '' || !proxyUrlErlaubt($url, 'opendata.aemet.es')) {
+            proxyFehler(502, 'upstream', 'AEMET liefert keine brauchbare Daten-URL.');
+        }
+        $datosRoh = proxyHole($url, [], 4194304);
+    }
+    $vorhersage = json_decode($datosRoh, true);
+    if (!is_array($vorhersage)) {
+        $vorhersage = json_decode(proxyAemetUtf8($datosRoh), true);
+    }
+    if (!is_array($vorhersage) || !isset($vorhersage[0]) || !is_array($vorhersage[0])) {
+        proxyFehler(502, 'upstream', 'AEMET-Vorhersage ist leer.');
+    }
+    $ort = $vorhersage[0];
+    $dia = $ort['prediccion']['dia'] ?? null;
+    if (!is_array($dia) || $dia === []) {
+        proxyFehler(502, 'upstream', 'AEMET-Vorhersage ohne Tage.');
+    }
+
+    $tageListe = [];
+    $jetztTemp = null;
+    $jetztFeuchte = null;
+    foreach ($dia as $eintrag) {
+        if (!is_array($eintrag)) {
+            continue;
+        }
+        $datum = substr((string) ($eintrag['fecha'] ?? ''), 0, 10);
+        if ($datum === '') {
+            continue;
+        }
+        $temp = is_array($eintrag['temperatura'] ?? null) ? $eintrag['temperatura'] : [];
+        $feuchteBlock = is_array($eintrag['humedadRelativa'] ?? null) ? $eintrag['humedadRelativa'] : [];
+        $feuchte = proxyAemetErsterWert($feuchteBlock['dato'] ?? null);
+        if ($feuchte === null) {
+            $feuchte = proxyZahl($feuchteBlock['maxima'] ?? null);
+        }
+        $code = proxyAemetErsterCode($eintrag['estadoCielo'] ?? null);
+        $wind = proxyAemetErsterWert($eintrag['viento'] ?? null, 'velocidad');
+        if ($tageListe === []) {
+            $jetztTemp = proxyAemetErsterWert($temp['dato'] ?? null);
+            $jetztFeuchte = $feuchte;
+        }
+        $tageListe[] = [
+            'tag' => $datum,
+            'max' => proxyZahl($temp['maxima'] ?? null),
+            'min' => proxyZahl($temp['minima'] ?? null),
+            'mm' => proxyAemetErsterWert($eintrag['precipitacion'] ?? null),
+            'p' => proxyAemetErsterWert($eintrag['probPrecipitacion'] ?? null),
+            'wind' => $wind,
+            'code' => $code === 0 ? 3 : proxyWmoAusAemet($code),
+        ];
+    }
+    if ($tageListe === []) {
+        proxyFehler(502, 'upstream', 'AEMET-Vorhersage ohne verwertbare Tage.');
+    }
+
+    $heute = $tageListe[0];
+    return [
+        'quelle' => 'AEMET',
+        'anbieter' => 'aemet',
+        'jetzt' => [
+            'temp' => $jetztTemp,
+            'gefuehlt' => proxyGefuehlt($jetztTemp, $jetztFeuchte, $heute['wind']),
+            'feuchte' => $jetztFeuchte,
+            'wind' => $heute['wind'],
+            'code' => $heute['code'],
+            'mm' => $heute['mm'],
+            'max' => $heute['max'],
+            'min' => $heute['min'],
+            'p' => $heute['p'],
+        ],
+        'tage' => array_slice($tageListe, 0, max(1, min(PROXY_MAX_TAGE, $tage))),
+        'stand' => gmdate('c'),
+    ];
+}
+
 function proxySelbsttest(): int
 {
     $fehler = 0;
@@ -452,6 +769,93 @@ function proxySelbsttest(): int
     })());
     $pruefe('Gefuehlte Temperatur ohne Messwert = null', proxyGefuehlt(null, 60.0, 10.0) === null);
 
+    // --- AEMET (Spanien) ---
+    $orte = proxyAemetAusListe(json_encode([
+        ['id' => 'id28079', 'nombre' => 'Madrid', 'latitud' => '402500N', 'longitud' => '034250W'],
+        ['id' => 'id08019', 'nombre' => 'Barcelona', 'latitud' => '41.3874', 'longitud' => '2.1686'],
+        ['id' => 'id99999', 'nombre' => 'Kaputt', 'latitud' => '', 'longitud' => ''],
+    ], JSON_UNESCAPED_UNICODE));
+    $pruefe('AEMET: Gemeindeliste geparst (2 von 3, eine ohne Koordinaten)', count($orte) === 2, (string) count($orte));
+    $pruefe(
+        'AEMET: Koordinaten Grad/Minuten/Sekunden und Dezimal',
+        count($orte) === 2
+            && $orte[0]['id'] === '28079'
+            && abs($orte[0]['lat'] - 40.4167) < 0.001
+            && abs($orte[0]['lon'] + 3.7139) < 0.001
+            && abs($orte[1]['lat'] - 41.3874) < 0.0001
+            && abs($orte[1]['lon'] - 2.1686) < 0.0001,
+        (string) json_encode($orte)
+    );
+    $pruefe('AEMET: Grad-Parser Randfaelle', proxyAemetGrad('') === null && proxyAemetGrad('12') === null
+        && proxyAemetGrad('402500N') !== null && proxyAemetGrad('034250W') !== null);
+    $pruefe('AEMET: nur https und nur der eigene Host', proxyUrlErlaubt('https://opendata.aemet.es/opendata/sh/abc', 'opendata.aemet.es')
+        && !proxyUrlErlaubt('http://opendata.aemet.es/opendata/sh/abc', 'opendata.aemet.es')
+        && !proxyUrlErlaubt('https://boese.example/x', 'opendata.aemet.es')
+        && !proxyUrlErlaubt('https://opendata.aemet.es.boese.example/x', 'opendata.aemet.es'));
+
+    $aemetErste = json_encode([
+        'descripcion' => 'exito',
+        'estado' => 200,
+        'datos' => 'https://opendata.aemet.es/opendata/sh/beispiel',
+    ], JSON_UNESCAPED_UNICODE);
+    $aemetDaten = json_encode([[
+        'id' => '28079', 'municipio' => 'Madrid', 'provincia' => 'Madrid', 'nombre' => 'Madrid',
+        'prediccion' => ['dia' => [
+            [
+                'fecha' => '2026-12-19',
+                'probPrecipitacion' => [['value' => '0', 'periodo' => '00-24']],
+                'estadoCielo' => [['value' => '', 'descripcion' => '', 'periodo' => '00-12'], ['value' => '11', 'descripcion' => 'Despejado', 'periodo' => '12-24']],
+                'viento' => [['direccion' => 'C', 'velocidad' => '10', 'periodo' => '00-24']],
+                'temperatura' => ['maxima' => '12', 'minima' => '3', 'dato' => [['value' => '5', 'hora' => '06'], ['value' => '9', 'hora' => '12']]],
+                'humedadRelativa' => ['maxima' => '80', 'minima' => '45', 'dato' => [['value' => '70', 'hora' => '06']]],
+                'precipitacion' => [['value' => '0', 'periodo' => '00-24']],
+            ],
+            [
+                'fecha' => '2026-12-20',
+                'probPrecipitacion' => [['value' => '75', 'periodo' => '00-24']],
+                'estadoCielo' => [['value' => '25', 'descripcion' => 'Muy nuboso con lluvia', 'periodo' => '00-24']],
+                'viento' => [['direccion' => 'SO', 'velocidad' => '25', 'periodo' => '00-24']],
+                'temperatura' => ['maxima' => '14', 'minima' => '6', 'dato' => [['value' => '8', 'hora' => '06']]],
+                'humedadRelativa' => ['maxima' => '90', 'minima' => '50', 'dato' => [['value' => '85', 'hora' => '06']]],
+                'precipitacion' => [['value' => '4.2', 'periodo' => '00-24']],
+            ],
+        ]],
+    ]], JSON_UNESCAPED_UNICODE);
+    $aemetErg = proxyNormalisiereAemet($aemetErste, 3, $aemetDaten);
+    $pruefe('AEMET: zwei Tage, Quelle gesetzt', count($aemetErg['tage']) === 2 && $aemetErg['quelle'] === 'AEMET');
+    $pruefe(
+        'AEMET: heute (leerer Zustand wird uebersprungen, dato-Wert als aktuelle Temperatur)',
+        $aemetErg['jetzt']['temp'] === 5.0
+            && $aemetErg['jetzt']['max'] === 12.0
+            && $aemetErg['jetzt']['min'] === 3.0
+            && $aemetErg['jetzt']['code'] === 0
+            && $aemetErg['jetzt']['p'] === 0.0
+            && $aemetErg['jetzt']['wind'] === 10.0
+            && $aemetErg['jetzt']['feuchte'] === 70.0,
+        (string) json_encode($aemetErg['jetzt'])
+    );
+    $pruefe(
+        'AEMET: zweiter Tag (Regen 25 -> WMO 65, 4.2 mm, 75 %)',
+        $aemetErg['tage'][1]['tag'] === '2026-12-20'
+            && $aemetErg['tage'][1]['code'] === 65
+            && $aemetErg['tage'][1]['mm'] === 4.2
+            && $aemetErg['tage'][1]['p'] === 75.0
+            && $aemetErg['tage'][1]['wind'] === 25.0,
+        (string) json_encode($aemetErg['tage'][1])
+    );
+    $pruefe('AEMET: Wettercodes auf WMO', proxyWmoAusAemet(11) === 0 && proxyWmoAusAemet(13) === 2
+        && proxyWmoAusAemet(16) === 3 && proxyWmoAusAemet(23) === 63 && proxyWmoAusAemet(26) === 65
+        && proxyWmoAusAemet(43) === 61 && proxyWmoAusAemet(52) === 95 && proxyWmoAusAemet(63) === 75
+        && proxyWmoAusAemet(71) === 71 && proxyWmoAusAemet(81) === 45);
+    $aemetListe = proxyAnbieter();
+    $pruefe('AEMET: in der Anbieter-Registry, Key als Query-Parameter',
+        isset($aemetListe['aemet'])
+        && ($aemetListe['aemet']['keyImQuery'] ?? false) === true
+        && ($aemetListe['aemet']['key'] ?? '') === 'api_key'
+        && ($aemetListe['aemet']['normalisieren'] ?? '') === 'proxyNormalisiereAemet'
+        && ($aemetListe['smhi']['normalisieren'] ?? '') === 'proxyNormalisiereSmhi'
+        && ($aemetListe['fmi']['normalisieren'] ?? '') === 'proxyNormalisiereFmi');
+
     echo $fehler === 0 ? "\nPROXY-SELBSTTEST OK\n" : "\n" . $fehler . " PRUEFUNG(EN) FEHLGESCHLAGEN\n";
     return $fehler === 0 ? 0 : 1;
 }
@@ -507,21 +911,27 @@ if ($kennung === '' || !isset($anbieterListe[$kennung])) {
 $anbieter = $anbieterListe[$kennung];
 
 $header = [];
+$key = '';
 if ($anbieter['key'] !== null) {
     $zugang = proxyZugang();
     $key = $zugang[$kennung]['apikey'] ?? '';
     if (!is_string($key) || $key === '') {
         proxyFehler(503, 'nicht-konfiguriert', 'Fuer ' . $anbieter['name'] . ' fehlt der API-Key (geschuetzt/wetter-zugang.local.php).');
     }
-    $header[] = $anbieter['key'] . ': ' . $key;
+    if (($anbieter['keyImQuery'] ?? false) === true) {
+        $key = rawurlencode($key);
+    } else {
+        $header[] = $anbieter['key'] . ': ' . $key;
+    }
 }
 
-$url = ($anbieter['url'])($latText, $lonText, $tage);
+$url = ($anbieter['url'])($latText, $lonText, $tage, $key);
+if (($anbieter['keyImQuery'] ?? false) === true && $key !== '') {
+    $url .= (str_contains($url, '?') ? '&' : '?') . $anbieter['key'] . '=' . $key;
+}
 $antwort = proxyHole($url, $header);
 
-$ergebnis = $anbieter['format'] === 'json'
-    ? proxyNormalisiereSmhi($antwort, $tage)
-    : proxyNormalisiereFmi($antwort, $tage);
+$ergebnis = ($anbieter['normalisieren'])($antwort, $tage);
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');

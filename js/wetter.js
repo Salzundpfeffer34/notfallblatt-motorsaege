@@ -28,6 +28,15 @@
  *     Koordinaten kommt aus distrits-islands.json (nächste Stadt gewinnt).
  *   - Irland: Met Éireann (openaccess.pf.api.met.ie, HARMONIE/ECMWF), XML pro
  *     Koordinate, CORS offen.
+ *   - Frankreich, Niederlande und Italien: die amtlichen Modelle über
+ *     Open-Meteo – Météo-France AROME France (1,3 km, für jetzt) und ARPEGE
+ *     Europe (für die Tage), KNMI HARMONIE AROME Europe und ICON-2I
+ *     (ItaliaMeteo/ARPAE). Kein Key, CORS offen – derselbe Weg wie bei der
+ *     Schweiz. Die eigenen Portale (public-api.meteofrance.fr, KNMI Data
+ *     Platform, api.meteoam.it) verlangen alle einen Key und teils CORS-freie
+ *     Abrufe; das waere ein eigener Proxy-Eintrag ohne bessere Daten.
+ *   - Spanien: AEMET, Vorhersage pro Gemeinde und mit Key – darum über den
+ *     eigenen Proxy wetter-proxy.php (Key bleibt serverseitig).
  *   - Alle anderen Länder: Open-Meteo (best_match).
  *
  * Fällt ein Anbieter aus (Netzfehler, unbekannte Antwort, Rate-Limit), wird
@@ -48,6 +57,10 @@
   var OM = 'https://api.open-meteo.com/v1/forecast';
   var CH_KURZ = 'meteoswiss_icon_ch1';
   var CH_LANG = 'meteoswiss_icon_ch2';
+  var MF_AROME = 'meteofrance_arome_france';
+  var MF_ARPEGE = 'meteofrance_arpege_europe';
+  var KNMI_MODELL = 'knmi_harmonie_arome_europe';
+  var ARPAE_MODELL = 'italia_meteo_arpae_icon_2i';
   var BRIGHTSKY = 'https://api.brightsky.dev';
   var GEOSPHERE = 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast';
   var GEOMET = 'https://api.weather.gc.ca/collections/citypageweather-realtime/items';
@@ -82,6 +95,11 @@
   function istJP(lat, lon) { return imFeld(lat, lon, 45.60, 24.00, 122.90, 146.00); }
   function istPT(lat, lon) { return imFeld(lat, lon, 42.20, 30.00, -31.60, -6.00); }
   function istIE(lat, lon) { return imFeld(lat, lon, 55.50, 51.30, -10.60, -5.30); }
+  function istFR(lat, lon) { return imFeld(lat, lon, 51.30, 41.30, -5.20, 9.60); }
+  function istNL(lat, lon) { return imFeld(lat, lon, 53.70, 50.70, 3.30, 7.30); }
+  function istIT(lat, lon) { return imFeld(lat, lon, 47.10, 36.60, 6.60, 18.60); }
+  /* Spanien inklusive Balearen und Kanaren. */
+  function istES(lat, lon) { return imFeld(lat, lon, 43.90, 27.00, -18.50, 4.50); }
 
   function anbieter(lat, lon, cc) {
     var land = String(cc == null ? '' : cc).trim().toUpperCase();
@@ -95,6 +113,10 @@
     if (land === 'JP') { return 'jma'; }
     if (land === 'PT') { return 'ipma'; }
     if (land === 'IE') { return 'meteireann'; }
+    if (land === 'FR') { return 'meteofrance'; }
+    if (land === 'NL') { return 'knmi'; }
+    if (land === 'IT') { return 'arpae'; }
+    if (land === 'ES') { return 'aemet'; }
     if (land === 'FI') { return 'fmi'; }
     if (land.length === 2) { return 'openmeteo'; }
     if (!isFinite(lat) || !isFinite(lon)) { return 'openmeteo'; }
@@ -106,6 +128,10 @@
     if (istJP(+lat, +lon)) { return 'jma'; }
     if (istPT(+lat, +lon)) { return 'ipma'; }
     if (istIE(+lat, +lon)) { return 'meteireann'; }
+    if (istFR(+lat, +lon)) { return 'meteofrance'; }
+    if (istNL(+lat, +lon)) { return 'knmi'; }
+    if (istIT(+lat, +lon)) { return 'arpae'; }
+    if (istES(+lat, +lon)) { return 'aemet'; }
     if (istSE(+lat, +lon)) { return 'smhi'; }
     if (istFI(+lat, +lon)) { return 'fmi'; }
     if (istUS(+lat, +lon)) { return 'nws'; }
@@ -124,6 +150,10 @@
     if (id === 'jma') { return 'JMA'; }
     if (id === 'ipma') { return 'IPMA'; }
     if (id === 'meteireann') { return 'Met Éireann'; }
+    if (id === 'meteofrance') { return 'Météo-France · AROME'; }
+    if (id === 'knmi') { return 'KNMI · HARMONIE'; }
+    if (id === 'arpae') { return 'ICON-2I · ItaliaMeteo'; }
+    if (id === 'aemet') { return 'AEMET'; }
     return 'Open-Meteo';
   }
 
@@ -217,6 +247,14 @@
         };
       });
     });
+  }
+
+  /* omTage()/nwsTage() liefern eine Liste, die Seiten erwarten aber
+     { tage: [...] } (js/app.js prueft Array.isArray(tage.tage)). darum hier
+     einmal umwickeln statt an jeder Aufrufstelle – sonst kaeme die Tagesliste
+     im Notfallblatt als «ungueltige Daten» an. */
+  function alsTagliste(p) {
+    return p.then(function (t) { return { tage: t }; });
   }
 
   // ---------- NWS / NOAA (USA) ----------
@@ -1309,51 +1347,75 @@
     if (id === 'meteireann') {
       return mitRueckfall(id, metieJetzt(lat, lon), function () { return omJetzt(lat, lon, ''); });
     }
+    if (id === 'meteofrance') {
+      /* AROME France (1,3 km) fuer jetzt; faellt es aus, ARPEGE Europe, danach
+         das Standardmodell. */
+      return mitRueckfall(id, omJetzt(lat, lon, MF_AROME), function () {
+        return omJetzt(lat, lon, MF_ARPEGE)['catch'](function () { return omJetzt(lat, lon, ''); });
+      });
+    }
+    if (id === 'knmi') {
+      return mitRueckfall(id, omJetzt(lat, lon, KNMI_MODELL), function () { return omJetzt(lat, lon, ''); });
+    }
+    if (id === 'arpae') {
+      return mitRueckfall(id, omJetzt(lat, lon, ARPAE_MODELL), function () { return omJetzt(lat, lon, ''); });
+    }
+    if (id === 'aemet') {
+      return mitRueckfall(id, proxyLaden(lat, lon, 'aemet', 1).then(function (j) { return j.jetzt; }),
+        function () { return omJetzt(lat, lon, ''); });
+    }
     return mitRueckfall('openmeteo', omJetzt(lat, lon, ''), null);
   }
 
   function tage(lat, lon, cc, anzahl) {
     var id = anbieter(lat, lon, cc);
     var n = anzahl || 3;
+    var ersatz = function () { return alsTagliste(omTage(lat, lon, '', n)); };
     if (id === 'nws') {
-      return mitRueckfall(id, nwsTage(lat, lon, n), function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, alsTagliste(nwsTage(lat, lon, n)), ersatz);
     }
     if (id === 'meteoschweiz') {
-      return mitRueckfall(id, omTage(lat, lon, CH_LANG, n), function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, alsTagliste(omTage(lat, lon, CH_LANG, n)), ersatz);
     }
     if (id === 'vedur') {
-      return mitRueckfall(id, vedurLaden(lat, lon, function (d) { return { tage: vedurTage(d, n) }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, vedurLaden(lat, lon, function (d) { return { tage: vedurTage(d, n) }; }), ersatz);
     }
     if (id === 'smhi' || id === 'fmi') {
-      return mitRueckfall(id, proxyLaden(lat, lon, id, n).then(function (j) { return { tage: j.tage }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, proxyLaden(lat, lon, id, n).then(function (j) { return { tage: j.tage }; }), ersatz);
     }
     if (id === 'brightsky') {
-      return mitRueckfall(id, brightskyTage(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, brightskyTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
     if (id === 'geosphere') {
-      return mitRueckfall(id, geosphereTage(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, geosphereTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
     if (id === 'geomet') {
-      return mitRueckfall(id, kanadaTage(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, kanadaTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
     if (id === 'jma') {
-      return mitRueckfall(id, jmaTage(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, jmaTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
     if (id === 'ipma') {
-      return mitRueckfall(id, ipmaTageAus(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, ipmaTageAus(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
     if (id === 'meteireann') {
-      return mitRueckfall(id, metieTage(lat, lon, n).then(function (t) { return { tage: t }; }),
-        function () { return omTage(lat, lon, '', n); });
+      return mitRueckfall(id, metieTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
     }
-    return mitRueckfall('openmeteo', omTage(lat, lon, '', n), null);
+    if (id === 'meteofrance') {
+      /* AROME France reicht nur rund zwei Tage – die Tagesliste kommt aus
+         ARPEGE Europe. */
+      return mitRueckfall(id, alsTagliste(omTage(lat, lon, MF_ARPEGE, n)), ersatz);
+    }
+    if (id === 'knmi') {
+      return mitRueckfall(id, alsTagliste(omTage(lat, lon, KNMI_MODELL, n)), ersatz);
+    }
+    if (id === 'arpae') {
+      return mitRueckfall(id, alsTagliste(omTage(lat, lon, ARPAE_MODELL, n)), ersatz);
+    }
+    if (id === 'aemet') {
+      return mitRueckfall(id, proxyLaden(lat, lon, 'aemet', n).then(function (j) { return { tage: j.tage }; }), ersatz);
+    }
+    return mitRueckfall('openmeteo', alsTagliste(omTage(lat, lon, '', n)), null);
   }
 
   root.Wetter = {

@@ -1,5 +1,5 @@
 <?php
-/* import-plz.lib.php – Version 2026-12-17.14
+/* import-plz.lib.php – Version 2026-12-17.18
  * Gemeinsame Bibliothek fuer tools/import-plz.php (PLZ-Nachzug pro Land).
  * Wird eingebunden, traegt aber bewusst keine eigene SKRIPT_VERSION-Konstante
  * (Konvention siehe tools/pruef-dateien.php: Bibliotheken ohne Konstante). */
@@ -225,5 +225,13 @@ function plz_self_move(string $self, bool $bleiben): void
     if (is_file($ziel)) { @unlink($ziel); }
     if (@rename($self, $ziel) || (@copy($self, $ziel) && @unlink($self))) {
         echo 'Skript nach ' . realpath($ziel) . " verschoben (aus dem Webroot entfernt).\n";
+        $lib = dirname($self) . '/import-plz.lib.php';
+        $libZiel = $zielDir . '/import-plz.lib.php';
+        if (is_file($lib) && realpath($lib) !== realpath($libZiel)) {
+            if (is_file($libZiel)) { @unlink($libZiel); }
+            if (@rename($lib, $libZiel) || (@copy($lib, $libZiel) && @unlink($lib))) {
+                echo 'Lib nach ' . realpath($libZiel) . " verschoben.\n";
+            }
+        }
     }
 }

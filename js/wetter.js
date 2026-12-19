@@ -249,12 +249,28 @@
     });
   }
 
+  /* Tage ohne Hoechst- UND Tiefstwert fliegen raus: KNMI HARMONIE reicht nur
+     gut zwei Tage und die JMA liefert fuer den laufenden Tag oft noch keine
+     Temperatur – sonst stuende in der Tabelle «– / –». Bleibt nichts uebrig,
+     gilt der Anbieter als ausgefallen und es greift der Rueckfall. */
+  function taglisteSaeubern(tage) {
+    var gut = [];
+    if (tage) {
+      for (var i = 0; i < tage.length; i++) {
+        var d = tage[i];
+        if (d && (zahl(d.max) !== null || zahl(d.min) !== null)) { gut.push(d); }
+      }
+    }
+    if (!gut.length) { throw new Error('keine Tageswerte'); }
+    return gut;
+  }
+
   /* omTage()/nwsTage() liefern eine Liste, die Seiten erwarten aber
      { tage: [...] } (js/app.js prueft Array.isArray(tage.tage)). darum hier
      einmal umwickeln statt an jeder Aufrufstelle – sonst kaeme die Tagesliste
      im Notfallblatt als «ungueltige Daten» an. */
   function alsTagliste(p) {
-    return p.then(function (t) { return { tage: t }; });
+    return p.then(taglisteSaeubern).then(function (t) { return { tage: t }; });
   }
 
   // ---------- NWS / NOAA (USA) ----------
@@ -1381,25 +1397,25 @@
       return mitRueckfall(id, vedurLaden(lat, lon, function (d) { return { tage: vedurTage(d, n) }; }), ersatz);
     }
     if (id === 'smhi' || id === 'fmi') {
-      return mitRueckfall(id, proxyLaden(lat, lon, id, n).then(function (j) { return { tage: j.tage }; }), ersatz);
+      return mitRueckfall(id, proxyLaden(lat, lon, id, n).then(function (j) { return { tage: taglisteSaeubern(j.tage) }; }), ersatz);
     }
     if (id === 'brightsky') {
-      return mitRueckfall(id, brightskyTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, brightskyTage(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'geosphere') {
-      return mitRueckfall(id, geosphereTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, geosphereTage(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'geomet') {
-      return mitRueckfall(id, kanadaTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, kanadaTage(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'jma') {
-      return mitRueckfall(id, jmaTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, jmaTage(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'ipma') {
-      return mitRueckfall(id, ipmaTageAus(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, ipmaTageAus(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'meteireann') {
-      return mitRueckfall(id, metieTage(lat, lon, n).then(function (t) { return { tage: t }; }), ersatz);
+      return mitRueckfall(id, metieTage(lat, lon, n).then(function (t) { return { tage: taglisteSaeubern(t) }; }), ersatz);
     }
     if (id === 'meteofrance') {
       /* AROME France reicht nur rund zwei Tage – die Tagesliste kommt aus
@@ -1413,7 +1429,7 @@
       return mitRueckfall(id, alsTagliste(omTage(lat, lon, ARPAE_MODELL, n)), ersatz);
     }
     if (id === 'aemet') {
-      return mitRueckfall(id, proxyLaden(lat, lon, 'aemet', n).then(function (j) { return { tage: j.tage }; }), ersatz);
+      return mitRueckfall(id, proxyLaden(lat, lon, 'aemet', n).then(function (j) { return { tage: taglisteSaeubern(j.tage) }; }), ersatz);
     }
     return mitRueckfall('openmeteo', alsTagliste(omTage(lat, lon, '', n)), null);
   }
@@ -1435,6 +1451,7 @@
     brightskySymbol: brightskyCode,
     codeAusBewoelkung: codeAusBewoelkung,
     kanadaDatum: kanadaDatum,
-    tagInZone: tagInZone
+    tagInZone: tagInZone,
+    taglisteSaeubern: taglisteSaeubern
   };
 })(window);

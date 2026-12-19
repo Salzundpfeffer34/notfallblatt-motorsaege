@@ -30,7 +30,7 @@ declare(strict_types=1);
  * Selbsttest (ohne Netz, für die CI): php wetter-proxy.php --selbsttest
  */
 
-const PROXY_VERSION = '2026-12-19.3';
+const PROXY_VERSION = '2026-12-19.4';
 const PROXY_TIMEOUT = 8;
 const PROXY_MAX_BYTES = 2097152;           // 2 MB reichen für jede Antwort
 const PROXY_MAX_TAGE = 5;
@@ -506,9 +506,36 @@ function proxyAemetAusListe(string $roh): array
 /* Gemeindeliste (rund 8000 Eintraege, ~1,5 MB) – einmal pro Woche geholt und
    in der temporaeren Ablage gehalten, damit nicht jede Wetterzeile sie zieht.
    AEMET antwortet zweistufig: erst {datos: <url>}, dann die Daten selbst. */
+/* Ablage der Gemeindeliste: zuerst die temporaere Ablage, sonst
+   geschuetzt/cache (per .htaccess gesperrt, in .gitignore). Ist beides nicht
+   beschreibbar, wird die Liste je Anfrage geholt – langsam, aber funktional. */
+function proxyAemetCacheDatei(): string
+{
+    static $datei = null;
+    if ($datei !== null) {
+        return $datei;
+    }
+    $kandidaten = [sys_get_temp_dir() . '/notfallblatt-aemet-gemeinden.json'];
+    $eigenes = __DIR__ . '/geschuetzt/cache';
+    if (!is_dir($eigenes)) {
+        @mkdir($eigenes, 0770, true);
+    }
+    if (is_dir($eigenes)) {
+        $kandidaten[] = $eigenes . '/aemet-gemeinden.json';
+    }
+    foreach ($kandidaten as $pfad) {
+        if (is_writable(dirname($pfad))) {
+            $datei = $pfad;
+            return $datei;
+        }
+    }
+    $datei = $kandidaten[0];
+    return $datei;
+}
+
 function proxyAemetGemeindenListe(string $key): array
 {
-    $cacheDatei = sys_get_temp_dir() . '/notfallblatt-aemet-gemeinden.json';
+    $cacheDatei = proxyAemetCacheDatei();
     if (is_file($cacheDatei) && (time() - (int) filemtime($cacheDatei)) < 604800) {
         $zwischen = json_decode((string) @file_get_contents($cacheDatei), true);
         if (is_array($zwischen) && $zwischen !== []) {
@@ -528,7 +555,7 @@ function proxyAemetGemeindenListe(string $key): array
     if ($orte === []) {
         proxyFehler(502, 'upstream', 'AEMET-Gemeindeliste enthaelt keine Orte.');
     }
-    @file_put_contents($cacheDatei, json_encode($orte));
+    @file_put_contents($cacheDatei, json_encode($orte, JSON_UNESCAPED_UNICODE));
     return $orte;
 }
 

@@ -345,7 +345,7 @@ sagen(str_repeat('-', 72));
  */
 $soll = [
     ['ort-db.php', 'ORT_DB_VERSION', '2026-12-17.5'],
-    ['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.3'],
+    ['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.4'],
     ['tools/sprachnamen-v2.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/alt-v2-nachziehen.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],

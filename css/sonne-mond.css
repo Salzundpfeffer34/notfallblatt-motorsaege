@@ -145,36 +145,38 @@
   #icsModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; align-items:center; justify-content:center; padding:16px; }
   #icsModal.open { display:flex; }
   #icsModal .card { max-width:540px; width:100%; max-height:82vh; overflow:auto; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --line:#33363f; --muted:#9aa0ab; --accent:#7fb0e8; --accent2:#a5c6ef; --bg:#141519; --card:#1e2027; --ink:#e9e9e3; --spec-blue:#7fb0e8; --spec-red:#e06055; --spec-shade:#c9a183; --spec-faint:#93a1b8; --spec-micro:#9aa0ab; --spec-super:#e08a3c; }
-    :root:not([data-theme="light"]) input[type=text], :root:not([data-theme="light"]) input[type=date], :root:not([data-theme="light"]) a.back, :root:not([data-theme="light"]) button.secondary, :root:not([data-theme="light"]) .chip, :root:not([data-theme="light"]) #ortResults button, :root:not([data-theme="light"]) .cal-day, :root:not([data-theme="light"]) .calpop, :root:not([data-theme="light"]) .stat, :root:not([data-theme="light"]) .beispiele { background:#262a33; color:var(--ink); border-color:var(--line); }
-    :root:not([data-theme="light"]) .chip:hover, :root:not([data-theme="light"]) #ortResults button:hover, :root:not([data-theme="light"]) .cal-day:hover, :root:not([data-theme="light"]) button.secondary:hover { background:#2d323d; }
-    :root:not([data-theme="light"]) .beispiele { background:#1c2735; border-color:#2f4a66; }
-    :root:not([data-theme="light"]) .dltab td .dup { color:#6fce8f; }
-    :root:not([data-theme="light"]) .dltab td .ddn { color:#e06055; }
-    :root:not([data-theme="light"]) .dltab .dlmonth td { background:hsl(var(--dlmh,210) 40% 24%); color:hsl(var(--dlmh,210) 65% 78%); }
-    :root:not([data-theme="light"]) svg#sky, :root:not([data-theme="light"]) svg#bar { background:#191b21; }
-    :root:not([data-theme="light"]) svg#sky .sk-plot { fill:#1b1d23; stroke:#353945; }
-    :root:not([data-theme="light"]) svg#sky .sk-below { fill:#23262f; }
-    :root:not([data-theme="light"]) svg#sky .sk-grid { stroke:#3a3f4a; }
-    :root:not([data-theme="light"]) svg#sky .sk-grid2 { stroke:#33373f; }
-    :root:not([data-theme="light"]) svg#sky .sk-hor { stroke:#5c6472; }
-    :root:not([data-theme="light"]) svg#sky .sk-stick { stroke:#d7dbd2; }
-    :root:not([data-theme="light"]) svg#sky .sk-shad { stroke:#c9a183; }
-    :root:not([data-theme="light"]) svg#sky .sk-lab { fill:#b9bfc9; }
-    :root:not([data-theme="light"]) svg#sky .sk-night { fill:#8aa6cc; }
-    :root:not([data-theme="light"]) .legend .ln.sh { background:#c9a183; }
-    :root:not([data-theme="light"]) .error { background:#3a2226; border-color:#5c3038; color:#f0a8a8; }
-    :root:not([data-theme="light"]) .help code { background:#2a2d35; }
-    :root:not([data-theme="light"]) .card { box-shadow:0 1px 3px rgba(0,0,0,.5); }
-    :root:not([data-theme="light"]) .legend .sw { border-color:rgba(255,255,255,.25); }
-    :root:not([data-theme="light"]) #times tr.sec > td { background:rgba(127,176,232,.13); }
-    :root:not([data-theme="light"]) #times tr.noon td { background:rgba(127,176,232,.22); }
-    :root:not([data-theme="light"]) #times tr.day td { background:rgba(245,182,66,.13); }
-    :root:not([data-theme="light"]) .cal-day.sel { color:#141519; }
-    :root:not([data-theme="light"]) .bg-sun { opacity:.3; }
-    :root:not([data-theme="light"]) .bg-moon { opacity:.24; }
-  }
+  /* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] { --line:#33363f; --muted:#9aa0ab; --accent:#7fb0e8; --accent2:#a5c6ef; --bg:#141519; --card:#1e2027; --ink:#e9e9e3; --spec-blue:#7fb0e8; --spec-red:#e06055; --spec-shade:#c9a183; --spec-faint:#93a1b8; --spec-micro:#9aa0ab; --spec-super:#e08a3c; }
+:root[data-theme="dark"] input[type=text], :root[data-theme="dark"] input[type=date], :root[data-theme="dark"] a.back, :root[data-theme="dark"] button.secondary, :root[data-theme="dark"] .chip, :root[data-theme="dark"] #ortResults button, :root[data-theme="dark"] .cal-day, :root[data-theme="dark"] .calpop, :root[data-theme="dark"] .stat, :root[data-theme="dark"] .beispiele { background:#262a33; color:var(--ink); border-color:var(--line); }
+:root[data-theme="dark"] .chip:hover, :root[data-theme="dark"] #ortResults button:hover, :root[data-theme="dark"] .cal-day:hover, :root[data-theme="dark"] button.secondary:hover { background:#2d323d; }
+:root[data-theme="dark"] .beispiele { background:#1c2735; border-color:#2f4a66; }
+:root[data-theme="dark"] .dltab td .dup { color:#6fce8f; }
+:root[data-theme="dark"] .dltab td .ddn { color:#e06055; }
+:root[data-theme="dark"] .dltab .dlmonth td { background:hsl(var(--dlmh,210) 40% 24%); color:hsl(var(--dlmh,210) 65% 78%); }
+:root[data-theme="dark"] svg#sky, :root[data-theme="dark"] svg#bar { background:#191b21; }
+:root[data-theme="dark"] svg#sky .sk-plot { fill:#1b1d23; stroke:#353945; }
+:root[data-theme="dark"] svg#sky .sk-below { fill:#23262f; }
+:root[data-theme="dark"] svg#sky .sk-grid { stroke:#3a3f4a; }
+:root[data-theme="dark"] svg#sky .sk-grid2 { stroke:#33373f; }
+:root[data-theme="dark"] svg#sky .sk-hor { stroke:#5c6472; }
+:root[data-theme="dark"] svg#sky .sk-stick { stroke:#d7dbd2; }
+:root[data-theme="dark"] svg#sky .sk-shad { stroke:#c9a183; }
+:root[data-theme="dark"] svg#sky .sk-lab { fill:#b9bfc9; }
+:root[data-theme="dark"] svg#sky .sk-night { fill:#8aa6cc; }
+:root[data-theme="dark"] .legend .ln.sh { background:#c9a183; }
+:root[data-theme="dark"] .error { background:#3a2226; border-color:#5c3038; color:#f0a8a8; }
+:root[data-theme="dark"] .help code { background:#2a2d35; }
+:root[data-theme="dark"] .card { box-shadow:0 1px 3px rgba(0,0,0,.5); }
+:root[data-theme="dark"] .legend .sw { border-color:rgba(255,255,255,.25); }
+:root[data-theme="dark"] #times tr.sec > td { background:rgba(127,176,232,.13); }
+:root[data-theme="dark"] #times tr.noon td { background:rgba(127,176,232,.22); }
+:root[data-theme="dark"] #times tr.day td { background:rgba(245,182,66,.13); }
+:root[data-theme="dark"] .cal-day.sel { color:#141519; }
+:root[data-theme="dark"] .bg-sun { opacity:.3; }
+:root[data-theme="dark"] .bg-moon { opacity:.24; }
+
   @media (max-width: 640px) {
     h1 { font-size: 1.2rem; }
     .sub { font-size: .88rem; }

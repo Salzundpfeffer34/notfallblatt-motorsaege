@@ -130,23 +130,25 @@
 
 /* Dark Mode: Leaflet liefert helle Kacheln und weisse Bedienelemente –
    die Karte soll im dunklen Layout nicht als Leuchtflaeche stehen. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .leaflet-tile-pane { filter: brightness(.78) saturate(.7) contrast(1.06); }
-  :root:not([data-theme="light"]) .leaflet-bar a,
-  :root:not([data-theme="light"]) .leaflet-control-layers,
-  :root:not([data-theme="light"]) .leaflet-control-attribution,
-  :root:not([data-theme="light"]) .leaflet-control-scale-line {
-    background: var(--card, #26282a);
-    color: var(--text, #ececec);
-    border-color: var(--linie, #3a3d42);
-  }
-  :root:not([data-theme="light"]) .leaflet-control-attribution a { color: var(--rot, #e06055); }
-  :root:not([data-theme="light"]) .leaflet-bar a:hover,
-  :root:not([data-theme="light"]) .leaflet-control-layers-toggle:hover { background: var(--grau, #2f3236); }
-  :root:not([data-theme="light"]) #osMap { box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
-  :root:not([data-theme="light"]) .os-wetter { background: var(--grau, #26282a); }
-  :root:not([data-theme="light"]) #osRes li:hover { color: #fff; }
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: brightness(.78) saturate(.7) contrast(1.06); }
+:root[data-theme="dark"] .leaflet-bar a,
+:root[data-theme="dark"] .leaflet-control-layers,
+:root[data-theme="dark"] .leaflet-control-attribution,
+:root[data-theme="dark"] .leaflet-control-scale-line {
+  background: var(--card, #26282a);
+  color: var(--text, #ececec);
+  border-color: var(--linie, #3a3d42);
 }
+:root[data-theme="dark"] .leaflet-control-attribution a { color: var(--rot, #e06055); }
+:root[data-theme="dark"] .leaflet-bar a:hover,
+:root[data-theme="dark"] .leaflet-control-layers-toggle:hover { background: var(--grau, #2f3236); }
+:root[data-theme="dark"] #osMap { box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+:root[data-theme="dark"] .os-wetter { background: var(--grau, #26282a); }
+:root[data-theme="dark"] #osRes li:hover { color: #fff; }
+
 
 /* Druck: das Ortsblatt (Name, Koordinaten, Zeiten, Wetter, Karte), ohne Bedienteile */
 @media print {

@@ -69,9 +69,11 @@
   .kc-bild img { width: 100%; height: 100%; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .kc-opt label { background: #26282a; border-color: var(--linie); color: var(--text); }
-  .kc-frame { background: #191b21; border-color: var(--linie); }
-  .kc-status.ok { color: #6fce8f; }
-  .kc-status.mid { color: #e06055; }
-}
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .kc-opt label { background: #26282a; border-color: var(--linie); color: var(--text); }
+:root[data-theme="dark"] .kc-frame { background: #191b21; border-color: var(--linie); }
+:root[data-theme="dark"] .kc-status.ok { color: #6fce8f; }
+:root[data-theme="dark"] .kc-status.mid { color: #e06055; }
+

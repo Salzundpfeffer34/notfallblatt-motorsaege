@@ -259,6 +259,9 @@ body.hat-navi .app-header { top: var(--navi-hoehe, 46px); }
 .navi-suche-ergebnisse .ns-t { display: block; font-weight: 600; font-size: 0.875em; }
 .navi-suche-ergebnisse .ns-d { display: block; font-size: 0.75em; line-height: 1.35; color: var(--muted, var(--grau-dunkel, #6b6b6b)); }
 .navi-suche-ergebnisse mark { background: #ffe58a; color: inherit; border-radius: 2px; padding: 0 1px; }
+/* Im Dark Mode bleibt #ffe58a als Textmarker, der Text muss aber dunkel werden -
+   sonst steht hell auf hell. */
+:root[data-theme="dark"] .navi-suche-ergebnisse mark { background: #ffe58a; color: #141519; }
 .navi-suche-leer { margin: 8px 2px 2px; font-size: 0.8125em; color: var(--muted, var(--grau-dunkel, #6b6b6b)); }
 .navi-suche-leer[hidden] { display: none; }
 

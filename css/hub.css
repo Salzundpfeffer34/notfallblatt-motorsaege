@@ -45,10 +45,12 @@
 }
 .hub-chip:hover { border-color: var(--rot); }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hub-suche input, :root:not([data-theme="light"]) .hub-card, :root:not([data-theme="light"]) .hub-chip { background: #26282a; color: #ececec; border-color: #3a3d42; }
-  :root:not([data-theme="light"]) .hub-cd { color: #a9adb4; }
-}
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .hub-suche input, :root[data-theme="dark"] .hub-card, :root[data-theme="dark"] .hub-chip { background: #26282a; color: #ececec; border-color: #3a3d42; }
+:root[data-theme="dark"] .hub-cd { color: #a9adb4; }
+
 
 .hub-masc-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 14px; margin: 0 0 16px; }
 .hub-masc { cursor: pointer; user-select: none; -webkit-user-select: none; line-height: 0; }
@@ -85,9 +87,11 @@
 @media (prefers-reduced-motion: reduce) {
   .hub-masc-img { animation: none; }
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hub-masc-bubble { background: #26282a; color: #ececec; border-color: #3a3d42; }
-}
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .hub-masc-bubble { background: #26282a; color: #ececec; border-color: #3a3d42; }
+
 
 .hub-foto { position: relative; display: block; border-radius: 8px; overflow: hidden; }
 .hub-foto img { width: 100%; height: 110px; object-fit: cover; object-position: 30% 38%; display: block; }

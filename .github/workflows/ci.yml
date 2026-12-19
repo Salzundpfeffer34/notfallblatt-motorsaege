@@ -15,7 +15,7 @@ jobs:
           node-version: 24
       - name: JS-Syntaxcheck
         run: |
-          for f in js/*.js tests/*.js; do echo "check $f"; node --check "$f"; done
+          for f in js/*.js tests/*.js tools/*.js; do echo "check $f"; node --check "$f"; done
       - name: Konverter-Tests (parseInput, exifGps, Roundtrips, Beispiel-Chips)
         run: node tests/run-tests.js
 

@@ -9,6 +9,10 @@
  *     Die MeteoSchweiz-Rohdaten (opendata.swiss, STAC/GRIB) sind im Browser nicht
  *     abrufbar (kein CORS), darum laufen die ICON-CH-Modelle über Open-Meteo –
  *     dieselben MeteoSchweiz-Daten, nur mit CORS und JSON.
+ *   - Island: Veðurstofa Íslands (vedur.is), xmlweather.vedur.is. Die Prognose gibt
+ *     es nur pro Station (kein Koordinaten-Endpunkt, kein JSON, kein Key); von den
+ *     346 aktiven Messstationen haben nur die acht Synop-Stationen eine Prognose.
+ *     Es wird die nächste dieser Stationen genommen (10 Tage, stündlich).
  *   - Alle anderen Länder: Open-Meteo (best_match).
  *
  * Fällt ein Anbieter aus (Netzfehler, unbekannte Antwort, Rate-Limit), wird
@@ -41,13 +45,17 @@
       || imFeld(lat, lon, 18.6, 17.7, -67.4, -64.6);        // Puerto Rico / USVI
   }
 
+  function istIS(lat, lon) { return imFeld(lat, lon, 67.6, 62.5, -25.6, -12.4); }
+
   function anbieter(lat, lon, cc) {
     var land = String(cc == null ? '' : cc).trim().toUpperCase();
     if (land === 'CH' || land === 'LI') { return 'meteoschweiz'; }
     if (land === 'US' || land === 'PR' || land === 'VI') { return 'nws'; }
+    if (land === 'IS') { return 'vedur'; }
     if (land.length === 2) { return 'openmeteo'; }
     if (!isFinite(lat) || !isFinite(lon)) { return 'openmeteo'; }
     if (istCH(+lat, +lon)) { return 'meteoschweiz'; }
+    if (istIS(+lat, +lon)) { return 'vedur'; }
     if (istUS(+lat, +lon)) { return 'nws'; }
     return 'openmeteo';
   }
@@ -55,6 +63,7 @@
   function beschriftung(id) {
     if (id === 'nws') { return 'NWS · NOAA'; }
     if (id === 'meteoschweiz') { return 'MeteoSwiss'; }
+    if (id === 'vedur') { return 'Veðurstofa Íslands'; }
     return 'Open-Meteo';
   }
 
@@ -90,7 +99,8 @@
     if (/freezing rain|ice pellets|sleet/.test(t)) { return 66; }
     if (/snow|flurr|blizzard/.test(t)) { return /heavy/.test(t) ? 75 : 73; }
     if (/drizzle/.test(t)) { return 51; }
-    if (/rain|shower/.test(t)) { return /heavy/.test(t) ? 65 : (/slight|isolated|scattered|chance/.test(t) ? 61 : 63); }
+    if (/shower/.test(t)) { return /heavy/.test(t) ? 82 : 80; }
+    if (/rain/.test(t)) { return /heavy/.test(t) ? 65 : (/slight|light|isolated|scattered|chance/.test(t) ? 61 : 63); }
     if (/fog|haze|smoke|dust/.test(t)) { return 45; }
     if (/partly/.test(t)) { return 2; }
     if (/cloudy|overcast/.test(t)) { return 3; }
@@ -227,6 +237,154 @@
     });
   }
 
+  // ---------- Veðurstofa Íslands (vedur.is) ----------
+
+  /* vedur.is kennt keinen Koordinaten-Endpunkt: die Vorhersage hängt an Stationen
+     (xmlweather.vedur.is mit `ids=<station>`). Von den 346 aktiven Messstationen
+     liefern nur die acht Synop-Stationen (Typ «sk») eine Prognose – darum steht die
+     Liste hier fest (Stand: api.vedur.is/weather/stations, ending=null und type=sk;
+     aktualisieren mit `node tools/vedur-stationen.js`). Probiert wird die nächste
+     Station, dann die zweit- und drittnächste – eine kann gerade keine Prognose
+     haben (valid=0). Die Prognose läuft 10 Tage, zuerst stündlich, dann 3-stündlich.
+     Geliefert werden nur Temperatur, Wind (m/s), Windrichtung und ein Kurztext –
+     Luftfeuchte und Regenmenge fehlen, dort steht «–». */
+  var VEDUR_STATIONEN = [
+    { id: 1, name: 'Reykjavík', lat: 64.1289, lon: -21.9082 },
+    { id: 178, name: 'Stykkishólmur', lat: 65.0740, lon: -22.7339 },
+    { id: 293, name: 'Litla-Ávík', lat: 66.0212, lon: -21.4248 },
+    { id: 400, name: 'Sauðanesviti', lat: 66.1852, lon: -18.9534 },
+    { id: 495, name: 'Grímsstaðir', lat: 65.6423, lon: -16.1208 },
+    { id: 620, name: 'Dalatangi', lat: 65.2682, lon: -13.5759 },
+    { id: 802, name: 'Vatnsskarðshólar', lat: 63.4236, lon: -19.1830 },
+    { id: 990, name: 'Keflavíkurflugvöllur', lat: 63.9802, lon: -22.5953 }
+  ];
+
+  function kmAbstand(lat1, lon1, lat2, lon2) {
+    var R = 6371, p = Math.PI / 180;
+    var dLat = (lat2 - lat1) * p, dLon = (lon2 - lon1) * p;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  /* Feld aus einem XML-Schnipsel. Bewusst Regex statt DOMParser: das XML von
+     xmlweather.vedur.is ist maschinell erzeugt und flach, und so laesst sich das
+     Parsen auch in node (tests/run-tests.js) ohne DOM ausfuehren. */
+  function vedurFeld(text, tag) {
+    var m = String(text || '').match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>'));
+    return m ? m[1].trim() : '';
+  }
+
+  function tagesGruppen(stunden) {
+    var tage = [], aktuell = null;
+    for (var i = 0; i < stunden.length; i++) {
+      var s = stunden[i];
+      var tag = new Date(s.t).toISOString().slice(0, 10);
+      if (!aktuell || aktuell.tag !== tag) {
+        aktuell = { tag: tag, max: null, min: null, mm: null, p: null, wind: null };
+        tage.push(aktuell);
+      }
+      if (s.temp !== null) {
+        aktuell.max = aktuell.max === null ? s.temp : Math.max(aktuell.max, s.temp);
+        aktuell.min = aktuell.min === null ? s.temp : Math.min(aktuell.min, s.temp);
+      }
+      if (s.wind !== null) {
+        aktuell.wind = aktuell.wind === null ? s.wind : Math.max(aktuell.wind, s.wind);
+      }
+    }
+    return tage;
+  }
+
+  /* XML der Station -> { id, name, stunden: [{ t, temp, wind, richtung, text }] }.
+     Die Zeiten von vedur.is sind UTC («2026-12-19 07:00:00»), Island hat ganzjährig UTC. */
+  function vedurStunden(xml) {
+    var quelle = String(xml || '');
+    var st = quelle.match(/<station\b[^>]*valid="1"[^>]*>([\s\S]*?)<\/station>/);
+    if (!st) { throw new Error('keine Prognose'); }
+    var innen = st[1];
+    var idTreffer = quelle.match(/<station\b[^>]*\bid="(\d+)"/);
+    var stunden = [];
+    var muster = /<forecast>([\s\S]*?)<\/forecast>/g;
+    var treffer;
+    while ((treffer = muster.exec(innen)) !== null) {
+      var block = treffer[1];
+      var ms = Date.parse(vedurFeld(block, 'ftime').replace(' ', 'T') + 'Z');
+      var temp = zahl(vedurFeld(block, 'T'));
+      var windMs = zahl(vedurFeld(block, 'F'));
+      if (!isFinite(ms) || temp === null) { continue; }
+      stunden.push({
+        t: ms,
+        temp: temp,
+        wind: windMs === null ? null : Math.round(windMs * 3.6),
+        richtung: vedurFeld(block, 'D'),
+        text: vedurFeld(block, 'W')
+      });
+    }
+    if (!stunden.length) { throw new Error('keine Stundenwerte'); }
+    return { id: idTreffer ? idTreffer[1] : '', name: vedurFeld(innen, 'name'), stunden: stunden };
+  }
+
+  function vedurJetzt(daten) {
+    var s = daten.stunden, jetztMs = Date.now(), i = 0;
+    while (i < s.length - 1 && s[i + 1].t <= jetztMs) { i++; }
+    var a = s[i];
+    var heute = tagesGruppen(s)[0] || { max: null, min: null };
+    return {
+      temp: a.temp,
+      gefuehlt: gefuehltAus(a.temp, 70, a.wind),
+      feuchte: null,
+      wind: a.wind,
+      code: codeAusText(a.text),
+      mm: null,
+      max: heute.max,
+      min: heute.min,
+      windRichtung: a.richtung,
+      station: { id: +daten.id, name: daten.name }
+    };
+  }
+
+  function vedurTage(daten, anzahl) {
+    return tagesGruppen(daten.stunden).slice(0, anzahl || 3);
+  }
+
+  function vedurXml(id) {
+    return fetch('https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=en&view=xml&ids=' + id,
+      { headers: { Accept: 'text/xml, application/xml' } }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.text();
+    });
+  }
+
+  var vedurCache = {};
+
+  function vedurLaden(lat, lon, verarbeitung) {
+    var kandidaten = VEDUR_STATIONEN.map(function (st) {
+      return { st: st, d: kmAbstand(+lat, +lon, st.lat, st.lon) };
+    }).sort(function (a, b) { return a.d - b.d; });
+    if (!kandidaten.length || kandidaten[0].d > 250) {
+      return Promise.reject(new Error('keine Station in Reichweite'));
+    }
+    var naechste = 0;
+    function versuch() {
+      if (naechste >= kandidaten.length) { return Promise.reject(new Error('keine Prognose')); }
+      var k = kandidaten[naechste++];
+      var schluessel = 'v' + k.st.id;
+      var eintrag = vedurCache[schluessel];
+      if (!eintrag || eintrag.zeit < Date.now() - 600000) {
+        eintrag = { zeit: Date.now(), p: vedurXml(k.st.id).then(vedurStunden) };
+        eintrag.p['catch'](function () { if (vedurCache[schluessel] === eintrag) { delete vedurCache[schluessel]; } });
+        vedurCache[schluessel] = eintrag;
+      }
+      return eintrag.p.then(function (daten) {
+        var r = verarbeitung(daten);
+        r.distKm = Math.round(k.d);
+        r.stationName = daten.name || k.st.name;
+        return r;
+      })['catch'](function () { return versuch(); });
+    }
+    return versuch();
+  }
+
   // ---------- Öffentliche API mit Rückfall auf Open-Meteo ----------
 
   function mitRueckfall(id, eigene, ersatz) {
@@ -252,6 +410,9 @@
     if (id === 'meteoschweiz') {
       return mitRueckfall(id, omJetzt(lat, lon, CH_KURZ), function () { return omJetzt(lat, lon, ''); });
     }
+    if (id === 'vedur') {
+      return mitRueckfall(id, vedurLaden(lat, lon, vedurJetzt), function () { return omJetzt(lat, lon, ''); });
+    }
     return mitRueckfall('openmeteo', omJetzt(lat, lon, ''), null);
   }
 
@@ -264,6 +425,10 @@
     if (id === 'meteoschweiz') {
       return mitRueckfall(id, omTage(lat, lon, CH_LANG, n), function () { return omTage(lat, lon, '', n); });
     }
+    if (id === 'vedur') {
+      return mitRueckfall(id, vedurLaden(lat, lon, function (d) { return { tage: vedurTage(d, n) }; }),
+        function () { return omTage(lat, lon, '', n); });
+    }
     return mitRueckfall('openmeteo', omTage(lat, lon, '', n), null);
   }
 
@@ -273,6 +438,8 @@
     anbieter: anbieter,
     beschriftung: beschriftung,
     gefuehlt: gefuehltAus,
-    codeAusText: codeAusText
+    codeAusText: codeAusText,
+    vedurStationen: VEDUR_STATIONEN,
+    vedurAusXml: vedurStunden
   };
 })(window);

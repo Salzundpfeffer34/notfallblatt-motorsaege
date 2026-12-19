@@ -457,26 +457,25 @@
     wetterEl.hidden = true;
     wetterEl.innerHTML = '';
     if (!isFinite(r.lat) || !isFinite(r.lon)) { return; }
-    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + (+r.lat).toFixed(4) + '&longitude=' + (+r.lon).toFixed(4) +
-      '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m' +
-      '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1';
-    hole(url).then(function (j) {
-      if (!j || gen !== state.wetterGen || !j.current) { return; }
-      var c = j.current, t = j.daily || {};
-      var ic = WMO[c.weather_code];
-      var w = [ic || '🌡️', ic ? tx('osWmo' + c.weather_code) : tx('osWetter')];
+    /* Anbieterwahl steckt in js/wetter.js: USA -> NWS/NOAA, Schweiz -> MeteoSchweiz
+       ICON-CH1, sonst Open-Meteo. Ohne das Modul bleibt die Wetterzeile weg. */
+    if (!window.Wetter) { return; }
+    window.Wetter.jetzt(r.lat, r.lon, r.cc).then(function (j) {
+      if (!j || gen !== state.wetterGen || !isFinite(+j.temp)) { return; }
+      var ic = WMO[j.code];
+      var w = [ic || '🌡️', ic ? tx('osWmo' + j.code) : tx('osWetter')];
       var rest = [w[1]];
-      if (isFinite(+c.apparent_temperature)) { rest.push(tx('osGefuehlt', { c: Math.round(+c.apparent_temperature) })); }
-      if (isFinite(+c.wind_speed_10m)) { rest.push(tx('osWind', { v: Math.round(+c.wind_speed_10m) })); }
-      if (t.temperature_2m_max && t.temperature_2m_min) {
-        rest.push(tx('osHeute', { min: Math.round(+t.temperature_2m_min[0]), max: Math.round(+t.temperature_2m_max[0]) }));
+      if (isFinite(+j.gefuehlt)) { rest.push(tx('osGefuehlt', { c: Math.round(+j.gefuehlt) })); }
+      if (isFinite(+j.wind)) { rest.push(tx('osWind', { v: Math.round(+j.wind) })); }
+      if (isFinite(+j.max) && isFinite(+j.min)) {
+        rest.push(tx('osHeute', { min: Math.round(+j.min), max: Math.round(+j.max) }));
       }
       wetterEl.innerHTML = '<span class="ov-w-ic" aria-hidden="true">' + w[0] + '</span>' +
-        '<span class="ov-w-temp">' + Math.round(+c.temperature_2m) + ' °C</span>' +
+        '<span class="ov-w-temp">' + Math.round(+j.temp) + ' °C</span>' +
         '<span class="ov-w-rest">' + esc(rest.join(' · ')) + '</span>' +
-        '<span class="ov-w-src">Open-Meteo</span>';
+        '<span class="ov-w-src">' + esc(j.quelle || 'Open-Meteo') + '</span>';
       wetterEl.hidden = false;
-    });
+    }).catch(function () {});
   }
 
   // ---------- Aktionen ----------

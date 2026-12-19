@@ -687,21 +687,19 @@ function nfSanitizeEinsaetze(arr) {
     ladeP.textContent = T('msgWetterLaden');
     box.appendChild(ladeP);
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + w.lat + '&longitude=' + w.lon +
-        '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max' +
-        '&current=temperature_2m,precipitation,wind_speed_10m&timezone=Europe%2FZurich&forecast_days=3';
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const d = data.daily;
-      if (!d || !Array.isArray(d.time)) throw new Error('ungültige Daten');
-      const cur = data.current;
+      /* Anbieterwahl steckt in js/wetter.js: schweizer Koordinaten -> MeteoSchweiz
+         ICON-CH2, US-Koordinaten -> NWS/NOAA, sonst Open-Meteo. Der Rückfall auf
+         Open-Meteo passiert dort automatisch. */
+      if (!window.Wetter) throw new Error('wetter.js fehlt');
+      const tage = await window.Wetter.tage(w.lat, w.lon, null, 3);
+      const jetztW = await window.Wetter.jetzt(w.lat, w.lon, null);
+      if (!tage || !Array.isArray(tage.tage) || !tage.tage.length) throw new Error('ungültige Daten');
       const table = document.createElement('table');
       const kopf = document.createElement('tr');
       kopf.appendChild(document.createElement('th'));
-      d.time.forEach(zeit => {
+      tage.tage.forEach(t => {
         const th = document.createElement('th');
-        th.textContent = new Date(zeit).toLocaleDateString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
+        th.textContent = new Date(t.tag).toLocaleDateString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
         kopf.appendChild(th);
       });
       table.appendChild(kopf);
@@ -713,15 +711,21 @@ function nfSanitizeEinsaetze(arr) {
         werte.forEach(wert => { const td = document.createElement('td'); td.textContent = wert; tr.appendChild(td); });
         table.appendChild(tr);
       };
-      zeile(T('wetterTemp'), d.temperature_2m_min.map((v, i) => Math.round(v) + ' / ' + Math.round(d.temperature_2m_max[i]) + ' °C'));
-      zeile(T('wetterNiederschlag'), d.precipitation_sum.map((v, i) => v + ' mm (' + (d.precipitation_probability_max[i] || 0) + ' %)'));
-      zeile(T('wetterWind'), d.wind_speed_10m_max.map(v => Math.round(v) + ' km/h'));
+      const istZahl = v => v !== null && v !== undefined && isFinite(+v);
+      zeile(T('wetterTemp'), tage.tage.map(t =>
+        (istZahl(t.min) ? Math.round(t.min) : '–') + ' / ' + (istZahl(t.max) ? Math.round(t.max) : '–') + ' °C'));
+      zeile(T('wetterNiederschlag'), tage.tage.map(t =>
+        (istZahl(t.mm) ? Math.round(t.mm * 10) / 10 + ' mm' : '–') + ' (' + (istZahl(t.p) ? Math.round(t.p) : 0) + ' %)'));
+      zeile(T('wetterWind'), tage.tage.map(t => (istZahl(t.wind) ? Math.round(t.wind) : '–') + ' km/h'));
       box.textContent = '';
       box.appendChild(table);
-      if (cur) {
+      if (jetztW && istZahl(jetztW.temp)) {
         const p = document.createElement('p');
         p.className = 'hint';
-        p.textContent = T('wetterAktuell') + Math.round(cur.temperature_2m) + ' °C, ' + cur.precipitation + ' mm, ' + Math.round(cur.wind_speed_10m) + ' km/h – ' + T('wetterPruefen');
+        const teile = [Math.round(jetztW.temp) + ' °C'];
+        if (istZahl(jetztW.mm)) teile.push(Math.round(jetztW.mm * 10) / 10 + ' mm');
+        if (istZahl(jetztW.wind)) teile.push(Math.round(jetztW.wind) + ' km/h');
+        p.textContent = T('wetterAktuell') + teile.join(', ') + ' – ' + T('wetterPruefen') + ' · ' + (jetztW.quelle || 'Open-Meteo');
         box.appendChild(p);
       }
     } catch (err) {

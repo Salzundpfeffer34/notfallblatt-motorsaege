@@ -782,8 +782,8 @@ ok('Ort-Suche: Wetterzeile ueber Open-Meteo - nur die Koordinate geht raus (CSP 
 ok('Ort-Suche: der Lade-Spinner hoert wieder auf zu drehen - .spinner[hidden] { display: none; } in css/spinner.css (ohne die Regel gewinnt display:inline-block gegen das hidden-Attribut), und Loeschen bzw. leere Eingabe schalten setLoading(false) samt Such-Button wieder frei', (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'spinner.css'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return c.indexOf('.spinner[hidden] { display: none; }') >= 0 && c.indexOf('display: inline-block') >= 0 && os.indexOf('if (!q) { setLoading(false); return; }') >= 0 && os.indexOf('resZeigen(true);\n      setLoading(false);\n      detEl.style.display') >= 0 && (os.match(/setLoading\(false\)/g) || []).length >= 4; })());
 ok('Ort-Suche: nach der Auswahl klappt die Trefferliste zu - resZeigen() setzt resEl.hidden, #osResToggle (aria-controls/aria-expanded, Label mit Trefferzahl) holt sie zurueck, neue Suche und Loeschen zeigen sie wieder, Button-Regel [hidden] gewinnt gegen button{display:inline-block}', (function () { const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); return os.indexOf('function resZeigen(offen)') >= 0 && os.indexOf('resEl.hidden = !offen;') >= 0 && os.indexOf("resToggle.setAttribute('aria-expanded'") >= 0 && os.indexOf("tx('osAufklappen', { n: resAnzahl })") >= 0 && os.indexOf('resZeigen(false);') >= 0 && (os.match(/resZeigen\(true\);/g) || []).length >= 2 && os.indexOf("resToggle.addEventListener('click', function () { resZeigen(true); })") >= 0 && h.indexOf('id="osResToggle"') >= 0 && h.indexOf('aria-controls="osRes"') >= 0 && h.indexOf('aria-expanded="true"') >= 0 && c.indexOf('#osResToggle[hidden] { display: none; }') >= 0; })());
 ok('ort-suche-desktop.html (Desktop-Ansicht der Ort-Suche, frueher die Testseite ort-suche-vorschau.html): eigenes CSS/JS, indexierbar (kein noindex mehr), eigene CSP mit Open-Meteo + Kachel-Hosts, Counter/Theme/Framebust wie alle Seiten, dazu Navi + Fuss (navi.css/fuss.css/texte-de/polylingo/navi.js), sw-register + share.js und manifest; Layout-Bausteine Trefferkarten, Karte volle Breite, Ortsprofil + Zeit & Licht, Aktionsleiste; verlinkt aus index.html (Navi + Hub-Karte) und aus der Smartphone-Ansicht, beide Richtungen; im sw.js-Precache; Sonnenzeiten lokal (NOAA-Hoehe + Bisektion), Zone/Differenz ueber Intl, Wetter ueber Open-Meteo', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const mob = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); return h.indexOf('<meta name="robots" content="noindex">') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche-desktop.css">') >= 0 && h.indexOf('<script src="js/ort-suche-desktop.js" defer></script>') >= 0 && ['css/navi.css', 'css/fuss.css', 'js/navi.js', 'js/texte-de.js', 'js/polylingo.js', 'js/counter.js', 'js/sw-register.js', 'js/share.js', 'js/theme.js', 'js/framebust.js', 'manifest.webmanifest'].every(x => h.indexOf(x) >= 0) && h.indexOf('<navi></navi>') >= 0 && h.indexOf('<fuss></fuss>') >= 0 && h.indexOf('<title>Ort-Suche – Desktop-Ansicht') >= 0 && h.indexOf('>Desktop</span>') >= 0 && h.indexOf('Vorschau') < 0 && h.indexOf('href="ort-suche.html"') >= 0 && mob.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('Ort-Suche (Desktop)') >= 0 && idx.indexOf('Ort-Suche (Smartphone)') >= 0 && h.indexOf("connect-src 'self' https://api.open-meteo.com;") >= 0 && ['id="ovKarte"', 'id="ovProfil"', 'id="ovSonne"', 'id="ovWetter"', 'id="ovAuf"'].every(x => h.indexOf(x) >= 0) && sw.indexOf("'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css'") >= 0 && fs.existsSync(path.join(__dirname, '..', 'ort-suche-vorschau.html')) === false && c.indexOf('--ov-radius:') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && j.indexOf('function sonnenHoehe(lat, lon, ms)') >= 0 && j.indexOf('function uebergaenge(lat, lon, von, bis, ziel, steigend)') >= 0 && j.indexOf("'https://api.open-meteo.com/v1/forecast?latitude='") >= 0 && j.indexOf('function offsetMin(tz, ms)') >= 0 && j.indexOf('function zoneName(tz, ms)') >= 0 && j.indexOf("ort-db.php?q=' + encodeURIComponent(q)") >= 0; })());
-  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v42', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v47';") >= 0; })());
-  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v46', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v47';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
+  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v42', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v48';") >= 0; })());
+  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v46', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
   ok('Freundliche Adressen ohne .html: .htaccess leitet /ort-suche und /ort-suche-desktop per RedirectMatch 301 auf die echte Datei um (nur die exakte Adresse, /ort-suche.html bleibt unberuehrt) und schickt den alten Namen /ort-suche-vorschau(.html) auf die Desktop-Seite; nginx-url-regeln.md enthaelt dieselben location-Direktiven fuer Plesk – noetig, weil nginx fehlende Dateien selbst mit seiner 404 beantwortet und Apache dann gar nicht fragt', (function () { const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8'); const d = fs.readFileSync(path.join(__dirname, '..', 'nginx-url-regeln.md'), 'utf8'); return h.indexOf('RedirectMatch 301 ^/ort-suche/?$ /ort-suche.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-desktop/?$ /ort-suche-desktop.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-vorschau(\\.html)?/?$ /ort-suche-desktop.html') >= 0 && d.indexOf('location = /ort-suche ') >= 0 && d.indexOf('location = /ort-suche-desktop ') >= 0 && d.indexOf('return 301 https://$host/ort-suche.html;') >= 0 && d.indexOf('return 301 https://$host/ort-suche-desktop.html;') >= 0 && d.indexOf('location = /ort-suche-vorschau.html { return 301 https://$host/ort-suche-desktop.html; }') >= 0 && d.indexOf('Zusätzliche nginx-Direktiven') >= 0 && d.indexOf('gibtsnicht-xyz') >= 0; })());
   ok('Ort-Suche-Desktop: Ortsprofil mit Textlabels statt Emoji – «Koordinaten», «Land», «Höhe», «Einwohner», «PLZ», «Typ», «IATA» als <b class="ov-lbl"> wie die Label-Spalte der echten Seite (showDetail), damit man nichts deuten muss und die Darstellung nicht je nach Betriebssystem wechselt; die Sonnenzeilen behalten ihre Symbole, weil dort der Text selbst schon alles sagt', (function () { const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const anfang = j.indexOf('function profilZeichnen(r) {'); const block = anfang >= 0 ? j.slice(anfang, j.indexOf('function featText(', anfang)) : ''; const symbole = ['📍', '⛰', '👥', '🗺', '✉', '🏷', '✈']; return anfang > 0 && j.indexOf('function wertZeile(label, wert)') >= 0 && j.indexOf('<b class="ov-lbl">') >= 0 && symbole.every(sym => block.indexOf(sym) < 0) && ['osKoordinaten', 'osLand', 'osHoehe', 'osEinwohner', 'osPlz', 'osTyp', 'osIata'].every(k => block.indexOf("wertZeile(esc(tx('" + k + "'))") >= 0) && block.indexOf("wertZeile(esc(tx('osIata')), esc(tx('osNaechsterFlughafen', { code: r.iataNear,") >= 0 && c.indexOf('#ovProfil li { grid-template-columns: 6.4em 1fr; }') >= 0 && c.indexOf('.ov-daten .ov-lbl {') >= 0 && j.indexOf("zeile('🌅'") >= 0; })());
   ok('js/sonnenstand.js (ausgefuehrt, nicht nurgetippt): Sonnenhoehe und Ortsstunde ohne Intl-Formatierung - Leadville (39.25082,-106.29252) ist am 18.12. um 12:00 MST TAG (Hoehe ueber -0.833 Grad) und um 18:00 sowie 20:00 MST NACHT; die Ortsstunde kommt als Zahl (12.0 / 18.0 / 20.0) und ist auch bei unbekannter Zeitzone keine NaN - genau daran hing die Illustration auf ort-suche.html: Intl liefert fuer de-CH mit hour:"numeric" den String "06 Uhr", +"06 Uhr" ist NaN und NaN >= 6 ist false, also IMMER Nacht; drawIllu fragt jetzt Sonnenstand.tag/stunde, und die 6..19-Uhr-Regel ist weg', (function () { const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonnenstand.js'), 'utf8'); const S = new Function('var window = {}; var self = window;\n' + js + '\nreturn window.Sonnenstand;')(); const lat = 39.25082, lon = -106.29252; const mittag = Date.UTC(2026, 11, 18, 19, 0), abend = Date.UTC(2026, 11, 18, 1, 0), nacht = Date.UTC(2026, 11, 18, 3, 0); const page = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const html = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return S && typeof S.hoehe === 'function' && typeof S.stunde === 'function' && typeof S.tag === 'function' && S.SCHWELLE === -0.833 && S.hoehe(lat, lon, mittag) > 0 && S.tag(lat, lon, mittag) === true && S.hoehe(lat, lon, abend) < 0 && S.tag(lat, lon, abend) === false && S.hoehe(lat, lon, nacht) < 0 && S.tag(lat, lon, nacht) === false && Math.abs(S.stunde('America/Denver', mittag) - 12) < 1e-9 && Math.abs(S.stunde('America/Denver', nacht) - 20) < 1e-9 && Math.abs(S.stunde('Europe/Zurich', mittag) - 20) < 1e-9 && isFinite(S.stunde('Gibt/EsNicht', mittag)) && !isNaN(S.stunde('Gibt/EsNicht', mittag)) && page.indexOf('Sonnenstand.tag(lat, lon, jetzt)') >= 0 && page.indexOf('Sonnenstand.stunde(tz, jetzt)') >= 0 && page.indexOf("hour: 'numeric'") < 0 && html.indexOf('<script src="js/sonnenstand.js" defer></script>') >= 0 && html.indexOf('js/sonnenstand.js') < html.indexOf('js/ort-suche-page.js') && sw.indexOf("'js/sonnenstand.js'") >= 0; })());
@@ -875,6 +875,125 @@ ok('ort-db.php: Namenssuche (q=) und Reverse (lat/lon) liefern die naechste PLZ 
       && poly.indexOf("sc.src = 'js/texte-' + lang + '.js';") >= 0
       && poly.indexOf("data-i18n-aria") >= 0 && poly.indexOf("data-i18n-ph") >= 0
       && rdS('js/texte-en.js').indexOf('window.NOTFALL_TEXTE.en') >= 0;
+  })());
+
+  // --- Sprachen: alle Seiten in allen sechs Sprachen, Sprachschalter ueberall ---
+  const SPR6 = ['de', 'fr', 'it', 'es', 'pt', 'en'];
+  const lies6 = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const dict6 = {};
+  SPR6.forEach(l => { const w = {}; new Function('window', lies6('js/texte-' + l + '.js'))(w); dict6[l] = w.NOTFALL_TEXTE[l].texte; });
+  const konv6 = {};
+  SPR6.filter(l => l !== 'de').forEach(l => { const w = {}; new Function('window', lies6('js/konv-texte-' + l + '.js'))(w); konv6[l] = w.TEXTE[l]; });
+  const koordTexteDe = (function () {
+    const z = lies6('js/koordinaten.js').split('\n');
+    let ende = 1;
+    for (let i = 1; i < z.length; i++) { if (/^\};$/.test(z[i])) { ende = i; break; } }
+    return new Function('return ' + z.slice(1, ende).join('\n').replace(/^var TEXTE = /, '') + '\n}')();
+  })();
+  konv6.de = koordTexteDe.de;
+  const ds6 = (function () {
+    const z = lies6('js/datenschutz.js').split('\n');
+    let ende = 1;
+    for (let i = 1; i < z.length; i++) { if (/^\};$/.test(z[i])) { ende = i; break; } }
+    return new Function('return ' + z.slice(1, ende).join('\n').replace(/^var TEXTE = /, '') + '\n}')();
+  })();
+  const seitenDict = { 'koordinaten/index.html': konv6, 'koordinaten/datenschutz.html': ds6 };
+  const naviSchluessel = (function () {
+    const j = lies6('js/navi.js'); const k = new Set();
+    for (const m of j.matchAll(/key:\s*'([a-zA-Z0-9_]+)'/g)) k.add(m[1]);
+    for (const m of j.matchAll(/desc:\s*'([a-zA-Z0-9_]+)'/g)) k.add(m[1]);
+    for (const m of j.matchAll(/\bt\('(navi[A-Za-z0-9_]+)'\)/g)) k.add(m[1]);
+    return k;
+  })();
+  function seitenSchluessel(datei) {
+    const c = lies6(datei); const k = new Set();
+    for (const a of ['data-i18n', 'data-i18n-html', 'data-i18n-ph', 'data-i18n-aria', 'data-i18n-title', 'data-i18n-alt'])
+      for (const m of c.matchAll(new RegExp(a + '="([A-Za-z0-9_]+)"', 'g'))) k.add(m[1]);
+    for (const m of c.matchAll(/src="([^"]*\.js)"/g)) {
+      const dateiJs = m[1].replace(/^\.\.\//, '');
+      if (!fs.existsSync(path.join(__dirname, '..', dateiJs))) continue;
+      if (/leaflet|navi\.js|polylingo|theme\.js|counter\.js|sw-register|share\.js|print-css|framebust/.test(dateiJs)) continue;
+      for (const mm of lies6(dateiJs).matchAll(/\b(?:tx|t)\(\s*'([A-Za-z][A-Za-z0-9_]{2,})'/g)) k.add(mm[1]);
+    }
+    if (/navi\.js/.test(c)) for (const nk of naviSchluessel) k.add(nk);
+    k.delete('osWmo');
+    return k;
+  }
+  const alleSeiten = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html')).sort()
+    .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html')).map(f => 'koordinaten/' + f));
+  ok('Sprachabdeckung: alle 32 Seiten haben in allen sechs Sprachen (de/fr/it/es/pt/en) jeden benoetigten Text – 30 Seiten ueber js/texte-<lang>.js, die zwei koordinaten-Seiten ueber js/konv-texte-<lang>.js (de inline in js/koordinaten.js); geprueft werden data-i18n/data-i18n-html/-ph/-aria/-title/-alt, die tx()/t()-Aufrufe der eingebundenen Seiten-Skripte und die navi-Schluessel', (function () {
+    return alleSeiten.length === 32 && alleSeiten.every(f => {
+      const k = [...seitenSchluessel(f)];
+      if (seitenDict[f]) {
+        const d = seitenDict[f];
+        const eigene = k.filter(x => dict6.de[x] === undefined);
+        const fehlt = SPR6.filter(l => eigene.some(x => d[l][x] === undefined));
+        if (fehlt.length) {
+          const beispiele = eigene.filter(x => d[fehlt[0]][x] === undefined).slice(0, 8);
+          console.log('    ' + f + ' fehlt in ' + fehlt.join(',') + ': ' + beispiele.join(', '));
+        }
+        return fehlt.length === 0;
+      }
+      const fehlt = SPR6.filter(l => k.some(x => dict6[l][x] === undefined));
+      if (fehlt.length) {
+        const beispiele = k.filter(x => dict6[fehlt[0]][x] === undefined).slice(0, 8);
+        console.log('    ' + f + ' fehlt in ' + fehlt.join(',') + ': ' + beispiele.join(', '));
+      }
+      return fehlt.length === 0;
+    });
+  })());
+  ok('Sprachschalter ueberall: die 19 Seiten mit eigenem Menue und das Impressum bieten im <select id="spracheSelect"> alle sechs Sprachen an (auch English), die zwei Ort-Suche-Seiten bauen das Menue ueber js/navi.js aus <html data-lang-en> (zusaetzlich data-i18n-title auf <html>), die acht Fehlerseiten haben einen eigenen Schalter inkl. js/texte-de.js + js/polylingo.js und die zwei koordinaten-Seiten sechs <option> im <select id="sprache">', (function () {
+    const mitSelect = alleSeiten.filter(f => lies6(f).indexOf('id="spracheSelect"') >= 0);
+    const selectOk = mitSelect.every(f => SPR6.every(l => lies6(f).indexOf('<option value="' + l + '"') >= 0));
+    const naviSeiten = ['ort-suche.html', 'ort-suche-desktop.html'];
+    const naviOk = naviSeiten.every(f => { const c = lies6(f); return c.indexOf('data-lang-en') >= 0 && c.indexOf('js/navi.js') >= 0 && c.indexOf('js/polylingo.js') >= 0; });
+    const konvOk = ['koordinaten/index.html', 'koordinaten/datenschutz.html'].every(f => {
+      const c = lies6(f); const m = c.match(/<select id="sprache"[\s\S]*?<\/select>/);
+      return !!m && SPR6.every(l => m[0].indexOf('<option value="' + l + '"') >= 0);
+    });
+    return mitSelect.length === 28 && selectOk && naviOk && konvOk;
+  })());
+  ok('Fehlerseiten uebersetzen: alle acht 400/401/402/403/404/408/500/503.html haben <html data-i18n-title="fehler<code>Doc">, data-i18n auf Titel/Text/Rueckweg, data-i18n-alt fuer Pepe/Reiterin, den Sprachschalter mit English sowie js/texte-de.js + js/polylingo.js (defer); die 27 Schluessel (fehler<code>Doc/Titel/Text fuer acht Codes, fehlerZurueck/-Pepe/-Reiterin) stehen in allen sechs Dicts', (function () {
+    const codes = ['400', '401', '402', '403', '404', '408', '500', '503'];
+    const schluessel = [];
+    codes.forEach(c => { ['Doc', 'Titel', 'Text'].forEach(t => schluessel.push('fehler' + c + t)); });
+    schluessel.push('fehlerZurueck', 'fehlerPepe', 'fehlerReiterin');
+    const seitenOk = codes.every(c => {
+      const x = lies6(c + '.html');
+      return x.indexOf('data-i18n-title="fehler' + c + 'Doc"') >= 0
+        && x.indexOf('data-i18n="fehler' + c + 'Titel"') >= 0
+        && x.indexOf('data-i18n="fehler' + c + 'Text"') >= 0
+        && x.indexOf('data-i18n="fehlerZurueck"') >= 0
+        && x.indexOf('data-i18n-alt="fehlerPepe"') >= 0
+        && x.indexOf('<option value="en">English</option>') >= 0
+        && x.indexOf('<script src="js/texte-de.js" defer></script>') >= 0
+        && x.indexOf('<script src="js/polylingo.js" defer></script>') >= 0;
+    });
+    const dictOk = SPR6.every(l => schluessel.every(k => dict6[l][k] !== undefined));
+    return seitenOk && dictOk && schluessel.length === 27;
+  })());
+  ok('impressum.html uebersetzt: <html data-i18n-title="impTitel">, Sprachschalter mit English im Kopf (neben dem Uebersicht-Knopf), data-i18n/-html auf allen fuenf Abschnitten (Anbieter, Hosting, Haftung, Urheberrecht, Datenschutz) und im Footer, js/texte-de.js + js/polylingo.js (defer); die 13 imp*-Schluessel stehen in allen sechs Dicts', (function () {
+    const c = lies6('impressum.html');
+    const schluessel = ['impTitel', 'impH1', 'impAnbieterH', 'impAnbieterP', 'impRepoP', 'impHostingH', 'impHostingP', 'impHaftungH', 'impHaftungP', 'impUrheberH', 'impUrheberP', 'impDsH', 'impDsP'];
+    const htmlOk = c.indexOf('data-i18n-title="impTitel"') >= 0
+      && c.indexOf('<option value="en">English</option>') >= 0
+      && c.indexOf('<option value="de">Deutsch</option>') >= 0
+      && c.indexOf('<script src="js/texte-de.js" defer></script>') >= 0
+      && c.indexOf('<script src="js/polylingo.js" defer></script>') >= 0
+      && schluessel.every(k => c.indexOf('"' + k + '"') >= 0)
+      && c.indexOf('data-i18n="btnUebersicht"') >= 0 && c.indexOf('data-i18n="datenschutzLink"') >= 0;
+    return htmlOk && SPR6.every(l => schluessel.every(k => dict6[l][k] !== undefined));
+  })());
+  ok('Sprachwahl bleibt seitenuebergreifend: js/polylingo.js liest und schreibt localStorage["notfallblatt.sprache"] (SPRACHE_KEY), setzt die Auswahl im <select id="spracheSelect">, folgt dem storage-Event anderer Tabs; js/navi.js nutzt denselben Schluessel, js/koordinaten.js schreibt ihn selbst und meldet spracheGeaendert – ueberall derselbe Key, damit die Wahl auf jeder Seite gilt', (function () {
+    const poly = lies6('js/polylingo.js'); const navi = lies6('js/navi.js'); const koord = lies6('js/koordinaten.js');
+    return poly.indexOf("const SPRACHE_KEY = 'notfallblatt.sprache';") >= 0
+      && poly.indexOf("localStorage.getItem(SPRACHE_KEY)") >= 0
+      && poly.indexOf("localStorage.setItem(SPRACHE_KEY, sprache)") >= 0
+      && poly.indexOf("if (select) select.value = sprache;") >= 0
+      && poly.indexOf("window.addEventListener('storage'") >= 0
+      && navi.indexOf("'notfallblatt.sprache'") >= 0
+      && koord.indexOf("localStorage.setItem('notfallblatt.sprache', neu)") >= 0
+      && koord.indexOf("localStorage.getItem('notfallblatt.sprache')") >= 0;
   })());
   ok('tools/import-postal-gb.php: ONSPD-Nachzug fuer GB (CLI-only, Zugangsdatei an sechs Stellen, DELETE nur cc=GB vor INSERT IGNORE paketweise, Spalten per Kopfzeile pcds/lat/long, ctry E92000001-4 -> England/Wales/Scotland/Northern Ireland, Versionsstempel + Soll-Eintrag in pruef-dateien.php, CI lintet)', (function () { const f = fs.readFileSync(path.join(__dirname, '..', 'tools', 'import-postal-gb.php'), 'utf8'); const pf = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pruef-dateien.php'), 'utf8'); const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8'); return ["if (PHP_SAPI !== 'cli')", "DELETE FROM plz WHERE cc = 'GB'", 'INSERT IGNORE INTO plz (plz, cc, name, admin1, lat, lon)', 'import-postal-gb.progress.json', 'ALTER TABLE plz DISABLE KEYS', 'ALTER TABLE plz ENABLE KEYS', "/(^|\\/)ONSPD_.*\\.csv$/i", 'uebersprungen (kein ONSPD-CSV)', 'isset($fortschritt[$kurz])', "'E92000001' => 'England'", "'E92000004' => 'Northern Ireland'", 'fgetcsv', "const SKRIPT_VERSION = '2026-12-16.9'", 'ONSPD_URL', 'foreach ($dateien as $file)', 'function insertBatch(PDO $pdo, array $rows): int', 'count($buf) >= 10000', 'set_time_limit(0)', '$csvNamen[] = $name', "extractTo($zielDir, $csvNamen)", "if (!isset($opts['bleiben']))", "__DIR__ . '/../../private'", "@rename(__FILE__, $ziel)", 'aus dem Webroot entfernt'].every(x => f.indexOf(x) >= 0) && pf.indexOf("['tools/import-postal-gb.php', 'SKRIPT_VERSION', '2026-12-16.9']") >= 0 && ci.indexOf('php -l tools/import-postal-gb.php') >= 0; })());
 
@@ -1602,7 +1721,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v47';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1837,7 +1956,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v47';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -2497,7 +2616,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v47';") >= 0;
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v48';") >= 0;
   })());
 
   ok('Dark Mode laesst sich abschalten: alle 17 Dark-Bloecke (12 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {

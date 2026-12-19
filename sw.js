@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v55';
+var CACHE = 'notfallblatt-v56';
 var ROOT = new URL('./', self.location.href);
 /* ort-db-editor.html/js/css duerfen NICHT im Precache stehen: die Seite ist per
    Basic Auth geschuetzt (.htaccess), ein SW-Cache wuerde sie ohne Server-Abfrage
@@ -25,6 +25,7 @@ var CORE = [
   'koordinaten/index.html', 'koordinaten/datenschutz.html', 'koordinaten/meer.css', 'js/meer.js',
   'belichtungsmessung.html', 'blitz-verschluss.html', 'fokus.html', 'foto-konv.html', 'foto-theorie.html',
   'gefahrenermittlung.html', 'komposition.html', 'koordinaten-lernen.html', 'raw-jpeg.html', 'reitplatz.html', 't-stop.html', 'weissabgleich.html',
+  'schweizer-orte-usa.html', 'js/schweizer-orte-usa.js', 'css/schweizer-orte-usa.css',
   '', 'koordinaten/',
   'js/bild-konv.js', 'js/blitz.js', 'js/etopo1.js', 'js/exif-gps.js', 'js/foto-theorie.js', 'js/gefahrenermittlung.js', 'js/koordinaten-lernen.js',
   'js/navi.js', 'js/navi-suche.js', 'js/polylingo.js', 'js/komposition.js', 'js/reitplatz.js', 'js/t-stop.js', 'js/tiff-decode.js',

@@ -33,7 +33,13 @@ function near(a, b, eps) { return Math.abs(a - b) <= eps; }
    «Dark Mode aus»). Fuer die Farb-/Selektor-Pruefungen wird die Eingrenzung entfernt,
    damit die Zusicherungen unabhaengig von der Schalter-Technik bleiben. */
 function ohneGate(t) {
-  return String(t).replace(/:root:not\(\[data-theme="light"\]\) (.)/g, function (m, ch) { return ch === '{' ? ':root {' : ch; });
+  return String(t)
+    .replace(/:root:not\(\[data-theme="light"\]\) (.)/g, function (m, ch) { return ch === '{' ? ':root {' : ch; })
+    .replace(/:root\[data-theme="dark"\] (.)/g, function (m, ch) { return ch === '{' ? ':root {' : ch; })
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s*\{\s*/g, ' { ')
+    .replace(/\s*\}\s*/g, ' } ')
+    .replace(/\s+/g, ' ');
 }
 
 // --- 1. Beispiele aus der Hilfeseite müssen parsen -------------------------
@@ -659,9 +665,9 @@ ok('smDayLenBody nennt in allen 5 Sprachen beide Hemisphaeren (kein festes 21.06
   ok('sonne-mond.html: Blutmond im Ausklappmenü «Besondere Mond-Daten» – heute via specialMoonInfo (opp, specMoonB(s.label, s.label)), sonst «Nächster Blutmond» via nextTotalEclipse(dayStart + DAY_MS) als specMoonB-Zeile; keine eigene Sektion mehr', (function () { var sp = S.specialMoonInfo(S.localDayStart('2026-03-03')); var b = sp.filter(function (x) { return /blutmond/i.test(x.label); })[0]; var nt = S.nextTotalEclipse(Date.UTC(2026, 10, 17, 12) + 86400000); var ntd = new Date(nt.opp); return !!b && typeof b.opp === 'number' && b.opp > 0 && !!nt && nt.type === 'total' && ntd.getUTCFullYear() === 2028 && ntd.getUTCMonth() === 11 && ntd.getUTCDate() === 31 && sm.indexOf('var blut = null') < 0 && sm.indexOf("tx('smjNextBlood')") >= 0 && sm.indexOf('nextTotalEclipse(dayStart + DAY_MS)') >= 0 && sm.indexOf('specMoonB(s.label, s.label)') >= 0; })());
   ok('sonne-mond.html: ⏱️ Tageslicht-Zeile mit dezenter Sonderfarbe – row(…, \'day\') + CSS #times tr.day td (warmes Gelb)', sm.indexOf('#times tr.day td { background:rgba(245,182,66,.16); }') >= 0 && sm.indexOf("azCell(ev.sunrise) + ' \u2013 ' + azCell(ev.sunset), 'day')") >= 0);
   ok('Kalender (.ics): buildEventsIcs – VCALENDAR, 5 VEVENTs (Finsternis/Blutmond, Blauer Mond, Super-/Mikromond, Milchstrasse), je 3 VALARM (TRIGGER -P7D/-P1D/PT0S), unique UIDs, CRLF, DTSTART-Format', (function () { var ics = S.buildEventsIcs(47.3779, 8.5403, Date.UTC(2026, 10, 17, 12), Date.UTC(2026, 10, 17, 22, 0, 0)); var ve = (ics.match(/BEGIN:VEVENT/g) || []).length, va = (ics.match(/BEGIN:VALARM/g) || []).length, uids = ics.match(/UID:[^\r\n]+/g) || []; var ics2 = S.buildEventsIcs(47.3779, 8.5403, Date.UTC(2026, 2, 4, 12), Date.UTC(2026, 2, 4, 12, 0, 0)); var sm1 = S.nextSuperMoon(Date.UTC(2026, 10, 17, 12)), mm1 = S.nextMicroMoon(Date.UTC(2026, 10, 17, 12)), mw1 = S.nextMilkyWayNight(47.3779, 8.5403, Date.UTC(2026, 10, 17, 12)); return ics.indexOf('BEGIN:VCALENDAR') === 0 && ics.indexOf('VERSION:2.0') >= 0 && /END:VCALENDAR\r\n$/.test(ics) && ve === 5 && va === ve * 3 && ics.indexOf('TRIGGER:-P7D') >= 0 && ics.indexOf('TRIGGER:-P1D') >= 0 && ics.indexOf('TRIGGER:PT0S') >= 0 && uids.length === ve && new Set(uids).size === ve && /DTSTART:\d{8}T\d{6}Z/.test(ics) && ics.indexOf('Blauer Mond') >= 0 && ics.indexOf('Supermond') >= 0 && ics.indexOf('Mikromond') >= 0 && ics.indexOf('Milchstrasse') >= 0 && ics2.indexOf('Blutmond') >= 0 && !!sm1 && sm1.dist < 360000 && !!mm1 && mm1.dist > 405000 && !!mw1 && mw1.dayStart > Date.UTC(2026, 10, 17, 12); })());
-  ok('sonne-mond.html: Dark Mode (prefers-color-scheme: dark – eigene :root-Variablen inkl. --spec-*) + spec-Farben als CSS-Variablen (CSS + inline via SPEC_MOON_COLORS) + tageszeitabhaengige Statuskarte (#statusCard, hexA + phaseInfo-Farbe als borderTop/Gradient)', ['@media (prefers-color-scheme: dark)', '--spec-blue:#2f6db3', '--spec-blue:#7fb0e8', 'b.spec-blue { color:var(--spec-blue) !important; }', '.hint.spec b .moonred {', "'spec-red': 'var(--spec-red)'", 'id="statusCard"', "style.borderTop = '5px solid ' + pi.c", 'hexA(pi.c, 0.12)'].every(x => sm.indexOf(x) >= 0) && S.hexA('#c0392b', 0.12) === 'rgba(192,57,43,0.12)');
+  ok('sonne-mond.html: Dark Mode (data-theme="dark" – eigene :root-Variablen inkl. --spec-*) + spec-Farben als CSS-Variablen (CSS + inline via SPEC_MOON_COLORS) + tageszeitabhaengige Statuskarte (#statusCard, hexA + phaseInfo-Farbe als borderTop/Gradient)', ['Dark Mode: greift nur mit', '--spec-blue:#2f6db3', '--spec-blue:#7fb0e8', 'b.spec-blue { color:var(--spec-blue) !important; }', '.hint.spec b .moonred {', "'spec-red': 'var(--spec-red)'", 'id="statusCard"', "style.borderTop = '5px solid ' + pi.c", 'hexA(pi.c, 0.12)'].every(x => sm.indexOf(x) >= 0) && S.hexA('#c0392b', 0.12) === 'rgba(192,57,43,0.12)');
   ok('sonne-mond.html: «Besondere Mond-Daten» besser lesbar/grösser – .hint.spec font-size .98rem + line-height 1.55, summary .92rem, li margin 5px, b 1.12em', ['.hint.spec { font-size:.98rem; line-height:1.55; }', '.hint.spec > summary { font-size:.92rem; }', '.hint.spec ul li { margin:5px 0; }', '.hint.spec b { font-size:1.12em; }'].every(x => sm.indexOf(x) >= 0));
-  ok('sonne-mond.html: Dark Mode (prefers-color-scheme: dark – eigene :root-Variablen inkl. --spec-*) + spec-Farben als CSS-Variablen (CSS + inline via SPEC_MOON_COLORS) + tageszeitabhaengige Statuskarte (#statusCard, hexA + phaseInfo-Farbe als borderTop/Gradient)', ['@media (prefers-color-scheme: dark)', '--spec-blue:#2f6db3', '--spec-blue:#7fb0e8', 'b.spec-blue { color:var(--spec-blue) !important; }', "'spec-red': 'var(--spec-red)'", 'id="statusCard"', "style.borderTop = '5px solid ' + pi.c", 'hexA(pi.c, 0.12)'].every(x => sm.indexOf(x) >= 0) && S.hexA('#c0392b', 0.12) === 'rgba(192,57,43,0.12)');
+  ok('sonne-mond.html: Dark Mode (data-theme="dark" – eigene :root-Variablen inkl. --spec-*) + spec-Farben als CSS-Variablen (CSS + inline via SPEC_MOON_COLORS) + tageszeitabhaengige Statuskarte (#statusCard, hexA + phaseInfo-Farbe als borderTop/Gradient)', ['Dark Mode: greift nur mit', '--spec-blue:#2f6db3', '--spec-blue:#7fb0e8', 'b.spec-blue { color:var(--spec-blue) !important; }', "'spec-red': 'var(--spec-red)'", 'id="statusCard"', "style.borderTop = '5px solid ' + pi.c", 'hexA(pi.c, 0.12)'].every(x => sm.indexOf(x) >= 0) && S.hexA('#c0392b', 0.12) === 'rgba(192,57,43,0.12)');
 
   ok('ICS Modal: Button öffnet Fenster (#icsModal.open) mit Event-Checkboxen (#icsList/.icsEv), Export via #icsOk (downloadIcs → nur angehakte), Abbrechen/Overlay via #icsCancel/#icsModal, CSS #icsModal/#icsModal.open', ['id="icsModal"', '#icsModal.open { display:flex; }', 'id="icsOk"', 'id="icsCancel"', 'downloadIcs(sel)', "classList.add('open')", "classList.remove('open')", 'var ib = $(\'icsList\')'].every(x => sm.indexOf(x) >= 0) && (sm.match(/id="icsList"/g) || []).length === 1 && sm.indexOf("if (e.target && e.target.id === 'btnIcs') { $('icsModal').classList.add('open'); }") >= 0);
   ok('ICS Auswahl + Ort nach Koordinaten: buildEventsIcs(onlyUids) filtert, LOCATION=«Ort – Koords», VALARM-DESCRIPTION=«Event – Koords – Ort: Name» (Koords zuerst), Button nur «📅 Im Kalender eintragen», Checkboxen #icsList/.icsEv', (function () { var evs = S.collectCalendarEvents(47.3779, 8.5403, Date.UTC(2026, 10, 17, 12)); var ics = S.buildEventsIcs(47.3779, 8.5403, Date.UTC(2026, 10, 17, 12), Date.UTC(2026, 10, 17, 22, 0, 0), [evs[0].uid, evs[2].uid], 'Zürich'); var ve = (ics.match(/BEGIN:VEVENT/g) || []).length; return ve === 2 && ics.indexOf('LOCATION:Zürich – 47.3779\\, 8.5403') >= 0 && (ics.match(/47\.3779\\, 8\.5403 – Ort: Z\u00fcrich/g) || []).length === 6 && sm.indexOf("tx('smH2Ics')") >= 0 && sm.indexOf('Erinnerungen 7 T / 1 T / am Ereignis)</button>') < 0 && sm.indexOf('id="icsList"') >= 0 && sm.indexOf('class="icsEv"') >= 0 && sm.indexOf("querySelectorAll('#icsList input.icsEv:checked')") >= 0 && sm.indexOf('onlyUids.indexOf(e.uid)') >= 0 && sm.indexOf("lines.push('LOCATION:' + icsEsc(loc))") >= 0 && sm.indexOf("state.name || ''") >= 0; })());
@@ -782,8 +788,8 @@ ok('Ort-Suche: Wetterzeile ueber Open-Meteo - nur die Koordinate geht raus (CSP 
 ok('Ort-Suche: der Lade-Spinner hoert wieder auf zu drehen - .spinner[hidden] { display: none; } in css/spinner.css (ohne die Regel gewinnt display:inline-block gegen das hidden-Attribut), und Loeschen bzw. leere Eingabe schalten setLoading(false) samt Such-Button wieder frei', (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'spinner.css'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return c.indexOf('.spinner[hidden] { display: none; }') >= 0 && c.indexOf('display: inline-block') >= 0 && os.indexOf('if (!q) { setLoading(false); return; }') >= 0 && os.indexOf('resZeigen(true);\n      setLoading(false);\n      detEl.style.display') >= 0 && (os.match(/setLoading\(false\)/g) || []).length >= 4; })());
 ok('Ort-Suche: nach der Auswahl klappt die Trefferliste zu - resZeigen() setzt resEl.hidden, #osResToggle (aria-controls/aria-expanded, Label mit Trefferzahl) holt sie zurueck, neue Suche und Loeschen zeigen sie wieder, Button-Regel [hidden] gewinnt gegen button{display:inline-block}', (function () { const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); return os.indexOf('function resZeigen(offen)') >= 0 && os.indexOf('resEl.hidden = !offen;') >= 0 && os.indexOf("resToggle.setAttribute('aria-expanded'") >= 0 && os.indexOf("tx('osAufklappen', { n: resAnzahl })") >= 0 && os.indexOf('resZeigen(false);') >= 0 && (os.match(/resZeigen\(true\);/g) || []).length >= 2 && os.indexOf("resToggle.addEventListener('click', function () { resZeigen(true); })") >= 0 && h.indexOf('id="osResToggle"') >= 0 && h.indexOf('aria-controls="osRes"') >= 0 && h.indexOf('aria-expanded="true"') >= 0 && c.indexOf('#osResToggle[hidden] { display: none; }') >= 0; })());
 ok('ort-suche-desktop.html (Desktop-Ansicht der Ort-Suche, frueher die Testseite ort-suche-vorschau.html): eigenes CSS/JS, indexierbar (kein noindex mehr), eigene CSP mit Open-Meteo + Kachel-Hosts, Counter/Theme/Framebust wie alle Seiten, dazu Navi + Fuss (navi.css/fuss.css/texte-de/polylingo/navi.js), sw-register + share.js und manifest; Layout-Bausteine Trefferkarten, Karte volle Breite, Ortsprofil + Zeit & Licht, Aktionsleiste; verlinkt aus index.html (Navi + Hub-Karte) und aus der Smartphone-Ansicht, beide Richtungen; im sw.js-Precache; Sonnenzeiten lokal (NOAA-Hoehe + Bisektion), Zone/Differenz ueber Intl, Wetter ueber Open-Meteo', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const mob = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); return h.indexOf('<meta name="robots" content="noindex">') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche-desktop.css">') >= 0 && h.indexOf('<script src="js/ort-suche-desktop.js" defer></script>') >= 0 && ['css/navi.css', 'css/fuss.css', 'js/navi.js', 'js/texte-de.js', 'js/polylingo.js', 'js/counter.js', 'js/sw-register.js', 'js/share.js', 'js/theme.js', 'js/framebust.js', 'manifest.webmanifest'].every(x => h.indexOf(x) >= 0) && h.indexOf('<navi></navi>') >= 0 && h.indexOf('<fuss></fuss>') >= 0 && h.indexOf('<title>Ort-Suche – Desktop-Ansicht') >= 0 && h.indexOf('>Desktop</span>') >= 0 && h.indexOf('Vorschau') < 0 && h.indexOf('href="ort-suche.html"') >= 0 && mob.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('Ort-Suche (Desktop)') >= 0 && idx.indexOf('Ort-Suche (Smartphone)') >= 0 && h.indexOf("connect-src 'self' https://api.open-meteo.com;") >= 0 && ['id="ovKarte"', 'id="ovProfil"', 'id="ovSonne"', 'id="ovWetter"', 'id="ovAuf"'].every(x => h.indexOf(x) >= 0) && sw.indexOf("'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css'") >= 0 && fs.existsSync(path.join(__dirname, '..', 'ort-suche-vorschau.html')) === false && c.indexOf('--ov-radius:') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && j.indexOf('function sonnenHoehe(lat, lon, ms)') >= 0 && j.indexOf('function uebergaenge(lat, lon, von, bis, ziel, steigend)') >= 0 && j.indexOf("'https://api.open-meteo.com/v1/forecast?latitude='") >= 0 && j.indexOf('function offsetMin(tz, ms)') >= 0 && j.indexOf('function zoneName(tz, ms)') >= 0 && j.indexOf("ort-db.php?q=' + encodeURIComponent(q)") >= 0; })());
-  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v42', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v48';") >= 0; })());
-  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v46', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
+  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v49', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v49';") >= 0; })());
+  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v49', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
   ok('Freundliche Adressen ohne .html: .htaccess leitet /ort-suche und /ort-suche-desktop per RedirectMatch 301 auf die echte Datei um (nur die exakte Adresse, /ort-suche.html bleibt unberuehrt) und schickt den alten Namen /ort-suche-vorschau(.html) auf die Desktop-Seite; nginx-url-regeln.md enthaelt dieselben location-Direktiven fuer Plesk – noetig, weil nginx fehlende Dateien selbst mit seiner 404 beantwortet und Apache dann gar nicht fragt', (function () { const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8'); const d = fs.readFileSync(path.join(__dirname, '..', 'nginx-url-regeln.md'), 'utf8'); return h.indexOf('RedirectMatch 301 ^/ort-suche/?$ /ort-suche.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-desktop/?$ /ort-suche-desktop.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-vorschau(\\.html)?/?$ /ort-suche-desktop.html') >= 0 && d.indexOf('location = /ort-suche ') >= 0 && d.indexOf('location = /ort-suche-desktop ') >= 0 && d.indexOf('return 301 https://$host/ort-suche.html;') >= 0 && d.indexOf('return 301 https://$host/ort-suche-desktop.html;') >= 0 && d.indexOf('location = /ort-suche-vorschau.html { return 301 https://$host/ort-suche-desktop.html; }') >= 0 && d.indexOf('Zusätzliche nginx-Direktiven') >= 0 && d.indexOf('gibtsnicht-xyz') >= 0; })());
   ok('Ort-Suche-Desktop: Ortsprofil mit Textlabels statt Emoji – «Koordinaten», «Land», «Höhe», «Einwohner», «PLZ», «Typ», «IATA» als <b class="ov-lbl"> wie die Label-Spalte der echten Seite (showDetail), damit man nichts deuten muss und die Darstellung nicht je nach Betriebssystem wechselt; die Sonnenzeilen behalten ihre Symbole, weil dort der Text selbst schon alles sagt', (function () { const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const anfang = j.indexOf('function profilZeichnen(r) {'); const block = anfang >= 0 ? j.slice(anfang, j.indexOf('function featText(', anfang)) : ''; const symbole = ['📍', '⛰', '👥', '🗺', '✉', '🏷', '✈']; return anfang > 0 && j.indexOf('function wertZeile(label, wert)') >= 0 && j.indexOf('<b class="ov-lbl">') >= 0 && symbole.every(sym => block.indexOf(sym) < 0) && ['osKoordinaten', 'osLand', 'osHoehe', 'osEinwohner', 'osPlz', 'osTyp', 'osIata'].every(k => block.indexOf("wertZeile(esc(tx('" + k + "'))") >= 0) && block.indexOf("wertZeile(esc(tx('osIata')), esc(tx('osNaechsterFlughafen', { code: r.iataNear,") >= 0 && c.indexOf('#ovProfil li { grid-template-columns: 6.4em 1fr; }') >= 0 && c.indexOf('.ov-daten .ov-lbl {') >= 0 && j.indexOf("zeile('🌅'") >= 0; })());
   ok('js/sonnenstand.js (ausgefuehrt, nicht nurgetippt): Sonnenhoehe und Ortsstunde ohne Intl-Formatierung - Leadville (39.25082,-106.29252) ist am 18.12. um 12:00 MST TAG (Hoehe ueber -0.833 Grad) und um 18:00 sowie 20:00 MST NACHT; die Ortsstunde kommt als Zahl (12.0 / 18.0 / 20.0) und ist auch bei unbekannter Zeitzone keine NaN - genau daran hing die Illustration auf ort-suche.html: Intl liefert fuer de-CH mit hour:"numeric" den String "06 Uhr", +"06 Uhr" ist NaN und NaN >= 6 ist false, also IMMER Nacht; drawIllu fragt jetzt Sonnenstand.tag/stunde, und die 6..19-Uhr-Regel ist weg', (function () { const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonnenstand.js'), 'utf8'); const S = new Function('var window = {}; var self = window;\n' + js + '\nreturn window.Sonnenstand;')(); const lat = 39.25082, lon = -106.29252; const mittag = Date.UTC(2026, 11, 18, 19, 0), abend = Date.UTC(2026, 11, 18, 1, 0), nacht = Date.UTC(2026, 11, 18, 3, 0); const page = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const html = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return S && typeof S.hoehe === 'function' && typeof S.stunde === 'function' && typeof S.tag === 'function' && S.SCHWELLE === -0.833 && S.hoehe(lat, lon, mittag) > 0 && S.tag(lat, lon, mittag) === true && S.hoehe(lat, lon, abend) < 0 && S.tag(lat, lon, abend) === false && S.hoehe(lat, lon, nacht) < 0 && S.tag(lat, lon, nacht) === false && Math.abs(S.stunde('America/Denver', mittag) - 12) < 1e-9 && Math.abs(S.stunde('America/Denver', nacht) - 20) < 1e-9 && Math.abs(S.stunde('Europe/Zurich', mittag) - 20) < 1e-9 && isFinite(S.stunde('Gibt/EsNicht', mittag)) && !isNaN(S.stunde('Gibt/EsNicht', mittag)) && page.indexOf('Sonnenstand.tag(lat, lon, jetzt)') >= 0 && page.indexOf('Sonnenstand.stunde(tz, jetzt)') >= 0 && page.indexOf("hour: 'numeric'") < 0 && html.indexOf('<script src="js/sonnenstand.js" defer></script>') >= 0 && html.indexOf('js/sonnenstand.js') < html.indexOf('js/ort-suche-page.js') && sw.indexOf("'js/sonnenstand.js'") >= 0; })());
@@ -1081,7 +1087,7 @@ ok('ort-db.php: Namenssuche (q=) und Reverse (lat/lon) liefern die naechste PLZ 
     const iBar = sm.indexOf('function drawBar()');
     const sky = sm.slice(iSky, iBar);
     const klassen = ['sk-plot', 'sk-below', 'sk-grid', 'sk-grid2', 'sk-hor', 'sk-stick', 'sk-shad', 'sk-lab'];
-    const iDark = smCss.indexOf('@media (prefers-color-scheme: dark)');
+    const iDark = smCss.indexOf('Dark Mode: greift nur mit');
     const dunkel = smCss.slice(iDark, smCss.indexOf('@media (max-width: 640px)'));
     return iSky > 0 && iBar > iSky && iDark > 0
       && klassen.every(c => sky.indexOf(c) >= 0 && smCss.indexOf('svg#sky .' + c) >= 0 && dunkel.indexOf('svg#sky .' + c) >= 0)
@@ -1339,9 +1345,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
 // --- 5b2. css/foto-theorie.css: Dark Mode fuer die 8 Theorie-/Foto-Seiten ---
 {
   const ftCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'foto-theorie.css'), 'utf8');
-  const darkTeil = ohneGate(ftCss.slice(ftCss.indexOf('@media (prefers-color-scheme: dark)')));
+  const darkTeil = ohneGate(ftCss.slice(ftCss.indexOf(':root[data-theme="dark"]')));
   ok('css/foto-theorie.css: Dark-Block hellt keine Flaechen auf (hero, card, iris, rez, chips, tag, Tooltip, histo-Status)', darkTeil.length > 0
-    && ftCss.indexOf('@media (prefers-color-scheme: dark)') >= 0
+    && ftCss.indexOf(':root[data-theme="dark"]') >= 0
     && darkTeil.indexOf('.ft-hero { background: linear-gradient(135deg, #26282a 0%, #1f2124 100%); }') >= 0
     && darkTeil.indexOf('.ft-card, .ft-iris, .ft-rez-fig { background: #26282a; }') >= 0
     && darkTeil.indexOf('.ft-iris-werte > div, .ft-table tbody tr:hover { background: #2f3237; }') >= 0
@@ -1380,16 +1386,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   for (const name of dateien) {
     const css = fs.readFileSync(path.join(__dirname, '..', 'css', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const dark = new Set();
-    let pos = 0;
-    while (true) {
-      const p2 = css.indexOf('prefers-color-scheme: dark', pos);
-      if (p2 < 0) { break; }
-      regeln(blockBody(css, p2)).forEach(r => r[0].split(',').forEach(x => dark.add(ohneGate(x).trim())));
-      pos = p2 + 10;
-    }
+    regeln(css).forEach(r => {
+      r[0].split(',').forEach(x => { if (x.indexOf(':root[data-theme="dark"]') >= 0) { dark.add(ohneGate(x).trim()); } });
+    });
     regeln(css).forEach(r => {
       const sel = r[0].trim();
-      if (sel.indexOf('prefers-color-scheme') >= 0 || sel.startsWith('@')) { return; }
+      if (sel.indexOf('data-theme="dark"') >= 0 || sel.startsWith('@')) { return; }
       const hell = r[1].split(';').some(d => {
         const dekl = d.trim().toLowerCase();
         return dekl.startsWith('background') && dekl.indexOf('var(') < 0 && LIGHT.test(dekl);
@@ -1569,7 +1571,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && f('Foto - 2026-11-26') === 'Foto - 2026-11-26'
       && f('Urlaub__2026__Barcelona') === 'Urlaub-2026-Barcelona';
   })());
-  ok('css/foto-konv.css: bk-Styles (bkdrop/bkprev/bkmeta) + select/number + Dark Mode', fkCss.indexOf('.bkdrop {') >= 0 && fkCss.indexOf('.bkprev img') >= 0 && fkCss.indexOf('select, input[type=number]') >= 0 && fkCss.indexOf('prefers-color-scheme: dark') >= 0);
+  ok('css/foto-konv.css: bk-Styles (bkdrop/bkprev/bkmeta) + select/number + Dark Mode', fkCss.indexOf('.bkdrop {') >= 0 && fkCss.indexOf('.bkprev img') >= 0 && fkCss.indexOf('select, input[type=number]') >= 0 && fkCss.indexOf(':root[data-theme="dark"]') >= 0);
   ok('Navi: foto-konv.html in Gruppe "Planung & Fotografie" auf allen 10 Seiten mit <navi> (href ggf. ../), aktiv nur auf foto-konv.html', (function () {
     const naviPages = ['index.html', 'notfallblatt.html', 'sonne-mond.html', 'gpx-reduce.html', 'bokeh.html', 'reitplatz.html', 'ort-db-editor.html', 'foto-konv.html', 'koordinaten/index.html', 'koordinaten/datenschutz.html'];
     return naviPages.every(p => { const h = rd(p); return !!h.match(/<li><a href="(\.\.\/)?foto-konv\.html"[^>]*><span class="navi-ic">[^<]*<\/span><span class="navi-tx"><span class="navi-t" data-navi="naviFotoKonv">[^<]*<\/span><span class="navi-d" data-navi="naviFotoKonvD">/); })
@@ -1721,7 +1723,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1887,7 +1889,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       '#kcR-drittel:checked ~ .kc-frame .kc-grid-drittel',
       '#kcR-gold:checked ~ .kc-frame .kc-grid-gold',
       '#kcR-drittel:checked ~ .kc-opt label[for="kcR-drittel"]',
-      '@media (max-width: 640px)', '@media (prefers-color-scheme: dark)',
+      '@media (max-width: 640px)', ':root[data-theme="dark"]',
       '.kc-status.ok', '.kc-status.mid'].every(x => c.indexOf(x) >= 0);
   })());
   ok('i18n Kadrage-Demo: 17 kc*-Keys (Raster-Beschriftung, Regler, Status, Vorlagen-Knoepfe, Alt/Aria) in allen 5 Sprachdateien; sw.js precacht css/komposition.css + js/komposition.js', ['js/texte-de.js', 'js/texte-fr.js', 'js/texte-it.js', 'js/texte-es.js', 'js/texte-pt.js'].every(f => ['kcRasterAria', 'kcRDrittel', 'kcRGold', 'kcRAus', 'kcAriaBild', 'kcWaag', 'kcAriaWaag', 'kcSenk', 'kcAriaSenk', 'kcBtnMitte', 'kcBtnDrittel', 'kcHilfe', 'kcIst', 'kcMitte', 'kcTreffer', 'kcFrei', 'kcOhne'].every(k => rd(f).indexOf('  ' + k + ': ') >= 0)) && rd('sw.js').indexOf("'css/komposition.css'") >= 0 && rd('sw.js').indexOf("'js/komposition.js'") >= 0);
@@ -1951,12 +1953,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
       && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
   })());
-  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v11 + icon-192/512/maskable im Precache', (function () {
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v49 + icon-192/512/maskable im Precache', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v48';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -1973,9 +1975,9 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       });
     });
   })());
-  ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit prefers-color-scheme-dark (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block (inkl. foto-theorie.css)', (function () {
+  ok('Desktop Dark Mode: style.css + koordinaten/index.html + koordinaten/index.php mit :root[data-theme="dark"] (:root --card:#26282a etc.); alle Page-CSS mit Dark-Block (inkl. foto-theorie.css)', (function () {
     const dark = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'koordinaten/index.html', 'koordinaten/index.php'];
-    return dark.every(f => rd(f).indexOf('prefers-color-scheme') >= 0)
+    return dark.every(f => rd(f).indexOf(':root[data-theme="dark"]') >= 0)
       && ohneGate(rd('css/style.css')).indexOf('--card:#26282a') >= 0
       && ohneGate(rd('css/style.css')).indexOf('.app-header, .card, .field input, .field textarea, .suggest li, .notfall-nummer { background: var(--card); }') >= 0;
   })());
@@ -2616,48 +2618,79 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v48';") >= 0;
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v49';") >= 0
+      && rdT('js/theme.js').indexOf('b.hidden = false;') >= 0
+      && rdT('js/navi.js').indexOf('thema.hidden = true') < 0
+      && !/data-theme-schalter[^>]*\shidden/.test(rdT('index.html'));
+  })());
+  ok('js/theme.js (ausgefuehrt): drei Zustaende dunkel -> hell -> System. themeZustand() laesst nur dark/light zu (alles andere = System), themeAufloesen() nimmt die gespeicherte Wahl vor der Systemeinstellung, themeNaechster() schaltet dunkel -> hell -> System -> dunkel; auf <html> steht immer data-theme, damit die Dark-Regeln ohne Media-Query greifen', (function () {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'theme.js'), 'utf8');
+    const kopf = src.slice(0, src.indexOf('(function () {'));
+    const T = new Function(kopf + '\nreturn { themeZustand, themeAufloesen, themeNaechster };')();
+    const ganz = src;
+    return T.themeZustand('dark') === 'dark' && T.themeZustand('light') === 'light'
+      && T.themeZustand('') === '' && T.themeZustand(null) === '' && T.themeZustand('blau') === ''
+      && T.themeAufloesen('', true) === 'dark' && T.themeAufloesen('', false) === 'light'
+      && T.themeAufloesen('light', true) === 'light' && T.themeAufloesen('dark', false) === 'dark'
+      && T.themeNaechster('dark') === 'light' && T.themeNaechster('light') === ''
+      && T.themeNaechster('') === 'dark' && T.themeNaechster(null) === 'dark'
+      && ganz.indexOf("root.setAttribute('data-theme', themeAufloesen(gelesen(), systemDunkel()));") >= 0
+      && ganz.indexOf('matchMedia') >= 0 && ganz.indexOf("KEY = 'notfallblatt-theme'") >= 0
+      && ganz.indexOf('sinnvoll') < 0;
   })());
 
-  ok('Dark Mode laesst sich abschalten: alle 17 Dark-Bloecke (12 Page-CSS + koordinaten/index.html + index.php) sind mit :root:not([data-theme="light"]) eingegrenzt; <html data-theme="light"> hebelt damit jede Dark-Regel aus, ohne dass Farben doppelt gepflegt werden', (function () {
-    const dateien = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'css/reitplatz.css', 'css/gefahrenermittlung.css', 'css/ort-suche.css', 'css/ort-suche-desktop.css', 'koordinaten/index.html', 'koordinaten/index.php'];
-    const GATE = ':root:not([data-theme="light"])';
+  ok('Dark Mode fuer die beiden Ort-Suche-Seiten: Ort-Suche (Smartphone) und Ort-Suche (Desktop) haben je einen eigenen Dark-Block fuer Leaflet (Kacheln abgedunkelt, Bedienelemente und Attribution auf --card/--text) und einen dunklen Kartenschatten; beide Seiten laden css/style.css (Tokens) und css/buttons.css (Knoepfe ueber --card/--text/--rot), sodass Karten, Chips, Trefferkarten, Wetterzeile und Knoepfe mit umschalten', (function () {
+    const mobil = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8');
+    const desk = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8');
+    const seiteM = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8');
+    const seiteD = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8');
+    const pruefe = (css, schatten) => css.indexOf(':root[data-theme="dark"] .leaflet-tile-pane { filter: brightness(') >= 0
+      && css.indexOf(':root[data-theme="dark"] .leaflet-bar a,') >= 0
+      && css.indexOf(':root[data-theme="dark"] .leaflet-control-attribution a') >= 0
+      && css.indexOf('color: var(--text, #ececec)') >= 0
+      && css.indexOf('border-color: var(--linie, #3a3d42)') >= 0
+      && css.indexOf(schatten) >= 0
+      && css.indexOf('prefers-color-scheme') < 0;
+    return pruefe(mobil, ':root[data-theme="dark"] #osMap')
+      && pruefe(desk, ':root[data-theme="dark"] .ov-karte')
+      && [seiteM, seiteD].every(h => h.indexOf('css/style.css') >= 0 && h.indexOf('css/buttons.css') >= 0 && h.indexOf('js/theme.js') >= 0)
+      && mobil.indexOf('background: var(--card, #fff)') >= 0
+      && desk.indexOf('background: var(--card, #fff)') >= 0;
+  })());
+
+  ok('Dark Mode haengt an data-theme="dark" und nicht mehr an @media (prefers-color-scheme): 19 Dark-Bloecke in 14 CSS-Dateien + koordinaten/index.html + index.php, jeder Selektor mit :root[data-theme="dark"] eingegrenzt, kein prefers-color-scheme mehr irgendwo - nur so kann der Schalter den Dark Mode auch auf einem HELLEN System einschalten (mit @media ginge das nie)', (function () {
+    const dateien = ['css/style.css', 'css/sonne-mond.css', 'css/hub.css', 'css/bokeh.css', 'css/foto-konv.css', 'css/foto-theorie.css', 'css/koordinaten-lernen.css', 'css/ort-db-editor.css', 'css/reitplatz.css', 'css/gefahrenermittlung.css', 'css/komposition.css', 'css/ort-suche.css', 'css/ort-suche-desktop.css', 'css/navi.css', 'koordinaten/index.html', 'koordinaten/index.php'];
+    const GATE = ':root[data-theme="dark"]';
     let bloecke = 0;
     const offen = [];
     for (const f of dateien) {
-      const css = rdT(f);
-      let pos = 0;
-      while (true) {
-        const p2 = css.indexOf('prefers-color-scheme: dark', pos);
-        if (p2 < 0) { break; }
-        const i = css.indexOf('{', p2);
-        let depth = 0, body = '', j = i;
-        for (; j < css.length; j++) {
-          if (css[j] === '{') { depth++; if (depth === 1) { continue; } }
-          else if (css[j] === '}') { depth--; if (depth === 0) { break; } }
-          if (depth >= 1) { body += css[j]; }
-        }
+      const css = rdT(f).replace(/\/\*[\s\S]*?\*\//g, '');
+      if (css.indexOf('prefers-color-scheme') >= 0) { offen.push(f + ': prefers-color-scheme'); }
+      for (const m of css.matchAll(/([^{}]+)\{/g)) {
+        const sel = m[1].trim();
+        if (sel.indexOf('@media') === 0 || sel.indexOf('@keyframes') === 0 || !sel) { continue; }
+        if (sel.indexOf(GATE) < 0) { continue; }
         bloecke++;
-        for (const m of body.matchAll(/([^{}]+)\{/g)) {
-          m[1].split(',').map(x => x.trim()).filter(Boolean).forEach(sel => {
-            if (sel.indexOf(GATE) < 0) { offen.push(f + ': ' + sel); }
-          });
-        }
-        pos = j;
+        sel.split(',').map(x => x.trim()).filter(Boolean).forEach(x => {
+          if (x.indexOf(GATE) < 0) { offen.push(f + ': ' + x); }
+        });
       }
     }
-    return bloecke >= 17 && offen.length === 0;
+    const dark = rdT('css/style.css');
+    return bloecke >= 19 && offen.length === 0
+      && dark.indexOf('color-scheme: dark;') >= 0
+      && dark.indexOf(':root[data-theme="light"] { color-scheme: light; }') >= 0;
   })());
 
-  ok('js/theme.js: wendet die gespeicherte Wahl sofort an, Schalter toggelt <html data-theme="light"> + localStorage, ist nur sichtbar wenn Dark Mode an ist (System dunkel) oder bereits abgeschaltet, Symbol/Beschriftung/aria-pressed ziehen mit, Klick wird delegiert (gilt auch fuer die per navi.js gebaute Navi)', (function () {
+  ok('js/theme.js im DOM: setzt data-theme schon beim Start (dunkles System -> dark, helles -> light) und schaltet beim Klick dunkel -> hell -> System -> dunkel; der Schalter ist IMMER sichtbar, auch auf einem hellen System - sonst kaeme man dort nie in den Dark Mode; Symbol und aria-pressed folgen dem Zustand', (function () {
     const code = rdT('js/theme.js');
     function mk(store, osDark) {
       const attrs = {};
       const root = { getAttribute: k => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: k => { delete attrs[k]; } };
-      const btn = { hidden: false, attrs: { 'data-theme-schalter': '' }, nodeType: 1, parentNode: null, _t: '',
+      const btn = { hidden: true, attrs: { 'data-theme-schalter': '' }, nodeType: 1, parentNode: null, _t: '',
         setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
-        hasAttribute(k) { return k in this.attrs; }, set textContent(v) { this._t = v; }, get textContent() { return this._t; } };
-      const ls = {};
+        removeAttribute(k) { delete this.attrs[k]; }, hasAttribute(k) { return k in this.attrs; },
+        set textContent(v) { this._t = v; }, get textContent() { return this._t; } };
       const listeners = {};
       const doc = { documentElement: root, body: {}, readyState: 'complete',
         addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
@@ -2667,17 +2700,26 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       new Function('window', 'document', code)(win, doc);
       return { attrs, btn, store, click: () => (listeners.click || []).forEach(fn => fn({ target: btn, preventDefault() {} })) };
     }
-    const a = mk({}, true);
-    const startOk = a.btn.hidden === false && a.btn._t === '\uD83C\uDF19' && a.btn.attrs['aria-pressed'] === 'true';
-    a.click();
-    const ausOk = a.attrs['data-theme'] === 'light' && a.store['notfallblatt-theme'] === 'light' && a.btn._t === '\u2600\uFE0F' && a.btn.attrs['aria-pressed'] === 'false' && a.btn.hidden === false;
-    a.click();
-    const wiederOk = !('data-theme' in a.attrs) && !('notfallblatt-theme' in a.store) && a.btn.hidden === false;
-    const b = mk({}, false);
-    const hellVersteckt = b.btn.hidden === true && !('data-theme' in b.attrs);
-    const c = mk({ 'notfallblatt-theme': 'light' }, false);
-    const zurueckSichtbar = c.attrs['data-theme'] === 'light' && c.btn.hidden === false && c.btn._t === '\u2600\uFE0F';
-    return startOk && ausOk && wiederOk && hellVersteckt && zurueckSichtbar;
+    const dunkel = mk({}, true);
+    const startDunkel = dunkel.attrs['data-theme'] === 'dark' && dunkel.btn.hidden === false
+      && dunkel.btn.attrs['aria-pressed'] === 'true' && dunkel.btn._t === '\uD83C\uDF17';
+    dunkel.click();
+    const festDunkel = dunkel.store['notfallblatt-theme'] === 'dark' && dunkel.attrs['data-theme'] === 'dark'
+      && dunkel.btn.attrs['aria-pressed'] === 'true' && dunkel.btn._t === '\uD83C\uDF19';
+    dunkel.click();
+    const nunHell = dunkel.store['notfallblatt-theme'] === 'light' && dunkel.attrs['data-theme'] === 'light'
+      && dunkel.btn.attrs['aria-pressed'] === 'false' && dunkel.btn._t === '\u2600\uFE0F' && dunkel.btn.hidden === false;
+    dunkel.click();
+    const zurueckSystem = !('notfallblatt-theme' in dunkel.store) && dunkel.attrs['data-theme'] === 'dark'
+      && dunkel.btn._t === '\uD83C\uDF17' && dunkel.btn.hidden === false;
+    const hell = mk({}, false);
+    const startHell = hell.attrs['data-theme'] === 'light' && hell.btn.hidden === false
+      && hell.btn.attrs['aria-pressed'] === 'false' && hell.btn._t === '\uD83C\uDF17'
+      && /folgt dem System/.test(hell.btn.attrs['aria-label']);
+    hell.click();
+    const nunDunkelAufHellemSystem = hell.store['notfallblatt-theme'] === 'dark' && hell.attrs['data-theme'] === 'dark'
+      && hell.btn.attrs['aria-pressed'] === 'true';
+    return startDunkel && festDunkel && nunHell && zurueckSystem && startHell && nunDunkelAufHellemSystem;
   })());
 
   ok('css/navi.css: .navi-thema wie die Schriftgroessen-Knoepfe (48px-Ziel im 640-px-Block, [hidden] -> display:none, Hover in Akzentfarbe mit var()-Fallbacks); koordinaten/index.php hat eigenes Inline-CSS, weil es navi.css nicht laedt', (function () {

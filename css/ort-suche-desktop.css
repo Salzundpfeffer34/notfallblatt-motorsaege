@@ -163,23 +163,25 @@
 }
 
 /* Dark Mode: Leaflet liefert helle Kacheln und weisse Bedienteile */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .leaflet-tile-pane { filter: brightness(.78) saturate(.7) contrast(1.06); }
-  :root:not([data-theme="light"]) .leaflet-bar a,
-  :root:not([data-theme="light"]) .leaflet-control-layers,
-  :root:not([data-theme="light"]) .leaflet-control-attribution,
-  :root:not([data-theme="light"]) .leaflet-control-scale-line {
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: brightness(.78) saturate(.7) contrast(1.06); }
+:root[data-theme="dark"] .leaflet-bar a,
+:root[data-theme="dark"] .leaflet-control-layers,
+:root[data-theme="dark"] .leaflet-control-attribution,
+:root[data-theme="dark"] .leaflet-control-scale-line {
     background: var(--card, #26282a); color: var(--text, #ececec); border-color: var(--linie, #3a3d42);
   }
-  :root:not([data-theme="light"]) .leaflet-control-attribution a { color: var(--rot, #e06055); }
-  :root:not([data-theme="light"]) .leaflet-bar a:hover,
-  :root:not([data-theme="light"]) .leaflet-control-layers-toggle:hover { background: var(--grau, #2f3236); }
-  :root:not([data-theme="light"]) .ov-karte { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
-  :root:not([data-theme="light"]) .ov-card { box-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
-  :root:not([data-theme="light"]) .ov-karte-btn { background: var(--grau, #26282a); }
-  :root:not([data-theme="light"]) .ov-tk-marke.flughafen,
-  :root:not([data-theme="light"]) #ovFav.ist-fav { color: var(--ov-warn); }
-}
+:root[data-theme="dark"] .leaflet-control-attribution a { color: var(--rot, #e06055); }
+:root[data-theme="dark"] .leaflet-bar a:hover,
+:root[data-theme="dark"] .leaflet-control-layers-toggle:hover { background: var(--grau, #2f3236); }
+:root[data-theme="dark"] .ov-karte { box-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
+:root[data-theme="dark"] .ov-card { box-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+:root[data-theme="dark"] .ov-karte-btn { background: var(--grau, #26282a); }
+:root[data-theme="dark"] .ov-tk-marke.flughafen,
+:root[data-theme="dark"] #ovFav.ist-fav { color: var(--ov-warn); }
+
 
 /* Druck: nur das Ortsblatt */
 @media print {

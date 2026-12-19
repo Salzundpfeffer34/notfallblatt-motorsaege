@@ -799,7 +799,12 @@ input[type=text]:focus, select:focus { outline:2px solid var(--accent); outline-
 .help code { background:#e9e9e5; padding:1px 5px; border-radius:4px; font-size:.85rem; }
 footer { margin-top:24px; font-size:.8rem; color:var(--muted); }
 
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; } :root:not([data-theme="light"]) body { background:var(--bg); color:var(--ink); } }
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] { --bg:#141519; --card:#26282a; --ink:#ececec; --muted:#a9adb4; --line:#3a3d42; --accent:#e06055; --accent2:#c0392b; }
+:root[data-theme="dark"] body { background:var(--bg); color:var(--ink); }
+
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }

@@ -225,13 +225,20 @@ html, body {
 .app-header { padding-top: env(safe-area-inset-top); }
 .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
 
-/* Dark Mode (prefers-color-scheme: dark) – Basis fuer alle style.css-Seiten (Desktop/macOS) */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --rot:#e06055; --rot-dunkel:#c0392b; --grau:#26282a; --grau-dunkel:#a9adb4; --linie:#3a3d42; --text:#ececec; --card:#26282a; --bg:#1d1f1c; }
-  :root:not([data-theme="light"]) html, :root:not([data-theme="light"]) body { background:#141519; color: var(--text); }
-  :root:not([data-theme="light"]) .app-header, :root:not([data-theme="light"]) .card, :root:not([data-theme="light"]) .field input, :root:not([data-theme="light"]) .field textarea, :root:not([data-theme="light"]) .suggest li, :root:not([data-theme="light"]) .notfall-nummer { background: var(--card); }
-  :root:not([data-theme="light"]) #skizze { background:#26282a; }
+:root[data-theme="light"] { color-scheme: light; }
+
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] {
+  --rot:#e06055; --rot-dunkel:#c0392b; --grau:#2f3236; --grau-dunkel:#a9adb4; --linie:#3a3d42; --text:#ececec; --card:#26282a; --bg:#1d1f1c;
+  /* Formularelemente, Scrollbalken und Standard-Leinwand mit umfaerben */
+  color-scheme: dark;
 }
+:root[data-theme="dark"] body { background:#141519; color: var(--text); }
+:root[data-theme="dark"] .app-header, :root[data-theme="dark"] .card, :root[data-theme="dark"] .field input, :root[data-theme="dark"] .field textarea, :root[data-theme="dark"] .suggest li, :root[data-theme="dark"] .notfall-nummer { background: var(--card); }
+:root[data-theme="dark"] #skizze { background:#26282a; }
+
 
 /* Tastatur/A11y: sichtbarer Fokus + Skip-Link (Desktop) */
 :focus-visible { outline: 2px solid var(--rot, #d52b1e); outline-offset: 2px; }

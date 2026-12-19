@@ -58,14 +58,16 @@
 .hidden { display: none; }
 .kl-weg { font-variant-numeric: tabular-nums; }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .kl-card, :root:not([data-theme="light"]) .kl-hero { background: #23241f; }
-  :root:not([data-theme="light"]) .kl-out { background: #2b2c26; }
-  :root:not([data-theme="light"]) .kl-out.ok { background: #1e2f22; }
-  :root:not([data-theme="light"]) .kl-out.err { background: #3a2320; }
-  :root:not([data-theme="light"]) .kl-out.warn { background: #33291a; }
-  :root:not([data-theme="light"]) .kl-svg { background: #23241f; }
-  :root:not([data-theme="light"]) .kl-row input, :root:not([data-theme="light"]) .kl-row select { background: #2b2c26; color: var(--ink); }
-  :root:not([data-theme="light"]) .kl-row input[type=text], :root:not([data-theme="light"]) .kl-row input[type=number], :root:not([data-theme="light"]) .kl-row select { background: #2b2c26; color: var(--ink); border-color: var(--linie); }
-  :root:not([data-theme="light"]) .kl-clear { background: #2b2c26; color: var(--muted, #a9adb4); border-color: var(--linie); }
-}
+/* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] .kl-card, :root[data-theme="dark"] .kl-hero { background: #23241f; }
+:root[data-theme="dark"] .kl-out { background: #2b2c26; }
+:root[data-theme="dark"] .kl-out.ok { background: #1e2f22; }
+:root[data-theme="dark"] .kl-out.err { background: #3a2320; }
+:root[data-theme="dark"] .kl-out.warn { background: #33291a; }
+:root[data-theme="dark"] .kl-svg { background: #23241f; }
+:root[data-theme="dark"] .kl-row input, :root[data-theme="dark"] .kl-row select { background: #2b2c26; color: var(--ink); }
+:root[data-theme="dark"] .kl-row input[type=text], :root[data-theme="dark"] .kl-row input[type=number], :root[data-theme="dark"] .kl-row select { background: #2b2c26; color: var(--ink); border-color: var(--linie); }
+:root[data-theme="dark"] .kl-clear { background: #2b2c26; color: var(--muted, #a9adb4); border-color: var(--linie); }
+

@@ -8,9 +8,11 @@
   .bkmeta { font-size:.9rem; color:var(--muted); line-height:1.5; word-break:break-all; }
   .bkprev { flex:0 0 auto; }
   .bkprev img { max-width:220px; max-height:160px; border:1px solid var(--line); border-radius:8px; display:block; background:#fafaf8; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) input[type=number], :root:not([data-theme="light"]) .bkdrop, :root:not([data-theme="light"]) .bkprev img { background:#262a33; color:var(--ink); border-color:var(--line); }
-  }
+  /* Dark Mode: greift nur mit data-theme="dark" auf <html> - gesetzt von js/theme.js
+   (dunkles System oder vom Besucher erzwungen). Bewusst ohne Media-Query, sonst
+   liesse sich der Dark Mode auf einem hellen System nicht einschalten. */
+:root[data-theme="dark"] select, :root[data-theme="dark"] input[type=number], :root[data-theme="dark"] .bkdrop, :root[data-theme="dark"] .bkprev img { background:#262a33; color:var(--ink); border-color:var(--line); }
+
   @media (max-width: 640px) {
     h1 { font-size: 1.2rem; }
     header.top a.back, a.back { display: inline-flex; align-items: center; min-height: 44px; }

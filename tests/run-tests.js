@@ -1050,14 +1050,14 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       && (function () { try { W.taglisteSaeubern([{ tag: 'a', max: null, min: null }]); return false; } catch (e) { return true; } })()
       && app.indexOf('Array.isArray(tage.tage)') >= 0;
   })());
-  ok('wetter-proxy.php (neu): kein offener Proxy – Anbieter-Whitelist (smhi, fmi), Upstream-URL nur aus festen Hosts + number_format-Zahlen, lat/lon numerisch und auf ±90/±180 geprueft, tage 1..5, nur GET (405 sonst), curl/file_get_contents mit 8 s Zeitlimit und 2 MB Grenze, API-Keys nur aus geschuetzt/wetter-zugang.local.php (fehlt der Key -> 503 nicht-konfiguriert), CORS nur fuer die eigenen Hosts (kein Sternchen), no-store/nosniff, Version + Selbsttest --selbsttest fuer die CI, Datei in der Soll-Liste von pruef-dateien.php und in .gitignore steht der Key', (function () {
+  ok('wetter-proxy.php (neu): kein offener Proxy – Anbieter-Whitelist (smhi, fmi), Upstream-URL nur aus festen Hosts + number_format-Zahlen, lat/lon numerisch und auf ±90/±180 geprueft, tage 1..5, nur GET (405 sonst), curl/file_get_contents mit 8 s Zeitlimit und 2 MB Grenze, API-Keys nur aus geschuetzt/wetter-zugang.local.php (fehlt der Key -> 503 nicht-konfiguriert), CORS nur fuer die eigenen Hosts (kein Sternchen), no-store/nosniff, Version + Selbsttest --selbsttest fuer die CI, SMHI auf die neue snow1g-API umgestellt (die alte pmp3g-API hat SMHI am 31.03.2026 abgeschaltet) und ohne den veralteten Aufruf curl_close (PHP 8.5 schreibt sonst eine Deprecated-Warnung ins JSON), Datei in der Soll-Liste von pruef-dateien.php und in .gitignore steht der Key', (function () {
     const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const php = rdS('wetter-proxy.php');
     const pf = rdS('tools/pruef-dateien.php');
     const ci = rdS('.github/workflows/ci.yml');
     const gi = rdS('.gitignore');
     const feste = [
-      "const PROXY_VERSION = '2026-12-19.4';",
+      "const PROXY_VERSION = '2026-12-19.5';",
       'function proxyAnbieter(): array',
       "'smhi' => [",
       "'fmi' => [",
@@ -1092,22 +1092,82 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       'proxyNormalisiereFmi',
       'proxyWmoAusSmhi',
       'proxyWmoAusFmi',
-      'proxyTageAusStunden'
+      'proxyTageAusStunden',
+      // SMHI hat die alte pmp3g-API am 31.03.2026 abgeschaltet, aktuell ist snow1g
+      "'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1'",
+      "'/geotype/point/lon/'",
+      "'format'",
+      'air_temperature',
+      'probability_of_precipitation'
     ];
     const fehlt = feste.filter(x => php.indexOf(x) < 0);
     if (fehlt.length) { console.log('    wetter-proxy.php fehlt: ' + fehlt.join(' | ')); }
+    // Kommentare ausblenden: sie erklaeren die Umstellung und nennen die alte API
+    const smhiBlock = ((php.match(/'smhi' => \[[\s\S]*?\],/) || [''])[0])
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const keinPmp3g = smhiBlock.indexOf('pmp3g/version/2') < 0
+      && smhiBlock.indexOf('snow1g/version/1') >= 0;
+    const keinCurlClose = !/^\s*curl_close\s*\(/m.test(php);
     const keinOffenerProxy = !/\$_GET\[\s*['"]url['"]\s*\]/.test(php)
       && !/Access-Control-Allow-Origin:\s*\*/.test(php)
       && php.indexOf('CURLOPT_FOLLOWLOCATION => true') < 0
       && php.indexOf("($anbieter['url'])($latText, $lonText, $tage, $key)") >= 0
       && php.indexOf('proxyFehler(400, \'anbieter\'') >= 0;
-    return fehlt.length === 0 && keinOffenerProxy
-      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.4']") >= 0
+    return fehlt.length === 0 && keinOffenerProxy && keinPmp3g && keinCurlClose
+      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.5']") >= 0
       && ci.indexOf('php -l wetter-proxy.php') >= 0
       && ci.indexOf('php wetter-proxy.php --selbsttest') >= 0
       && ci.indexOf('wetter-proxy.php?anbieter=boese') >= 0
       && gi.indexOf('wetter-zugang.local.php') >= 0
       && !/db-lesen\.local\.php\s*\n\s*# API-Keys/.test(gi);
+  })());
+  ok('tools/wetter-proxy-pflege.php (neu): Wartungsskript fuer wetter-proxy.php – Modi ohne Arg (Status), --pruefen, --live, --url=https://…, --reparieren, --cache-leeren, --selbsttest, --help; prueft Pfade und realpath, Format der Key-Datei (Key wird NIE ausgegeben, nur «gesetzt (n Zeichen)»), Rechte 0600, .htaccess, Cache-Alter, PROXY_VERSION gegen die Soll-Liste von pruef-dateien.php, schliessendes ?> am Dateiende, PHP >= 8.0, curl/allow_url_fopen/mbstring, veraltete Funktionsaufrufe (curl_close ab PHP 8.5, utf8_encode/decode, strftime, each, create_function, money_format), SMHI live ueber snow1g/version/1; Selbsttest ohne Netz fuer die CI, Version in der Soll-Liste und in der CI (php -l + --selbsttest)', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const f = rdS('tools/wetter-proxy-pflege.php');
+    const pf = rdS('tools/pruef-dateien.php');
+    const ci = rdS('.github/workflows/ci.yml');
+    const feste = [
+      'wetter-proxy-pflege.php – Version 2026-12-19.2',
+      "const SKRIPT_VERSION = '2026-12-19.2';",
+      "'--pruefen'",
+      "'--live'",
+      "'--reparieren'",
+      "'--cache-leeren'",
+      "'--selbsttest'",
+      "'--help'",
+      '--url=',
+      'function sollVersion',
+      'function proxyVersion',
+      'function keyKandidaten',
+      "const KEY_DATEI = 'wetter-zugang.local.php';",
+      "wurzel() . '/geschuetzt/'",
+      "dirname(wurzel()) . '/private/'",
+      '0600',
+      'realpath',
+      'gesetzt (',
+      'Veraltete Funktionen',
+      'curl_close',
+      'utf8_encode',
+      'strftime',
+      'create_function',
+      'money_format',
+      "version_compare(PHP_VERSION, '8.0.0', '>=')",
+      'allow_url_fopen',
+      'mbstring',
+      'snow1g/version/1',
+      'Selbsttest'
+    ];
+    const fehlt = feste.filter(x => f.indexOf(x) < 0);
+    if (fehlt.length) { console.log('    wetter-proxy-pflege.php fehlt: ' + fehlt.join(' | ')); }
+    const keyNieAusgegeben = f.indexOf('var_dump($zugang') < 0
+      && f.indexOf('print_r($zugang') < 0
+      && f.indexOf('echo $key') < 0
+      && /gesetzt \(/.test(f);
+    return fehlt.length === 0
+      && keyNieAusgegeben
+      && pf.indexOf("['tools/wetter-proxy-pflege.php', 'SKRIPT_VERSION', '2026-12-19.2']") >= 0
+      && ci.indexOf('php -l tools/wetter-proxy-pflege.php') >= 0
+      && ci.indexOf('php tools/wetter-proxy-pflege.php --selbsttest') >= 0;
   })());
   ok('Wetter-Anbieter verdrahtet: js/wetter.js laedt vor dem Seitenskript in ort-suche.html, ort-suche-desktop.html und notfallblatt.html, alle drei erlauben api.weather.gov in der CSP (connect-src) und erlauben api.open-meteo.com, api.weather.gov und xmlweather.vedur.is, die Quelle steht in .os-wetter-src bzw. .ov-w-src, das Notfallblatt holt Tagesliste + aktuellen Wert ueber Wetter.tage/Wetter.jetzt und schreibt «–» statt einer erfundenen Regenmenge, js/wetter.js steht im sw.js-Precache (v55)', (function () {
     const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

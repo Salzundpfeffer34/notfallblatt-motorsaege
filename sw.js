@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v56';
+var CACHE = 'notfallblatt-v57';
 var ROOT = new URL('./', self.location.href);
 /* ort-db-editor.html/js/css duerfen NICHT im Precache stehen: die Seite ist per
    Basic Auth geschuetzt (.htaccess), ein SW-Cache wuerde sie ohne Server-Abfrage
@@ -33,7 +33,7 @@ var CORE = [
   'img/foto-konv.svg', 'img/foto-theorie.svg', 'img/koordinaten-lernen.svg', 'img/samtreitkappe.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png',
   'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
-  'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/reiterin-samt-pferd.svg', 'img/demo-3-hund-wiese.jpg', 'img/demo-4-motorrad-wald.jpg'
+  'img/reithelm-icon.webp', 'img/samtreitkappe.webp', 'img/reiterin-samt-pferd.svg', 'img/demo-3-hund-wiese.jpg', 'img/demo-6-portrait.jpg', 'img/demo-6-portrait-4k.jpg', 'img/demo-4-motorrad-wald.jpg'
 ].map(function (p) { return new URL(p, ROOT).href; });
 
 self.addEventListener('install', function (e) {

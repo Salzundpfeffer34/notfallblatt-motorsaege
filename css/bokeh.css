@@ -69,3 +69,9 @@
     .ctl input[type=range] { flex: 1 1 100%; order: 3; }
     .ctl select, .ctl input[type=number] { flex: 1 1 100%; width: 100%; }
   }
+
+.bk-demo { margin:10px 0 0; max-width:340px; }
+.bk-demo a { position:relative; display:block; border-radius:10px; overflow:hidden; }
+.bk-demo img { width:100%; height:auto; display:block; }
+.bk-demo .bk-demo-blur { position:absolute; inset:0; filter:blur(7px); -webkit-mask-image:linear-gradient(to bottom, transparent 30%, #000 55%); mask-image:linear-gradient(to bottom, transparent 30%, #000 55%); }
+.bk-demo figcaption { font-size:.8rem; color:var(--muted); margin-top:4px; }

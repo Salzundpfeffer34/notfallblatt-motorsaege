@@ -1,7 +1,7 @@
 #!/usr/bin/env php
 <?php
 /*
- * pruef-dateien.php - Version 2026-12-16.10
+ * pruef-dateien.php - Version 2026-12-19.1
  * Prueft, ob alle Dateien vorhanden sind, welche Version sie haben und ob die
  * Zugangsdateien nicht nur existieren, sondern auch wirklich verbinden.
  *
@@ -65,7 +65,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const SKRIPT_VERSION = '2026-12-16.10';
+const SKRIPT_VERSION = '2026-12-19.1';
 
 /* Mail-Alarm: Adresse per --mail, sonst private/mail.txt (ausserhalb des
    Docroots - git pull ueberschreibt sie nicht). Zeile 1 = Empfaenger,
@@ -352,7 +352,7 @@ $soll = [
     ['tools/pruef-sprachspalten.php', 'SKRIPT_VERSION', '2026-12-15.2'],
     ['tools/pruef-umgebung.php', 'SKRIPT_VERSION', '2026-12-15.2'],
 
-    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-16.10'],
+    ['tools/pruef-dateien.php', 'SKRIPT_VERSION', '2026-12-19.1'],
     ['tools/import-geonames.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-delta.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/import-postal.php', 'SKRIPT_VERSION', '2026-12-16.1'],
@@ -362,6 +362,7 @@ $soll = [
     ['tools/pruef-plz-coords.php', 'SKRIPT_VERSION', '2026-12-17.1'],
     ['tools/import-plz.php', 'SKRIPT_VERSION', '2026-12-17.17'],
     ['tools/plz-aufraeumen.php', 'SKRIPT_VERSION', '2026-12-18.1'],
+    ['tools/import-plz.lib.php', '', '2026-12-17.14'],
     ['tools/fill-iata.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/fill-dem-etopo1.php', 'SKRIPT_VERSION', '2026-12-15.3'],
     ['tools/pruef-db.php', 'SKRIPT_VERSION', '2026-12-15.3'],

@@ -402,27 +402,28 @@
     box.innerHTML = '';
     if (!isFinite(r.lat) || !isFinite(r.lon)) { return; }
     if (location.protocol === 'file:') { return; }
-    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent((+r.lat).toFixed(4)) +
-      '&longitude=' + encodeURIComponent((+r.lon).toFixed(4)) +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
-      '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1';
-    fetch(url).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
-      if (!j || gen !== wetterGen || !j.current) { return; }
-      var c = j.current, tages = j.daily || {};
-      var w = wetterSymbol(c.weather_code);
-      var temp = Math.round(+c.temperature_2m);
+    /* Anbieterwahl steckt in js/wetter.js: USA -> NWS/NOAA, Schweiz -> MeteoSchweiz
+       ICON-CH1, sonst Open-Meteo; ohne Wetter-Modul bleibt die Zeile einfach weg. */
+    if (!window.Wetter) { return; }
+    window.Wetter.jetzt(r.lat, r.lon, r.cc).then(function (j) {
+      /* JMA (Japan) und IPMA (Portugal) liefern keine aktuelle Temperatur,
+         sondern nur Hoechst- und Tiefstwert. Dann steht «–» und die Zeile
+         erscheint trotzdem; ohne jeden Wert bleibt sie weg. */
+      if (!j || gen !== wetterGen) { return; }
+      var temp = isFinite(+j.temp) ? Math.round(+j.temp) : null;
+      if (temp === null && !(isFinite(+j.max) && isFinite(+j.min))) { return; }
+      var w = wetterSymbol(j.code);
       var teile = [w[1]];
-      if (isFinite(+c.apparent_temperature)) { teile.push(tx('osGefuehlt', { c: Math.round(+c.apparent_temperature) })); }
-      if (isFinite(+c.wind_speed_10m)) { teile.push(tx('osWind', { v: Math.round(+c.wind_speed_10m) })); }
-      if (isFinite(+c.relative_humidity_2m)) { teile.push(tx('osLuftfeuchte', { p: Math.round(+c.relative_humidity_2m) })); }
-      if (tages.temperature_2m_max && tages.temperature_2m_min &&
-          isFinite(+tages.temperature_2m_max[0]) && isFinite(+tages.temperature_2m_min[0])) {
-        teile.push(tx('osHeute', { min: Math.round(+tages.temperature_2m_min[0]), max: Math.round(+tages.temperature_2m_max[0]) }));
+      if (isFinite(+j.gefuehlt)) { teile.push(tx('osGefuehlt', { c: Math.round(+j.gefuehlt) })); }
+      if (isFinite(+j.wind)) { teile.push(tx('osWind', { v: Math.round(+j.wind) })); }
+      if (isFinite(+j.feuchte)) { teile.push(tx('osLuftfeuchte', { p: Math.round(+j.feuchte) })); }
+      if (isFinite(+j.max) && isFinite(+j.min)) {
+        teile.push(tx('osHeute', { min: Math.round(+j.min), max: Math.round(+j.max) }));
       }
       box.innerHTML = '<span class="os-wetter-ic" aria-hidden="true">' + w[0] + '</span>' +
-        '<span class="os-wetter-temp">' + temp + ' °C</span>' +
+        '<span class="os-wetter-temp">' + (temp === null ? '–' : temp) + ' °C</span>' +
         '<span class="os-wetter-rest">' + esc(teile.join(' · ')) + '</span>' +
-        '<span class="os-wetter-src">Open-Meteo</span>';
+        '<span class="os-wetter-src">' + esc(j.quelle || 'Open-Meteo') + '</span>';
       box.hidden = false;
     }).catch(function () {});
   }

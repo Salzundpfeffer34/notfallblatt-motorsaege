@@ -5,7 +5,7 @@
    (die Seiten haben eigene Offline-Fallbacks). Grosse lazy-Datei (js/ort-db.js, ca. 18 MB) wird NICHT precached, aber beim Laden gecacht.
    Zaehler: Offline-Hits landen in IndexedDB (Outbox) und werden per Background Sync
    ('counter-outbox') bzw. 'flush-counter'-Message nachgesendet (siehe unten). */
-var CACHE = 'notfallblatt-v49';
+var CACHE = 'notfallblatt-v55';
 var ROOT = new URL('./', self.location.href);
 /* ort-db-editor.html/js/css duerfen NICHT im Precache stehen: die Seite ist per
    Basic Auth geschuetzt (.htaccess), ein SW-Cache wuerde sie ohne Server-Abfrage
@@ -14,7 +14,7 @@ var CORE = [
   'index.html', 'sonne-mond.html', 'gpx-reduce.html', 'notfallblatt.html', 'bokeh.html',
   'impressum.html', '404.html', 'manifest.webmanifest',
   'css/style.css', 'css/hub.css', 'css/sonne-mond.css', 'css/bokeh.css',
-  'js/framebust.js', 'js/theme.js', 'js/sw-register.js', 'js/print-css.js', 'css/print.css', 'js/coords.js', 'js/texte-de.js',
+  'js/framebust.js', 'js/theme.js', 'js/sw-register.js', 'js/print-css.js', 'css/print.css', 'js/coords.js', 'js/wetter.js', 'js/texte-de.js',
   'js/app.js', 'js/hub.js', 'js/counter.js', 'js/sonne-mond.js', 'js/gpx-reduce.js',
   'js/bokeh.js', 'js/bokeh-linsen.js', 'js/koordinaten.js', 'js/wmm.js',
   'js/datenschutz.js', 'js/konv-texte-en.js', 'js/konv-texte-fr.js', 'js/konv-texte-it.js', 'js/konv-texte-es.js', 'js/konv-texte-pt.js',

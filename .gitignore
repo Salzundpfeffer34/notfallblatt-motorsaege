@@ -13,6 +13,8 @@ import.local.php
 kurse.json
 kurse.json.tmp
 geschuetzt/*
+# API-Keys des Wetter-Proxys (FMI/AEMET ...) bleiben lokal
+wetter-zugang.local.php
 !geschuetzt/.htaccess
 # Grosse Daten-Dumps bleiben aus dem Repo (33 MB bzw. 3 MB, veraltetes Schema).
 # ort-db.sql/ort-db-index.sql entstehen lokal aus import-geonames.php,

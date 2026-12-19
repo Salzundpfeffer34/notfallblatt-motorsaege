@@ -15,7 +15,7 @@ jobs:
           node-version: 24
       - name: JS-Syntaxcheck
         run: |
-          for f in js/*.js tests/*.js; do echo "check $f"; node --check "$f"; done
+          for f in js/*.js tests/*.js tools/*.js; do echo "check $f"; node --check "$f"; done
       - name: Konverter-Tests (parseInput, exifGps, Roundtrips, Beispiel-Chips)
         run: node tests/run-tests.js
 
@@ -35,6 +35,7 @@ jobs:
           php -l koordinaten/counter.php
           php -l koordinaten/index.php
           php -l ort-db.php
+          php -l wetter-proxy.php
           php -l foto-konv.php
           php -l tools/alt-auswahl.php
           php -l tools/geo-util.php
@@ -63,11 +64,13 @@ jobs:
           php -l tools/db-schreiben.example.php
           php -l tools/test-alt-auswahl.php
           php -l tools/test-import-delta.php
+      - name: Wetter-Proxy (Parser ohne Netz – SMHI-JSON, FMI-XML, Symbole, Tagesgruppen)
+        run: php wetter-proxy.php --selbsttest
       - name: alt-Auswahl (VARCHAR(255)) pruefen
         run: php tools/test-alt-auswahl.php
       - name: Tagesdelta-Import pruefen (geo-util, delta-parse)
         run: php tools/test-import-delta.php
-      - name: PHP-Smoke ueber eingebauten Webserver (ort-db.php ohne DB -> JSON-Fehler; counter.php?view=1 -> Key-Formular)
+      - name: PHP-Smoke ueber eingebauten Webserver (ort-db.php ohne DB -> JSON-Fehler; counter.php?view=1 -> Key-Formular; wetter-proxy.php -> Eingabe-/Anbieter-/Key-Fehler)
         run: |
           php -S 127.0.0.1:8099 >/dev/null 2>&1 &
           SRV=$!
@@ -78,4 +81,7 @@ jobs:
           curl -s 'http://127.0.0.1:8099/ort-db.php?lat=abc' | grep -q '"error"'
           curl -s 'http://127.0.0.1:8099/counter.php?view=1&site=sonne-mond' | grep -q 'name="key"'
           curl -s 'http://127.0.0.1:8099/foto-konv.php' | grep -q '"usage"'
+          curl -s 'http://127.0.0.1:8099/wetter-proxy.php?lat=abc&lon=1' | grep -q '"eingabe"'
+          curl -s 'http://127.0.0.1:8099/wetter-proxy.php?anbieter=boese&lat=47&lon=8' | grep -q '"anbieter"'
+          curl -s 'http://127.0.0.1:8099/wetter-proxy.php?anbieter=fmi&lat=60.17&lon=24.94' | grep -q '"nicht-konfiguriert"'
           kill $SRV

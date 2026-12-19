@@ -784,12 +784,360 @@ ok('Ort-Suche: der Bundesstaat/Kanton (admin1) unterscheidet gleichnamige Orte -
 ok('sonne-mond.html: Ortssuche zeigt denselben Spinner - css/spinner.css + js/spinner.js werden geladen (Precache vorhanden), ortSucheLaeuft(true) beim Start von searchOrt, ortSucheLaeuft(false) sobald nichts mehr laeuft (renderResults bei pending <= 0, Cache-Treffer und Promise.all-Ende)', (function () { const sm = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonne-mond.js'), 'utf8'); const h = fs.readFileSync(path.join(__dirname, '..', 'sonne-mond.html'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return h.indexOf('<link rel="stylesheet" href="css/spinner.css">') >= 0 && h.indexOf('<script src="js/spinner.js" defer></script>') >= 0 && h.indexOf('src="js/spinner.js" defer></script>\n<script src="js/coords.js"') >= 0 && sm.indexOf('function ortSucheLaeuft(on)') >= 0 && sm.indexOf("Spinner.show(b.parentNode, 'Ortsuche läuft …')") >= 0 && sm.indexOf('Spinner.hide(b.parentNode)') >= 0 && sm.indexOf('ortSucheLaeuft(true);\n    if (!ortDataLoaded())') >= 0 && sm.indexOf('if (pending <= 0) { ortSucheLaeuft(false); }') >= 0 && (sm.match(/ortSucheLaeuft\(false\)/g) || []).length >= 2 && sw.indexOf("'css/spinner.css', 'js/spinner.js'") >= 0; })());
 ok('Ort-Suche: IATA-Zeile nur mit Daten - eigener Code direkt, sonst der naechste Flughafen mit Distanz (iataNear/iataNearKm aus ortDbIataNear, max 150 km), ohne Code und ohne Flughafen faellt die Zeile ganz weg (kein "IATA -")', (function () { const odb = fs.readFileSync(path.join(__dirname, '..', 'ort-db.php'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return odb.indexOf('function ortDbIataNear(PDO $pdo, float $lat, float $lon, float $maxKm = 150.0): ?array') >= 0 && odb.indexOf("WHERE iata IS NOT NULL AND iata <> '' AND lat BETWEEN ? AND ?") >= 0 && (odb.match(/\$iataNear = ortDbIataNear\(/g) || []).length >= 2 && odb.indexOf("$e['iataNear'] = $iataNear['iata']; $e['iataNearKm'] = $iataNear['km'];") >= 0 && odb.indexOf("$out['iataNear'] = $iataNear['iata']; $out['iataNearKm'] = $iataNear['km'];") >= 0 && os.indexOf("['IATA', esc(r.iata || '–')]") < 0 && os.indexOf('var iataZeile') >= 0 && os.indexOf("iataZeile = esc(tx('osNaechsterFlughafen', { code: r.iataNear, km: Math.round(+r.iataNearKm) }))") >= 0 && os.indexOf("if (iataZeile) { rows.push([esc(tx('osIata')), iataZeile]); }") >= 0; })());
 ok('Ort-Suche: eigenes css/ort-suche.css mit Tokens statt Inline-<style> - Radien/Abstaende/Tempo als --os-*, Fokus-Ringe (box-shadow am Suchfeld), Einblend-Animation + prefers-reduced-motion, Druck-Layout (Bedienteile weg, Karte 240 px), Leaflet im Dark Mode abgedunkelt; Datei im sw.js-Precache', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return h.indexOf('<style>') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche.css">') >= 0 && c.indexOf('--os-radius:') >= 0 && c.indexOf('--os-tempo:') >= 0 && c.indexOf('box-shadow: 0 0 0 3px') >= 0 && c.indexOf('@keyframes os-einblenden') >= 0 && c.indexOf('@media (prefers-reduced-motion: reduce)') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('#osMap { height: 240px') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && sw.indexOf("'ort-suche.html', 'js/ort-suche-page.js', 'js/ort-reverse.js', 'css/ort-suche.css'") >= 0; })());
-ok('Ort-Suche: Wetterzeile ueber Open-Meteo - nur die Koordinate geht raus (CSP connect-src), WMO-Codes als Symbol + Text, gefuehlte Temperatur/Wind/Luftfeuchte/Tagesbereich, Generation-Guard gegen veraltete Antworten, bei Fehler/ohne Netz bleibt die Zeile verborgen, Datenschutz nennt die Ort-Suche', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const ds = fs.readFileSync(path.join(__dirname, '..', 'js', 'datenschutz.js'), 'utf8'); return h.indexOf("connect-src 'self' https://api.open-meteo.com;") >= 0 && os.indexOf('function wetterLaden(r)') >= 0 && os.indexOf('https://api.open-meteo.com/v1/forecast?latitude=') >= 0 && os.indexOf('&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m') >= 0 && os.indexOf('&daily=temperature_2m_max,temperature_2m_min&timezone=auto') >= 0 && os.indexOf("0: '\u2600\ufe0f'") >= 0 && os.indexOf("95: '\u26c8\ufe0f'") >= 0 && os.indexOf("tx('osWmo' + code)") >= 0 && os.indexOf('if (!j || gen !== wetterGen || !j.current) { return; }') >= 0 && os.indexOf('}).catch(function () {});') >= 0 && os.indexOf('id="osWetter" class="os-wetter" aria-live="polite" hidden') >= 0 && os.indexOf('wetterLaden(r);') >= 0 && ds.indexOf('Wetter-Check (Notfallblatt und Ort-Suche)') >= 0; })());
+ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/NOAA, Schweiz MeteoSchweiz ICON-CH1, Island Vedurstofa Islands, sonst Open-Meteo), nur die Koordinate geht raus (CSP connect-src mit api.open-meteo.com und api.weather.gov), WMO-Codes als Symbol + Text, gefuehlte Temperatur/Wind/Luftfeuchte/Tagesbereich, Generation-Guard gegen veraltete Antworten, bei Fehler/ohne Netz bleibt die Zeile verborgen, fehlt die aktuelle Temperatur (JMA/IPMA) steht «–» statt dass die Zeile verschwindet, Datenschutz nennt die Ort-Suche', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const ds = fs.readFileSync(path.join(__dirname, '..', 'js', 'datenschutz.js'), 'utf8'); return h.indexOf("connect-src 'self' https://api.open-meteo.com https://api.weather.gov https://xmlweather.vedur.is https://api.brightsky.dev https://dataset.api.hub.geosphere.at https://api.weather.gc.ca https://www.jma.go.jp https://api.ipma.pt https://openaccess.pf.api.met.ie;") >= 0 && h.indexOf('js/wetter.js') >= 0 && os.indexOf('function wetterLaden(r)') >= 0 && os.indexOf('window.Wetter.jetzt(r.lat, r.lon, r.cc)') >= 0 && os.indexOf("0: '\u2600\ufe0f'") >= 0 && os.indexOf("95: '\u26c8\ufe0f'") >= 0 && os.indexOf("tx('osWmo' + code)") >= 0 && os.indexOf('if (!j || gen !== wetterGen) { return; }') >= 0 && os.indexOf("var temp = isFinite(+j.temp) ? Math.round(+j.temp) : null;") >= 0 && os.indexOf('(temp === null ? \'–\' : temp)') >= 0 && os.indexOf('esc(j.quelle') >= 0 && os.indexOf('}).catch(function () {});') >= 0 && os.indexOf('id="osWetter" class="os-wetter" aria-live="polite" hidden') >= 0 && os.indexOf('wetterLaden(r);') >= 0 && ds.indexOf('Wetter-Check (Notfallblatt und Ort-Suche)') >= 0; })());
+
+  ok('js/wetter.js (ausgefuehrt): Anbieterwahl nach Land – CH/LI -> MeteoSchweiz (ICON-CH1 fuer jetzt, ICON-CH2 fuer die Tagesliste, beides ueber Open-Meteo, weil die MeteoSchweiz-Rohdaten kein CORS haben), US/PR/VI -> NWS/NOAA (api.weather.gov), IS -> Vedurstofa Islands (vedur.is, 8 Synop-Stationen), SE -> SMHI und FI -> FMI ueber den eigenen Proxy wetter-proxy.php (kein CORS bzw. Key), jedes andere Land -> Open-Meteo; ohne Laendercode entscheidet der Laenderrahmen (Zuerich CH, Leadville US, Wien AT, Ottawa CA); Beschriftung «NWS · NOAA» / «MeteoSwiss» / «Open-Meteo»; gefuehlte Temperatur aus T/RH/Wind, Kurztext -> WMO-Code (Gewitter 95, Schauer 80, leichter Regen 61, halb bewoelkt 2, bewoelkt 3, klar 0, Schnee 73); vedur-XML ohne DOM geparst (Stundenwerte, m/s -> km/h, Tagesgruppen, valid=0 abgelehnt)', (function () {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'wetter.js'), 'utf8');
+    const w = {};
+    new Function('window', src)(w);
+    const W = w.Wetter;
+    if (!W) { console.log('    Wetter-Objekt fehlt'); return false; }
+    const hat = (a, b) => W.anbieter(a[0], a[1], b) === a[2];
+    const faelle = [
+      [46.52, 6.63, 'meteoschweiz', 'CH'],
+      [47.14, 9.52, 'meteoschweiz', 'LI'],
+      [39.25, -106.29, 'nws', 'US'],
+      [18.47, -66.11, 'nws', 'PR'],
+      [48.21, 16.37, 'geosphere', 'AT'],
+      [46.52, 6.63, 'meteoschweiz', ''],
+      [39.25, -106.29, 'nws', undefined],
+      [48.21, 16.37, 'geosphere', ''],
+      [64.13, -21.90, 'vedur', 'IS'],
+      [64.13, -21.90, 'vedur', ''],
+      [65.68, -18.10, 'vedur', ''],
+      [55.68, 12.57, 'openmeteo', 'DK'],
+      [59.33, 18.07, 'smhi', 'SE'],
+      [59.33, 18.07, 'smhi', ''],
+      [60.17, 24.94, 'fmi', 'FI'],
+      [60.17, 24.94, 'fmi', ''],
+      [59.91, 10.75, 'openmeteo', 'NO']
+    ];
+    const anbieterOk = faelle.every(f => W.anbieter(f[0], f[1], f[3]) === f[2]);
+    if (!anbieterOk) { console.log('    Anbieterwahl falsch'); }
+    const gef = W.gefuehlt(30, 60, 10);
+    return anbieterOk
+      && W.beschriftung('nws') === 'NWS · NOAA'
+      && W.beschriftung('meteoschweiz') === 'MeteoSwiss'
+      && W.beschriftung('openmeteo') === 'Open-Meteo'
+      && gef !== null && gef > 30 && gef < 35
+      && W.gefuehlt(null, 60, 10) === null
+      && W.codeAusText('Thunderstorm') === 95
+      && W.codeAusText('Chance Rain Showers') === 80
+      && W.codeAusText('Light Rain') === 61
+      && W.codeAusText('Partly Cloudy') === 2
+      && W.codeAusText('Mostly Cloudy') === 3
+      && W.codeAusText('Clear') === 0
+      && W.codeAusText('Snow') === 73
+      && src.indexOf("var CH_KURZ = 'meteoswiss_icon_ch1';") >= 0
+      && src.indexOf("var CH_LANG = 'meteoswiss_icon_ch2';") >= 0
+      && src.indexOf("var NWS = 'https://api.weather.gov';") >= 0
+      && src.indexOf("'/points/'") >= 0
+      && src.indexOf('function mitRueckfall') >= 0
+      && (src.match(/mitRueckfall\(/g) || []).length >= 11
+      && W.beschriftung('vedur') === 'Ve\u00f0urstofa \u00cdslands'
+      && Array.isArray(W.vedurStationen) && W.vedurStationen.length === 8
+      && W.vedurStationen.every(st => st.id && st.name && st.lat > 62 && st.lat < 68 && st.lon > -26 && st.lon < -12)
+      && typeof W.vedurAusXml === 'function'
+      && typeof W.proxyLaden === 'function'
+      && W.beschriftung('smhi') === 'SMHI'
+      && W.beschriftung('fmi') === 'Ilmatieteen laitos'
+      && src.indexOf("var PROXY = 'wetter-proxy.php';") >= 0
+      && src.indexOf("'?anbieter=' + encodeURIComponent(anbieter)") >= 0
+      && src.indexOf("'&lage=' +") < 0
+      && (function () {
+        const xml = '<?xml version="1.0" encoding="UTF-8"?><forecasts><station id="1"  valid="1"><name>Reykjav\u00edk</name>' +
+          '<atime>2026-12-19 06:00:00</atime><err></err>' +
+          '<forecast><ftime>2026-12-19 07:00:00</ftime><F>4</F><D>N</D><T>-2</T><W>Clear sky</W></forecast>' +
+          '<forecast><ftime>2026-12-19 08:00:00</ftime><F>10</F><D>ESE</D><T>3</T><W>Rain showers</W></forecast>' +
+          '<forecast><ftime>2026-12-20 12:00:00</ftime><F>2</F><D>S</D><T>7</T><W>Overcast</W></forecast>' +
+          '</station></forecasts>';
+        const d = W.vedurAusXml(xml);
+        const gruppen = [];
+        d.stunden.forEach(st => {
+          const tag = new Date(st.t).toISOString().slice(0, 10);
+          if (!gruppen.length || gruppen[gruppen.length - 1].tag !== tag) { gruppen.push({ tag: tag, temps: [] }); }
+          gruppen[gruppen.length - 1].temps.push(st.temp);
+        });
+        let ungueltigAbgelehnt = false;
+        try { W.vedurAusXml('<forecasts><station id="495" valid="0"><name>X</name></station></forecasts>'); }
+        catch (e) { ungueltigAbgelehnt = true; }
+        return d.id === '1' && d.name === 'Reykjav\u00edk' && d.stunden.length === 3
+          && d.stunden[0].temp === -2 && d.stunden[0].wind === 14 && d.stunden[0].richtung === 'N'
+          && d.stunden[1].wind === 36 && d.stunden[1].text === 'Rain showers'
+          && d.stunden[0].t === Date.parse('2026-12-19T07:00:00Z')
+          && gruppen.length === 2 && gruppen[0].temps.join(',') === '-2,3' && gruppen[1].temps.join(',') === '7'
+          && ungueltigAbgelehnt;
+      })();
+  })());
+  ok('js/wetter.js (ausgefuehrt): die weiteren Landesdienste – DE -> Bright Sky/DWD (api.brightsky.dev, Symbole als Textkennung), AT -> GeoSphere Austria (nwp-v2-1h-1km, 1 km, 61 Stunden, Wettersymbol aus Bewoelkung + Niederschlag abgeleitet), CA -> ECCC/GeoMet (citypageweather-realtime per bbox, Wochentagsnamen -> Datum), JP -> JMA (Vorhersagebuero statt Koordinate, 47+ Praefektursitze, Wettercodes ueber die Hunderterstelle), PT -> IPMA (naechste Stadt aus distrits-islands.json, idWeatherType 1..30 vollstaendig zugeordnet), IE -> Met Eireann (XML pro Koordinate, Symbolcodes der yr.no-Reihe); ohne Laendercode entscheidet der Laenderrahmen, ueberall Rueckfall auf Open-Meteo', (function () {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'wetter.js'), 'utf8');
+    const w = {};
+    new Function('window', src)(w);
+    const W = w.Wetter;
+    if (!W) { console.log('    Wetter-Objekt fehlt'); return false; }
+
+    const faelle = [
+      [52.52, 13.40, 'brightsky', 'DE'], [48.21, 16.37, 'geosphere', 'AT'],
+      [45.42, -75.70, 'geomet', 'CA'], [35.69, 139.69, 'jma', 'JP'],
+      [38.72, -9.14, 'ipma', 'PT'], [53.35, -6.26, 'meteireann', 'IE'],
+      [52.52, 13.40, 'brightsky', ''], [48.21, 16.37, 'geosphere', ''],
+      [45.42, -75.70, 'geomet', ''], [35.69, 139.69, 'jma', ''],
+      [38.72, -9.14, 'ipma', ''], [53.35, -6.26, 'meteireann', ''],
+      [52.52, 13.40, 'brightsky', undefined], [48.21, 16.37, 'geosphere', undefined]
+    ];
+    const anbieterOk = faelle.every(f => W.anbieter(f[0], f[1], f[3]) === f[2]);
+    if (!anbieterOk) { console.log('    Anbieterwahl falsch'); }
+
+    // Die Schweiz und Oesterreich liegen im deutschen Rahmen und muessen gewinnen.
+    const vorrang = W.anbieter(46.52, 6.63, '') === 'meteoschweiz' && W.anbieter(47.14, 9.52, '') === 'meteoschweiz';
+
+    const namen = W.beschriftung('brightsky') === 'DWD · Bright Sky'
+      && W.beschriftung('geosphere') === 'GeoSphere Austria'
+      && W.beschriftung('geomet') === 'ECCC · GeoMet'
+      && W.beschriftung('jma') === 'JMA'
+      && W.beschriftung('ipma') === 'IPMA'
+      && W.beschriftung('meteireann') === 'Met Éireann'
+      && W.beschriftung('unbekannt') === 'Open-Meteo';
+
+    const brightsky = W.brightskySymbol('clear-day') === 0
+      && W.brightskySymbol('partly-cloudy-day') === 2
+      && W.brightskySymbol('cloudy') === 3
+      && W.brightskySymbol('fog') === 45
+      && W.brightskySymbol('rain') === 63
+      && W.brightskySymbol('sleet') === 66
+      && W.brightskySymbol('snow') === 73
+      && W.brightskySymbol('thunderstorm') === 95;
+
+    const geosphere = W.codeAusBewoelkung(95, 0) === 3
+      && W.codeAusBewoelkung(60, 0) === 2
+      && W.codeAusBewoelkung(5, 0) === 1
+      && W.codeAusBewoelkung(0, 0.5) === 61
+      && W.codeAusBewoelkung(0, 2) === 63
+      && W.codeAusBewoelkung(0, 6) === 65;
+
+    const gebiete = Array.isArray(W.jmaGebiete) && W.jmaGebiete.length >= 47
+      && W.jmaGebiete.some(g => g.code === '130000' && g.name === 'Tokyo')
+      && W.jmaGebiete.every(g => /^\d{6}$/.test(g.code) && g.lat > 24 && g.lat < 46 && g.lon > 122 && g.lon < 146);
+
+    // JMA-Antwort wie sie www.jma.go.jp/bosai/forecast/data/forecast/130000.json liefert.
+    const jmaDatei = [
+      { publishingOffice: '\u6c17\u8c61\u5e81', reportDatetime: '2026-12-19T17:00:00+09:00', timeSeries: [
+        { timeDefines: ['2026-12-19T17:00:00+09:00', '2026-12-20T00:00:00+09:00'],
+          areas: [{ area: { name: '\u6771\u4eac\u5730\u65b9', code: '130010' }, weatherCodes: ['200', '315'], weathers: ['\u304f\u3082\u308a', '\u96e8'], winds: [], waves: [] }] },
+        { timeDefines: ['2026-12-19T18:00:00+09:00', '2026-12-20T00:00:00+09:00'],
+          areas: [{ area: { name: '\u6771\u4eac\u5730\u65b9', code: '130010' }, pops: ['10', '30'] }] },
+        { timeDefines: ['2026-12-20T00:00:00+09:00', '2026-12-20T09:00:00+09:00'],
+          areas: [{ area: { name: '\u6771\u4eac', code: '44132' }, temps: ['6', '9'] }] }
+      ] },
+      { publishingOffice: '\u6c17\u8c61\u5e81', timeSeries: [
+        { timeDefines: ['2026-12-20T00:00:00+09:00', '2026-12-21T00:00:00+09:00'],
+          areas: [{ area: { name: '\u6771\u4eac\u5730\u65b9', code: '130010' }, weatherCodes: ['315', '260'], pops: ['', '50'], reliabilities: ['', 'A'] }] },
+        { timeDefines: ['2026-12-20T00:00:00+09:00', '2026-12-21T00:00:00+09:00'],
+          areas: [{ area: { name: '\u6771\u4eac', code: '44132' }, tempsMin: ['', '2'], tempsMax: ['', '8'] }] }
+      ] }
+    ];
+    const jmaTage = W.jmaAusJson(jmaDatei);
+    const jmaOk = jmaTage.length === 3
+      && jmaTage[0].tag === '2026-12-19' && jmaTage[0].code === 2 && jmaTage[0].p === 10
+      && jmaTage[1].tag === '2026-12-20' && jmaTage[1].code === 65 && jmaTage[1].p === 30
+      && jmaTage[1].min === 6 && jmaTage[1].max === 9
+      && jmaTage[2].tag === '2026-12-21' && jmaTage[2].code === 3 && jmaTage[2].p === 50
+      && jmaTage[2].min === 2 && jmaTage[2].max === 8;
+    if (!jmaOk) { console.log('    JMA-Parser falsch: ' + JSON.stringify(jmaTage)); }
+
+    const ipmaAlle = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30]
+      .every(i => typeof W.ipmaCodes[i] === 'number');
+    const ipmaOk = ipmaAlle && Object.keys(W.ipmaCodes).length === 30
+      && W.ipmaCodes[1] === 0 && W.ipmaCodes[2] === 2 && W.ipmaCodes[4] === 3
+      && W.ipmaCodes[8] === 82 && W.ipmaCodes[10] === 61 && W.ipmaCodes[17] === 45
+      && W.ipmaCodes[18] === 73 && W.ipmaCodes[19] === 95 && W.ipmaCodes[28] === 85;
+
+    // Met-Eireann-XML wie openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=53.35;long=-6.26
+    const ieXml = '<weatherdata><product class="pointData">' +
+      '<time datatype="forecast" from="2026-12-19T10:00:00Z" to="2026-12-19T10:00:00Z"><location altitude="39" latitude="53.3500" longitude="-6.2600">' +
+      '<temperature id="TTT" unit="celsius" value="8.1"/><windDirection id="dd" deg="91.8" name="E"/>' +
+      '<windSpeed id="ff" mps="5.0" beaufort="3" name="Gentle breeze"/><windGust id="ff_gust" mps="9.0"/>' +
+      '<humidity value="74.5" unit="percent"/><cloudiness id="NN" percent="59.4"/>' +
+      '<precipitation unit="mm" value="0.5" probability="20.0"/><symbol id="PartlyCloud" number="3"/></location></time>' +
+      '<time datatype="forecast" from="2026-12-19T11:00:00Z" to="2026-12-19T11:00:00Z"><location>' +
+      '<temperature id="TTT" unit="celsius" value="9.0"/><windSpeed id="ff" mps="1.0"/>' +
+      '<humidity value="70.0" unit="percent"/><precipitation unit="mm" value="0.0"/><symbol id="Rain" number="12"/></location></time>' +
+      '</product></weatherdata>';
+    const ie = W.metieAusXml(ieXml);
+    const ieOk = ie.length === 2
+      && ie[0].temp === 8.1 && ie[0].wind === 18 && ie[0].feuchte === 74.5
+      && ie[0].mm === 0.5 && ie[0].p === 20 && ie[0].code === 2 && ie[0].wolken === 59.4
+      && ie[0].t === Date.parse('2026-12-19T10:00:00Z')
+      && ie[1].code === 63 && ie[1].wind === 4;
+    if (!ieOk) { console.log('    Met-Eireann-Parser falsch: ' + JSON.stringify(ie)); }
+
+    // Wochentagsnamen der kanadischen Textprognose («Saturday night») -> Datum.
+    const samstag = W.kanadaDatum('Saturday night', -75.7);
+    const heute = W.kanadaDatum('Tonight', -75.7);
+    const kanada = /^\d{4}-\d{2}-\d{2}$/.test(samstag)
+      && new Date(samstag + 'T12:00:00Z').getUTCDay() === 6
+      && /^\d{4}-\d{2}-\d{2}$/.test(heute)
+      && W.kanadaDatum('Irgendwas', -75.7) === null;
+
+    return anbieterOk && vorrang && namen && brightsky && geosphere && gebiete && jmaOk && ipmaOk && ieOk && kanada
+      && src.indexOf("var BRIGHTSKY = 'https://api.brightsky.dev';") >= 0
+      && src.indexOf("var GEOSPHERE = 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast';") >= 0
+      && src.indexOf("var GEOMET = 'https://api.weather.gc.ca/collections/citypageweather-realtime/items';") >= 0
+      && src.indexOf("var JMA = 'https://www.jma.go.jp/bosai/forecast/data/forecast';") >= 0
+      && src.indexOf("var IPMA = 'https://api.ipma.pt/open-data';") >= 0
+      && src.indexOf("var METIE = 'https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast';") >= 0
+      && src.indexOf('/nwp-v2-1h-1km?parameters=2t,2r,10u,10v,tp,tcc&lat_lon=') >= 0
+      && src.indexOf("'&date=' + von + '&last_date=' + bis") >= 0
+      && src.indexOf("'/distrits-islands.json'") >= 0
+      && src.indexOf("'/forecast/meteorology/cities/daily/'") >= 0
+      && src.indexOf("'?lat=' + (+lat).toFixed(4) + ';long='") >= 0
+      && src.indexOf("?f=json&limit=20&bbox=") >= 0
+      && (src.match(/mitRueckfall\(/g) || []).length >= 17
+      && (src.match(/if \(id === '(brightsky|geosphere|geomet|jma|ipma|meteireann|meteofrance|knmi|arpae|aemet)'\)/g) || []).length === 30;
+  })());
+  ok('js/wetter.js (ausgefuehrt): Frankreich, Niederlande und Italien ueber die amtlichen Open-Meteo-Modelle (Meteo-France AROME France fuer jetzt und ARPEGE Europe fuer die Tage, KNMI HARMONIE AROME Europe, ICON-2I von ItaliaMeteo/ARPAE) – kein Key, kein Proxy, derselbe Weg wie bei der Schweiz; Spanien ueber den eigenen Proxy (AEMET, Vorhersage pro Gemeinde, Key bleibt serverseitig). Dazu die Regression, dass Wetter.tage() IMMER { tage: [...] } liefert und Tage ohne Hoechst- UND Tiefstwert (KNMI reicht nur zwei Tage, JMA liefert fuer heute oft keine Temperatur) wegfallen statt als «- / -» in der Tabelle zu stehen: vorher gaben Open-Meteo, die Schweiz und NWS eine blosse Liste zurueck, js/app.js prueft aber Array.isArray(tage.tage) und haette die Tagesliste im Notfallblatt als «ungueltige Daten» verworfen', (function () {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'wetter.js'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+    const w = {};
+    new Function('window', src)(w);
+    const W = w.Wetter;
+    if (!W) { console.log('    Wetter-Objekt fehlt'); return false; }
+
+    const faelle = [
+      [48.86, 2.35, 'meteofrance', 'FR'], [45.76, 4.84, 'meteofrance', 'FR'],
+      [52.37, 4.90, 'knmi', 'NL'], [51.92, 4.48, 'knmi', 'NL'],
+      [41.90, 12.50, 'arpae', 'IT'], [45.46, 9.19, 'arpae', 'IT'],
+      [40.42, -3.70, 'aemet', 'ES'], [39.57, 2.65, 'aemet', 'ES'],
+      [28.12, -15.43, 'aemet', 'ES'],
+      [48.86, 2.35, 'meteofrance', ''], [52.37, 4.90, 'knmi', ''],
+      [41.90, 12.50, 'arpae', ''], [40.42, -3.70, 'aemet', ''],
+      [40.42, -3.70, 'aemet', undefined]
+    ];
+    const anbieterOk = faelle.every(f => W.anbieter(f[0], f[1], f[3]) === f[2]);
+    if (!anbieterOk) { console.log('    Anbieterwahl falsch'); }
+
+    // Die Nachbarlaender duerfen sich nicht gegenseitig wegschnappen.
+    const grenzen = W.anbieter(46.52, 6.63, '') === 'meteoschweiz'
+      && W.anbieter(47.14, 9.52, '') === 'meteoschweiz'
+      && W.anbieter(52.52, 13.40, '') === 'brightsky'
+      && W.anbieter(48.21, 16.37, '') === 'geosphere'
+      && W.anbieter(51.51, -0.13, '') === 'openmeteo';
+
+    const namen = W.beschriftung('meteofrance') === 'Météo-France · AROME'
+      && W.beschriftung('knmi') === 'KNMI · HARMONIE'
+      && W.beschriftung('arpae') === 'ICON-2I · ItaliaMeteo'
+      && W.beschriftung('aemet') === 'AEMET';
+
+    return anbieterOk && grenzen && namen
+      && src.indexOf("var MF_AROME = 'meteofrance_arome_france';") >= 0
+      && src.indexOf("var MF_ARPEGE = 'meteofrance_arpege_europe';") >= 0
+      && src.indexOf("var KNMI_MODELL = 'knmi_harmonie_arome_europe';") >= 0
+      && src.indexOf("var ARPAE_MODELL = 'italia_meteo_arpae_icon_2i';") >= 0
+      && src.indexOf('omJetzt(lat, lon, MF_AROME)') >= 0
+      && src.indexOf('omTage(lat, lon, MF_ARPEGE, n)') >= 0
+      && src.indexOf("proxyLaden(lat, lon, 'aemet', 1)") >= 0
+      && src.indexOf("proxyLaden(lat, lon, 'aemet', n)") >= 0
+      && src.indexOf("function istES(lat, lon)") >= 0
+      && src.indexOf('if (land === \'ES\') { return \'aemet\'; }') >= 0
+      // Regression Tagesliste: kein Zweig darf eine blosse Liste zurueckgeben.
+      && src.indexOf('function alsTagliste') >= 0
+      && src.indexOf('mitRueckfall(id, omTage(') < 0
+      && src.indexOf('mitRueckfall(id, nwsTage(') < 0
+      && (src.match(/alsTagliste\(/g) || []).length >= 8
+      && (src.match(/taglisteSaeubern\(/g) || []).length >= 9
+      && W.taglisteSaeubern([{ tag: 'a', max: null, min: null }, { tag: 'b', max: 5, min: 1 }]).length === 1
+      && W.taglisteSaeubern([{ tag: 'a', max: null, min: 1 }]).length === 1
+      && (function () { try { W.taglisteSaeubern([{ tag: 'a', max: null, min: null }]); return false; } catch (e) { return true; } })()
+      && app.indexOf('Array.isArray(tage.tage)') >= 0;
+  })());
+  ok('wetter-proxy.php (neu): kein offener Proxy – Anbieter-Whitelist (smhi, fmi), Upstream-URL nur aus festen Hosts + number_format-Zahlen, lat/lon numerisch und auf ±90/±180 geprueft, tage 1..5, nur GET (405 sonst), curl/file_get_contents mit 8 s Zeitlimit und 2 MB Grenze, API-Keys nur aus geschuetzt/wetter-zugang.local.php (fehlt der Key -> 503 nicht-konfiguriert), CORS nur fuer die eigenen Hosts (kein Sternchen), no-store/nosniff, Version + Selbsttest --selbsttest fuer die CI, Datei in der Soll-Liste von pruef-dateien.php und in .gitignore steht der Key', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const php = rdS('wetter-proxy.php');
+    const pf = rdS('tools/pruef-dateien.php');
+    const ci = rdS('.github/workflows/ci.yml');
+    const gi = rdS('.gitignore');
+    const feste = [
+      "const PROXY_VERSION = '2026-12-19.4';",
+      'function proxyAnbieter(): array',
+      "'smhi' => [",
+      "'fmi' => [",
+      'https://opendata-download-metfcst.smhi.se',
+      'https://opendata.fmi.fi/wfs',
+      'https://opendata.aemet.es/opendata/api/prediccion/especifica/municipio/diaria/',
+      'https://opendata.aemet.es/opendata/api/maestro/municipios',
+      'function proxyNormalisiereAemet',
+      'function proxyAemetGemeinde',
+      'function proxyUrlErlaubt',
+      "'keyImQuery' => true",
+      'function proxyZugang(): array',
+      'geschuetzt/wetter-zugang.local.php',
+      '../private/wetter-zugang.local.php',
+      "'nicht-konfiguriert'",
+      'ctype_digit($_GET[\'tage\'])',
+      'number_format($lat, 4, \'.\', \'\')',
+      'number_format($lon, 4, \'.\', \'\')',
+      '$lat < -90.0 || $lat > 90.0 || $lon < -180.0 || $lon > 180.0',
+      "'methode'",
+      'PROXY_TIMEOUT',
+      'CURLOPT_TIMEOUT => PROXY_TIMEOUT',
+      'CURLOPT_FOLLOWLOCATION => false',
+      'PROXY_MAX_BYTES',
+      'PROXY_ORIGINS',
+      "'https://fotoweb.li'",
+      'Access-Control-Allow-Origin: \' . $erlaubt',
+      'X-Content-Type-Options: nosniff',
+      'function proxySelbsttest(): int',
+      "--selbsttest",
+      'proxyNormalisiereSmhi',
+      'proxyNormalisiereFmi',
+      'proxyWmoAusSmhi',
+      'proxyWmoAusFmi',
+      'proxyTageAusStunden'
+    ];
+    const fehlt = feste.filter(x => php.indexOf(x) < 0);
+    if (fehlt.length) { console.log('    wetter-proxy.php fehlt: ' + fehlt.join(' | ')); }
+    const keinOffenerProxy = !/\$_GET\[\s*['"]url['"]\s*\]/.test(php)
+      && !/Access-Control-Allow-Origin:\s*\*/.test(php)
+      && php.indexOf('CURLOPT_FOLLOWLOCATION => true') < 0
+      && php.indexOf("($anbieter['url'])($latText, $lonText, $tage, $key)") >= 0
+      && php.indexOf('proxyFehler(400, \'anbieter\'') >= 0;
+    return fehlt.length === 0 && keinOffenerProxy
+      && pf.indexOf("['wetter-proxy.php', 'PROXY_VERSION', '2026-12-19.4']") >= 0
+      && ci.indexOf('php -l wetter-proxy.php') >= 0
+      && ci.indexOf('php wetter-proxy.php --selbsttest') >= 0
+      && ci.indexOf('wetter-proxy.php?anbieter=boese') >= 0
+      && gi.indexOf('wetter-zugang.local.php') >= 0
+      && !/db-lesen\.local\.php\s*\n\s*# API-Keys/.test(gi);
+  })());
+  ok('Wetter-Anbieter verdrahtet: js/wetter.js laedt vor dem Seitenskript in ort-suche.html, ort-suche-desktop.html und notfallblatt.html, alle drei erlauben api.weather.gov in der CSP (connect-src) und erlauben api.open-meteo.com, api.weather.gov und xmlweather.vedur.is, die Quelle steht in .os-wetter-src bzw. .ov-w-src, das Notfallblatt holt Tagesliste + aktuellen Wert ueber Wetter.tage/Wetter.jetzt und schreibt «–» statt einer erfundenen Regenmenge, js/wetter.js steht im sw.js-Precache (v55)', (function () {
+    const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const seiten = { 'ort-suche.html': 'js/ort-suche-page.js', 'ort-suche-desktop.html': 'js/ort-suche-desktop.js', 'notfallblatt.html': 'js/app.js' };
+    const seitenOk = Object.keys(seiten).every(f => {
+      const c = rdS(f);
+      const iW = c.indexOf('<script src="js/wetter.js" defer></script>');
+      return iW >= 0 && c.indexOf(seiten[f]) > iW
+        && c.indexOf("connect-src 'self'") >= 0
+        && c.indexOf('https://api.weather.gov') >= 0
+        && c.indexOf('https://xmlweather.vedur.is') >= 0
+        && c.indexOf('https://api.open-meteo.com') >= 0;
+    });
+    const app = rdS('js/app.js');
+    const osMobil = rdS('js/ort-suche-page.js');
+    const osDesk = rdS('js/ort-suche-desktop.js');
+    const sw = rdS('sw.js');
+    return seitenOk
+      && app.indexOf('window.Wetter.tage(w.lat, w.lon, null, 3)') >= 0
+      && app.indexOf('window.Wetter.jetzt(w.lat, w.lon, null)') >= 0
+      && app.indexOf("istZahl(t.mm) ? Math.round(t.mm * 10) / 10 + ' mm' : '–'") >= 0
+      && osMobil.indexOf('os-wetter-src') >= 0 && osDesk.indexOf('ov-w-src') >= 0
+      && sw.indexOf("'js/wetter.js'") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v55';") >= 0;
+  })());
 ok('Ort-Suche: der Lade-Spinner hoert wieder auf zu drehen - .spinner[hidden] { display: none; } in css/spinner.css (ohne die Regel gewinnt display:inline-block gegen das hidden-Attribut), und Loeschen bzw. leere Eingabe schalten setLoading(false) samt Such-Button wieder frei', (function () { const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'spinner.css'), 'utf8'); const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); return c.indexOf('.spinner[hidden] { display: none; }') >= 0 && c.indexOf('display: inline-block') >= 0 && os.indexOf('if (!q) { setLoading(false); return; }') >= 0 && os.indexOf('resZeigen(true);\n      setLoading(false);\n      detEl.style.display') >= 0 && (os.match(/setLoading\(false\)/g) || []).length >= 4; })());
 ok('Ort-Suche: nach der Auswahl klappt die Trefferliste zu - resZeigen() setzt resEl.hidden, #osResToggle (aria-controls/aria-expanded, Label mit Trefferzahl) holt sie zurueck, neue Suche und Loeschen zeigen sie wieder, Button-Regel [hidden] gewinnt gegen button{display:inline-block}', (function () { const os = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche.css'), 'utf8'); return os.indexOf('function resZeigen(offen)') >= 0 && os.indexOf('resEl.hidden = !offen;') >= 0 && os.indexOf("resToggle.setAttribute('aria-expanded'") >= 0 && os.indexOf("tx('osAufklappen', { n: resAnzahl })") >= 0 && os.indexOf('resZeigen(false);') >= 0 && (os.match(/resZeigen\(true\);/g) || []).length >= 2 && os.indexOf("resToggle.addEventListener('click', function () { resZeigen(true); })") >= 0 && h.indexOf('id="osResToggle"') >= 0 && h.indexOf('aria-controls="osRes"') >= 0 && h.indexOf('aria-expanded="true"') >= 0 && c.indexOf('#osResToggle[hidden] { display: none; }') >= 0; })());
-ok('ort-suche-desktop.html (Desktop-Ansicht der Ort-Suche, frueher die Testseite ort-suche-vorschau.html): eigenes CSS/JS, indexierbar (kein noindex mehr), eigene CSP mit Open-Meteo + Kachel-Hosts, Counter/Theme/Framebust wie alle Seiten, dazu Navi + Fuss (navi.css/fuss.css/texte-de/polylingo/navi.js), sw-register + share.js und manifest; Layout-Bausteine Trefferkarten, Karte volle Breite, Ortsprofil + Zeit & Licht, Aktionsleiste; verlinkt aus index.html (Navi + Hub-Karte) und aus der Smartphone-Ansicht, beide Richtungen; im sw.js-Precache; Sonnenzeiten lokal (NOAA-Hoehe + Bisektion), Zone/Differenz ueber Intl, Wetter ueber Open-Meteo', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const mob = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); return h.indexOf('<meta name="robots" content="noindex">') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche-desktop.css">') >= 0 && h.indexOf('<script src="js/ort-suche-desktop.js" defer></script>') >= 0 && ['css/navi.css', 'css/fuss.css', 'js/navi.js', 'js/texte-de.js', 'js/polylingo.js', 'js/counter.js', 'js/sw-register.js', 'js/share.js', 'js/theme.js', 'js/framebust.js', 'manifest.webmanifest'].every(x => h.indexOf(x) >= 0) && h.indexOf('<navi></navi>') >= 0 && h.indexOf('<fuss></fuss>') >= 0 && h.indexOf('<title>Ort-Suche – Desktop-Ansicht') >= 0 && h.indexOf('>Desktop</span>') >= 0 && h.indexOf('Vorschau') < 0 && h.indexOf('href="ort-suche.html"') >= 0 && mob.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('Ort-Suche (Desktop)') >= 0 && idx.indexOf('Ort-Suche (Smartphone)') >= 0 && h.indexOf("connect-src 'self' https://api.open-meteo.com;") >= 0 && ['id="ovKarte"', 'id="ovProfil"', 'id="ovSonne"', 'id="ovWetter"', 'id="ovAuf"'].every(x => h.indexOf(x) >= 0) && sw.indexOf("'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css'") >= 0 && fs.existsSync(path.join(__dirname, '..', 'ort-suche-vorschau.html')) === false && c.indexOf('--ov-radius:') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && j.indexOf('function sonnenHoehe(lat, lon, ms)') >= 0 && j.indexOf('function uebergaenge(lat, lon, von, bis, ziel, steigend)') >= 0 && j.indexOf("'https://api.open-meteo.com/v1/forecast?latitude='") >= 0 && j.indexOf('function offsetMin(tz, ms)') >= 0 && j.indexOf('function zoneName(tz, ms)') >= 0 && j.indexOf("ort-db.php?q=' + encodeURIComponent(q)") >= 0; })());
-  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v49', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v49';") >= 0; })());
-  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v49', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
+ok('ort-suche-desktop.html (Desktop-Ansicht der Ort-Suche, frueher die Testseite ort-suche-vorschau.html): eigenes CSS/JS, indexierbar (kein noindex mehr), eigene CSP mit Open-Meteo + Kachel-Hosts, Counter/Theme/Framebust wie alle Seiten, dazu Navi + Fuss (navi.css/fuss.css/texte-de/polylingo/navi.js), sw-register + share.js und manifest; Layout-Bausteine Trefferkarten, Karte volle Breite, Ortsprofil + Zeit & Licht, Aktionsleiste; verlinkt aus index.html (Navi + Hub-Karte) und aus der Smartphone-Ansicht, beide Richtungen; im sw.js-Precache; Sonnenzeiten lokal (NOAA-Hoehe + Bisektion), Zone/Differenz ueber Intl, Wetter ueber js/wetter.js (Anbieterwahl nach Land)', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const mob = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); return h.indexOf('<meta name="robots" content="noindex">') < 0 && h.indexOf('<link rel="stylesheet" href="css/ort-suche-desktop.css">') >= 0 && h.indexOf('<script src="js/ort-suche-desktop.js" defer></script>') >= 0 && ['css/navi.css', 'css/fuss.css', 'js/navi.js', 'js/texte-de.js', 'js/polylingo.js', 'js/counter.js', 'js/sw-register.js', 'js/share.js', 'js/theme.js', 'js/framebust.js', 'manifest.webmanifest'].every(x => h.indexOf(x) >= 0) && h.indexOf('<navi></navi>') >= 0 && h.indexOf('<fuss></fuss>') >= 0 && h.indexOf('<title>Ort-Suche – Desktop-Ansicht') >= 0 && h.indexOf('>Desktop</span>') >= 0 && h.indexOf('Vorschau') < 0 && h.indexOf('href="ort-suche.html"') >= 0 && mob.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('href="ort-suche-desktop.html"') >= 0 && idx.indexOf('Ort-Suche (Desktop)') >= 0 && idx.indexOf('Ort-Suche (Smartphone)') >= 0 && h.indexOf("connect-src 'self' https://api.open-meteo.com https://api.weather.gov https://xmlweather.vedur.is https://api.brightsky.dev https://dataset.api.hub.geosphere.at https://api.weather.gc.ca https://www.jma.go.jp https://api.ipma.pt https://openaccess.pf.api.met.ie;") >= 0 && h.indexOf('js/wetter.js') >= 0 && ['id="ovKarte"', 'id="ovProfil"', 'id="ovSonne"', 'id="ovWetter"', 'id="ovAuf"'].every(x => h.indexOf(x) >= 0) && sw.indexOf("'ort-suche-desktop.html', 'js/ort-suche-desktop.js', 'css/ort-suche-desktop.css'") >= 0 && fs.existsSync(path.join(__dirname, '..', 'ort-suche-vorschau.html')) === false && c.indexOf('--ov-radius:') >= 0 && c.indexOf('@media print {') >= 0 && c.indexOf('.leaflet-tile-pane { filter: brightness(') >= 0 && j.indexOf('function sonnenHoehe(lat, lon, ms)') >= 0 && j.indexOf('function uebergaenge(lat, lon, von, bis, ziel, steigend)') >= 0 && j.indexOf('window.Wetter.jetzt(r.lat, r.lon, r.cc)') >= 0 && j.indexOf('esc(j.quelle') >= 0 && j.indexOf('function offsetMin(tz, ms)') >= 0 && j.indexOf('function zoneName(tz, ms)') >= 0 && j.indexOf("ort-db.php?q=' + encodeURIComponent(q)") >= 0; })());
+  ok('ort-suche-desktop.html: ein Klick auf eine Trefferkarte beendet die Auswahl – detailZeigen() ruft listeZeigen(false), die ganze Liste verschwindet (nicht nur das Detail daneben), und der Pfeil #ovAuf (ausserhalb der Liste, damit er im zugeklappten Zustand sichtbar bleibt) holt sie mit «▸ Trefferliste einblenden (n)» zurueck; Loeschen und neue Suche setzen state.treffer zurueck und verstecken den Pfeil, sw.js CACHE v55', (function () { const h = fs.readFileSync(path.join(__dirname, '..', 'ort-suche-desktop.html'), 'utf8'); const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const det = j.indexOf('function detailZeigen(r) {'); const detBody = det >= 0 ? j.slice(det, det + 200) : ''; return det > 0 && h.indexOf('id="ovAuf"') >= 0 && h.indexOf('aria-controls="ovListe"') >= 0 && h.indexOf('id="ovAuf"') > h.indexOf('id="ovListe"') && j.indexOf('function listeZeigen(offen)') >= 0 && j.indexOf('listeEl.hidden = !offen;') >= 0 && detBody.indexOf('listeZeigen(false);') >= 0 && j.indexOf('aufEl.hidden = offen || n < 1;') >= 0 && j.indexOf("tx('osAufklappen', { n: n })") >= 0 && j.indexOf('state.listeOffen = offen;') >= 0 && j.indexOf('if (aufEl) { aufEl.addEventListener(') >= 0 && (j.match(/listeEl\.hidden/g) || []).length === 1 && (j.match(/listZeigen/g) || []).length === 0 && c.indexOf('.ov-auf {') >= 0 && fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').indexOf("var CACHE = 'notfallblatt-v55';") >= 0; })());
+  ok('sw.js: jeder Precache-Pfad zeigt auf eine echte Datei – frueher standen js/i18n.js und js/texte-en.js in CORE, die es beide nicht gab (zwei 404 pro Installation); js/texte-en.js existiert inzwischen (Uebersetzung der Ort-Suche), js/i18n.js bleibt draussen, sw.js CACHE v55', (function () { const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); const liste = sw.match(/var CORE = \[([\s\S]*?)\]\.map/)[1]; const pfade = Array.from(liste.matchAll(/'([^']*)'/g)).map(m => m[1]).filter(p => p && p.slice(-1) !== '/'); const fehlt = pfade.filter(p => { try { return !fs.statSync(path.join(__dirname, '..', p)).isFile(); } catch (e) { return true; } }); return pfade.length >= 100 && fehlt.length === 0 && sw.indexOf("'js/i18n.js'") < 0 && sw.indexOf("'js/texte-en.js'") >= 0 && sw.indexOf("'js/texte-de.js'") >= 0 && sw.indexOf("var CACHE = 'notfallblatt-v55';") >= 0 && sw.indexOf("'js/konv-texte-en.js'") >= 0; })());
   ok('Freundliche Adressen ohne .html: .htaccess leitet /ort-suche und /ort-suche-desktop per RedirectMatch 301 auf die echte Datei um (nur die exakte Adresse, /ort-suche.html bleibt unberuehrt) und schickt den alten Namen /ort-suche-vorschau(.html) auf die Desktop-Seite; nginx-url-regeln.md enthaelt dieselben location-Direktiven fuer Plesk – noetig, weil nginx fehlende Dateien selbst mit seiner 404 beantwortet und Apache dann gar nicht fragt', (function () { const h = fs.readFileSync(path.join(__dirname, '..', '.htaccess'), 'utf8'); const d = fs.readFileSync(path.join(__dirname, '..', 'nginx-url-regeln.md'), 'utf8'); return h.indexOf('RedirectMatch 301 ^/ort-suche/?$ /ort-suche.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-desktop/?$ /ort-suche-desktop.html') >= 0 && h.indexOf('RedirectMatch 301 ^/ort-suche-vorschau(\\.html)?/?$ /ort-suche-desktop.html') >= 0 && d.indexOf('location = /ort-suche ') >= 0 && d.indexOf('location = /ort-suche-desktop ') >= 0 && d.indexOf('return 301 https://$host/ort-suche.html;') >= 0 && d.indexOf('return 301 https://$host/ort-suche-desktop.html;') >= 0 && d.indexOf('location = /ort-suche-vorschau.html { return 301 https://$host/ort-suche-desktop.html; }') >= 0 && d.indexOf('Zusätzliche nginx-Direktiven') >= 0 && d.indexOf('gibtsnicht-xyz') >= 0; })());
   ok('Ort-Suche-Desktop: Ortsprofil mit Textlabels statt Emoji – «Koordinaten», «Land», «Höhe», «Einwohner», «PLZ», «Typ», «IATA» als <b class="ov-lbl"> wie die Label-Spalte der echten Seite (showDetail), damit man nichts deuten muss und die Darstellung nicht je nach Betriebssystem wechselt; die Sonnenzeilen behalten ihre Symbole, weil dort der Text selbst schon alles sagt', (function () { const j = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-desktop.js'), 'utf8'); const c = fs.readFileSync(path.join(__dirname, '..', 'css', 'ort-suche-desktop.css'), 'utf8'); const anfang = j.indexOf('function profilZeichnen(r) {'); const block = anfang >= 0 ? j.slice(anfang, j.indexOf('function featText(', anfang)) : ''; const symbole = ['📍', '⛰', '👥', '🗺', '✉', '🏷', '✈']; return anfang > 0 && j.indexOf('function wertZeile(label, wert)') >= 0 && j.indexOf('<b class="ov-lbl">') >= 0 && symbole.every(sym => block.indexOf(sym) < 0) && ['osKoordinaten', 'osLand', 'osHoehe', 'osEinwohner', 'osPlz', 'osTyp', 'osIata'].every(k => block.indexOf("wertZeile(esc(tx('" + k + "'))") >= 0) && block.indexOf("wertZeile(esc(tx('osIata')), esc(tx('osNaechsterFlughafen', { code: r.iataNear,") >= 0 && c.indexOf('#ovProfil li { grid-template-columns: 6.4em 1fr; }') >= 0 && c.indexOf('.ov-daten .ov-lbl {') >= 0 && j.indexOf("zeile('🌅'") >= 0; })());
   ok('js/sonnenstand.js (ausgefuehrt, nicht nurgetippt): Sonnenhoehe und Ortsstunde ohne Intl-Formatierung - Leadville (39.25082,-106.29252) ist am 18.12. um 12:00 MST TAG (Hoehe ueber -0.833 Grad) und um 18:00 sowie 20:00 MST NACHT; die Ortsstunde kommt als Zahl (12.0 / 18.0 / 20.0) und ist auch bei unbekannter Zeitzone keine NaN - genau daran hing die Illustration auf ort-suche.html: Intl liefert fuer de-CH mit hour:"numeric" den String "06 Uhr", +"06 Uhr" ist NaN und NaN >= 6 ist false, also IMMER Nacht; drawIllu fragt jetzt Sonnenstand.tag/stunde, und die 6..19-Uhr-Regel ist weg', (function () { const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'sonnenstand.js'), 'utf8'); const S = new Function('var window = {}; var self = window;\n' + js + '\nreturn window.Sonnenstand;')(); const lat = 39.25082, lon = -106.29252; const mittag = Date.UTC(2026, 11, 18, 19, 0), abend = Date.UTC(2026, 11, 18, 1, 0), nacht = Date.UTC(2026, 11, 18, 3, 0); const page = fs.readFileSync(path.join(__dirname, '..', 'js', 'ort-suche-page.js'), 'utf8'); const html = fs.readFileSync(path.join(__dirname, '..', 'ort-suche.html'), 'utf8'); const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'); return S && typeof S.hoehe === 'function' && typeof S.stunde === 'function' && typeof S.tag === 'function' && S.SCHWELLE === -0.833 && S.hoehe(lat, lon, mittag) > 0 && S.tag(lat, lon, mittag) === true && S.hoehe(lat, lon, abend) < 0 && S.tag(lat, lon, abend) === false && S.hoehe(lat, lon, nacht) < 0 && S.tag(lat, lon, nacht) === false && Math.abs(S.stunde('America/Denver', mittag) - 12) < 1e-9 && Math.abs(S.stunde('America/Denver', nacht) - 20) < 1e-9 && Math.abs(S.stunde('Europe/Zurich', mittag) - 20) < 1e-9 && isFinite(S.stunde('Gibt/EsNicht', mittag)) && !isNaN(S.stunde('Gibt/EsNicht', mittag)) && page.indexOf('Sonnenstand.tag(lat, lon, jetzt)') >= 0 && page.indexOf('Sonnenstand.stunde(tz, jetzt)') >= 0 && page.indexOf("hour: 'numeric'") < 0 && html.indexOf('<script src="js/sonnenstand.js" defer></script>') >= 0 && html.indexOf('js/sonnenstand.js') < html.indexOf('js/ort-suche-page.js') && sw.indexOf("'js/sonnenstand.js'") >= 0; })());
@@ -863,7 +1211,7 @@ ok('ort-db.php: Namenssuche (q=) und Reverse (lat/lon) liefern die naechste PLZ 
         && alt.length === 0;
     })
       && rdS('js/ort-suche-page.js').indexOf("tx('osWmo' + code)") >= 0
-      && rdS('js/ort-suche-desktop.js').indexOf("tx('osWmo' + c.weather_code)") >= 0
+      && rdS('js/ort-suche-desktop.js').indexOf("tx('osWmo' + j.code)") >= 0
       && rdS('js/ort-suche-desktop.js').indexOf("tx('osTreffer', { n: list.length })") >= 0
       && rdS('js/ort-suche-page.js').indexOf("tx('osMeterUeberMeer', { m: dem })") >= 0;
   })());
@@ -1723,7 +2071,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
   ok('sw.js: CACHE v11, CORE enthaelt alle 11 neuen Seiten + deren js/css + etopo1.js + tiff-decode.js + Root/koordinaten/ + Icons + Maskottchen (eule/reiterin/pepe fuer 404), aber NICHT js/ort-db.js (lazy); install robust (c.add().catch)', (function () {
     const sw = rd('sw.js');
     const need = ["'belichtungsmessung.html'", "'blitz-verschluss.html'", "'fokus.html'", "'foto-konv.html'", "'foto-theorie.html'", "'komposition.html'", "'koordinaten-lernen.html'", "'raw-jpeg.html'", "'reitplatz.html'", "'t-stop.html'", "'weissabgleich.html'", "'koordinaten/'", "''", "'js/etopo1.js'", "'js/navi.js'", "'js/polylingo.js'", "'js/bild-konv.js'", "'js/blitz.js'", "'js/exif-gps.js'", "'js/foto-theorie.js'", "'js/koordinaten-lernen.js'", "'js/reitplatz.js'", "'js/t-stop.js'", "'css/buttons.css'", "'css/foto-konv.css'", "'css/foto-theorie.css'", "'css/fuss.css'", "'css/koordinaten-lernen.css'", "'css/navi.css'", "'css/reitplatz.css'", "'img/foto-konv.svg'", "'img/reithelm-icon.webp'", "'img/demo-3-hund-wiese.jpg'"];
-    return sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0
+    return sw.indexOf("var CACHE = 'notfallblatt-v55';") >= 0
       && need.every(x => sw.indexOf(x) >= 0)
       && sw.indexOf("'js/tiff-decode.js'") >= 0
       && sw.indexOf("'img/eule.svg'") >= 0
@@ -1953,12 +2301,12 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       && Array.isArray(m.shortcuts) && m.shortcuts.length >= 3 && m.shortcuts.every(sc => sc.url && sc.name && Array.isArray(sc.icons) && sc.icons.length)
       && m.display === 'standalone' && !!m.theme_color && !!m.start_url;
   })());
-  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v49 + icon-192/512/maskable im Precache', (function () {
+  ok('Android: alle HTML-Seiten + koordinaten/index.php mit <meta name="mobile-web-app-capable" content="yes">; sw.js CACHE v55 + icon-192/512/maskable im Precache', (function () {
     const files = fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.html'))
       .concat(fs.readdirSync(path.join(__dirname, '..', 'koordinaten')).filter(f => f.endsWith('.html') || f === 'index.php').map(f => 'koordinaten/' + f));
     const sw = rd('sw.js');
     return files.length >= 22 && files.every(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('<meta name="mobile-web-app-capable" content="yes">') >= 0)
-      && sw.indexOf("var CACHE = 'notfallblatt-v49';") >= 0
+      && sw.indexOf("var CACHE = 'notfallblatt-v55';") >= 0
       && ["'img/icon-192.png'", "'img/icon-512.png'", "'img/icon-512-maskable.png'"].every(x => sw.indexOf(x) >= 0);
   })());
 
@@ -2618,7 +2966,7 @@ ok('counter.php: Security-Header (nosniff, CSP default-src none, Referrer-Policy
       })
       && mitSchrift.every(f => rdT(f).indexOf('data-theme-schalter') >= 0)
       && rdT('sw.js').indexOf("'js/theme.js'") >= 0
-      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v49';") >= 0
+      && rdT('sw.js').indexOf("var CACHE = 'notfallblatt-v55';") >= 0
       && rdT('js/theme.js').indexOf('b.hidden = false;') >= 0
       && rdT('js/navi.js').indexOf('thema.hidden = true') < 0
       && !/data-theme-schalter[^>]*\shidden/.test(rdT('index.html'));

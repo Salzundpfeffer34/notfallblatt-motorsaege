@@ -893,6 +893,7 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
       "'methode'",
       'PROXY_TIMEOUT',
       'CURLOPT_TIMEOUT => PROXY_TIMEOUT',
+      'CURLOPT_FOLLOWLOCATION => false',
       'PROXY_MAX_BYTES',
       'PROXY_ORIGINS',
       "'https://fotoweb.li'",
@@ -910,6 +911,7 @@ ok('Ort-Suche: Wetterzeile ueber js/wetter.js - Anbieterwahl nach Land (USA NWS/
     if (fehlt.length) { console.log('    wetter-proxy.php fehlt: ' + fehlt.join(' | ')); }
     const keinOffenerProxy = !/\$_GET\[\s*['"]url['"]\s*\]/.test(php)
       && !/Access-Control-Allow-Origin:\s*\*/.test(php)
+      && php.indexOf('CURLOPT_FOLLOWLOCATION => true') < 0
       && php.indexOf("($anbieter['url'])($latText, $lonText, $tage)") >= 0
       && php.indexOf('proxyFehler(400, \'anbieter\'') >= 0;
     return fehlt.length === 0 && keinOffenerProxy

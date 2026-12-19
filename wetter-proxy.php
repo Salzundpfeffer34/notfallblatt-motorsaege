@@ -17,6 +17,7 @@ declare(strict_types=1);
  *   - Upstream-URLs werden aus festen Hosts + Zahlen gebaut (keine Verkettung
  *     von Nutzereingaben in Pfade), Zeitlimit 8 s, Antwortgrösse begrenzt,
  *   - CORS nur für die eigenen Hosts (Same-Origin braucht gar keinen Header),
+ *   - keine Umleitungen (ein Key darf nie an einen fremden Host gehen),
  *   - kein Logging von Koordinaten, kein Cache auf der Platte.
  *
  * API-Keys (FMI verlangt inzwischen einen kostenlosen Key, AEMET/KNMI/Météo-France
@@ -114,15 +115,16 @@ function proxyOriginErlaubt(?string $origin): ?string
     return null;
 }
 
-/** Holt eine Upstream-Adresse mit Zeitlimit und Grössenbegrenzung. */
+/* Holt eine Upstream-Adresse mit Zeitlimit und Grössenbegrenzung.
+   Umleitungen sind absichtlich nicht erlaubt: eine Anfrage mit API-Key darf den
+   Key nicht an einen fremden Host weiterschicken (nur der eingetragene Anbieter). */
 function proxyHole(string $url, array $header = []): string
 {
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 2,
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => PROXY_TIMEOUT,
             CURLOPT_TIMEOUT => PROXY_TIMEOUT,
             CURLOPT_USERAGENT => 'notfallblatt-motorsaege/wetter-proxy ' . PROXY_VERSION,

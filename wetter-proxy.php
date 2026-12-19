@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/* wetter-proxy.php – Version 2026-12-19.1
+/* wetter-proxy.php – Version 2026-12-19.5
  *
  * Warum es diese Datei gibt: einige nationale Wetterdienste liefern ihre Daten
  * ohne CORS-Header (der Browser darf sie also nicht direkt lesen) oder verlangen
@@ -27,10 +27,15 @@ declare(strict_types=1);
  * Fehlt die Datei, antworten diese Anbieter mit «nicht konfiguriert»; die Seite
  * fällt dann automatisch auf Open-Meteo zurück.
  *
+ * Keine veralteten Funktionen: jede Deprecated-Warnung würde im JSON landen und
+ * die Antwort unlesbar machen (curl_close() ist ab PHP 8.5 veraltet und wird
+ * hier nicht mehr aufgerufen). Die Wartung prüft das:
+ *   php tools/wetter-proxy-pflege.php   (Status zeigt veraltete Aufrufe an)
+ *
  * Selbsttest (ohne Netz, für die CI): php wetter-proxy.php --selbsttest
  */
 
-const PROXY_VERSION = '2026-12-19.4';
+const PROXY_VERSION = '2026-12-19.5';
 const PROXY_TIMEOUT = 8;
 const PROXY_MAX_BYTES = 2097152;           // 2 MB reichen für jede Antwort
 const PROXY_MAX_TAGE = 5;
@@ -58,7 +63,8 @@ function proxyAnbieter(): array
             'keyImQuery' => false,
             'normalisieren' => 'proxyNormalisiereSmhi',
             'url' => static function (string $lat, string $lon, int $tage): string {
-                return 'https://opendata-download-metfcst.smhi.se/api/category/pmp3g/version/2'
+                /* Die alte Kategorie pmp3g/version/2 wurde am 31.03.2026 eingestellt. */
+                return 'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1'
                     . '/geotype/point/lon/' . $lon . '/lat/' . $lat . '/data.json';
             },
         ],
@@ -151,7 +157,9 @@ function proxyHole(string $url, array $header = [], int $maxBytes = PROXY_MAX_BY
         $antwort = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $fehler = curl_error($ch);
-        curl_close($ch);
+        /* Kein curl_close(): seit PHP 8.0 wirkungslos und ab PHP 8.5 veraltet –
+           die Deprecated-Warnung wuerde sonst in die JSON-Antwort geschrieben
+           (der Server laeuft auf PHP 8.5). Das Handle gibt PHP selbst frei. */
         if ($antwort === false || $status < 200 || $status >= 300) {
             proxyFehler(502, 'upstream', 'Wetterdienst antwortet nicht (' . ($fehler !== '' ? $fehler : 'HTTP ' . $status) . ')');
         }
@@ -252,11 +260,31 @@ function proxyTageAusStunden(array $stunden, int $anzahl): array
         if ($s['wind'] !== null) {
             $tage[$tag]['wind'] = $tage[$tag]['wind'] === null ? $s['wind'] : max($tage[$tag]['wind'], $s['wind']);
         }
+        /* Regenmenge summieren, Regenwahrscheinlichkeit als Tagesmaximum – sonst
+           blieben «mm» und «p» in der Tagesliste leer (SMHI liefert beides). */
+        if (isset($s['mm']) && $s['mm'] !== null) {
+            $tage[$tag]['mm'] = ($tage[$tag]['mm'] ?? 0) + $s['mm'];
+        }
+        if (isset($s['p']) && $s['p'] !== null) {
+            $tage[$tag]['p'] = $tage[$tag]['p'] === null ? $s['p'] : max($tage[$tag]['p'], $s['p']);
+        }
     }
-    return array_slice(array_values($tage), 0, $anzahl);
+    $tage = array_values($tage);
+    foreach ($tage as $i => $tagWerte) {
+        if ($tagWerte['mm'] !== null) {
+            $tage[$i]['mm'] = round($tagWerte['mm'], 1);
+        }
+    }
+    return array_slice($tage, 0, $anzahl);
 }
 
 /** SMHI-JSON -> einheitliche Form. */
+/* SMHI hat die alte pmp3g-v2-API am 31.03.2026 eingestellt (alle Pfade der
+   Kategorie antworten seither mit 404). Nachfolgerin ist snow1g/version/1 mit
+   flachem «data»-Objekt statt «parameters[]». Beide Formen werden gelesen –
+   die Parameter heissen dort air_temperature, wind_speed, relative_humidity,
+   precipitation_amount_mean_deterministic, probability_of_precipitation und
+   symbol_code; das Symbol ist wie früher eine Zahl (1..27). */
 function proxyNormalisiereSmhi(string $json, int $tage): array
 {
     $daten = json_decode($json, true);
@@ -264,28 +292,54 @@ function proxyNormalisiereSmhi(string $json, int $tage): array
         proxyFehler(502, 'upstream', 'SMHI-Antwort ohne timeSeries.');
     }
     $stunden = [];
+    $neuesFormat = false;
     foreach ($daten['timeSeries'] as $eintrag) {
-        $zeit = isset($eintrag['validTime']) ? strtotime((string) $eintrag['validTime']) : false;
+        $zeit = false;
+        if (isset($eintrag['time'])) {
+            $zeit = strtotime((string) $eintrag['time']);
+        } elseif (isset($eintrag['validTime'])) {
+            $zeit = strtotime((string) $eintrag['validTime']);
+        }
         if ($zeit === false) {
             continue;
         }
-        $werte = [];
-        foreach (($eintrag['parameters'] ?? []) as $param) {
-            $name = (string) ($param['name'] ?? '');
-            if ($name !== '' && isset($param['values'][0])) {
-                $werte[$name] = proxyZahl($param['values'][0]);
+        $symbol = null;
+        $feuchte = null;
+        $regenwahrscheinlichkeit = null;
+        if (isset($eintrag['data']) && is_array($eintrag['data'])) {
+            $neuesFormat = true;
+            $werte = $eintrag['data'];
+            $temp = proxyZahl($werte['air_temperature'] ?? null);
+            $wind = proxyZahl($werte['wind_speed'] ?? null);
+            $feuchte = proxyZahl($werte['relative_humidity'] ?? null);
+            $mm = proxyZahl($werte['precipitation_amount_mean_deterministic'] ?? null);
+            $regenwahrscheinlichkeit = proxyZahl($werte['probability_of_precipitation'] ?? null);
+            $symbol = proxyZahl($werte['symbol_code'] ?? null);
+        } else {
+            $werte = [];
+            foreach (($eintrag['parameters'] ?? []) as $param) {
+                $name = (string) ($param['name'] ?? '');
+                if ($name !== '' && isset($param['values'][0])) {
+                    $werte[$name] = proxyZahl($param['values'][0]);
+                }
             }
+            $temp = $werte['t'] ?? null;
+            $wind = $werte['ws'] ?? null;
+            $feuchte = $werte['r'] ?? null;
+            $mm = $werte['pmean'] ?? null;
+            $symbol = $werte['Wsymb2'] ?? null;
         }
-        if (!isset($werte['t'])) {
+        if ($temp === null) {
             continue;
         }
         $stunden[] = [
             't' => $zeit * 1000,
-            'temp' => $werte['t'],
-            'wind' => isset($werte['ws']) ? (int) round($werte['ws'] * 3.6) : null,
-            'feuchte' => $werte['r'] ?? null,
-            'mm' => $werte['pmean'] ?? null,
-            'symbol' => isset($werte['Wsymb2']) ? (int) $werte['Wsymb2'] : null,
+            'temp' => $temp,
+            'wind' => $wind === null ? null : (int) round($wind * 3.6),
+            'feuchte' => $feuchte,
+            'mm' => $mm,
+            'p' => $regenwahrscheinlichkeit,
+            'symbol' => $symbol === null ? null : (int) $symbol,
         ];
     }
     if ($stunden === []) {
@@ -304,6 +358,7 @@ function proxyNormalisiereSmhi(string $json, int $tage): array
     return [
         'quelle' => 'SMHI',
         'anbieter' => 'smhi',
+        'format' => $neuesFormat ? 'snow1g' : 'pmp3g',
         'jetzt' => [
             'temp' => $aktuell['temp'],
             'gefuehlt' => proxyGefuehlt($aktuell['temp'], $aktuell['feuchte'], $aktuell['wind']),
@@ -311,6 +366,7 @@ function proxyNormalisiereSmhi(string $json, int $tage): array
             'wind' => $aktuell['wind'],
             'code' => $aktuell['symbol'] === null ? 3 : proxyWmoAusSmhi($aktuell['symbol']),
             'mm' => $aktuell['mm'],
+            'p' => $aktuell['p'],
             'max' => $tagesListe[0]['max'] ?? null,
             'min' => $tagesListe[0]['min'] ?? null,
         ],
@@ -763,6 +819,51 @@ function proxySelbsttest(): int
     $pruefe('SMHI: max/min der ersten Gruppe', $smhiErg['tage'][0]['max'] === 3.0 && $smhiErg['tage'][0]['min'] === -2.0);
     $pruefe('SMHI: Symbol 26 -> WMO 80', proxyWmoAusSmhi(26) === 80);
     $pruefe('SMHI: Quelle + Version', $smhiErg['quelle'] === 'SMHI' && PROXY_VERSION !== '');
+
+    /* Neues Format (snow1g, seit 31.03.2026): flaches data-Objekt. Die Zeiten
+       werden relativ zu jetzt gesetzt, damit der Fall unabhängig von der
+       Uhrzeit des Testlaufs ist. */
+    $smhiNeu = json_encode([
+        'createdTime' => gmdate('c', time() - 7200),
+        'referenceTime' => gmdate('c', time() - 7200),
+        'geometry' => ['type' => 'Point', 'coordinates' => [[18.07, 59.33]]],
+        'timeSeries' => [
+            ['time' => gmdate('c', time() - 7200), 'intervalParametersStartTime' => gmdate('c', time() - 10800), 'data' => [
+                'air_temperature' => 5.0,
+                'wind_speed' => 3.4,
+                'relative_humidity' => 98,
+                'precipitation_amount_mean_deterministic' => 0.1,
+                'probability_of_precipitation' => 55,
+                'symbol_code' => 4,
+            ]],
+            ['time' => gmdate('c', time() - 3600), 'intervalParametersStartTime' => gmdate('c', time() - 7200), 'data' => [
+                'air_temperature' => 6.5,
+                'wind_speed' => 5.0,
+                'relative_humidity' => 90,
+                'precipitation_amount_mean_deterministic' => 0.4,
+                'probability_of_precipitation' => 70,
+                'symbol_code' => 18,
+            ]],
+        ],
+    ], JSON_UNESCAPED_UNICODE);
+    $smhiNeuErg = proxyNormalisiereSmhi($smhiNeu, 3);
+    $pruefe('SMHI snow1g: Format erkannt', ($smhiNeuErg['format'] ?? '') === 'snow1g');
+    $pruefe(
+        'SMHI snow1g: jetzt aus data-Objekt (Temperatur, Wind, mm, Regenwahrscheinlichkeit)',
+        $smhiNeuErg['jetzt']['temp'] === 6.5
+            && $smhiNeuErg['jetzt']['wind'] === 18
+            && $smhiNeuErg['jetzt']['mm'] === 0.4
+            && $smhiNeuErg['jetzt']['p'] === 70.0,
+        (string) json_encode($smhiNeuErg['jetzt'])
+    );
+    $pruefe('SMHI snow1g: symbol_code 18 -> WMO', $smhiNeuErg['jetzt']['code'] === proxyWmoAusSmhi(18));
+    $pruefe('SMHI snow1g: Tagesliste gefüllt', count($smhiNeuErg['tage']) >= 1);
+    $pruefe(
+        'SMHI snow1g: Tagesregen summiert, Regenwahrscheinlichkeit als Tagesmaximum',
+        abs(array_sum(array_column($smhiNeuErg['tage'], 'mm')) - 0.5) < 0.001
+            && max(array_column($smhiNeuErg['tage'], 'p')) === 70.0,
+        (string) json_encode($smhiNeuErg['tage'])
+    );
 
     $fmi = '<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection><wfs:member><BsWfs:BsWfsElement>'
         . '<BsWfs:Time>2026-12-19T05:00:00Z</BsWfs:Time><BsWfs:ParameterName>temperature</BsWfs:ParameterName><BsWfs:ParameterValue>-4.5</BsWfs:ParameterValue>'
